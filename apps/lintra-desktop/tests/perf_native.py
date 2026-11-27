@@ -1,9 +1,12 @@
 """T-MIG-P7-04: native measurements of the product binary (WebKitGTK, Hyprland).
 
 Personal CachyOS evidence, not a CI or release gate. Usage:
-  TMPDIR=<disk dir> python3 tests/perf_native.py <binary> <inputs-dir> <output-dir>
+  TMPDIR=<disk dir> python3 tests/perf_native.py <binary> <inputs-dir> <manifest.json> <output-dir>
 <inputs-dir> is written by the ignored test perf_write_inputs_for_the_direct_call
-(stress-300k.txt, stress-1m.txt: one E_RECORD_LENGTH per record).
+(stress-300k.txt, stress-1m.txt: one E_RECORD_LENGTH per record) and
+<manifest.json> by tests/perf_manifest.py: each file is hashed before it is
+copied for the file dialog and the copy must hash the same; the receipt
+records both with the embedded schema file the binary compiles in.
 
 One session per stress scenario, private XDG directories and TMPDIR (the run
 spool lands there; keep it on disk, a tmpfs /tmp is RAM). Measured:
@@ -34,6 +37,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import native_capture as nc  # noqa: E402
 import privacy_capture as pc  # noqa: E402
+from perf_direct import sha256  # noqa: E402
 
 SAMPLE_DIR = Path.home() / "lintrap704"
 SAMPLES = 20
@@ -136,9 +140,12 @@ def session(binary, output, name, sample, minimum):
         tmp = Path(temporary) / "tmp"
         launched = time.perf_counter()
         process, client, target = pc.launch(binary, env, temporary)
+        # Up to the end of launch(): window mapped, floated, resized, moved
+        # and focused through the compositor, minus its fixed 3 s settle. Not
+        # the instant of the first mapped frame (review observation).
+        launch_to_setup = round((time.perf_counter() - launched) * 1000 - 3000, 1)
         try:
             idle = memory(process.pid)
-            start_to_window = round((time.perf_counter() - launched) * 1000 - 3000, 1)  # launch() sleeps 3 s
             pc.drive(process, client, target, nc.SELECT + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/{sample}", "wait"]
                      + ["Tab"] * 4)
             nc.hypr(f'hl.dsp.focus({{{target}}})')
@@ -168,7 +175,7 @@ def session(binary, output, name, sample, minimum):
             raise
         frames = [f for _, f in selection + paging]
         return {"status": "MEASURED", "sample": sample, "exit_code": process.returncode,
-                "launch_to_window_ms": start_to_window, "run_to_published_ms": run_ms,
+                "launch_to_setup_ms": launch_to_setup, "run_to_published_ms": run_ms,
                 "selection_input_to_change": stats([v for v, _ in selection]),
                 "page_input_to_change": stats([v for v, _ in paging]),
                 "frame_capture_ms_max": max(frames) if frames else None,
@@ -181,13 +188,21 @@ def session(binary, output, name, sample, minimum):
 def main():
     binary = Path(sys.argv[1]).resolve(strict=True)
     inputs = Path(sys.argv[2]).resolve(strict=True)
-    output = Path(sys.argv[3]).resolve()
+    manifest = json.loads(Path(sys.argv[3]).read_text())
+    output = Path(sys.argv[4]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     minimum = int(os.environ.get("LINTRA_PERF_MIN_AVAILABLE_MIB", "1536"))
+    schema = "embedded/schemas/SYNTHETIC/v1/flow.json"
+    provenance = {schema: sha256(Path(__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json")}
+    assert provenance[schema] == manifest["files"][schema]["sha256"], schema
     SAMPLE_DIR.mkdir(exist_ok=False)
     try:
         for name in ("stress-300k", "stress-1m"):
-            shutil.copyfile(inputs / f"{name}.txt", SAMPLE_DIR / f"{name.replace('-', '')}.txt")
+            key, copy = f"inputs/{name}.txt", SAMPLE_DIR / f"{name.replace('-', '')}.txt"
+            provenance[key] = sha256(inputs / f"{name}.txt")
+            assert provenance[key] == manifest["files"][key]["sha256"], key
+            shutil.copyfile(inputs / f"{name}.txt", copy)
+            assert sha256(copy) == provenance[key], f"copy of {key} differs"
         sessions = {name: session(binary, output, name, f"{name.replace('-', '')}.txt", minimum)
                     for name in ("stress-300k", "stress-1m")}
     finally:
@@ -198,7 +213,7 @@ def main():
         if result["status"] == "MEASURED":
             assert result["exit_code"] == 0 and not result["spools_after_exit"], (name, result)
     receipt = {"binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
-               "tmpdir": os.environ.get("TMPDIR"), "sessions": sessions}
+               "tmpdir": os.environ.get("TMPDIR"), "input_sha256": provenance, "sessions": sessions}
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print("PERF_NATIVE_DONE", flush=True)
 

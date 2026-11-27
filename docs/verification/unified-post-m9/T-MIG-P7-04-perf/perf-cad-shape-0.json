@@ -1,30 +1,37 @@
 {
-  "available_mib_at_end": 6961,
+  "available_mib_at_end": 6260,
+  "inputs_dir": "/home/alberto/.cache/lintra-p704-inputs",
   "result": {
     "expected_diagnostics": 0,
     "first_query": {
-      "max_ms": 0.042679999999999996,
-      "min_ms": 0.033225000000000005,
+      "max_ms": 0.075245,
+      "min_ms": 0.047263,
       "n": 5,
-      "p50_ms": 0.036508,
-      "p95_ms": 0.042679999999999996,
+      "p50_ms": 0.055529999999999996,
+      "p95_ms": 0.075245,
       "samples_ms": [
-        0.033225000000000005,
-        0.034577,
-        0.042679999999999996,
-        0.037439,
-        0.036508
+        0.047263,
+        0.075245,
+        0.056075,
+        0.055529999999999996,
+        0.049361999999999996
       ]
     },
     "input_bytes": 8728731,
+    "input_files": [
+      "cad-0/A.txt",
+      "cad-0/B1.txt",
+      "cad-0/C.txt",
+      "cad-0/D.txt"
+    ],
     "memory": {
       "after_runs": {
-        "hwm_kib": 219556,
-        "rss_kib": 219556
+        "hwm_kib": 219312,
+        "rss_kib": 219312
       },
       "before": {
-        "hwm_kib": 20548,
-        "rss_kib": 20548
+        "hwm_kib": 19032,
+        "rss_kib": 19032
       }
     },
     "mode": "full",
@@ -37,22 +44,23 @@
       "truncated": false
     },
     "run": {
-      "max_ms": 352.63239899999996,
-      "min_ms": 276.262901,
+      "max_ms": 504.20414999999997,
+      "min_ms": 417.024367,
       "n": 5,
-      "p50_ms": 287.413941,
-      "p95_ms": 352.63239899999996,
+      "p50_ms": 424.75870599999996,
+      "p95_ms": 504.20414999999997,
       "samples_ms": [
-        352.63239899999996,
-        311.01462000000004,
-        276.262901,
-        279.128591,
-        287.413941
+        504.20414999999997,
+        424.75870599999996,
+        417.024367,
+        421.7799,
+        427.50696700000003
       ]
     },
     "scenario": "cad-shape-0",
+    "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
     "status": "MEASURED"
   },
-  "seconds": 1.543275783,
+  "seconds": 2.204684372,
   "temp_dir": "/home/alberto/.cache/lintra-p704-tmp"
 }

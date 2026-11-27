@@ -5,160 +5,194 @@
     "stress-300k": {
       "status": "MEASURED",
       "expected_diagnostics": 300000,
+      "input_sha256": {
+        "inputs/stress-300k.txt": "c68705f86c6a96b65ca7c1f28369b6415fad9d2a6148022dfc17ac8543266eca",
+        "embedded/schemas/SYNTHETIC/v1/flow.json": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+      },
+      "schema_hash": "99f89afe8552edb6485ce48529e5bf099990d0f47bf76ac3b013169458e779ef",
       "wall_ms": {
         "n": 5,
-        "min": 29761.762,
-        "p50": 32994.019,
-        "p95": 33864.352,
-        "max": 33864.352,
+        "min": 36404.587,
+        "p50": 36927.443,
+        "p95": 37057.989,
+        "max": 37057.989,
         "samples": [
-          29761.762,
-          32994.019,
-          33673.013,
-          33864.352,
-          32272.337
+          36927.443,
+          37017.909,
+          36404.587,
+          36896.74,
+          37057.989
         ]
       },
       "max_rss_kib": {
         "n": 5,
-        "min": 15536,
-        "p50": 15664,
-        "p95": 15664,
-        "max": 15664,
+        "min": 21212,
+        "p50": 21212,
+        "p95": 21212,
+        "max": 21212,
         "samples": [
-          15536,
-          15664,
-          15664,
-          15664,
-          15664
+          21212,
+          21212,
+          21212,
+          21212,
+          21212
         ]
       }
     },
     "stress-1m": {
       "status": "MEASURED",
       "expected_diagnostics": 1000000,
+      "input_sha256": {
+        "inputs/stress-1m.txt": "5610494f68bd417bbaa130ff2c37fec5f9f2a452424d1e45a1f6cdeed9e749c5",
+        "embedded/schemas/SYNTHETIC/v1/flow.json": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+      },
+      "schema_hash": "99f89afe8552edb6485ce48529e5bf099990d0f47bf76ac3b013169458e779ef",
       "wall_ms": {
         "n": 5,
-        "min": 111231.595,
-        "p50": 119485.266,
-        "p95": 128581.329,
-        "max": 128581.329,
+        "min": 125903.016,
+        "p50": 126227.392,
+        "p95": 127167.5,
+        "max": 127167.5,
         "samples": [
-          111231.595,
-          114095.928,
-          119485.266,
-          126448.561,
-          128581.329
+          126205.286,
+          126693.805,
+          125903.016,
+          126227.392,
+          127167.5
         ]
       },
       "max_rss_kib": {
         "n": 5,
-        "min": 15792,
-        "p50": 15792,
-        "p95": 15792,
-        "max": 15792,
+        "min": 22160,
+        "p50": 22160,
+        "p95": 22160,
+        "max": 22160,
         "samples": [
-          15792,
-          15792,
-          15792,
-          15792,
-          15792
+          22160,
+          22160,
+          22160,
+          22160,
+          22160
         ]
       }
     },
     "cad-shape-0": {
       "status": "MEASURED",
       "expected_diagnostics": 0,
+      "input_sha256": {
+        "inputs/cad-0/A.txt": "03db6fec3f791715650993136299ba17640565cf55d1c40a0969b81929bba5b7",
+        "inputs/cad-0/B1.txt": "63e0efba2f2761a469832f27ee1221c4f302ccfadb0291c89eb4067de165366f",
+        "inputs/cad-0/C.txt": "c3d6783a4203e0f4617a1cd34e5db599befb7487f7c9361484f449e845a14129",
+        "inputs/cad-0/D.txt": "47538ef5e6ebb2d690cf4d5c1a08ddb2609382b1ff42facf187f356ef03eaa29",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
       "wall_ms": {
         "n": 5,
-        "min": 465.019,
-        "p50": 477.4,
-        "p95": 491.058,
-        "max": 491.058,
+        "min": 464.014,
+        "p50": 465.164,
+        "p95": 490.967,
+        "max": 490.967,
         "samples": [
-          477.4,
-          473.502,
-          465.019,
-          481.049,
-          491.058
+          490.967,
+          464.735,
+          464.014,
+          473.142,
+          465.164
         ]
       },
       "max_rss_kib": {
         "n": 5,
-        "min": 205300,
-        "p50": 205360,
-        "p95": 205428,
-        "max": 205428,
+        "min": 205280,
+        "p50": 205412,
+        "p95": 205448,
+        "max": 205448,
         "samples": [
-          205360,
-          205368,
-          205428,
-          205344,
-          205300
+          205400,
+          205448,
+          205280,
+          205412,
+          205416
         ]
       }
     },
     "cad-shape-1": {
       "status": "MEASURED",
       "expected_diagnostics": 1882,
+      "input_sha256": {
+        "inputs/cad-1/A.txt": "6afbf6fd648a0b210950586cdef679cf5f9dc7707376db3653883aed39eacff0",
+        "inputs/cad-1/B1.txt": "6e99c2fdb5c4c30cbb944575dea7309991b8a18b6f5f2bdf88250c054893b74e",
+        "inputs/cad-1/C.txt": "55b42b7fc450e75451f8f96a020d8c1edd1d736323e2d00be46d06d2ddde45f4",
+        "inputs/cad-1/D.txt": "bad3921c732badc9ed85e9966ef42ae8a39d2b74ef2fafc7dded7b3bd65fda23",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
       "wall_ms": {
         "n": 5,
-        "min": 777.883,
-        "p50": 807.242,
-        "p95": 818.615,
-        "max": 818.615,
+        "min": 780.191,
+        "p50": 785.197,
+        "p95": 801.239,
+        "max": 801.239,
         "samples": [
-          810.481,
-          818.615,
-          777.883,
-          781.333,
-          807.242
+          795.357,
+          783.655,
+          780.191,
+          801.239,
+          785.197
         ]
       },
       "max_rss_kib": {
         "n": 5,
-        "min": 205468,
-        "p50": 205592,
-        "p95": 205648,
-        "max": 205648,
+        "min": 205660,
+        "p50": 205752,
+        "p95": 205848,
+        "max": 205848,
         "samples": [
-          205592,
-          205552,
-          205636,
-          205648,
-          205468
+          205760,
+          205736,
+          205660,
+          205752,
+          205848
         ]
       }
     },
     "cad-shape-100": {
       "status": "MEASURED",
       "expected_diagnostics": 187926,
+      "input_sha256": {
+        "inputs/cad-100/A.txt": "33c7c6d1e988b61d8d3df6ca5b07340021d5d1fb8be5c52ef9e6653509894df2",
+        "inputs/cad-100/B1.txt": "a2c4fa7a89b6924612b71749f8bf51eee6e9132d8aea4b296bbaf02b75deb0d5",
+        "inputs/cad-100/C.txt": "2a43725b4cfc206d3239b08bb58c3acc91a5e73b32c998b204130116ef40ffb8",
+        "inputs/cad-100/D.txt": "15f5f6b6ce1b501683db2a0b617ec5c83d294f29f604fd4b1141c337684eb439",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
       "wall_ms": {
         "n": 5,
-        "min": 30568.686,
-        "p50": 30973.547,
-        "p95": 32163.954,
-        "max": 32163.954,
+        "min": 30908.108,
+        "p50": 31147.666,
+        "p95": 31424.999,
+        "max": 31424.999,
         "samples": [
-          32163.954,
-          31067.179,
-          30973.547,
-          30568.686,
-          30605.179
+          31401.394,
+          31147.666,
+          30908.108,
+          30998.36,
+          31424.999
         ]
       },
       "max_rss_kib": {
         "n": 5,
-        "min": 223672,
-        "p50": 223740,
-        "p95": 224064,
-        "max": 224064,
+        "min": 223748,
+        "p50": 223888,
+        "p95": 223976,
+        "max": 223976,
         "samples": [
-          223740,
-          223672,
-          224064,
-          223832,
-          223724
+          223900,
+          223748,
+          223888,
+          223840,
+          223976
         ]
       }
     }

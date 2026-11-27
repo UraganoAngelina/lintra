@@ -1,0 +1,14 @@
+PERF_MANIFEST_WRITTEN 19 files
+== bridge cad-shape-0 MemAvailable:    6581520 kB
+== bridge cad-shape-1 MemAvailable:    6541104 kB
+== bridge cad-shape-100 MemAvailable:    6523128 kB
+== bridge stress-300k MemAvailable:    6421748 kB
+== bridge stress-1m MemAvailable:    6287936 kB
+PERF_MANIFEST_OK 19 files
+== cli MemAvailable:    6539004 kB
+PERF_DIRECT_DONE
+PERF_MANIFEST_OK 19 files
+== native MemAvailable:    9506752 kB
+PERF_NATIVE_DONE
+PERF_MANIFEST_OK 19 files
+CAMPAIGN_R2_DONE

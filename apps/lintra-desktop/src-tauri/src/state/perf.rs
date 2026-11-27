@@ -6,7 +6,7 @@
 //! the process peak (VmHWM) belongs to that scenario alone:
 //!
 //! ```text
-//! LINTRA_PERF_SCENARIO=stress-300k TMPDIR=<disk dir> \
+//! LINTRA_PERF_SCENARIO=stress-300k LINTRA_PERF_INPUTS_DIR=<inputs> TMPDIR=<disk dir> \
 //!   cargo test --release … perf -- --ignored --nocapture
 //! ```
 //!
@@ -123,8 +123,9 @@ impl Bench {
         assert_eq!(frame["kind"], "result", "{operation}: {frame}");
         frame["payload"].clone()
     }
-    /// Plan for `inputs` (one path per trace, in trace order) in `mode`.
-    fn plan(&self, mode: &str, inputs: &[PathBuf]) -> Value {
+    /// Plan for `inputs` (one path per trace, in trace order) in `mode`;
+    /// returns the plan and the compiled schema hash Rust selected.
+    fn plan(&self, mode: &str, inputs: &[PathBuf]) -> (Value, Value) {
         self.ok("app_info", json!({"schemaVersion":1}));
         self.ok("client_ready", json!({"schemaVersion":1}));
         let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
@@ -135,6 +136,8 @@ impl Bench {
             json!({"schemaVersion":1,"schema_ref":schema_ref,"encoding":"utf8"}),
         );
         let configuration_ref = selected["configuration_ref"].clone();
+        let schema_hash = selected["schema_hash"].clone();
+        assert!(schema_hash.is_string(), "{selected}");
         let page = self.ok(
             "configuration_page",
             json!({"schemaVersion":1,"configuration_ref":configuration_ref,"offset":"0"}),
@@ -163,7 +166,7 @@ impl Bench {
                 .clone();
         }
         self.ok("plan_prepare", json!({"schemaVersion":1,"plan_ref":plan}));
-        plan
+        (plan, schema_hash)
     }
     fn start(&self, plan: &Value, mode: &str) -> Value {
         self.ok(
@@ -216,7 +219,7 @@ fn length_stress(dir: &std::path::Path, count: usize) -> PathBuf {
 /// The CAD-shaped synthetic flow: per trace EV (event, 12 bytes), K (record
 /// key, 12 bytes), Q (1 byte, allowed "1") and the rest unvalidated; B1, C
 /// and D join A on EV. A defect is Q = "2": exactly one E_INVALID_DOMAIN.
-fn cad_shape_bundle(dir: &std::path::Path) -> Configuration {
+fn write_cad_shape_bundle(dir: &std::path::Path) {
     let golden: Value = serde_json::from_str(include_str!(
         "../../../../../tests/golden/synthetic/v1/schema.json"
     ))
@@ -267,12 +270,28 @@ fn cad_shape_bundle(dir: &std::path::Path) -> Configuration {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("flow.json"), serde_json::to_vec(&raw).unwrap()).unwrap();
     fs::create_dir_all(dir.join("reference-data")).unwrap();
+}
+
+/// The external bundle under `dir` (`schemas/`, `reference-data/`), as the
+/// desktop loads LINTRA_SCHEMA_DIR and LINTRA_REFERENCE_DATA_DIR.
+fn external_bundle(dir: &std::path::Path) -> Configuration {
     let bundle = lintra::AnalysisBundle::from_selection(lintra::BundleSelection::External {
-        schema_root: schemas,
+        schema_root: dir.join("schemas"),
         reference_data_root: dir.join("reference-data"),
     })
     .unwrap();
     Configuration::new(bundle).unwrap()
+}
+
+/// Defective records of the CAD-shaped inputs: every `every`-th record of
+/// each trace, from index 0 (the oracle, independent of the files).
+fn cad_shape_defects(every: Option<usize>) -> u64 {
+    every.map_or(0, |n| {
+        CAD_SHAPE
+            .iter()
+            .map(|(_, count, _)| count.div_ceil(n) as u64)
+            .sum()
+    })
 }
 
 /// Inputs of the CAD-shaped flow and the number of defective records: every
@@ -313,40 +332,52 @@ fn guard(min: u64, step: &str) -> Result<(), Value> {
     }
 }
 
-fn measure(scenario: &str, min: u64) -> Result<Value, Value> {
+/// Reads the inputs written once by `perf_write_inputs_for_the_direct_call`
+/// (`LINTRA_PERF_INPUTS_DIR`): the CLI and the native campaign read the same
+/// files, whose SHA-256 manifest is checked outside this process before and
+/// after the measurement (tests/perf_manifest.py).
+fn measure(scenario: &str, min: u64, root: &std::path::Path) -> Result<Value, Value> {
     guard(min, "setup")?;
-    let inputs = tempfile::tempdir().unwrap();
     let (bench, mode, paths, expected) = match scenario {
         "stress-300k" | "stress-1m" => {
-            let count = if scenario == "stress-1m" {
+            let count: u64 = if scenario == "stress-1m" {
                 1_000_000
             } else {
                 300_000
             };
+            let path = root.join(format!("{scenario}.txt"));
+            // One 4-byte record and its LF per expected diagnostic.
+            assert_eq!(fs::metadata(&path).unwrap().len(), count * 5);
             let bench =
                 Bench::new(Configuration::new(lintra::AnalysisBundle::builtin().unwrap()).unwrap());
-            (
-                bench,
-                "local_only",
-                vec![length_stress(inputs.path(), count)],
-                count as u64,
-            )
+            (bench, "local_only", vec![path], count)
         }
         _ => {
-            let every = match scenario {
-                "cad-shape-0" => None,
-                "cad-shape-1" => Some(100),
-                "cad-shape-100" => Some(1),
+            let (name, every) = match scenario {
+                "cad-shape-0" => ("cad-0", None),
+                "cad-shape-1" => ("cad-1", Some(100)),
+                "cad-shape-100" => ("cad-100", Some(1)),
                 other => panic!("unknown scenario {other}"),
             };
-            let bench = Bench::new(cad_shape_bundle(inputs.path()));
-            let (paths, defects) = cad_shape_inputs(inputs.path(), every);
-            (bench, "full", paths, defects)
+            let paths = CAD_SHAPE
+                .iter()
+                .map(|(id, _, _)| root.join(name).join(format!("{id}.txt")))
+                .collect();
+            (
+                Bench::new(external_bundle(root)),
+                "full",
+                paths,
+                cad_shape_defects(every),
+            )
         }
     };
     let input_bytes: u64 = paths.iter().map(|p| fs::metadata(p).unwrap().len()).sum();
     let before = memory();
-    let plan = bench.plan(mode, &paths);
+    let (plan, schema_hash) = bench.plan(mode, &paths);
+    let files: Vec<String> = paths
+        .iter()
+        .map(|p| p.strip_prefix(root).unwrap().display().to_string())
+        .collect();
 
     // Run: start → terminal, repeated; every terminal checked against the oracle.
     let mut runs = Vec::new();
@@ -381,7 +412,7 @@ fn measure(scenario: &str, min: u64) -> Result<Value, Value> {
     let after_runs = memory();
     if expected == 0 {
         return Ok(
-            json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,
+            json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,"input_files":files,"schema_hash":schema_hash,
             "expected_diagnostics":0,"outcome":outcome,"run":stats(&runs),
             "first_query":stats(&publication),"memory":{"before":before,"after_runs":after_runs}}),
         );
@@ -465,7 +496,7 @@ fn measure(scenario: &str, min: u64) -> Result<Value, Value> {
     drop(bench);
     let after_drop = memory();
     Ok(
-        json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,
+        json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,"input_files":files,"schema_hash":schema_hash,
         "expected_diagnostics":expected,"outcome":outcome,"run":stats(&runs),"first_query":stats(&publication),
         "overview_ms":overview_ms,"page_128":stats(&pages),"select":stats(&selects),
         "filtered_code_query":stats(&filtered),"filtered_line_query":stats(&single),
@@ -504,8 +535,10 @@ fn perf_end_to_end_through_the_dispatcher() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(1536);
     let started = Instant::now();
-    let result = measure(&scenario, min).unwrap_or_else(|skipped| skipped);
-    let line = json!({"result":result,"seconds":started.elapsed().as_secs_f64(),
+    let root =
+        PathBuf::from(std::env::var("LINTRA_PERF_INPUTS_DIR").expect("LINTRA_PERF_INPUTS_DIR"));
+    let result = measure(&scenario, min, &root).unwrap_or_else(|skipped| skipped);
+    let line = json!({"result":result,"seconds":started.elapsed().as_secs_f64(),"inputs_dir":root,
         "temp_dir":std::env::temp_dir(),"available_mib_at_end":available_mib()});
     println!("LINTRA_PERF {line}");
     if let Ok(out) = std::env::var("LINTRA_PERF_OUT") {
@@ -523,7 +556,7 @@ fn perf_write_inputs_for_the_direct_call() {
     let root =
         PathBuf::from(std::env::var("LINTRA_PERF_INPUTS_DIR").expect("LINTRA_PERF_INPUTS_DIR"));
     fs::create_dir_all(&root).unwrap();
-    cad_shape_bundle(&root);
+    write_cad_shape_bundle(&root);
     for (name, every) in [("cad-0", None), ("cad-1", Some(100)), ("cad-100", Some(1))] {
         let dir = root.join(name);
         fs::create_dir_all(&dir).unwrap();
@@ -546,6 +579,7 @@ fn cad_shape_inputs_have_the_observed_counts_widths_and_defect_oracle() {
     for (every, expected) in [(None, 0u64), (Some(100), 1882), (Some(1), 187_926)] {
         let (paths, defects) = cad_shape_inputs(dir.path(), every);
         assert_eq!(defects, expected);
+        assert_eq!(cad_shape_defects(every), expected);
         for (path, (_, count, width)) in paths.iter().zip(CAD_SHAPE) {
             let data = fs::read(path).unwrap();
             assert_eq!(data.len(), count * (width + 1));
@@ -563,7 +597,8 @@ fn cad_shape_inputs_have_the_observed_counts_widths_and_defect_oracle() {
         }
     }
     // The flow compiles and exposes the four traces in order.
-    let bench = Bench::new(cad_shape_bundle(dir.path()));
+    write_cad_shape_bundle(dir.path());
+    let bench = Bench::new(external_bundle(dir.path()));
     let (paths, _) = cad_shape_inputs(dir.path(), None);
     bench.plan("full", &paths);
 }
