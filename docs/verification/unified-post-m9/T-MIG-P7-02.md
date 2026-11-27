@@ -1,6 +1,6 @@
 # T-MIG-P7-02 — XSS, content injection e CSP offline
 
-Data 27 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 27 novembre 2026. Stato: **APPROVED** dalla review Codex round 1 su `b1360c9` (R1 MINOR documentale recepito), in attesa di integrazione autorizzata; non DONE. Prerequisito
 T-MIG-P7-01 DONE (`integration` `f5472e2`). Branch `work/T-MIG-P7-02` da
 `f5472e2`, worktree `/home/alberto/Desktop/LINTRA/lintra-p7-02`.
 
@@ -92,9 +92,17 @@ non viene mai esercitata. Per provarla sul binario del prodotto: cella
 «Campo» della griglia resa con `dangerouslySetInnerHTML`, build completa,
 stessi scenari. La cattura mostra il markup diventato reale (la cella mostra
 solo «F1»: `<img>` e `<script>` sono elementi del DOM), e il collector
-registra **0 connessioni**: caricamento dell'immagine e handler inline
-bloccati (`img-src 'self'`, `script-src 'self'` senza `unsafe-inline`; uno
-`<script>` inserito così non viene eseguito). Gli stessi test Node falliscono
+registra **0 connessioni**. Questa misura riguarda il traffico, non
+l'esecuzione: l'`onerror` tenta una navigazione (`location=…`) che anche il
+guard `on_navigation(local_asset_origin)` di `src-tauri/src/main.rs`
+rifiuterebbe, quindi zero connessioni non distingue «handler bloccato dalla
+CSP» da «handler eseguito, navigazione rifiutata». Il blocco degli handler
+inline resta sostenuto dalla policy ispezionata (`img-src 'self'`,
+`script-src 'self'` senza `unsafe-inline`; uno `<script>` inserito con
+innerHTML non viene eseguito per specifica) e dalle evidenze dello spike; una
+misura diretta richiede una sonda di esecuzione indipendente da rete e
+navigazione, da valutare al checkpoint P7 (review Codex R1). Gli stessi test
+Node falliscono
 su quella mutazione (audit dei sorgenti e griglia). Evidenze in
 `lintra-review-handoffs/T-MIG-P7-02-evidence/` (binario mutato
 `f52a3ae2…`); sorgente ripristinato e ricompilato prima della campagna
@@ -109,8 +117,8 @@ contratto IPC, core, CLI, golden, dipendenze, workflow.
 
 | Requisito | Prova |
 | --- | --- |
-| Nessuna esecuzione | testo ostile mai markup (6 test Node, catture native); con markup iniettato apposta handler e script bloccati, 0 connessioni |
-| Nessuna chiamata remota | collector loopback 0 connessioni su dati ostili e sotto mutazione; CSP senza origini remote; bundle senza canali di rete raggiungibili |
+| Nessuna esecuzione | testo ostile mai markup (6 test Node, catture native); con markup iniettato apposta il blocco degli handler è sostenuto da policy ispezionata e spike, non misurato direttamente (R1) |
+| Nessuna chiamata remota | collector loopback 0 connessioni su dati ostili e sotto mutazione (misura del traffico, non dell'esecuzione); CSP senza origini remote; bundle senza canali di rete raggiungibili |
 | DOM solo testo | audit dei sorgenti (nessun sink HTML, attributi URL/stile costanti) e rendering dei componenti con dati Rust |
 | Policy di produzione ispezionata | `security_audit.py`: ACL e manifest generati, CSP, finestre, devtools, plugin, runtime, `dist` |
 
@@ -134,6 +142,10 @@ contratto IPC, core, CLI, golden, dipendenze, workflow.
 - Il collector misura connessioni verso un indirizzo loopback noto; un
   caricamento verso un altro host non sarebbe contato. È coperto dalla CSP
   (nessuna origine remota) e dall'audit del bundle, non dal collector.
+- Zero connessioni al collector non prova da solo che l'`onerror` iniettato
+  sotto mutazione non sia stato eseguito: il guard di navigazione ne
+  rifiuterebbe comunque la destinazione. Il blocco degli handler poggia su
+  policy ispezionata e spike; sonda di esecuzione diretta al checkpoint P7.
 - L'audit del bundle fissa le occorrenze di sink interne alle librerie
   nelle versioni bloccate: un aggiornamento di React o Vite richiederà di
   rivederle (il controllo fallisce in modo esplicito).
