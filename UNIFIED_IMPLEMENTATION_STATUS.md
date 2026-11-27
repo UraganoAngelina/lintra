@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **85/128 DONE;43 rimanenti** (18U-* e31MIG).
+Conteggio unificato: **86/128 DONE;42 rimanenti** (18U-* e30MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -131,7 +131,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P6-08 | T-MIG-P6-07 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-08.md) | «Salva il report» in Risultati: solo report_ref e formato, dialogo/conferme/writer/pubblicazioni in Rust (backend P4-10 invariato), receipt con due pubblicazioni non dette atomic pair, ruoli pubblicati, durabilità e pulizia; export per istanza conservato fra report e salvataggi, esito ignoto senza retry cieco; desktop 86, Node 185 PASS; nativo 74/74+chiusura (round 1), JSONL = CLI; 4291843+7aa8e58;review Codex round 1 CHANGES_REQUESTED (P608-01/02), round 2 APPROVED, MINOR documentale P608-03 recepito in chiusura;CI delta NOT_RUN,al checkpoint blocco | Acceptance export intero, byte del writer canonico, nessun atomic pair, overwrite nativo PASS; G-MIG-6 NOT_VERIFIED |
 | T-MIG-P6-09 | T-MIG-P6-02, T-MIG-P6-03, T-MIG-P6-04, T-MIG-P6-05, T-MIG-P6-06, T-MIG-P6-07, T-MIG-P6-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-09.md) | parità golden del percorso desktop: 12 scenari LocalOnly e 3 Full SIOC referential dal worker reale a overview, paging, filtri, dettaglio ed export JSONL/CSV, confrontati con gli oracoli committati; fix ordine by_code dell'overview (PAGING.md); desktop 88, Node 185 PASS; golden core 13+8 PASS; 8784db0;review Codex round 1 APPROVED senza rilievi;CI delta NOT_RUN,dopo P6-10 | Acceptance matrice LocalOnly + backend Full con SHA, golden byte-identici, nessuna feature futura PASS; G-MIG-6 NOT_VERIFIED (UI Full P6-10) |
 | T-MIG-P6-10 | T-MIG-P6-09, T-MIG-P5-10 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-10.md) | risultati, dettaglio cross-trace ed export Full in React dai DTO Rust (renderer già generico: estratto solo ContextEntries); contenuto XLSX dei 15 golden cella per cella e XLSX nativo Full = CLI validate-flow; dettaglio Full con guida/posizione del tracciato e contesto S/T; desktop 89, Node 190 PASS; nativo 3 scenari Full + 2 baseline; 3a99726;review Codex round 1 APPROVED;CI delta al checkpoint blocco P6 | Acceptance parità Full e LocalOnly con l'oracolo Rust, nessuna logica cross-record in React PASS; G-MIG-6 NOT_VERIFIED (checkpoint P6) |
-| T-MIG-P7-01 | T-MIG-P6-09 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-01.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-01 | T-MIG-P6-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-01.md) | fuzz IPC sul dispatcher reale AppState::handle: payload delle 32 operazioni con handle vivi (6 281 chiamate, 1 087 rifiuti di protocollo obbligatori) ed envelope/byte (5 323), nessun panic, risposte nel contratto esatto di IPC v1; nessun difetto di prodotto; desktop 92 PASS; 86e77bf+6a614e5;review Codex round 1 APPROVED con MINOR R1, round 2 APPROVED R1 risolto;MSVC e CI remota al checkpoint blocco P7 | Acceptance rifiuto tipizzato e nessun panic PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-02 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-02.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-03.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-04 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-04.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
@@ -755,3 +755,17 @@ build MSVC PASS sugli stessi sorgenti; 9 scene P6 su WebView2 più baseline
 Review Codex round 1 APPROVED (`lintra-review-handoffs/G-MIG-6-CODEX-REVIEW.md`).
 Conteggio task invariato (85/128). G-MIG-7/8/9 e G-REL aperti. Prossima
 tecnicamente disponibile T-MIG-P7-01.
+
+Chiusura T-MIG-P7-01, 27 novembre 2026: **DONE**, **86/128 (67,2%)**, 42
+rimanenti. Autore Claude Code, commit 86e77bf e 6a614e5 su base b6aa4b8.
+Test negativi e fuzz IPC sul dispatcher reale: payload delle 32 operazioni
+con handle vivi di una sessione sintetica, envelope e byte; 11 604 chiamate
+senza panic, risposte nel contratto esatto di IPC v1, mutazioni strutturali
+rifiutate come errori di protocollo prima dello stato. Nessun difetto di
+prodotto, nessun codice di produzione cambiato. Review Codex round 1
+APPROVED con MINOR R1 (oracolo senza controllo di `error.schemaVersion` e
+chiavi extra), corretto nel round 2 e APPROVED
+(`lintra-review-handoffs/T-MIG-P7-01-CODEX-REVIEW.md`). Integrazione
+autorizzata dall'autore: fast-forward di integration, nessun push. MSVC e CI
+remota dei nuovi test al checkpoint del blocco P7; G-MIG-7 e G-REL aperti.
+Prossime tecnicamente disponibili T-MIG-P7-02, T-MIG-P7-04, T-MIG-P7-05.

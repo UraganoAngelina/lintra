@@ -1,6 +1,11 @@
 # T-MIG-P7-01 — Negative tests IPC e payload fuzz
 
-Data 27 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 APPROVED su
+`86e77bf` con un MINOR (R1, oracolo delle risposte), round 2 APPROVED su
+`6a614e5` con R1 risolto (`lintra-review-handoffs/T-MIG-P7-01-CODEX-REVIEW.md`).
+Integrazione autorizzata dall'autore per fast-forward di `integration`,
+senza push. MSVC e CI remota dei nuovi test NOT_RUN, al checkpoint del blocco
+P7; G-MIG-7 NOT_VERIFIED. Prerequisito
 T-MIG-P6-09 DONE; G-MIG-6 PASS (prerequisito di ingresso della fase P7),
 `integration` `b6aa4b8`. Branch `work/T-MIG-P7-01` da `b6aa4b8`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p7-01`.
@@ -126,5 +131,5 @@ dipendenze, workflow, renderer.
 - Run Full e catalogo esterno non sono nella sessione di fuzz (il bundle è
   quello incorporato); i decoder sono gli stessi per le due modalità.
 
-Prossime tecnicamente disponibili dopo l'integrazione: T-MIG-P7-02,
+Prossime tecnicamente disponibili: T-MIG-P7-02,
 T-MIG-P7-04, T-MIG-P7-05.
