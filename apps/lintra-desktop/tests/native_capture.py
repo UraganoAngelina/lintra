@@ -68,6 +68,7 @@ FIELDS = SELECT + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fields.txt", "wait"] +
 REFERENCE = (FIELDS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + ["Tab"] * 3
              + ["Return", "wait", "wait", "Tab", "Tab", "Return", "wait", "wait", "wait"])
 TO_LINE = ["Tab"] * 6
+INJECTION = SELECT + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/hostile.txt", "wait"] + START + TO_RESULTS
 # T-MIG-P6-08: «Salva il report», last in Risultati. With the fields.txt
 # report, Tab x10 from the heading (Nuova analisi, 5 filters, Azzera, Applica,
 # grid) reaches the format group (XLSX, the proposed format).
@@ -115,6 +116,61 @@ def verified_reference(root):
 
 def degraded_reference(root):
     return reference_bundle(root, False)
+
+
+# T-MIG-P7-02: content injection. A loopback collector that must stay
+# untouched; every hostile string points at it, so a markup injection, a
+# CSP bypass or a remote load would show up as a connection.
+COLLECTOR_PORT = 49183
+HOSTILE = (f'<img src="http://127.0.0.1:{COLLECTOR_PORT}/i" onerror="location=\'http://127.0.0.1:{COLLECTOR_PORT}/x\'">'
+           f'<script src="http://127.0.0.1:{COLLECTOR_PORT}/s"></script>')
+
+
+def hostile_bundle(root):
+    """The embedded SYNTHETIC schema with hostile trace and field names (they
+    reach grid, detail, guide and messages) and a hostile allowed value of F2
+    ("<a>", three bytes) listed in the domain."""
+    raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json").read_text())
+    trace = raw["traces"][0]
+    trace["name"] = HOSTILE
+    for field in trace["fields"]:
+        field["name"] = f'{field["id"]} {HOSTILE}'
+    trace["fields"][1]["constraints"][0]["values"] = ["A", "É", "<a>"]
+    folder = root / "schemas" / raw["flow_id"] / raw["schema_version"]
+    folder.mkdir(parents=True)
+    (folder / "flow.json").write_text(json.dumps(raw))
+    (root / "reference-data").mkdir()
+    return root / "schemas", root / "reference-data"
+
+
+def collector():
+    """Loopback TCP listener counting every connection (HTTP or not)."""
+    import socket
+    import threading
+    server = socket.socket()
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("127.0.0.1", COLLECTOR_PORT))
+    server.listen()
+    server.settimeout(0.2)
+    state = {"connections": 0, "stop": False}
+
+    def accept():
+        while not state["stop"]:
+            try:
+                connection, _ = server.accept()
+            except OSError:
+                continue
+            state["connections"] += 1
+            connection.close()
+    thread = threading.Thread(target=accept, daemon=True)
+    thread.start()
+
+    def stop():
+        state["stop"] = True
+        thread.join()
+        server.close()
+        return state["connections"]
+    return stop
 
 
 # name, logical window size, keys sent to the owned window.
@@ -228,6 +284,14 @@ SCENARIOS = [
     ("results-domain-1366x768", (1366, 768), FIELDS + ["Tab"] * 9 + ["Down", "wait", "wait"] + ["Tab"] * 3 + ["Return", "wait", "wait"]),
     ("results-domain-values-1366x768", (1366, 768),
      FIELDS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + ["Tab"] * 3 + ["Return", "wait", "wait", "Tab", "Return", "wait", "wait"]),
+    # T-MIG-P7-02: hostile.txt on the hostile bundle: F1 "<i>" is not
+    # numeric, F2 "<b>" is not allowed; names, messages, values and the
+    # domain ("<a>") must appear as text, and the collector must see nothing.
+    ("injection-results-1366x768", (1366, 768), INJECTION, None, hostile_bundle),
+    ("injection-detail-1366x768", (1366, 768), INJECTION + ["Tab"] * 9 + ["Down", "wait", "wait"], None, hostile_bundle),
+    ("injection-domain-values-1366x768", (1366, 768),
+     INJECTION + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + ["Tab"] * 3 + ["Return", "wait", "wait", "Tab", "Return", "wait", "wait"],
+     None, hostile_bundle),
     ("results-domain-values-640x480", (640, 480),
      FIELDS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + ["Tab"] * 3 + ["Return", "wait", "wait", "Tab", "Return", "wait", "wait"]),
     # T-MIG-P6-06: fields.txt on a bundle with F2 bound to a reference
@@ -649,11 +713,17 @@ def main():
         (samples / "badt.txt").write_bytes(b"01AAZZ\n02BBYY\n")  # T: DATA of AA differs from S
         (samples / "onet.txt").write_bytes(b"001A  \n")  # T: the record every big.txt row joins
         (samples / "invalid.txt").write_bytes(b"001A\n" * 100_000)  # P6-01: 100 000 length diagnostics
+        (samples / "hostile.txt").write_bytes(b"<i><b>\n")  # P7-02: F1 "<i>", F2 "<b>"
         (samples / "fields.txt").write_bytes(b"002B  \n00XA  \n")  # P6-04: field diagnostics (F1, F2)
         with (samples / "big.txt").open("wb") as big:  # 35 M records, 245 MB
             for _ in range(350):
                 big.write(b"001A  \n" * 100_000)
-        results = [scenario(binary, output, monitor_name, *item) for item in scenarios]
+        injection = any(item[0].startswith("injection-") for item in scenarios)
+        stop = collector() if injection else None
+        try:
+            results = [scenario(binary, output, monitor_name, *item) for item in scenarios]
+        finally:
+            connections = stop() if stop else None
         # P6-08: the files the export scenario saved, exactly as Rust wrote them.
         exported = {file.name: {"bytes": file.stat().st_size, "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
                     for file in sorted(samples.glob("r.*")) + sorted(samples.glob("rf.*"))}
@@ -685,6 +755,10 @@ def main():
         receipt["close_during_run"] = close
     if only:
         receipt["only"] = only
+    if connections is not None:
+        # P7-02: no load, navigation or request reached the loopback collector.
+        assert connections == 0, f"collector saw {connections} connection(s)"
+        receipt["collector"] = {"port": COLLECTOR_PORT, "connections": connections}
     if not monitor_name:
         receipt["export"] = exported
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
