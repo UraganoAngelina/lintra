@@ -1,0 +1,58 @@
+{
+  "available_mib_at_end": 6961,
+  "result": {
+    "expected_diagnostics": 0,
+    "first_query": {
+      "max_ms": 0.042679999999999996,
+      "min_ms": 0.033225000000000005,
+      "n": 5,
+      "p50_ms": 0.036508,
+      "p95_ms": 0.042679999999999996,
+      "samples_ms": [
+        0.033225000000000005,
+        0.034577,
+        0.042679999999999996,
+        0.037439,
+        0.036508
+      ]
+    },
+    "input_bytes": 8728731,
+    "memory": {
+      "after_runs": {
+        "hwm_kib": 219556,
+        "rss_kib": 219556
+      },
+      "before": {
+        "hwm_kib": 20548,
+        "rss_kib": 20548
+      }
+    },
+    "mode": "full",
+    "outcome": {
+      "completeness": "complete",
+      "kind": "validation",
+      "report_available": true,
+      "schemaVersion": 1,
+      "status": "completed_valid",
+      "truncated": false
+    },
+    "run": {
+      "max_ms": 352.63239899999996,
+      "min_ms": 276.262901,
+      "n": 5,
+      "p50_ms": 287.413941,
+      "p95_ms": 352.63239899999996,
+      "samples_ms": [
+        352.63239899999996,
+        311.01462000000004,
+        276.262901,
+        279.128591,
+        287.413941
+      ]
+    },
+    "scenario": "cad-shape-0",
+    "status": "MEASURED"
+  },
+  "seconds": 1.543275783,
+  "temp_dir": "/home/alberto/.cache/lintra-p704-tmp"
+}

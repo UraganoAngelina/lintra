@@ -1,0 +1,390 @@
+{
+  "binary_sha256": "dbc4e368cf0a68b4df41095223442f2c67b265f1b2d9ed707d1fb8f7df919929",
+  "tmpdir": "/home/alberto/.cache/lintra-p704-tmp",
+  "sessions": {
+    "stress-300k": {
+      "status": "MEASURED",
+      "sample": "stress300k.txt",
+      "exit_code": 0,
+      "launch_to_window_ms": 810.3,
+      "run_to_published_ms": 405.4,
+      "selection_input_to_change": {
+        "n": 20,
+        "timeouts": 0,
+        "p50_ms": 142.36,
+        "p95_ms": 158.94,
+        "max_ms": 166.81,
+        "samples_ms": [
+          64.87,
+          57.7,
+          146.43,
+          110.48,
+          148.05,
+          150.06,
+          118.87,
+          142.36,
+          153.04,
+          157.44,
+          158.94,
+          148.65,
+          146.11,
+          144.15,
+          128.34,
+          166.81,
+          141.02,
+          140.11,
+          139.18,
+          119.64
+        ]
+      },
+      "page_input_to_change": {
+        "n": 10,
+        "timeouts": 0,
+        "p50_ms": 104.23,
+        "p95_ms": 148.56,
+        "max_ms": 148.56,
+        "samples_ms": [
+          148.56,
+          58.93,
+          57.09,
+          56.21,
+          105.54,
+          102.19,
+          105.01,
+          118.67,
+          104.23,
+          122.66
+        ]
+      },
+      "frame_capture_ms_max": 64.61,
+      "memory": {
+        "idle": {
+          "processes": [
+            {
+              "pid": 483842,
+              "name": "lintra-desktop",
+              "rss_kib": 155008,
+              "hwm_kib": 155008,
+              "pss_kib": 95465
+            },
+            {
+              "pid": 483887,
+              "name": "WebKitWebProces",
+              "rss_kib": 226952,
+              "hwm_kib": 229688,
+              "pss_kib": 170817
+            },
+            {
+              "pid": 483857,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 63736,
+              "hwm_kib": 63736,
+              "pss_kib": 35312
+            }
+          ],
+          "total_rss_kib": 445696,
+          "total_pss_kib": 301594
+        },
+        "after_run": {
+          "processes": [
+            {
+              "pid": 483842,
+              "name": "lintra-desktop",
+              "rss_kib": 173128,
+              "hwm_kib": 184712,
+              "pss_kib": 110710
+            },
+            {
+              "pid": 484109,
+              "name": "bwrap",
+              "rss_kib": 2388,
+              "hwm_kib": 2388,
+              "pss_kib": 179
+            },
+            {
+              "pid": 484110,
+              "name": "bwrap",
+              "rss_kib": 1352,
+              "hwm_kib": 1352,
+              "pss_kib": 138
+            },
+            {
+              "pid": 484111,
+              "name": "glycin-svg",
+              "rss_kib": 17908,
+              "hwm_kib": 17908,
+              "pss_kib": 8267
+            },
+            {
+              "pid": 483887,
+              "name": "WebKitWebProces",
+              "rss_kib": 239964,
+              "hwm_kib": 239964,
+              "pss_kib": 182934
+            },
+            {
+              "pid": 483857,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 63864,
+              "hwm_kib": 63864,
+              "pss_kib": 34660
+            }
+          ],
+          "total_rss_kib": 498604,
+          "total_pss_kib": 336888
+        },
+        "after_selection": {
+          "processes": [
+            {
+              "pid": 483842,
+              "name": "lintra-desktop",
+              "rss_kib": 175088,
+              "hwm_kib": 184712,
+              "pss_kib": 112970
+            },
+            {
+              "pid": 483887,
+              "name": "WebKitWebProces",
+              "rss_kib": 285868,
+              "hwm_kib": 295380,
+              "pss_kib": 228997
+            },
+            {
+              "pid": 483857,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 63864,
+              "hwm_kib": 63864,
+              "pss_kib": 34825
+            }
+          ],
+          "total_rss_kib": 524820,
+          "total_pss_kib": 376792
+        },
+        "after_paging": {
+          "processes": [
+            {
+              "pid": 483842,
+              "name": "lintra-desktop",
+              "rss_kib": 175068,
+              "hwm_kib": 184712,
+              "pss_kib": 112950
+            },
+            {
+              "pid": 483887,
+              "name": "WebKitWebProces",
+              "rss_kib": 289372,
+              "hwm_kib": 295380,
+              "pss_kib": 232497
+            },
+            {
+              "pid": 483857,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 63864,
+              "hwm_kib": 63864,
+              "pss_kib": 34825
+            }
+          ],
+          "total_rss_kib": 528304,
+          "total_pss_kib": 380272
+        }
+      },
+      "spools_after_exit": [],
+      "stderr_lines": [
+        "",
+        "(lintra-desktop:483842): Gtk-CRITICAL **: 16:40:52.210: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+      ]
+    },
+    "stress-1m": {
+      "status": "MEASURED",
+      "sample": "stress1m.txt",
+      "exit_code": 0,
+      "launch_to_window_ms": 624.7,
+      "run_to_published_ms": 1170.8,
+      "selection_input_to_change": {
+        "n": 20,
+        "timeouts": 0,
+        "p50_ms": 137.16,
+        "p95_ms": 158.97,
+        "max_ms": 161.62,
+        "samples_ms": [
+          57.5,
+          56.37,
+          158.97,
+          153.7,
+          137.59,
+          136.02,
+          117.81,
+          143.99,
+          137.16,
+          127.79,
+          116.53,
+          137.79,
+          138.4,
+          157.6,
+          146.94,
+          132.32,
+          157.96,
+          135.3,
+          161.62,
+          135.88
+        ]
+      },
+      "page_input_to_change": {
+        "n": 10,
+        "timeouts": 0,
+        "p50_ms": 105.69,
+        "p95_ms": 117.32,
+        "max_ms": 117.32,
+        "samples_ms": [
+          105.55,
+          52.53,
+          53.19,
+          54.78,
+          113.35,
+          105.69,
+          116.43,
+          115.03,
+          117.32,
+          111.66
+        ]
+      },
+      "frame_capture_ms_max": 60.13,
+      "memory": {
+        "idle": {
+          "processes": [
+            {
+              "pid": 485264,
+              "name": "lintra-desktop",
+              "rss_kib": 157068,
+              "hwm_kib": 157268,
+              "pss_kib": 96319
+            },
+            {
+              "pid": 485303,
+              "name": "WebKitWebProces",
+              "rss_kib": 226824,
+              "hwm_kib": 228488,
+              "pss_kib": 169801
+            },
+            {
+              "pid": 485287,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 64116,
+              "hwm_kib": 64124,
+              "pss_kib": 34944
+            }
+          ],
+          "total_rss_kib": 448008,
+          "total_pss_kib": 301064
+        },
+        "after_run": {
+          "processes": [
+            {
+              "pid": 485264,
+              "name": "lintra-desktop",
+              "rss_kib": 175428,
+              "hwm_kib": 186864,
+              "pss_kib": 112334
+            },
+            {
+              "pid": 485521,
+              "name": "bwrap",
+              "rss_kib": 2392,
+              "hwm_kib": 2392,
+              "pss_kib": 181
+            },
+            {
+              "pid": 485522,
+              "name": "bwrap",
+              "rss_kib": 1356,
+              "hwm_kib": 1356,
+              "pss_kib": 140
+            },
+            {
+              "pid": 485523,
+              "name": "glycin-svg",
+              "rss_kib": 17948,
+              "hwm_kib": 17948,
+              "pss_kib": 8245
+            },
+            {
+              "pid": 485303,
+              "name": "WebKitWebProces",
+              "rss_kib": 236344,
+              "hwm_kib": 238524,
+              "pss_kib": 178996
+            },
+            {
+              "pid": 485287,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 64244,
+              "hwm_kib": 64244,
+              "pss_kib": 34781
+            }
+          ],
+          "total_rss_kib": 497712,
+          "total_pss_kib": 334677
+        },
+        "after_selection": {
+          "processes": [
+            {
+              "pid": 485264,
+              "name": "lintra-desktop",
+              "rss_kib": 186936,
+              "hwm_kib": 186936,
+              "pss_kib": 124257
+            },
+            {
+              "pid": 485303,
+              "name": "WebKitWebProces",
+              "rss_kib": 287012,
+              "hwm_kib": 296332,
+              "pss_kib": 229826
+            },
+            {
+              "pid": 485287,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 64244,
+              "hwm_kib": 64244,
+              "pss_kib": 34945
+            }
+          ],
+          "total_rss_kib": 538192,
+          "total_pss_kib": 389028
+        },
+        "after_paging": {
+          "processes": [
+            {
+              "pid": 485264,
+              "name": "lintra-desktop",
+              "rss_kib": 186936,
+              "hwm_kib": 186936,
+              "pss_kib": 124245
+            },
+            {
+              "pid": 485303,
+              "name": "WebKitWebProces",
+              "rss_kib": 291576,
+              "hwm_kib": 296332,
+              "pss_kib": 234390
+            },
+            {
+              "pid": 485287,
+              "name": "WebKitNetworkPr",
+              "rss_kib": 64244,
+              "hwm_kib": 64244,
+              "pss_kib": 34945
+            }
+          ],
+          "total_rss_kib": 542756,
+          "total_pss_kib": 393580
+        }
+      },
+      "spools_after_exit": [],
+      "stderr_lines": [
+        "",
+        "(lintra-desktop:485264): Gtk-CRITICAL **: 16:42:03.743: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+      ]
+    }
+  }
+}
