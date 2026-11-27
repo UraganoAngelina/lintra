@@ -110,8 +110,12 @@ dialogo GTK, senza dati.
   quei messaggi.
 - **Temporanei**: spool per run 0700 (Unix) nel TMPDIR, rimosso a ogni
   chiusura normale e quando una nuova run lo sostituisce. Lo scratch XLSX
-  usa `tempfile_in` (file anonimi 0600, eliminati alla chiusura e, per
-  costruzione, anche in caso di crash; non esercitato dalla campagna). Lo staging `.part` degli export eredita il confine della
+  dell'export sta nella directory privata dello stesso spool: il desktop
+  passa `report.private_root()` e il core applica `with_temp_dir`
+  (`src/report/export.rs`). Sono file anonimi `tempfile_in` (0600,
+  eliminati alla chiusura e, per costruzione, anche in caso di crash;
+  non esercitato dalla campagna). La directory 0700 copre quindi anche
+  lo scratch. Lo staging `.part` degli export eredita il confine della
   destinazione (core invariato).
 - **Crash recovery**: dopo un crash lo spool resta nel TMPDIR, privato. Il
   prodotto non lo rimuove e non lo riusa (D05): l'operatore chiude le
@@ -193,12 +197,21 @@ La correzione dello spool è confermata dalla verifica indipendente.
   resta quella della campagna su `bbdd354`: il conteggio non cambia
   metodo di misura, e la campagna di crash non è stata ripetuta.
 - **R3 (MINOR), recepito.** `LOCAL_DATA_INVENTORY.md`: nuova riga per lo
-  spool desktop, riga XLSX corretta (il desktop usa il temp OS tramite
-  `tempfile_in`), riga WebView con quanto osservato su Linux, tenuto
+  spool desktop, riga XLSX, riga WebView con quanto osservato su Linux, tenuto
   distinto da Windows, ancora da qualificare.
 - Nota: `dumped-results-1366x768.png` è identica a
   `closed-results-1366x768.png` (stesso SHA-256 `9d4afb03…`). La funzione
   `dumped` non ne registra il digest: è una cattura di contesto, non una
   prova.
+
+## Round 2 approvato e R4
+
+Rapporto `lintra-review-handoffs/T-MIG-P7-03.review-2.md`: APPROVE su
+`3ed2a93`, con R1 risolto e R2/R3 recepiti. R4 (MINOR documentale):
+inventario e dossier dicevano che lo scratch XLSX del desktop usa il temp
+OS generico, ma il chiamante reale (`exports.rs`) passa
+`report.private_root()` e il core lo applica con `with_temp_dir`. Ho
+corretto la riga dell'inventario e la policy «Temporanei» qui sopra,
+tenendo distinto il percorso della CLI. Nessuna modifica di produzione.
 
 Prossime tecnicamente disponibili: T-MIG-P7-04, T-MIG-P7-05, T-MIG-P7-06.
