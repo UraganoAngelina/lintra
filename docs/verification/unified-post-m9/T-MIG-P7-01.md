@@ -63,6 +63,31 @@ protocollo obbligatorio; 5 323 envelope/byte), nessun panic, nessuna
 risposta fuori contratto. **Nessun difetto del prodotto** trovato; nessuna
 modifica al codice di produzione.
 
+## Rework dopo la review Codex round 1 (R1, MINOR)
+
+La review di `86e77bf` (APPROVED) ha rilevato che l'oracolo delle risposte
+non controllava `error.schemaVersion` né l'assenza di chiavi in più
+nell'envelope: una regressione del producer su questi punti non avrebbe fatto
+fallire le campagne. Scelta dell'autore: rafforzare l'oracolo.
+
+- `typed` richiede ora le chiavi esatte di CONTRACT.md: risultato
+  `schemaVersion`, `request_id`, `kind`, `payload`; errore `schemaVersion`,
+  `request_id`, `kind`, `error`; DTO d'errore `schemaVersion` (= 1),
+  `category`, `code`.
+- Nuovo test `the_reply_oracle_refuses_frames_outside_the_contract`: i tre
+  frame indicati da Codex (versione interna 2, versione sostituita da una
+  chiave in più, chiave sconosciuta nell'envelope) e altri quattro (chiave in
+  più in un risultato, categoria sbagliata, codice sconosciuto, versione
+  esterna 2) sono rifiutati dall'oracolo.
+- Le risposte reali delle due campagne (11 604 chiamate) soddisfano
+  l'oracolo rafforzato.
+
+Mutazioni rieseguite con log (`lintra-review-handoffs/T-MIG-P7-01-evidence/`):
+`unwrap` sul `limit` di `results_page` (2 FAIL), campi sconosciuti accettati
+da `app_info`/`client_ready` (1 FAIL), **producer degli errori con
+`schemaVersion` interno 2** (2 FAIL: prova R1 da capo a fondo); codice reale
+3/3.
+
 ## Cosa NON cambia
 
 Codice di produzione Rust e TypeScript, contratto IPC v1, core, CLI, golden,
@@ -81,11 +106,11 @@ dipendenze, workflow, renderer.
 | Verifica | Esito |
 | --- | --- |
 | `cargo fmt -- --check` (desktop) | PASS (0) |
-| `cargo test --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2` | PASS (0): 91 passed, 1 ignored (2 nuovi) |
+| `cargo test --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2` | PASS (0): 92 passed, 1 ignored (3 nuovi, dopo il rework R1) |
 | `cargo clippy … --all-targets … -- -D warnings` / `cargo build …` | PASS / PASS |
-| Mutazioni (solo `state::fuzz`) | `unwrap()` al posto del rifiuto del `limit` di `results_page`: 2 FAIL (panic intercettato); controllo dei campi sconosciuti di `app_info`/`client_ready` rimosso: 1 FAIL; codice reale 2/2 |
+| Mutazioni (solo `state::fuzz`, con log) | `unwrap()` sul `limit` di `results_page`: 2 FAIL (panic intercettato); campi sconosciuti accettati da `app_info`/`client_ready`: 1 FAIL; `schemaVersion` 2 nel DTO d'errore del producer: 2 FAIL; codice reale 3/3 |
 | `npm run lint` / `npm test` | PASS / 190 PASS (frontend invariato) |
-| `native_smoke.py` (sessione reale) | PASS (0), binario `9c3992a352560e76a1660806ddeb3d9c8f408c9ee0869e7863db991baead5750` |
+| `native_smoke.py` (sessione reale) | PASS (0), binario `9c3992a352560e76a1660806ddeb3d9c8f408c9ee0869e7863db991baead5750` (invariato dopo il rework: solo test) |
 | Catture native | NOT_RUN: nessun cambiamento visibile |
 | MSVC, CI remota | NOT_RUN in questa task: i test sono indipendenti dalla piattaforma (sul ramo Windows il flag del guard WebView2 è impostato come nei test esistenti); entrano nella CI al checkpoint del blocco P7 |
 

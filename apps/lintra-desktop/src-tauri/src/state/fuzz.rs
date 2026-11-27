@@ -101,6 +101,16 @@ fn frame(operation: &str, payload: &Value) -> Vec<u8> {
         .unwrap()
 }
 
+/// Sorted keys of a JSON object (empty for any other value).
+fn keys(value: &Value) -> Vec<&str> {
+    let mut keys: Vec<&str> = value
+        .as_object()
+        .map(|o| o.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    keys.sort_unstable();
+    keys
+}
+
 /// The closed reply contract of IPC v1; returns the parsed frame.
 fn typed(raw: &[u8], reply: &[u8]) -> Value {
     let shown = || String::from_utf8_lossy(&raw[..raw.len().min(400)]).into_owned();
@@ -123,8 +133,15 @@ fn typed(raw: &[u8], reply: &[u8]) -> Value {
                 .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
             && String::from_utf8_lossy(raw).contains(&format!("\"{id}\""))
     };
+    // CONTRACT.md: the envelope and the error DTO have exactly these keys
+    // (R1 of the Codex review: no extra field, the inner schemaVersion too).
     match frame["kind"].as_str() {
         Some("result") => {
+            assert_eq!(
+                keys(&frame),
+                ["kind", "payload", "request_id", "schemaVersion"],
+                "{frame}"
+            );
             assert!(frame["request_id"].as_str().is_some_and(echoed), "{frame}");
             assert_eq!(frame["payload"]["schemaVersion"], 1);
         }
@@ -136,7 +153,17 @@ fn typed(raw: &[u8], reply: &[u8]) -> Value {
                 .unwrap_or_else(|| panic!("untyped error {frame} for {}", shown()))
                 .1;
             assert_eq!(frame["error"]["category"], category, "{}", shown());
-            assert_eq!(frame["error"].as_object().unwrap().len(), 3, "{frame}");
+            assert_eq!(
+                keys(&frame),
+                ["error", "kind", "request_id", "schemaVersion"],
+                "{frame}"
+            );
+            assert_eq!(
+                keys(&frame["error"]),
+                ["category", "code", "schemaVersion"],
+                "{frame}"
+            );
+            assert_eq!(frame["error"]["schemaVersion"], 1, "{frame}");
             assert!(
                 frame["request_id"].is_null() || frame["request_id"].as_str().is_some_and(echoed),
                 "{frame}"
@@ -665,4 +692,38 @@ fn malformed_envelopes_and_raw_bytes_are_typed_errors_without_a_request_id() {
     assert_eq!(s.op("results_overview", &seeds[20].1)["kind"], "result");
     println!("IPC_ENVELOPE_FUZZ calls={calls}");
     assert!(calls > 5_000, "{calls}");
+}
+
+/// The oracle itself (R1): frames outside the IPC v1 reply contract are
+/// refused, so a producer regression on them would fail the campaigns.
+#[test]
+fn the_reply_oracle_refuses_frames_outside_the_contract() {
+    let error =
+        |error: Value| json!({"schemaVersion":1,"request_id":null,"kind":"error","error":error});
+    let good = error(json!({"schemaVersion":1,"category":"protocol","code":"IPC_INVALID_MESSAGE"}));
+    typed(b"{}", &serde_json::to_vec(&good).unwrap());
+    let result = json!({"schemaVersion":1,"request_id":"fuzz_1","kind":"result","payload":{"schemaVersion":1}});
+    typed(b"\"fuzz_1\"", &serde_json::to_vec(&result).unwrap());
+    let mut extra_envelope = good.clone();
+    extra_envelope["extra"] = json!(1);
+    let mut extra_result = result.clone();
+    extra_result["extra"] = json!(1);
+    for bad in [
+        // Inner schemaVersion 2; missing and replaced by an extra key.
+        error(json!({"schemaVersion":2,"category":"protocol","code":"IPC_INVALID_MESSAGE"})),
+        error(json!({"extra":1,"category":"protocol","code":"IPC_INVALID_MESSAGE"})),
+        // An unknown envelope key, on an error and on a result.
+        extra_envelope,
+        extra_result,
+        // Wrong category for the code; unknown code; wrong outer version.
+        error(json!({"schemaVersion":1,"category":"technical","code":"IPC_INVALID_MESSAGE"})),
+        error(json!({"schemaVersion":1,"category":"protocol","code":"IPC_OTHER"})),
+        json!({"schemaVersion":2,"request_id":null,"kind":"error","error":{"schemaVersion":1,"category":"protocol","code":"IPC_INVALID_MESSAGE"}}),
+    ] {
+        let bytes = serde_json::to_vec(&bad).unwrap();
+        assert!(
+            catch_unwind(|| typed(b"\"fuzz_1\"", &bytes)).is_err(),
+            "accepted {bad}"
+        );
+    }
 }
