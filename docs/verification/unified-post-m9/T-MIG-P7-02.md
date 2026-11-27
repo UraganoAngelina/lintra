@@ -1,6 +1,11 @@
 # T-MIG-P7-02 — XSS, content injection e CSP offline
 
-Data 27 novembre 2026. Stato: **APPROVED** dalla review Codex round 1 su `b1360c9` (R1 MINOR documentale recepito), in attesa di integrazione autorizzata; non DONE. Prerequisito
+Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 APPROVED su
+`b1360c9` con un MINOR documentale (R1, misura del traffico vs esecuzione),
+recepito in `3e6c3e3` (`lintra-review-handoffs/T-MIG-P7-02.review-1.md`).
+Integrazione autorizzata dall'autore per fast-forward di `integration`,
+senza push. Windows/WebView2 e CI remota NOT_RUN, al checkpoint del blocco
+P7; G-MIG-7 NOT_VERIFIED. Prerequisito
 T-MIG-P7-01 DONE (`integration` `f5472e2`). Branch `work/T-MIG-P7-02` da
 `f5472e2`, worktree `/home/alberto/Desktop/LINTRA/lintra-p7-02`.
 
@@ -154,5 +159,5 @@ contratto IPC, core, CLI, golden, dipendenze, workflow.
   bundle con gli stessi componenti di testo, ma questa task non lo prova
   con payload dedicati.
 
-Prossime tecnicamente disponibili dopo l'integrazione: T-MIG-P7-03 (con
+Prossime tecnicamente disponibili: T-MIG-P7-03 (con
 P7-01 e P7-02) e T-MIG-P7-06; restano disponibili T-MIG-P7-04 e T-MIG-P7-05.

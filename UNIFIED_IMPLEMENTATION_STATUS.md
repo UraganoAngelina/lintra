@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **86/128 DONE;42 rimanenti** (18U-* e30MIG).
+Conteggio unificato: **87/128 DONE;41 rimanenti** (18U-* e29MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -132,7 +132,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P6-09 | T-MIG-P6-02, T-MIG-P6-03, T-MIG-P6-04, T-MIG-P6-05, T-MIG-P6-06, T-MIG-P6-07, T-MIG-P6-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-09.md) | parità golden del percorso desktop: 12 scenari LocalOnly e 3 Full SIOC referential dal worker reale a overview, paging, filtri, dettaglio ed export JSONL/CSV, confrontati con gli oracoli committati; fix ordine by_code dell'overview (PAGING.md); desktop 88, Node 185 PASS; golden core 13+8 PASS; 8784db0;review Codex round 1 APPROVED senza rilievi;CI delta NOT_RUN,dopo P6-10 | Acceptance matrice LocalOnly + backend Full con SHA, golden byte-identici, nessuna feature futura PASS; G-MIG-6 NOT_VERIFIED (UI Full P6-10) |
 | T-MIG-P6-10 | T-MIG-P6-09, T-MIG-P5-10 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-10.md) | risultati, dettaglio cross-trace ed export Full in React dai DTO Rust (renderer già generico: estratto solo ContextEntries); contenuto XLSX dei 15 golden cella per cella e XLSX nativo Full = CLI validate-flow; dettaglio Full con guida/posizione del tracciato e contesto S/T; desktop 89, Node 190 PASS; nativo 3 scenari Full + 2 baseline; 3a99726;review Codex round 1 APPROVED;CI delta al checkpoint blocco P6 | Acceptance parità Full e LocalOnly con l'oracolo Rust, nessuna logica cross-record in React PASS; G-MIG-6 NOT_VERIFIED (checkpoint P6) |
 | T-MIG-P7-01 | T-MIG-P6-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-01.md) | fuzz IPC sul dispatcher reale AppState::handle: payload delle 32 operazioni con handle vivi (6 281 chiamate, 1 087 rifiuti di protocollo obbligatori) ed envelope/byte (5 323), nessun panic, risposte nel contratto esatto di IPC v1; nessun difetto di prodotto; desktop 92 PASS; 86e77bf+6a614e5;review Codex round 1 APPROVED con MINOR R1, round 2 APPROVED R1 risolto;MSVC e CI remota al checkpoint blocco P7 | Acceptance rifiuto tipizzato e nessun panic PASS; G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-02 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-02.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-02 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-02.md) | XSS, content injection e CSP offline: dati ostili resi come testo (6 test Node, 3 scenari nativi WebKitGTK, collector loopback 0 connessioni), audit della policy di produzione in 25 controlli (CSP, capability, ACL generate, devtools, bundle); mutazione dangerouslySetInnerHTML rilevata dai test; nessun codice di produzione cambiato; b1360c9+3e6c3e3; review Codex round 1 APPROVED con MINOR R1 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance nessuna esecuzione e nessuna chiamata remota PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-03.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-04 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-04.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-05 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-05.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
@@ -769,3 +769,20 @@ chiavi extra), corretto nel round 2 e APPROVED
 autorizzata dall'autore: fast-forward di integration, nessun push. MSVC e CI
 remota dei nuovi test al checkpoint del blocco P7; G-MIG-7 e G-REL aperti.
 Prossime tecnicamente disponibili T-MIG-P7-02, T-MIG-P7-04, T-MIG-P7-05.
+
+Chiusura T-MIG-P7-02, 27 novembre 2026: **DONE**, **87/128 (68,0%)**, 41
+rimanenti. Autore Claude Code, commit b1360c9 e 3e6c3e3 su base f5472e2.
+Prove contro XSS e iniezione di contenuti: payload ostili in nomi di
+tracciato e campo, messaggi e value set resi come testo letterale nei test di
+rendering e nelle catture native, nessuna connessione al collector loopback;
+audit della policy di produzione (CSP senza origini remote, capability e ACL
+generate, devtools e withGlobalTauri disattivati, bundle senza sink HTML).
+Nessun codice di produzione cambiato. Review Codex round 1 APPROVED con
+MINOR R1 documentale (zero connessioni misura il traffico, non l'esecuzione
+dell'handler, perché il guard di navigazione ne rifiuterebbe la
+destinazione), recepito nel dossier con 3e6c3e3
+(`lintra-review-handoffs/T-MIG-P7-02.review-1.md`). Integrazione autorizzata
+dall'autore: fast-forward di integration, nessun push. Windows/WebView2,
+sonda di esecuzione diretta e CI remota al checkpoint del blocco P7; G-MIG-7
+e G-REL aperti. Prossime tecnicamente disponibili T-MIG-P7-03, T-MIG-P7-04,
+T-MIG-P7-05, T-MIG-P7-06.
