@@ -1,6 +1,12 @@
 # T-MIG-P7-03 — Privacy DOM/log/temp/cache e crash recovery
 
-Data 27 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 CHANGES su
+`bbdd354` (R1, cleanup del banco), round 2 APPROVED su `3ed2a93` con R4
+documentale recepito in `75f1d7f`
+(`lintra-review-handoffs/T-MIG-P7-03.review-{1,2}.md`). Integrazione
+autorizzata dall'autore per fast-forward di `integration`, senza push.
+Windows/WebView2 e CI remota NOT_RUN, al checkpoint del blocco P7;
+G-MIG-7 NOT_VERIFIED. Prerequisiti
 T-MIG-P7-01 e T-MIG-P7-02 DONE (`integration` `56d93bb`). Branch
 `work/T-MIG-P7-03` da `56d93bb`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p7-03`.

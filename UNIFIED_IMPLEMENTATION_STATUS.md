@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **87/128 DONE;41 rimanenti** (18U-* e29MIG).
+Conteggio unificato: **88/128 DONE;40 rimanenti** (18U-* e28MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -133,7 +133,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P6-10 | T-MIG-P6-09, T-MIG-P5-10 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P6-10.md) | risultati, dettaglio cross-trace ed export Full in React dai DTO Rust (renderer già generico: estratto solo ContextEntries); contenuto XLSX dei 15 golden cella per cella e XLSX nativo Full = CLI validate-flow; dettaglio Full con guida/posizione del tracciato e contesto S/T; desktop 89, Node 190 PASS; nativo 3 scenari Full + 2 baseline; 3a99726;review Codex round 1 APPROVED;CI delta al checkpoint blocco P6 | Acceptance parità Full e LocalOnly con l'oracolo Rust, nessuna logica cross-record in React PASS; G-MIG-6 NOT_VERIFIED (checkpoint P6) |
 | T-MIG-P7-01 | T-MIG-P6-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-01.md) | fuzz IPC sul dispatcher reale AppState::handle: payload delle 32 operazioni con handle vivi (6 281 chiamate, 1 087 rifiuti di protocollo obbligatori) ed envelope/byte (5 323), nessun panic, risposte nel contratto esatto di IPC v1; nessun difetto di prodotto; desktop 92 PASS; 86e77bf+6a614e5;review Codex round 1 APPROVED con MINOR R1, round 2 APPROVED R1 risolto;MSVC e CI remota al checkpoint blocco P7 | Acceptance rifiuto tipizzato e nessun panic PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-02 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-02.md) | XSS, content injection e CSP offline: dati ostili resi come testo (6 test Node, 3 scenari nativi WebKitGTK, collector loopback 0 connessioni), audit della policy di produzione in 25 controlli (CSP, capability, ACL generate, devtools, bundle); mutazione dangerouslySetInnerHTML rilevata dai test; nessun codice di produzione cambiato; b1360c9+3e6c3e3; review Codex round 1 APPROVED con MINOR R1 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance nessuna esecuzione e nessuna chiamata remota PASS; G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-03.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-03.md) | privacy DOM/log/temp/cache e crash recovery: difetto corretto, spool della run 0700 su Unix (prima 0755 in /tmp); audit privacy di sorgenti e bundle (27 controlli); campagna nativa con sentinella sintetica (chiusura, SIGKILL+riavvio, core dump registrato come limite); policy e limiti dichiarati, inventario locale aggiornato; bbdd354+3ed2a93+75f1d7f; review Codex round 1 CHANGES (R1 cleanup del banco), round 2 APPROVED con R4 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance policy/limitazioni dichiarate PASS; dati reali gated DEC-MIG-09; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-04 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-04.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-05 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-05.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-06 | T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-06.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
@@ -785,4 +785,21 @@ destinazione), recepito nel dossier con 3e6c3e3
 dall'autore: fast-forward di integration, nessun push. Windows/WebView2,
 sonda di esecuzione diretta e CI remota al checkpoint del blocco P7; G-MIG-7
 e G-REL aperti. Prossime tecnicamente disponibili T-MIG-P7-03, T-MIG-P7-04,
+T-MIG-P7-05, T-MIG-P7-06.
+
+Chiusura T-MIG-P7-03, 27 novembre 2026: **DONE**, **88/128 (68,8%)**, 40
+rimanenti. Autore Claude Code, commit bbdd354, 3ed2a93 e 75f1d7f su base
+56d93bb. La campagna con sentinella sintetica ha trovato lo spool della run
+creato 0755 nel /tmp condiviso (tempfile 3.27 usa l'umask): ora è 0700 su
+Unix, con un test che fallisce senza la correzione. La directory copre anche
+lo scratch XLSX dell'export. Sentinella assente da log, profilo WebKit, cache
+e configurazione; dopo SIGKILL lo spool resta privato e intatto (D05) e il
+riavvio parte senza report; il core dump contiene i dati in memoria, limite
+dichiarato. Audit privacy di sorgenti e bundle, inventario locale aggiornato.
+Review Codex round 1 CHANGES (R1: cleanup del processo nel banco), round 2
+APPROVED con R4 documentale recepito
+(`lintra-review-handoffs/T-MIG-P7-03.review-{1,2}.md`). Integrazione
+autorizzata dall'autore: fast-forward di integration, nessun push.
+Windows/WebView2 e CI remota al checkpoint del blocco P7, due account al P8;
+G-MIG-7 e G-REL aperti. Prossime tecnicamente disponibili T-MIG-P7-04,
 T-MIG-P7-05, T-MIG-P7-06.
