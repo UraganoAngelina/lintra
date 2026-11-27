@@ -278,6 +278,8 @@ impl AppState {
 }
 
 #[cfg(test)]
+mod fuzz;
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::Value;
