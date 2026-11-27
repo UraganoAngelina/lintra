@@ -1,7 +1,11 @@
 """T-MIG-P6-10: the Full XLSX the desktop saved in the native campaign,
 checked cell by cell against the CLI on the same inputs.
 
-Usage: python3 tests/full_xlsx_oracle.py <lintra CLI> <capture receipt.json>
+Usage: python3 tests/full_xlsx_oracle.py <lintra CLI> <capture receipt.json | rf.xlsx>
+
+A receipt is the Linux campaign's (cells recorded by native_capture.py); an
+.xlsx is a workbook saved by another run, e.g. the Windows campaign
+(windows_capture.ps1 copies rf.xlsx next to its captures; G-MIG-6).
 
 The capture receipt holds the cells of rf.xlsx (read back with zipfile by
 native_capture.py). This script rebuilds the campaign's Full bundle and
@@ -52,8 +56,9 @@ def flatten(path, value, rows):
 
 
 def main():
-    cli, receipt = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text())
-    sheets = receipt["export"]["rf.xlsx"]["sheets"]
+    cli, source = Path(sys.argv[1]), Path(sys.argv[2])
+    sheets = native_capture.xlsx_cells(source) if source.suffix == ".xlsx" \
+        else json.loads(source.read_text())["export"]["rf.xlsx"]["sheets"]
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         schemas, references = native_capture.full_bundle(root / "bundle")

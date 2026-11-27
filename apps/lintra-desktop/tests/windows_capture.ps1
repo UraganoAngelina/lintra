@@ -10,10 +10,13 @@
 #
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File windows_capture.ps1 <exe> <output-dir> [-Scale2]
 #        ... windows_capture.ps1 <exe> <output-dir> -Flows <fixtures-dir> [-Scale2]   (T-MIG-P5-08)
+#        ... -Flows <fixtures-dir> -Only <prefix>[,<prefix>]   (G-MIG-6: only those
+#        scenarios plus the untouched baselines of their size and theme; no close
+#        during a run). Fixtures: tests/windows_fixtures.py.
 # Sizes are CSS pixels; the harness is per-monitor DPI aware and converts them
 # with the window DPI, so the same scenarios hold at 100% and 200% scaling.
 # -Scale2 runs the 200% set (requires a 192 DPI desktop, e.g. 1920x1080 at 200%).
-param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows)
+param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows, [string] $Only)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if (Test-Path -LiteralPath $Output) { throw 'Refusing to overwrite capture evidence' }
@@ -113,6 +116,28 @@ $fullFiles = $full + @($T, '{ENTER}', 'DIALOG:fulls.txt', 'WAIT', $T, '{ENTER}',
 $fullBig = $full + @($T, '{ENTER}', 'DIALOG:big.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:onet.txt', 'WAIT')
 $params = @($T, 'TYPE:a', $T, 'WAIT', 'TYPE:2026', $T, 'WAIT', $T, $T, $T, '{ENTER}')
 $budget = '{"version":1,"measurement_source":"misura sintetica","input_bytes":65536,"reference_bytes":null}'
+# G-MIG-6: P6 flows (results, filters, detail, domains, reference, export,
+# Full) as on Linux. After a run, shift-Tab x11 from «Avvia analisi» reaches
+# Risultati (x13 in Full: two file buttons and two parameters). From the
+# section title: Tab x6 «Riga», x9 the grid (Down selects a row), x10 the
+# export formats. In the detail Tab x3 is «Mostra il dominio» (LocalOnly)
+# or «Mostra il contesto» (Full cross-trace row).
+$toResults = @('WAIT', 'WAIT') + @('+{TAB}') * 11 + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
+$grid = $select + @($T, '{ENTER}', 'DIALOG:invalid.txt', 'WAIT') + $start + $toResults
+$fields = $select + @($T, '{ENTER}', 'DIALOG:fields.txt', 'WAIT') + $start + $toResults
+$fullResults = $full + @($T, '{ENTER}', 'DIALOG:fullsr.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:badt.txt', 'WAIT') + $params `
+    + @('WAIT', 'WAIT', 'WAIT') + @('+{TAB}') * 13 + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
+$p6Scenarios = @(
+    @('results-grid-workarea', $null, $grid, 'light', @{}),
+    @('results-filter-line-workarea', $null, ($grid + @($T) * 6 + @('TYPE:42', '{ENTER}', 'WAIT', 'WAIT')), 'light', @{}),
+    @('results-guide-workarea', $null, ($fields + @($T) * 9 + @('{DOWN}', 'WAIT', 'WAIT')), 'light', @{}),
+    @('results-domain-values-workarea', $null, ($fields + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT', $T, '{ENTER}', 'WAIT', 'WAIT')), 'light', @{}),
+    @('results-reference-workarea', $null, ($fields + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT', $T, $T, '{ENTER}', 'WAIT', 'WAIT', 'WAIT')), 'light', @{ bundle = 'reference' }),
+    @('results-export-jsonl-workarea', $null, ($fields + @($T) * 10 + @('{DOWN}', 'WAIT', $T, '{ENTER}', 'DIALOG:r', 'WAIT', 'WAIT', 'WAIT')), 'light', @{}),
+    @('results-full-workarea', $null, $fullResults, 'light', @{ full = $true }),
+    @('results-full-detail-context-workarea', $null, ($fullResults + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
+    @('results-full-export-workarea', $null, ($fullResults + @($T) * 11 + @('{ENTER}', 'DIALOG:rf', 'WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true })
+)
 $flowScenarios = @(
     @('analisi-workarea', $null, @(), 'light', @{}),
     @('analisi-dark-workarea', $null, @(), 'dark', @{}),
@@ -141,7 +166,14 @@ if ($Flows) {
             @('scale2-input-partial-workarea', $null, $file, 'light', @{}),
             @('scale2-run-completed-workarea', $null, ($file + $start + @('WAIT')), 'light', @{})
         )
-    } else { $scenarios = $flowScenarios }
+    } else { $scenarios = $flowScenarios + $p6Scenarios }
+    if ($Only) {
+        $prefixes = $Only -split ','
+        $chosen = @($scenarios | Where-Object { $name = $_[0]; $prefixes | Where-Object { $name.StartsWith($_) } })
+        if ($chosen.Count -eq 0) { throw "No scenario matches $Only" }
+        $scenarios = @($scenarios | Where-Object { $item = $_; ($chosen -contains $item) -or ($item[2].Count -eq 0 -and
+            ($chosen | Where-Object { "$($_[1])" -eq "$($item[1])" -and $_[3] -eq $item[3] })) })
+    }
 }
 $configDirectory = Join-Path $env:APPDATA 'it.lintra.desktop'
 # The account's own budget file is saved before the first change and put back
@@ -160,6 +192,7 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
 $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
 $result = [ordered]@{
+    only = $Only
     passed = $false; account = $identity.Name; os_version = [Environment]::OSVersion.Version.ToString()
     elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     session = $session; console_session = [LintraShellWindow]::WTSGetActiveConsoleSessionId()
@@ -233,9 +266,12 @@ function Invoke-Dialog($app, [IntPtr] $main, [string] $file) {
 
 function Set-RunEnvironment($options) {
     # Inherited by the next Start-Process only: Full bundle, private TEMP.
-    if ($options.full) {
-        $env:LINTRA_SCHEMA_DIR = Join-Path $Flows 'bundle\schemas'
-        $env:LINTRA_REFERENCE_DATA_DIR = Join-Path $Flows 'bundle\reference-data'
+    # full = the Full bundle (fixtures\bundle); bundle = another fixture
+    # bundle folder (G-MIG-6: 'reference', P6-06).
+    $folder = if ($options.full) { 'bundle' } elseif ($options.bundle) { $options.bundle } else { $null }
+    if ($folder) {
+        $env:LINTRA_SCHEMA_DIR = Join-Path $Flows "$folder\schemas"
+        $env:LINTRA_REFERENCE_DATA_DIR = Join-Path $Flows "$folder\reference-data"
     } else {
         Remove-Item Env:LINTRA_SCHEMA_DIR, Env:LINTRA_REFERENCE_DATA_DIR -ErrorAction SilentlyContinue
     }
@@ -382,14 +418,21 @@ try {
         throw 'A real non-elevated console desktop is required'
     }
     foreach ($item in $scenarios) { $result.scenarios += Invoke-Scenario $item[0] $item[1] $item[2] $item[3] $(if ($item.Count -gt 4) { $item[4] } else { @{} }) }
-    if ($Flows) { $result.close_during_run = Invoke-CloseDuringRun }
+    if ($Flows -and -not $Only) { $result.close_during_run = Invoke-CloseDuringRun }
+    # G-MIG-6: the reports the export scenarios saved (r.jsonl, rf.xlsx and
+    # their summaries), copied next to the captures with size and SHA-256.
+    if ($Flows) {
+        $result.exported = @(Get-ChildItem -LiteralPath $Flows -File | Where-Object { $_.Name -match '^(r|rf)\.' } | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $Output
+            [ordered]@{ name = $_.Name; bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
+    }
     # A key sequence must change the pixels of the untouched capture with the
     # same size and system theme.
     foreach ($record in $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -gt 0 }) {
         $base = $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -eq 0 -and $_.system_theme -eq $record.system_theme -and "$($_.captured)" -eq "$($record.captured)" } | Select-Object -First 1
         if ($null -eq $base -or $base.image_sha256 -eq $record.image_sha256) { $record.passed = $false; $record.error = 'No pixel change against the baseline' }
     }
-    $result.passed = -not ($result.scenarios | Where-Object { -not $_.passed }) -and (-not $Flows -or $result.close_during_run.passed)
+    $result.passed = -not ($result.scenarios | Where-Object { -not $_.passed }) -and (-not $Flows -or $Only -or $result.close_during_run.passed)
 } catch { $result.error = $_.Exception.Message }
 finally {
     Remove-Item Env:LINTRA_SCHEMA_DIR, Env:LINTRA_REFERENCE_DATA_DIR -ErrorAction SilentlyContinue
