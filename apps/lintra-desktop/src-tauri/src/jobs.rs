@@ -437,6 +437,26 @@ fn execute(
     execute_in(intent, references, observer, token, None, None)
 }
 
+/// Private directory of one run's canonical JSONL (it holds diagnostic values).
+///
+/// tempfile 3.27 creates directories with the process umask (0755 under the
+/// usual 022), and the system /tmp is shared by every local account, so on
+/// Unix the mode is set to owner-only at creation (T-MIG-P7-03, ADR-MIG-003:
+/// private temporaries). The files inside keep their own mode: the directory
+/// alone denies other accounts any traversal. On Windows the directory
+/// inherits the ACL of the per-user %TEMP% under the profile; its two-account
+/// proof belongs to the P8 Windows checkpoint, not to this function.
+fn run_spool(root: Option<&std::path::Path>) -> std::io::Result<tempfile::TempDir> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("lintra-desktop-run-");
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+    match root {
+        Some(root) => builder.tempdir_in(root),
+        None => builder.tempdir(),
+    }
+}
+
 /// `spool_root` is `None` in production (system temporary directory); tests
 /// pass a private directory so cleanup of every run spool is observable.
 fn execute_in(
@@ -469,13 +489,7 @@ fn execute_in(
             Err(_) => return Err(ErrorCode::TechnicalFailure),
         }
     }
-    let mut builder = tempfile::Builder::new();
-    builder.prefix("lintra-desktop-run-");
-    let directory = match spool_root {
-        Some(root) => builder.tempdir_in(root),
-        None => builder.tempdir(),
-    }
-    .map_err(|_| ErrorCode::TechnicalFailure)?;
+    let directory = run_spool(spool_root).map_err(|_| ErrorCode::TechnicalFailure)?;
     let mut pending = AtomicReportFile::create_replacing(
         &directory.path().join("errors.jsonl"),
         PartialOutputPolicy::Delete,
@@ -1157,6 +1171,38 @@ pub(crate) mod tests {
     ) {
         jobs.start(INSTANCE, id, "plan_1".into(), intent, refs)
             .unwrap();
+    }
+
+    /// T-MIG-P7-03: the spool of a real run (production path: system
+    /// temporary directory) and of a test root is owner-only, whatever the
+    /// directory it is created in allows.
+    #[cfg(unix)]
+    #[test]
+    fn run_spool_is_owner_only_in_the_system_and_in_a_given_temporary_root() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode =
+            |path: &std::path::Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        let (_directory, intent, refs) = fixture();
+        let mut jobs = Jobs::default();
+        start(&mut jobs, intent, refs, "start_1");
+        assert_eq!(wait(&mut jobs)["outcome"]["report_available"], true);
+        let (_, report) = jobs.last_report.as_ref().unwrap();
+        assert_eq!(mode(report.directory.path()), 0o700);
+        assert!(report.directory.path().join("errors.jsonl").is_file());
+        let shared = tempfile::tempdir().unwrap();
+        fs::set_permissions(shared.path(), fs::Permissions::from_mode(0o777)).unwrap();
+        let spool = run_spool(Some(shared.path())).unwrap();
+        assert_eq!(mode(spool.path()), 0o700);
+        assert!(spool.path().starts_with(shared.path()));
+        assert!(
+            spool
+                .path()
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .starts_with("lintra-desktop-run-")
+        );
     }
 
     #[test]

@@ -21,7 +21,11 @@ produced and refuses, with an assertion, any widening:
   absolute URLs are only XML namespaces, React's error-page constants and
   the licence texts shown in Informazioni (strings, never loaded), and its network/HTML sinks are the known ones of
   Vite's modulepreload polyfill and react-dom, unreachable from the sources
-  (tests/injection.test.mjs audits the sources).
+  (tests/injection.test.mjs audits the sources);
+- privacy (T-MIG-P7-03): no web storage, cookie, Cache API, service worker,
+  broadcast channel or history state in the bundle, and console calls only
+  in the libraries' own error reporting (tests/privacy.test.mjs audits the
+  sources).
 Prints a JSON receipt; exit 1 on the first failed check.
 """
 import hashlib
@@ -140,8 +144,30 @@ def main():
           re.search(r"o\.innerHTML=`<script><\\/script>`", bundle) is not None
           and len(re.findall(r"e\.innerHTML=n", bundle)) == sinks["innerHTML"] - 3)
 
+    # T-MIG-P7-03: no persistent or shared web storage in the built bundle,
+    # and console calls only where the libraries report their own errors.
+    storage = {name: len(re.findall(pattern, bundle)) for name, pattern in {
+        "localStorage": r"\blocalStorage\b", "sessionStorage": r"\bsessionStorage\b", "indexedDB": r"\bindexedDB\b",
+        "document.cookie": r"document\.cookie", "caches": r"\bcaches\.", "serviceWorker": r"serviceWorker",
+        "navigator.storage": r"navigator\.storage", "BroadcastChannel": r"BroadcastChannel",
+        "history state": r"history\.(pushState|replaceState)"}.items()}
+    check("no web storage, cookie, Cache API, service worker, broadcast or history state in the bundle",
+          all(count == 0 for count in storage.values()))
+    console = sorted(re.findall(r"console\.(\w+)", bundle))
+    # scheduler: forceFrameRate argument; react-dom: the uncaught-error
+    # reporter (two copies), the default onCaughtError and the DevTools hook
+    # check (two copies); @tanstack/virtual: missing index attribute. Errors and a
+    # constant, never a report value (the sources log nothing, privacy.test.mjs).
+    check("console calls are the libraries' own error reports only",
+          console == ["error"] * 6 + ["warn"]
+          and len(re.findall(r"forceFrameRate takes a positive int", bundle)) == 1
+          and len(re.findall(r"process\.emit\(`uncaughtException`,e\);return\}console\.error\(e\)", bundle)) == 2
+          and len(re.findall(r"checkDCE\(n\)\}catch\(e\)\{console\.error\(e\)\}", bundle)) == 2
+          and re.search(r"function \w+\(e\)\{console\.error\(e\)\}", bundle) is not None
+          and re.search(r"console\.warn\(`Missing attribute name '\$\{t\}=\{index\}' on measured element", bundle) is not None)
+
     print(json.dumps({"passed": True, "checks": checks, "runtime": product, "csp": csp, "bundle_hosts": hosts,
-                      "bundle_sinks": sinks,
+                      "bundle_sinks": sinks, "bundle_storage": storage, "bundle_console": console,
                       "sha256": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
                                  for path in [tauri / "tauri.conf.json", tauri / "capabilities/desktop.json",
                                               tauri / "gen/schemas/capabilities.json", tauri / "gen/schemas/acl-manifests.json",
