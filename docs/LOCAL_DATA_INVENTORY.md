@@ -2,7 +2,8 @@
 
 Verificato sul codice post-M9 con U-FIX-03/04, novembre 2026. Le colonne
 «corrente» descrivono sorgenti effettivi; la root Tauri è un requisito da
-integrare, non una directory già creata o una prova multi-account superata.
+integrare, non una directory già creata o una prova multi-account superata. Le righe del desktop Tauri (spool, XLSX,
+WebView) sono aggiornate con T-MIG-P7-03, 27 novembre 2026.
 
 | Superficie | Percorso corrente / proprietario | Contenuto e durata effettivi | Destinazione Tauri / qualifica residua |
 |---|---|---|---|
@@ -14,15 +15,16 @@ integrare, non una directory già creata o una prova multi-account superata.
 | Chiave comune | CLI `--key-file` + Key ID; convenzione privata Slint `hmac.key` presso eseguibile | 32 byte originali, provider in Rust con redazione/zeroize; nessuna rotazione | Copia per account/private bundle con continuità e custodia U-OPS-05; mai artefatto CI operativo |
 | Spool CLI | ErrorSpool: NamedTempFile OS se JSONL non richiesto; altrimenti AtomicReportFile | JSONL canonico completo, può contenere valori diagnostici sensibili; close/cleanup espliciti | Spool privato della root account, senza nomi paziente; UI/core cleanup verificato |
 | Spool Slint | TempDir `lintra-analysis-*`, worker Rust; errors.jsonl e `.part` dentro la directory | Report owned dal risultato; resta vivo mentre risultati/export ne hanno ownership | `%LOCALAPPDATA%/Lintra/spool`, ownership Rust Job Manager e no cache persistente JS |
+| Spool desktop Tauri | TempDir `lintra-desktop-run-*` nel TMPDIR, Job Manager Rust (`jobs.rs` `run_spool`); `errors.jsonl` dentro la directory | JSONL canonico con i valori diagnostici; directory 0700 su Unix; rimossa alla chiusura normale e quando una nuova run sostituisce il report; dopo un crash resta (D05, gestione manuale) | Osservato su Linux in [P7-03](verification/unified-post-m9/T-MIG-P7-03.md); Windows `%TEMP%` per utente non ancora qualificato (P7/P8); root `%LOCALAPPDATA%/Lintra/spool` resta U-OPS-03 |
 | Indici/cache risultati | Rust JsonlModel: offset su file e cache128 righe | Memoria dell'istanza, può contenere dettagli selezionati; nessun archivio globale di tutti gli errori | Paging/query Rust bounded e virtualizzazione DOM, MIG-P2/P4/P6 |
-| XLSX temporanei | UI passa la directory privata del report a with_temp_dir; CLI usa temp OS del backend | Worksheet/spool necessari a constant-memory; RAII/cleanup backend | Directory privata per job, verifiche U-OPS-03/MIG-P7-03; nessuna promessa di secure erase |
+| XLSX temporanei | Slint passa la directory privata del report a with_temp_dir; desktop Tauri e CLI usano il temp OS del backend (`tempfile_in`, file anonimi) | Worksheet/spool necessari a constant-memory; RAII/cleanup backend | Directory privata per job, verifiche U-OPS-03/MIG-P7-03; nessuna promessa di secure erase |
 | Report esportati | Path scelto dall'operatore; JSONL/CSV/XLSX e summary separati | Possono contenere dati reali autorizzati; nessuna TTL o redazione silenziosa | Default report per account; locale scrivibile libero, shared con warning/consenso U-OPS-04 |
 | Report `.part` | Stessa directory della destinazione, create_new; AtomicReportFile Rust | Staging, no follow/truncate di part preesistenti; pulizia/parzialità esplicite | Eredita il confine della destinazione; non confonderlo con spool privato interno |
 | Export receipt | UI ExportReceipt/ExportFailure Rust, elenco file pubblicati | Stato di singoli output, nessuna transazione globale inventata | DTO bounded e gestione parziale MIG export |
 | Preflight budget | Oggetto Rust con request/hash schema/path/fingerprint; audit separato | Memoria del preflight; nel log solo contatori e scelta | Handle opaco Rust, Annulla/Procedi comunque in React, nessuna serializzazione degli oggetti interni |
 | Log tecnici | Eventi fissi CLI/worker, errori tipizzati; niente log automatico di tutti i diagnostici | Non sono il report normativo; chiavi/record non stampati dal preflight | Nessuna PHI in console/devtools/log; prove sentinella/XSS/DOM in MIG-P7 |
 | Configurazione | CLI flag/path e selezioni in memoria Slint; budget JSON esplicito | Nessun nuovo server o store di credenziali; metadati/nome file devono restare privi di identità paziente | `%LOCALAPPDATA%/Lintra/config`; niente web storage persistente di dati sanitari |
-| WebView/cache/browser storage | **Assenti dal prodotto corrente:** nessun progetto Tauri/React ancora creato | Nessuna prova WebView corrente da dedurre dall'assenza | Profilo cache per account, CSP/offline e verifiche localStorage/IndexedDB/cache/DOM/crash nei gate MIG |
+| WebView/cache/browser storage | Desktop Tauri: profilo WebKitGTK `$XDG_DATA_HOME/it.lintra.desktop` (solo salt e `hsts-storage.sqlite` osservati), cache `$XDG_CACHE_HOME` con soli shader GPU; nessun web storage nei sorgenti e nel bundle | Sentinella sintetica assente da profilo, cache e log su Linux ([P7-03](verification/unified-post-m9/T-MIG-P7-03.md)); il dialogo GTK registra il percorso del file scelto in `recently-used.xbel` | Windows: profilo WebView2/EBWebView e WER non ancora qualificati (checkpoint P7, due account P8); crash dump con memoria del processo, limite dichiarato |
 | Backup/copie | Procedura chiusa controllata esistente; nessun wizard/backup live prodotto | Copie persistenti gestite manualmente, key bundle separato | BACKUP-B verificato pre-upgrade e restore isolato U-OPS-06/08 |
 
 Root target Windows: `%LOCALAPPDATA%/Lintra`; Linux solo personale:

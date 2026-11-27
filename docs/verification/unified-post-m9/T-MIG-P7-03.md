@@ -147,6 +147,7 @@ appartiene a U-OPS-03 (WAITING_INTEGRATION) e non viene anticipato.
 | Mutazioni in memoria dell'audit (localStorage, console.log, serviceWorker) | 3 rifiutate (exit 1) |
 | `python3 tests/native_smoke.py <bin>` | PASS (0), `LINTRA_DESKTOP_READY`, stderr vuoto |
 | `python3 tests/privacy_capture.py <bin> <out>` | PASS (0): 3 sessioni, receipt |
+| `python3 tests/privacy_capture.py --self-test` (round 2) | PASS (0); con il `launch()` di `bbdd354`: FAIL atteso (processo non raccolto) |
 | Windows/WebView2 (profilo EBWebView, %TEMP%, WER), CI remota | NOT_RUN: al checkpoint del blocco P7; prova con due account al checkpoint P8 |
 
 Deviazione locale: `npm ci` è rifiutato da `engine-strict` perché il Node
@@ -168,5 +169,36 @@ riutilizzato i `node_modules` installati dallo stesso `package-lock.json`
   file oltre a salt e HSTS.
 - Il dump systemd-coredump della campagna (sintetico) resta nello storage
   di sistema finché systemd non lo ruota.
+
+## Round 2 (review Codex round 1: CHANGES)
+
+Rapporto `lintra-review-handoffs/T-MIG-P7-03.review-1.md` su `bbdd354`.
+La correzione dello spool è confermata dalla verifica indipendente.
+
+- **R1 (P2, bloccante), corretto.** `launch()` avviava l'app ma, se la
+  finestra non compariva o un comando Hyprland falliva, l'eccezione usciva
+  prima che il chiamante entrasse nel proprio `try/finally`, e Lintra
+  restava in esecuzione. Ora il setup successivo a `Popen` è protetto e
+  `reap()` termina il processo, ne svuota le pipe e lo raccoglie (kill dopo
+  10 s), poi rilancia l'errore. Prova: `python3 tests/privacy_capture.py
+  --self-test` avvia un figlio reale (`sleep 60`) e verifica che sia
+  raccolto con SIGTERM in entrambi i guasti (finestra mai mappata, comando
+  del compositor fallito), più il fallback kill con un processo che ignora
+  SIGTERM. Con il `launch()` di `bbdd354` lo stesso self-test fallisce
+  (`returncode` None: processo non raccolto).
+- **R2 (P3), recepito.** Il dump si scansiona a blocchi da 16 MiB
+  (`file_hits`), con una coda sovrapposta per le occorrenze a cavallo dei
+  blocchi. Il self-test confronta il conteggio con quello del buffer intero
+  per 12 dimensioni di blocco, da 1 byte in su. La ricevuta archiviata
+  resta quella della campagna su `bbdd354`: il conteggio non cambia
+  metodo di misura, e la campagna di crash non è stata ripetuta.
+- **R3 (MINOR), recepito.** `LOCAL_DATA_INVENTORY.md`: nuova riga per lo
+  spool desktop, riga XLSX corretta (il desktop usa il temp OS tramite
+  `tempfile_in`), riga WebView con quanto osservato su Linux, tenuto
+  distinto da Windows, ancora da qualificare.
+- Nota: `dumped-results-1366x768.png` è identica a
+  `closed-results-1366x768.png` (stesso SHA-256 `9d4afb03…`). La funzione
+  `dumped` non ne registra il digest: è una cattura di contesto, non una
+  prova.
 
 Prossime tecnicamente disponibili: T-MIG-P7-04, T-MIG-P7-05, T-MIG-P7-06.

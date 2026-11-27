@@ -81,19 +81,37 @@ def private_home(temporary):
     return env
 
 
+def reap(process):
+    """Terminate a process this campaign started and collect it (pipes
+    drained, so a full stdout/stderr cannot block the wait); kill after 10 s."""
+    process.terminate()
+    try:
+        process.communicate(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate(timeout=10)
+
+
 def launch(binary, env, cwd):
+    """Start the app and set up its window. The caller owns the process only
+    once this returns: on any failure before, the process is reaped here
+    (review R1: a window that never maps must not leave Lintra running)."""
     process = subprocess.Popen([str(binary)], env=env, cwd=cwd,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    client = nc.owned_window(process.pid, time.monotonic() + 30)
-    target = f'window="address:{client["address"]}"'
-    (left, top) = nc.monitor_info(None)["origin"]
-    nc.hypr(f'hl.dsp.window.float({{action="enable", {target}}})')
-    nc.hypr(f'hl.dsp.window.resize({{x=1366, y=768, {target}}})')
-    nc.hypr(f'hl.dsp.window.move({{x={left}, y={top}, {target}}})')
-    for prop in ("opaque", "no_blur"):
-        nc.hypr(f'hl.dsp.window.set_prop({{prop="{prop}", value="1", {target}}})')
-    nc.hypr(f'hl.dsp.focus({{{target}}})')
-    time.sleep(3)  # bootstrap IPC, fonts and two animation frames
+    try:
+        client = nc.owned_window(process.pid, time.monotonic() + 30)
+        target = f'window="address:{client["address"]}"'
+        (left, top) = nc.monitor_info(None)["origin"]
+        nc.hypr(f'hl.dsp.window.float({{action="enable", {target}}})')
+        nc.hypr(f'hl.dsp.window.resize({{x=1366, y=768, {target}}})')
+        nc.hypr(f'hl.dsp.window.move({{x={left}, y={top}, {target}}})')
+        for prop in ("opaque", "no_blur"):
+            nc.hypr(f'hl.dsp.window.set_prop({{prop="{prop}", value="1", {target}}})')
+        nc.hypr(f'hl.dsp.focus({{{target}}})')
+        time.sleep(3)  # bootstrap IPC, fonts and two animation frames
+    except BaseException:
+        reap(process)
+        raise
     return process, client, target
 
 
@@ -123,6 +141,24 @@ def capture(process, output, name):
 
 def hits(data):
     return {name: data.count(pattern) for name, pattern in PATTERNS.items() if data.count(pattern)}
+
+
+def file_hits(path, chunk=1 << 24):
+    """hits() of a file read in blocks (a core dump is about 1.5 GB; review
+    R2). The tail of each block, one byte shorter than the longest pattern,
+    is prepended to the next so an occurrence across a boundary is counted
+    once; occurrences wholly inside that tail were counted with the block
+    before and are subtracted (the sentinel cannot overlap itself)."""
+    keep = max(len(pattern) for pattern in PATTERNS.values()) - 1
+    counts = dict.fromkeys(PATTERNS, 0)
+    tail = b""
+    with open(path, "rb") as file:
+        while block := file.read(chunk):
+            data = tail + block
+            for name, pattern in PATTERNS.items():
+                counts[name] += data.count(pattern) - tail.count(pattern)
+            tail = data[-keep:]
+    return {name: count for name, count in counts.items() if count}
 
 
 def scan(root):
@@ -272,13 +308,68 @@ def dumped(binary, output):
             time.sleep(2)
         else:
             return {"status": "NOT_RUN", "reason": "dump not retrievable", "signal_exit": process.returncode}
-        data = dump.read_bytes()
-        return {"status": "RECORDED", "signal_exit": process.returncode, "dump_bytes": len(data), "dump_hits": hits(data),
+        return {"status": "RECORDED", "signal_exit": process.returncode, "dump_bytes": dump.stat().st_size,
+                "dump_hits": file_hits(dump),
                 "streams": streams(out, err), "surfaces": surfaces(temporary), "spools": run_spools(temporary),
                 "core_pattern": Path("/proc/sys/kernel/core_pattern").read_text().strip()}
 
 
+def self_test():
+    """Checks of the campaign's own plumbing, without display or app:
+    `python3 tests/privacy_capture.py --self-test`."""
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as temporary:
+        # A real child that would outlive the campaign if launch() leaked it.
+        child = Path(temporary) / "app"
+        child.write_text("#!/bin/sh\nexec sleep 60\n")
+        child.chmod(0o700)
+        started = []
+        real_popen = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            started.append(real_popen(*args, **kwargs))
+            return started[-1]
+        # The window never maps, then a compositor command fails after it maps.
+        failures = [{"owned_window": RuntimeError("owned window not mapped")},
+                    {"hypr": RuntimeError("dispatch failed")}]
+        for failure in failures:
+            window = {"address": "0x1", "pid": 0}
+            with mock.patch.object(subprocess, "Popen", popen), \
+                    mock.patch.object(nc, "owned_window", side_effect=failure.get("owned_window"), return_value=window), \
+                    mock.patch.object(nc, "monitor_info", return_value={"origin": (0, 0)}), \
+                    mock.patch.object(nc, "hypr", side_effect=failure.get("hypr")):
+                try:
+                    launch(child, os.environ.copy(), temporary)
+                except RuntimeError as error:
+                    assert str(error) == str(next(iter(failure.values()))), error
+                else:
+                    raise AssertionError("launch must propagate the setup failure")
+            process = started[-1]
+            # Reaped before the error left launch(): terminated, not still running.
+            assert process.returncode == -signal.SIGTERM, process.returncode
+        assert len(started) == len(failures)
+    # A child ignoring SIGTERM: reap() falls back to kill and still collects it.
+    stubborn = mock.Mock()
+    stubborn.communicate.side_effect = [subprocess.TimeoutExpired("app", 10), (b"", b"")]
+    reap(stubborn)
+    assert stubborn.terminate.called and stubborn.kill.called and stubborn.communicate.call_count == 2
+    # Block scan equals the whole-buffer count, occurrences across boundaries included.
+    ascii_, utf16 = PATTERNS["ascii"], PATTERNS["utf16le"]
+    data = b"x" * 5 + ascii_ + b"y" * 3 + utf16 + ascii_ + b"z" * 17 + utf16 + ascii_
+    with tempfile.TemporaryDirectory() as temporary:
+        path = Path(temporary) / "core"
+        path.write_bytes(data)
+        for chunk in [1, 7, 16, 19, 20, 21, 39, 40, 41, 64, len(data), 1 << 24]:
+            assert file_hits(path, chunk) == hits(data) == {"ascii": 3, "utf16le": 2}, chunk
+        path.write_bytes(b"")
+        assert file_hits(path, 7) == {}
+    print("PRIVACY_CAPTURE_SELF_TEST_PASS", flush=True)
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        return
     binary = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir(parents=True, exist_ok=True)
