@@ -19,7 +19,8 @@ G-MIG-2 APPROVED design, ratifica autore15/11 sul pacchetto45fce38.
 G-MIG-3 PASS: CI desktop43758529844 e step QG-1/2/3 nativi della CI43758531087 su ce344d4.
 G-MIG-4 PASS: [checkpoint P4](docs/verification/unified-post-m9/G-MIG-4.md), CI44706977518 e desktop44706949307 su 1ab34d8.
 G-MIG-5 PASS: [gate P5-08](docs/verification/unified-post-m9/T-MIG-P5-08.md), galleria UX approvata dall'autore, CI45394234948 e desktop45394240320 su 3057a02.
-G-OPS0/1/2, G-SIOC1, G-MIG-6..9, G-CADUI0..3, G-PERF e G-REL:
+G-MIG-6 PASS: [checkpoint P6](docs/verification/unified-post-m9/G-MIG-6.md), CI45981634381 e desktop45981639165 su 3b21cce; Windows 11 VM MSVC e catture P6 10/10; evidenze 002cba6.
+G-OPS0/1/2, G-SIOC1, G-MIG-7..9, G-CADUI0..3, G-PERF e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -743,3 +744,14 @@ spazio finale nel dossier rimosso in chiusura. Integrazione autorizzata
 dall'autore: fast-forward di integration. Tutte le task MIG-P6 sono DONE;
 G-MIG-6 e G-REL restano aperti fino al checkpoint del blocco P6 (CI remota e
 Windows/WebView2 sullo stesso SHA). T-MIG-P7-01 richiede G-MIG-6 APPROVED.
+
+Checkpoint G-MIG-6, 27 novembre 2026: **PASS** sul codice 3b21cce
+(T-MIG-P6-01..P6-10 DONE). CI remota 45981634381 e Desktop adapter
+45981639165 success su 3b21cce (push autorizzato dall'autore), compreso il
+confronto byte del JSONL Linux/Windows. Windows 11 VM: fmt, test, Clippy e
+build MSVC PASS sugli stessi sorgenti; 9 scene P6 su WebView2 più baseline
+10/10; JSONL salvato da Windows uguale alla CLI byte per byte, XLSX uguale a
+`validate-flow` cella per cella. Evidenze e strumenti di prova in 002cba6.
+Review Codex round 1 APPROVED (`lintra-review-handoffs/G-MIG-6-CODEX-REVIEW.md`).
+Conteggio task invariato (85/128). G-MIG-7/8/9 e G-REL aperti. Prossima
+tecnicamente disponibile T-MIG-P7-01.

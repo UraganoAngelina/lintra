@@ -1,9 +1,13 @@
 # G-MIG-6 — Checkpoint del blocco P6 (risultati, domini, export)
 
-Data 27 novembre 2026. Stato: **IN_REVIEW**. Tutte le condizioni sotto sono
-soddisfatte sullo SHA del codice **`3b21ccef9944d45bb56c107e1713472ba1db5176`**
-(`integration`, T-MIG-P6-01..P6-10 DONE); il PASS si registra dopo la review
-Codex. Il gate qualifica i risultati della GUI React/Tauri; non è qualifica
+Data 27 novembre 2026. **PASS** sul codice
+**`3b21ccef9944d45bb56c107e1713472ba1db5176`** (`integration`,
+T-MIG-P6-01..P6-10 DONE), evidenze e strumenti di prova nel commit
+**`002cba6f447dd18718daf68296f69a199fba2740`** (nessun file di prodotto
+cambiato). Review Codex round 1 APPROVED senza rilievi
+(`lintra-review-handoffs/G-MIG-6-CODEX-REVIEW.md`; log delle due CI in
+`G-MIG-6-evidence/`). Integrazione autorizzata dall'autore per fast-forward.
+Le CI remote sotto si riferiscono a `3b21cce`, non al commit delle evidenze. Il gate qualifica i risultati della GUI React/Tauri; non è qualifica
 di release, installer o Windows 11 (G-MIG-8, G-REL).
 
 Riferimento: `FONTI/MIGRATION_PLAN_V1_1_2026-10-30.md` §10, G-MIG-6
@@ -99,5 +103,5 @@ Installer NSIS, aggiornamento e WebView2 offline (G-MIG-8), scala 200% (già
 qualificata in P5-08 per la shell), campagna nativa completa (nessuno stato
 già catturato cambia), `npm ci` con i pin esatti, release (G-REL).
 
-Prossima: dopo il PASS, T-MIG-P7-01 (prerequisito di ingresso della fase P7:
-G-MIG-6 APPROVED).
+Prossima tecnicamente disponibile: T-MIG-P7-01 (prerequisito di ingresso
+della fase P7, G-MIG-6 APPROVED, soddisfatto).
