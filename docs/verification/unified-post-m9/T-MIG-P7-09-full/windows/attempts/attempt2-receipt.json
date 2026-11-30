@@ -1,0 +1,953 @@
+﻿{
+    "only":  "full-,results-full-",
+    "passed":  false,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "92828146d2f4d72108837f18a29bd2c30207951cdbdbfcc0975bf7f83a50fd8c",
+    "scenarios":  [
+                      {
+                          "name":  "analisi-workarea",
+                          "keys":  [
+
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "e2d7f73683724a05a0657e29e676ba6b0b493a25a7bf175f3577b16c5306e132",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "analisi-640x480",
+                          "keys":  [
+
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            640,
+                                            480
+                                        ],
+                          "captured":  [
+                                           640,
+                                           480
+                                       ],
+                          "image_sha256":  "c07f87d7eacbc537eeb7127ea5327387fb39575fadafc0d6c58e73c36471c9a4",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-selection-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "409f1cdde5f919e876f38ba66f7498f429e69236e0bf1f29ae105687c20a1c23",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-run-completed-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fulls.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "a08826e1d11fe7c63be5868e2c1b97b6df9d5901b78139a84f71552756c124b3",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-monitor-pass1-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:big.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:onet.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true,
+                                          "live":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "b723020341dba87f1c88dfc97c39c01012529f8795647db8113660184febb1fd",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-run-cancelled-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:big.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:onet.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "5722b3b57c3a6c71a47fcc746e5d0156748092fa7a34d50c69c91e743de17325",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-run-completed-640x480",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fulls.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            640,
+                                            480
+                                        ],
+                          "captured":  [
+                                           640,
+                                           480
+                                       ],
+                          "image_sha256":  "e3976df93dd8431416262474f62626a027d1d70d63e461834f99300581a713b1",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-parameter-blocked-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fulls.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:20x6",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "{TAB}"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "199090a061006cd46038f63b15bff891843d9dd1677e406cc1ee01a062ca95a9",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-prepare-refused-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fulls.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "4da6c58f56df5779b591e7a2b487603d9726e354cca45e98050c7e458dfaf466",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-run-invalid-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fulls.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:badt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "b455b94c96eabd6f847e1c0629aa34f31e07c0dde6370296eb668d8b112b35ab",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "full-monitor-later-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:big.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:onet.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true,
+                                          "live":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "e54882e65e7588de3c39445d6d933ea6bc72a0b89c8be2c3c35dcc981a8016d2",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "results-full-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullsr.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:badt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "86d1f46d97efcb1dfab5a57a7fe436c3619454535c32470137f57d9bb495091c",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "results-full-detail-context-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullsr.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:badt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 52,
+                                                 0,
+                                                 1168,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "73610def26cc5d266df2e521d8cf7c138594a75f1c9cd5847a50db017a0f8bf4",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "results-full-export-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fullsr.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:badt.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "TYPE:a",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "TYPE:2026",
+                                       "{TAB}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:rf",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "full":  true
+                                      },
+                          "passed":  false,
+                          "default_window":  [
+                                                 130,
+                                                 0,
+                                                 1246,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "error":  "Native file dialog did not accept the file"
+                      }
+                  ],
+    "exported":  [
+                     {
+                         "name":  "rf.xlsx",
+                         "bytes":  7844,
+                         "sha256":  "0c1479dd7e1d0d8c508d64503a26d25ad6f9fde2fc49fe85ce54929b73901f41"
+                     },
+                     {
+                         "name":  "rf.xlsx.summary.json",
+                         "bytes":  1739,
+                         "sha256":  "f5ee38082eaa9f81350dc7e872f249e85e87951e7732e219a33802b835b6c9e4"
+                     }
+                 ]
+}

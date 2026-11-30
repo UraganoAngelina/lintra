@@ -1,0 +1,9 @@
+﻿{
+    "archive_sha256":  "85b15376c8be3461e7f547233e9f4df2e17fd0ba1fbd03cf0040034eef89b662",
+    "dist_sha256":  "9d6cab108c0b20fe73a3f5f20ea67322d9f98d8ac743509c7628455e1567e1bc",
+    "fixtures_sha256":  "632b8d48ae6e2f3ac8687cc681ba78648842e19aa960b59aec7e4b78114749f0",
+    "exe_sha256":  "92828146d2f4d72108837f18a29bd2c30207951cdbdbfcc0975bf7f83a50fd8c",
+    "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "os_version":  "10.0.26300.0",
+    "account":  "lintra-agent"
+}

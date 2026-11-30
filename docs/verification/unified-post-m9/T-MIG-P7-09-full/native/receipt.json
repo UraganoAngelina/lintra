@@ -24,7 +24,7 @@
       "keys": [],
       "budget": null,
       "full_bundle": false,
-      "image_sha256": "995354e6dc10d030c909d6930679d8dfd3a061a315f7e8be428722dd1a2f4685"
+      "image_sha256": "64d346c4a9cd21622e29a2cf522c3eeae02c94d186c1b5bdc052a227a09fc768"
     },
     {
       "name": "analisi-1366x768",
@@ -251,7 +251,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "c64e0d49a52d690a67e6d6c70fa355e01678fc419bf626bf18a71f8801de6bbf"
+      "image_sha256": "ead344867461774cd580a5ed84542d87342ba703b66b48c7fe1442858b3f7a45"
     },
     {
       "name": "results-full-export-1366x768",
@@ -346,7 +346,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "520c65dcfe608007550a9b8cb8e314b0dec7f4bb179ca9dbbe0ad67cc5d18f6a"
+      "image_sha256": "4a364024bd8f0e3ae02a10bd8050507f7aa5a2b6e84fe005c85011c56f9f5958"
     },
     {
       "name": "full-selection-1366x768",
@@ -426,7 +426,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "f24e5320a8e37260f4c9fd7cd8a535d9dbc80ae9a09e0a8e57f2ccacf9e4cffb"
+      "image_sha256": "7a49ff961c66fd438409c0d6aeb29f41be81e29399308557b8fbff81ed9b9ceb"
     },
     {
       "name": "full-parameter-blocked-1366x768",
@@ -658,7 +658,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "1184a357b2986e93edd6dddd54fcb60327aa2feb10b0d201c7fe8ee68ec36db4"
+      "image_sha256": "e3aae00c727df2f4997e52a2af8b7e9380e3d78964365b7ec5bd0a8e7f4a4ea7"
     },
     {
       "name": "full-monitor-later-1366x768",
@@ -723,7 +723,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "cbc21a6146f99792a1596d2a47ac6f52e3c9d1527bf0a4b73ebac578201ac474"
+      "image_sha256": "14f5fbf05ba0e3fac9bbe3068219720467c5c5ee98ed930ef5536563e1bed07f"
     },
     {
       "name": "full-run-cancelled-1366x768",
@@ -788,7 +788,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "d786c110ad15abd85eb9b6cceb9bf72c8b3ef9e5627d964e8ef17eac2bcf1712"
+      "image_sha256": "17d191a836845fd87a1698c7220ebdd319f872f75fcfd101db42c74d6d98fd72"
     },
     {
       "name": "full-run-invalid-1366x768",
@@ -860,7 +860,7 @@
   "export": {
     "rf.xlsx": {
       "bytes": 7845,
-      "sha256": "bade09764bed0a11a73daf11be082b83ea77c7dcbd6fb93092aa5ec7b3e4bc60",
+      "sha256": "5f2b7e32f27d206bc69cd99e64f020eed4ad320712f6dfdc80cf0b35c104499c",
       "sheets": {
         "Riepilogo": [
           [
@@ -873,7 +873,7 @@
           ],
           [
             "/elapsed/nanoseconds",
-            "137319"
+            "103714"
           ],
           [
             "/elapsed/seconds",
@@ -1105,7 +1105,7 @@
           ],
           [
             "/started_at",
-            "2026-11-30T16:34:09.809933614Z"
+            "2026-11-30T21:12:56.547666025Z"
           ],
           [
             "/total_errors",
@@ -1198,7 +1198,7 @@
     },
     "rf.xlsx.summary.json": {
       "bytes": 1739,
-      "sha256": "dd1c240bb9af1b3a161ef964db4f1128e0d9cdd92db035909846a6ec906f9091"
+      "sha256": "861e9b65b789720b2e16d154f567359a4206cb50c75518ca6368de5c0c1c47d7"
     }
   }
 }

@@ -1,9 +1,10 @@
 {
   "format": "lintra.p7-09.full-scorecard.v1",
-  "source_sha": "dd74517aeab05398f50441dfee712391dff280b7",
+  "source_sha": "1b004995591ecd982bb8ff09e90f1bf66d87f9fd",
   "worktree_clean": true,
   "product_binary_sha256": "2cd6f76edd7516056965ae2f24eaab87f1c7e756bae2d696ffd34bcecc6b6a22",
-  "cli_sha256": "d2218f032bba1b3e0e3f2a903faa636dc4414bf08b6e1961141f26bad5d78f27",
+  "windows_exe_sha256": "92828146d2f4d72108837f18a29bd2c30207951cdbdbfcc0975bf7f83a50fd8c",
+  "cli_sha256": "3e2197866ecb139c69fefd75f43367d3a6d3db1eb16cd46f9012ba7b471c1984",
   "rows": {
     "contract": [
       {
@@ -160,12 +161,12 @@
       {
         "id": "results-full-detail-context-workarea",
         "status": "PASS",
-        "image_sha256": "c64e0d49a52d690a67e6d6c70fa355e01678fc419bf626bf18a71f8801de6bbf"
+        "image_sha256": "ead344867461774cd580a5ed84542d87342ba703b66b48c7fe1442858b3f7a45"
       },
       {
         "id": "results-full-export-1366x768",
         "status": "PASS",
-        "image_sha256": "520c65dcfe608007550a9b8cb8e314b0dec7f4bb179ca9dbbe0ad67cc5d18f6a"
+        "image_sha256": "4a364024bd8f0e3ae02a10bd8050507f7aa5a2b6e84fe005c85011c56f9f5958"
       },
       {
         "id": "full-selection-1366x768",
@@ -175,7 +176,7 @@
       {
         "id": "full-selection-640x480",
         "status": "PASS",
-        "image_sha256": "f24e5320a8e37260f4c9fd7cd8a535d9dbc80ae9a09e0a8e57f2ccacf9e4cffb"
+        "image_sha256": "7a49ff961c66fd438409c0d6aeb29f41be81e29399308557b8fbff81ed9b9ceb"
       },
       {
         "id": "full-parameter-blocked-1366x768",
@@ -195,17 +196,17 @@
       {
         "id": "full-monitor-pass1-1366x768",
         "status": "PASS",
-        "image_sha256": "1184a357b2986e93edd6dddd54fcb60327aa2feb10b0d201c7fe8ee68ec36db4"
+        "image_sha256": "e3aae00c727df2f4997e52a2af8b7e9380e3d78964365b7ec5bd0a8e7f4a4ea7"
       },
       {
         "id": "full-monitor-later-1366x768",
         "status": "PASS",
-        "image_sha256": "cbc21a6146f99792a1596d2a47ac6f52e3c9d1527bf0a4b73ebac578201ac474"
+        "image_sha256": "14f5fbf05ba0e3fac9bbe3068219720467c5c5ee98ed930ef5536563e1bed07f"
       },
       {
         "id": "full-run-cancelled-1366x768",
         "status": "PASS",
-        "image_sha256": "d786c110ad15abd85eb9b6cceb9bf72c8b3ef9e5627d964e8ef17eac2bcf1712"
+        "image_sha256": "17d191a836845fd87a1698c7220ebdd319f872f75fcfd101db42c74d6d98fd72"
       },
       {
         "id": "full-run-invalid-1366x768",
@@ -219,13 +220,222 @@
     ],
     "windows": [
       {
-        "id": "windows_11_msvc_webview2",
-        "status": "PENDING",
-        "note": "Not run by this script: P7 checkpoint (CI and Windows 11 VM), never counted as PASS"
+        "id": "windows_built_this_sha",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:valid_invalid_cross",
+        "test": "validate_flow_real_process_reports_valid_and_invalid_cross_records",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:bundle_preflight",
+        "test": "flow_bundle_preflight_errors_leave_no_definitive_reports",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:namespace_types",
+        "test": "runtime_parameters_follow_declared_types_and_are_audited_without_defaults",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:all_inputs_protected",
+        "test": "every_bundle_input_is_protected_from_final_and_part_output_collisions",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:native_path",
+        "test": "native_non_unicode_parent_path_and_equals_are_preserved",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:ordering_audit",
+        "test": "real_two_pass_order_audit_and_no_local_only_skips",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:no_double_count",
+        "test": "full_service_reconciles_real_cross_errors_and_persists_counts",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:unknown_partial",
+        "test": "incomplete_context_is_explicit_in_summary_audit_and_human_report",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:not_applicable",
+        "test": "not_applicable_is_neither_unknown_nor_a_normative_violation",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:reference_snapshot",
+        "test": "full_reference_audit_merges_sources_once_and_keeps_each_trace_control",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:cancel_passes",
+        "test": "cancellation_at_each_phase_preserves_observed_audit_and_atomic_record",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:cancel_no_drain",
+        "test": "cancellation_during_pass_one_does_not_drain_for_an_eof_digest",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:technical_errors",
+        "test": "full_input_and_sink_failures_remain_technical_and_never_emit_completed_outcomes",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:partial_positive",
+        "test": "existence_positive_survives_partial_index_negative_is_unknown",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:coverage_consistency",
+        "test": "explicit_coverage_must_match_availability_before_lookup",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:sink_ack",
+        "test": "sink_failure_before_acknowledgement_does_not_increase_cross_counts",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:soft_budget",
+        "test": "soft_budget_override_preserves_full_cross_trace_diagnostics_and_both_input_audits",
+        "status": "PASS"
+      },
+      {
+        "id": "contract:export_partial",
+        "test": "full_unknown_publishes_partial_summary_and_xlsx_without_normative_errors",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::tests::truncated_full_bundle_is_partial_without_published_report",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export",
+        "status": "PASS"
+      },
+      {
+        "id": "bridge:exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema",
+        "status": "PASS"
+      },
+      {
+        "id": "windows_capture_console_non_elevated",
+        "status": "PASS"
+      },
+      {
+        "id": "native:full-selection-workarea",
+        "status": "PASS",
+        "image_sha256": "409f1cdde5f919e876f38ba66f7498f429e69236e0bf1f29ae105687c20a1c23"
+      },
+      {
+        "id": "native:full-run-completed-workarea",
+        "status": "PASS",
+        "image_sha256": "a08826e1d11fe7c63be5868e2c1b97b6df9d5901b78139a84f71552756c124b3"
+      },
+      {
+        "id": "native:full-monitor-pass1-workarea",
+        "status": "PASS",
+        "image_sha256": "3a15f992c9c16199814bf59eee42448596e671e626000f4f91779978def98ada"
+      },
+      {
+        "id": "native:full-run-cancelled-workarea",
+        "status": "PASS",
+        "image_sha256": "9c49c94823919377017e00ca015706ef34c2eb54ffbab834c01d0a40634b04b7"
+      },
+      {
+        "id": "native:full-run-completed-640x480",
+        "status": "PASS",
+        "image_sha256": "e3976df93dd8431416262474f62626a027d1d70d63e461834f99300581a713b1"
+      },
+      {
+        "id": "native:full-parameter-blocked-workarea",
+        "status": "PASS",
+        "image_sha256": "199090a061006cd46038f63b15bff891843d9dd1677e406cc1ee01a062ca95a9"
+      },
+      {
+        "id": "native:full-prepare-refused-workarea",
+        "status": "PASS",
+        "image_sha256": "4da6c58f56df5779b591e7a2b487603d9726e354cca45e98050c7e458dfaf466"
+      },
+      {
+        "id": "native:full-run-invalid-workarea",
+        "status": "PASS",
+        "image_sha256": "b455b94c96eabd6f847e1c0629aa34f31e07c0dde6370296eb668d8b112b35ab"
+      },
+      {
+        "id": "native:full-monitor-later-workarea",
+        "status": "PASS",
+        "image_sha256": "b11a84853eb72aaae234b963bf8023faf0fad5cceb1a2cb65f32b60e2fb2816d"
+      },
+      {
+        "id": "native:results-full-workarea",
+        "status": "PASS",
+        "image_sha256": "86d1f46d97efcb1dfab5a57a7fe436c3619454535c32470137f57d9bb495091c"
+      },
+      {
+        "id": "native:results-full-detail-context-workarea",
+        "status": "PASS",
+        "image_sha256": "73610def26cc5d266df2e521d8cf7c138594a75f1c9cd5847a50db017a0f8bf4"
+      },
+      {
+        "id": "native:results-full-export-workarea",
+        "status": "PASS",
+        "image_sha256": "6f3bd0e9e4fd5f7644b38ff05eb19d0b21f1329f5ef71315aa550094c50b6e5a"
+      },
+      {
+        "id": "full_xlsx_equals_cli",
+        "status": "PASS"
       }
     ]
   },
   "linux": "PASS",
-  "windows": "PENDING",
-  "overall": "PENDING_WINDOWS"
+  "windows": "PASS",
+  "overall": "PASS"
 }
