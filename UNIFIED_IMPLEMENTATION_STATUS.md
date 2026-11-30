@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **90/128 DONE;38 rimanenti** (18U-* e26MIG).
+Conteggio unificato: **91/128 DONE;37 rimanenti** (18U-* e25MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -136,7 +136,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-03.md) | privacy DOM/log/temp/cache e crash recovery: difetto corretto, spool della run 0700 su Unix (prima 0755 in /tmp); audit privacy di sorgenti e bundle (27 controlli); campagna nativa con sentinella sintetica (chiusura, SIGKILL+riavvio, core dump registrato come limite); policy e limiti dichiarati, inventario locale aggiornato; bbdd354+3ed2a93+75f1d7f; review Codex round 1 CHANGES (R1 cleanup del banco), round 2 APPROVED con R4 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance policy/limitazioni dichiarate PASS; dati reali gated DEC-MIG-09; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-04 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-04.md) | benchmark end-to-end attraverso AppState::handle, CLI sugli stessi byte e binario di prodotto: stress 300k/1M e flusso Full sintetico con la forma CAD osservata (0%, 1%, 100% di difetti), n=5 run, oracolo sui conteggi, cancel terminali; input con manifest di 19 file e provenienza per scenario; nessuna soglia di prodotto ratificata inventata; rilievi: RSS ≈200 MiB del motore Full sulla forma CAD (U-PERF-02/G-PERF), JSONL della CLI non bufferizzato 17–50× più lento (decisione autore), query filtrate O(N); nessun codice di produzione cambiato; desktop 94 PASS, 3 ignored; 94d02f6+4123d94+3d88894; review Codex round 1 e 2 CHANGES, round 3 APPROVED; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance misure con protocollo P0-07 e budget strutturali PASS; G-MIG-7 e G-PERF NOT_VERIFIED |
 | T-MIG-P7-05 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-05.md) | race di LIFECYCLE.md attraverso AppState::handle con thread reali (start concorrenti, richieste del run precedente, cancel contro completamento, chiusura contro lavoro in corso); 60 cicli con thread, descrittori e spool limitati e RSS stabile; shutdown misurato nel dispatcher (1M: p50 33–39 ms) e nel binario (p50 78–130 ms, uscita 0, nessuno spool); difetto corretto: Risultati qualifica il report di un'analisi precedente all'ultima avviata; desktop 98 PASS, 4 ignored; Node 200 PASS; 609ca9c+790b6cc; review Codex round 1 APPROVED con R1 MINOR corretto prima dell'integrazione; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance nessuna vista stale come corrente, nessun leak illimitato, durata dello shutdown misurata PASS; G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-06 | T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-06.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-06 | T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-06.md) | accessibilità, tastiera, DPI e localizzazione: oracolo a11y su ogni render di `npm test` (nome accessibile, riferimenti ARIA, id unici, alt); contrasti su 26 coppie testo/sfondo e focus su 7 sfondi nei due temi, guardiano su token e coppie dichiarate insieme; campagna nativa da tastiera (80 scenari + chiusura durante la run), Risultati a work area piena 1780×1040 e 1780×1160 e a scala 2; difetto corretto: lo span sr-only delle anteprime incomplete allargava la pagina (html.scrollWidth 1349 a 640 px), ora contenuto dalla cella; Node 206 PASS, desktop 98 PASS, 4 ignored; c031815+bb407cd; review Codex round 1 CHANGES (R1 MAJOR overflow, R2–R3 MINOR), round 2 APPROVED; Windows/WebView2 al 200% e CI remota al checkpoint blocco P7 | Acceptance parità di flussi e contrasti ratificati PASS; nessun confronto pixel cross-engine (CNF-MIG-03); G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-07 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-07.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-08 | T-MIG-P7-01, T-MIG-P7-02, T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P7-06, T-MIG-P7-07, T-MIG-P7-09 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-08.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-09 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P6-10 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-09.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
@@ -839,3 +839,22 @@ cancel), corretto prima dell'integrazione senza nuova review
 autorizzata dall'autore: fast-forward di integration, nessun push.
 Windows/WebView2 e CI remota al checkpoint del blocco P7; G-MIG-7 e G-REL
 aperti. Prossime tecnicamente disponibili T-MIG-P7-06, T-MIG-P7-07.
+
+Chiusura T-MIG-P7-06, 30 novembre 2026: **DONE**, **91/128 (71,1%)**, 37
+rimanenti. Autore Claude Code, commit c031815 e bb407cd su base afddb06.
+Ogni render dei test Node passa da un oracolo di accessibilità sul markup
+statico; contrasti verificati su 26 coppie testo/sfondo e sul focus in 7
+sfondi, nei due temi, con un guardiano che segnala colori e coppie dichiarate
+insieme senza verifica (le coppie per sola eredità restano nella tabella
+esplicita). Campagna nativa completa solo da tastiera, flussi di Risultati a
+work area piena sui due monitor e a scala 2 su un output headless temporaneo.
+Difetto corretto al round 2: lo span sr-only «(anteprima incompleta)» delle
+celle della griglia, in posizione assoluta senza antenato posizionato,
+allargava la pagina (misurato nel binario: 1349 px a 640); ora la cella lo
+contiene. Review Codex round 1 CHANGES_REQUESTED (R1 MAJOR overflow, R2 e R3
+MINOR), round 2 APPROVED
+(`lintra-review-handoffs/T-MIG-P7-06-CODEX-REVIEW.md`). Integrazione
+autorizzata dall'autore: fast-forward di integration, nessun push.
+Windows/WebView2 al 200%, CI remota e lettori di schermo non eseguiti, al
+checkpoint del blocco P7; G-MIG-7 e G-REL aperti. Prossime tecnicamente
+disponibili T-MIG-P7-07, T-MIG-P7-09.

@@ -1,7 +1,12 @@
 # T-MIG-P7-06 — A11y, keyboard, DPI e localizzazione
 
-Data 30 novembre 2026. Stato: **IN_REVIEW** (non DONE), round 2 dopo la
-review Codex `CHANGES_REQUESTED` su `c031815` (R1 MAJOR, R2 e R3 MINOR). Prerequisito
+Data 30 novembre 2026. Stato: **DONE**. Review Codex round 1
+`CHANGES_REQUESTED` su `c031815` (R1 MAJOR, R2 e R3 MINOR,
+`lintra-review-handoffs/T-MIG-P7-06.review-1.md`), round 2 APPROVED su
+`bb407cd` (`lintra-review-handoffs/T-MIG-P7-06-CODEX-REVIEW.md`).
+Integrazione autorizzata dall'autore per fast-forward di `integration`,
+senza push. Windows/WebView2 al 200% e CI remota NOT_RUN, al checkpoint del
+blocco P7; G-MIG-7 NOT_VERIFIED. Prerequisito
 T-MIG-P7-02 DONE. Branch `work/T-MIG-P7-06` da `integration` `afddb06`,
 worktree `/home/alberto/Desktop/LINTRA/lintra-p7-06`.
 
