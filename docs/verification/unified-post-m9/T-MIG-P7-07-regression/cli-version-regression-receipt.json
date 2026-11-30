@@ -1,0 +1,284 @@
+{
+  "format": "lintra.p7-07.cli-version-regression.v1",
+  "volatile_summary_fields": [
+    "elapsed",
+    "started_at",
+    "validator_version"
+  ],
+  "binaries": {
+    "baseline": {
+      "sha256": "98bc7667d22a77f4a50743aba6496a88d7c9ce27494ead7f74adc9bbe9566963",
+      "version": "lintra 0.1.1-rc.3 (commit cb70bee19f2d470c3ac2e98828343b32e23b3f0a)"
+    },
+    "candidate": {
+      "sha256": "d1765f72828d744481fef60a7730b7fe44860fb2f1540cf3fa0c3f3c1d2fae78",
+      "version": "lintra 0.1.1-rc.3 (commit c223a98a815c19549b794f465cbfd34dd467c372)"
+    }
+  },
+  "scenarios": {
+    "synthetic-crlf-utf8": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "0d986a589f1a1d65df005bbe88338271b88930443857716fcd91b77c53f3c2e7",
+          "bytes": 3626
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "synthetic-empty-file": {
+      "exit_codes": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 0
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "synthetic-empty-record": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "fed80fc6d9733b29bb75d9e6a65d807044bfebca8a0997d2c6be693227b6cdea",
+          "bytes": 339
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "synthetic-invalid-length": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "cdc8608883bcd2cd9ff51ee6d6c03529016a582bcdf294939c93b52c3bfa9a4f",
+          "bytes": 2491
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "synthetic-no-final-newline": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "50ae8332feab30d14515726505cd6c1ea87f905c0477222f4c70b4c63de8dd54",
+          "bytes": 1813
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "synthetic-valid": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "805e2d4b455e80b807d3472a634a632ecc512870466cb1d24684159a215a8a7a",
+          "bytes": 3578
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "full-cad-0": {
+      "exit_codes": {
+        "baseline": 0,
+        "candidate": 0
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 0
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "full-cad-1": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "e391ff32d7d2d070d1428251f0c4454049fe9e26457b1f65ece39ea525d28e70",
+          "bytes": 1772941
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "full-cad-100": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "4277f3592cfd0978ade7065a2023b7b3cae19fe4209ac7d65c3edef2cdce7107",
+          "bytes": 177036368
+        },
+        "report.xlsx": "xlsx-parts-equal-without-volatile",
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "stress-300k": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "3058ac2d169165d6d5a5750e88a4595f95da9ac9e456a656fa90f9c3f1bd2579",
+          "bytes": 103088895
+        },
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "stress-1m": {
+      "exit_codes": {
+        "baseline": 2,
+        "candidate": 2
+      },
+      "outputs": {
+        "errors.jsonl": {
+          "sha256": "342835ffc2e0a78ea066b4a1f5babd5c7cb35ee66997476d56fc44d7fe497d29",
+          "bytes": 343888896
+        },
+        "result.json": {
+          "exit_code": 2
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "history-preview": {
+      "outputs": {
+        "audit-summary.json": "json-equal-without-volatile",
+        "audit.jsonl": {
+          "sha256": "7ef9764da5c4a69d64d1cae387833c0b931dcddb507348fb66a902a932366fbe",
+          "bytes": 2227
+        },
+        "check.json": "json-equal-without-volatile",
+        "errors.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "result.json": {
+          "exit_code": 0,
+          "events": [
+            "historical_preview",
+            "preview_reports_published"
+          ]
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    },
+    "history-commit": {
+      "outputs": {
+        "audit-summary.json": "json-equal-without-volatile",
+        "audit.jsonl": {
+          "sha256": "7ef9764da5c4a69d64d1cae387833c0b931dcddb507348fb66a902a932366fbe",
+          "bytes": 2227
+        },
+        "errors.jsonl": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "result.json": {
+          "exit_code": 0,
+          "events": [
+            "historical_preview",
+            "historical_commit"
+          ]
+        },
+        "summary.json": "json-equal-without-volatile"
+      }
+    }
+  },
+  "problems": [],
+  "history_steps": [
+    {
+      "step": "baseline init",
+      "exit_code": 0
+    },
+    {
+      "step": "baseline commit",
+      "exit_code": 0
+    },
+    {
+      "step": "baseline check",
+      "exit_code": 0
+    },
+    {
+      "step": "baseline preview",
+      "exit_code": 0
+    },
+    {
+      "step": "baseline commit",
+      "exit_code": 0
+    },
+    {
+      "step": "candidate check",
+      "exit_code": 0
+    },
+    {
+      "step": "candidate preview",
+      "exit_code": 0
+    },
+    {
+      "step": "candidate commit",
+      "exit_code": 0
+    }
+  ],
+  "status": "PASS"
+}

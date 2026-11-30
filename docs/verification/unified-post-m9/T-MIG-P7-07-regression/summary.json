@@ -1,0 +1,59 @@
+{
+  "format": "lintra.p7-07.summary.v1",
+  "candidate_commit": "c223a98a815c19549b794f465cbfd34dd467c372",
+  "baseline_commit": "cb70bee19f2d470c3ac2e98828343b32e23b3f0a",
+  "test_counts": {
+    "test": {
+      "binaries": 129,
+      "passed": 1116,
+      "failed": 0,
+      "ignored": 9
+    },
+    "test-all-features": {
+      "binaries": 129,
+      "passed": 1116,
+      "failed": 0,
+      "ignored": 9
+    },
+    "core-no-default": {
+      "binaries": 111,
+      "passed": 1071,
+      "failed": 0,
+      "ignored": 8
+    },
+    "xtask-test": {
+      "binaries": 1,
+      "passed": 18,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "cli_binaries_embedded_bundle": {
+    "baseline": "98bc7667d22a77f4a50743aba6496a88d7c9ce27494ead7f74adc9bbe9566963",
+    "candidate": "d1765f72828d744481fef60a7730b7fe44860fb2f1540cf3fa0c3f3c1d2fae78"
+  },
+  "packaging_probe_jsonl": {
+    "baseline": {
+      "embedded.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f",
+      "external-override.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "external.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f"
+    },
+    "candidate": {
+      "embedded.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f",
+      "external-override.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "external.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f"
+    },
+    "release_build": {
+      "embedded.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f",
+      "external-override.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "external.jsonl": "fa1cc61a22644e7fa3531746b5064f732c78851c7c69a22ed72e04e8a88b217f"
+    }
+  },
+  "release_artifact": [
+    "/home/alberto/Desktop/LINTRA/lintra-p7-07/target/release-profile/574735-1796052157580322085-first/x86_64-unknown-linux-gnu/release/lintra"
+  ],
+  "corpus_manifest": "docs/verification/unified-post-m9/T-MIG-P7-04-perf/input-manifest.json: PERF_MANIFEST_OK 19 files",
+  "release_artifact_sha256": [
+    "03e8d05a40faa4e136affc7bc2050aca3cd5721c0c5433cb7463a6803f883586"
+  ]
+}
