@@ -1,6 +1,14 @@
 # T-MIG-P7-04 — Benchmark 300k/1M e profiling end-to-end
 
-Data 27 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 CHANGES su
+`94d02f6` (R1 cleanup del figlio CLI, R2 provenienza degli input), round 2
+CHANGES su `4123d94` (R3 setup Windows del banco, R4 documentale), round 3
+APPROVED su `3d88894` con i residui R4 recepiti nell'handoff
+(`lintra-review-handoffs/T-MIG-P7-04.review-{1,2}.md`,
+`T-MIG-P7-04-CODEX-REVIEW.md`). Integrazione autorizzata dall'autore per
+fast-forward di `integration`, senza push. Windows/WebView2 e CI remota
+NOT_RUN, al checkpoint del blocco P7; G-MIG-7 e G-PERF NOT_VERIFIED.
+Prerequisito
 T-MIG-P7-01 DONE. Branch `work/T-MIG-P7-04` da `integration` `325d4d7`,
 worktree `/home/alberto/Desktop/LINTRA/lintra-p7-04`.
 

@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **88/128 DONE;40 rimanenti** (18U-* e28MIG).
+Conteggio unificato: **89/128 DONE;39 rimanenti** (18U-* e27MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -134,7 +134,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P7-01 | T-MIG-P6-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-01.md) | fuzz IPC sul dispatcher reale AppState::handle: payload delle 32 operazioni con handle vivi (6 281 chiamate, 1 087 rifiuti di protocollo obbligatori) ed envelope/byte (5 323), nessun panic, risposte nel contratto esatto di IPC v1; nessun difetto di prodotto; desktop 92 PASS; 86e77bf+6a614e5;review Codex round 1 APPROVED con MINOR R1, round 2 APPROVED R1 risolto;MSVC e CI remota al checkpoint blocco P7 | Acceptance rifiuto tipizzato e nessun panic PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-02 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-02.md) | XSS, content injection e CSP offline: dati ostili resi come testo (6 test Node, 3 scenari nativi WebKitGTK, collector loopback 0 connessioni), audit della policy di produzione in 25 controlli (CSP, capability, ACL generate, devtools, bundle); mutazione dangerouslySetInnerHTML rilevata dai test; nessun codice di produzione cambiato; b1360c9+3e6c3e3; review Codex round 1 APPROVED con MINOR R1 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance nessuna esecuzione e nessuna chiamata remota PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-03 | T-MIG-P7-01, T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-03.md) | privacy DOM/log/temp/cache e crash recovery: difetto corretto, spool della run 0700 su Unix (prima 0755 in /tmp); audit privacy di sorgenti e bundle (27 controlli); campagna nativa con sentinella sintetica (chiusura, SIGKILL+riavvio, core dump registrato come limite); policy e limiti dichiarati, inventario locale aggiornato; bbdd354+3ed2a93+75f1d7f; review Codex round 1 CHANGES (R1 cleanup del banco), round 2 APPROVED con R4 documentale recepito; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance policy/limitazioni dichiarate PASS; dati reali gated DEC-MIG-09; G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-04 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-04.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-04 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-04.md) | benchmark end-to-end attraverso AppState::handle, CLI sugli stessi byte e binario di prodotto: stress 300k/1M e flusso Full sintetico con la forma CAD osservata (0%, 1%, 100% di difetti), n=5 run, oracolo sui conteggi, cancel terminali; input con manifest di 19 file e provenienza per scenario; nessuna soglia di prodotto ratificata inventata; rilievi: RSS ≈200 MiB del motore Full sulla forma CAD (U-PERF-02/G-PERF), JSONL della CLI non bufferizzato 17–50× più lento (decisione autore), query filtrate O(N); nessun codice di produzione cambiato; desktop 94 PASS, 3 ignored; 94d02f6+4123d94+3d88894; review Codex round 1 e 2 CHANGES, round 3 APPROVED; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance misure con protocollo P0-07 e budget strutturali PASS; G-MIG-7 e G-PERF NOT_VERIFIED |
 | T-MIG-P7-05 | T-MIG-P7-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-05.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-06 | T-MIG-P7-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-06.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-07 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-07.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
@@ -803,3 +803,21 @@ autorizzata dall'autore: fast-forward di integration, nessun push.
 Windows/WebView2 e CI remota al checkpoint del blocco P7, due account al P8;
 G-MIG-7 e G-REL aperti. Prossime tecnicamente disponibili T-MIG-P7-04,
 T-MIG-P7-05, T-MIG-P7-06.
+
+Chiusura T-MIG-P7-04, 30 novembre 2026: **DONE**, **89/128 (69,5%)**, 39
+rimanenti. Autore Claude Code, commit 94d02f6, 4123d94 e 3d88894 su base
+325d4d7. Solo strumenti di misura: banco attraverso il dispatcher reale, CLI
+sugli stessi byte e binario di prodotto WebKitGTK, con input in sola lettura,
+manifest verificato dopo ogni percorso e provenienza per scenario. Stress
+300k/1M e forma CAD sintetica (non le regole CAD83). Rilievi per l'autore:
+≈200 MiB di RSS del motore Full sulla forma CAD, da U-PERF-02/G-PERF; JSONL
+della CLI non bufferizzato, 17–50 volte più lento del desktop, correzione fuori
+scope MIG da decidere; query filtrate O(N) come RSK-MIG-01. Review Codex round
+1 CHANGES (R1 cleanup del figlio CLI, R2 provenienza), round 2 CHANGES (R3
+setup Windows del banco, R4 documentale), round 3 APPROVED
+(`lintra-review-handoffs/T-MIG-P7-04.review-{1,2}.md`,
+`T-MIG-P7-04-CODEX-REVIEW.md`). Integrazione autorizzata dall'autore:
+fast-forward di integration, nessun push. Windows/WebView2, CI remota,
+intervalli di frame e profiling per fase al checkpoint del blocco P7; G-MIG-7,
+G-PERF e G-REL aperti. Prossime tecnicamente disponibili T-MIG-P7-05,
+T-MIG-P7-06.
