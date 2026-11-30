@@ -1,6 +1,12 @@
 # T-MIG-P7-05 — Race, run lifecycle, cleanup e responsiveness
 
-Data 30 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 30 novembre 2026. Stato: **DONE**. Review Codex round 1 APPROVED su
+`609ca9c` con R1 MINOR (test di cancel), corretto in `790b6cc` su richiesta
+dell'autore prima dell'integrazione
+(`lintra-review-handoffs/T-MIG-P7-05-CODEX-REVIEW.md`). Integrazione
+autorizzata dall'autore per fast-forward di `integration`, senza push.
+Windows/WebView2 e CI remota NOT_RUN, al checkpoint del blocco P7; G-MIG-7
+NOT_VERIFIED. Prerequisito
 T-MIG-P7-01 DONE. Branch `work/T-MIG-P7-05` da `integration` `53a1e65`,
 worktree `/home/alberto/Desktop/LINTRA/lintra-p7-05`.
 
