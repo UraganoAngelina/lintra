@@ -1,6 +1,7 @@
 # T-MIG-P7-06 — A11y, keyboard, DPI e localizzazione
 
-Data 30 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 30 novembre 2026. Stato: **IN_REVIEW** (non DONE), round 2 dopo la
+review Codex `CHANGES_REQUESTED` su `c031815` (R1 MAJOR, R2 e R3 MINOR). Prerequisito
 T-MIG-P7-02 DONE. Branch `work/T-MIG-P7-06` da `integration` `afddb06`,
 worktree `/home/alberto/Desktop/LINTRA/lintra-p7-06`.
 
@@ -37,8 +38,9 @@ fonti visive» e «Acceptance UX e visiva»; dossier P1-05 (DPI), P5-01
 
 ## Cosa cambia
 
-Solo test, harness e configurazione del comando di test: nessun file in
-`src/` o `src-tauri/` cambia.
+Test, harness e configurazione del comando di test. Nel prodotto cambia
+una sola dichiarazione CSS (round 2, R1): `position: relative` su
+`.grid-table td`. Nessun file `.ts`/`.tsx` o di `src-tauri/` cambia.
 
 - `tests/a11y.mjs` (nuovo): oracolo sul markup statico. Ogni elemento
   interattivo ha un nome accessibile. `for`, `aria-labelledby`,
@@ -51,15 +53,21 @@ Solo test, harness e configurazione del comando di test: nessun file in
 - `tests/a11y.test.mjs` (nuovo): casi positivi e negativi dell'oracolo, più
   la prova che l'hook è attivo.
 - `tests/shell.test.mjs`: il contrasto passa da 9 a 26 coppie testo/sfondo
-  e il focus da 3 a 7 sfondi. Un guardiano legge `style.css` e le classi dei
-  componenti e fallisce se un colore di testo o di sfondo non ha una coppia
-  verificata. Gli sfondi solo grafici sono elencati a parte.
+  e il focus da 3 a 7 sfondi. Un guardiano (`colourProblems`) legge
+  `style.css` e le stringhe dei componenti e fallisce in due casi. Il
+  primo: un colore di testo o di sfondo non compare in nessuna coppia
+  verificata. Il secondo (round 2, R2): un testo e uno sfondo dichiarati
+  insieme, nella stessa regola CSS o nella stessa stringa (per esempio una
+  `className`), non formano una delle 26 coppie. Gli sfondi solo grafici
+  sono elencati a parte. Il guardiano non vede le coppie che nascono solo
+  per eredità, cioè il testo di un figlio sullo sfondo di un antenato:
+  quelle sono elencate a mano nelle 26 coppie della tabella.
 - `tests/native_capture.py`: `WORKAREA_SCENARIOS`, i flussi di Risultati
   di P6 a work area piena su un monitor nominato.
 
 ## Contrasto
 
-[Matrice calcolata](T-MIG-P7-06-native/contrast-matrix.txt), formula WCAG 2
+[Matrice calcolata](T-MIG-P7-06-native/contrast-matrix.md), formula WCAG 2
 come nel test. Il gate è il test; la matrice è solo una stampa informativa.
 
 - Testo: tutte le 26 coppie usate superano 4,5:1 nei due temi. Le più basse
@@ -82,7 +90,11 @@ come nel test. Il gate è il test; la matrice è solo una stampa informativa.
   pulsante senza nome.
 - **Contrasto, mutazioni:** `muted` chiaro portato a `#8a96a6` → fallisce
   `light muted/bg 2.78`. Una coppia nuova (`brand-slate` su `chart-track`)
-  → il guardiano la segnala.
+  → il guardiano la segnala. Round 2: la regola del revisore
+  `color: var(--muted); background: var(--accent)` (scuro 1,12:1, due token
+  già verificati in altre coppie) e la stessa coppia in una `className` sono
+  casi negativi fissi del test. Mutazione: il colore di `.skip-link`
+  portato a `selected-ink` su `surface` fa fallire il guardiano.
 - **Reduced motion:** l'unica animazione (barra della run) si ferma sotto
   `prefers-reduced-motion`. Le altre sono transizioni di colore da 120–150 ms,
   senza movimento.
@@ -105,7 +117,7 @@ come nel test. Il gate è il test; la matrice è solo una stampa informativa.
 
 ## Viewport grandi e scala 2×
 
-Binario `8b0a26f757e188b4e307f1d6651ed27adb32e5cd6572d3287666096b96dad875`.
+Binario del round 1 `8b0a26f757e188b4e307f1d6651ed27adb32e5cd6572d3287666096b96dad875`.
 
 | Monitor | Scala | Work area (CSS) | Scenari | Esito |
 |---|---|---|---|---|
@@ -122,37 +134,100 @@ export e sul titolo dopo la navigazione. L'output headless è stato creato con
 `hyprctl output create headless` e `hl.monitor({scale = 2})`, poi rimosso; i
 monitor reali sono rimasti invariati.
 
-## Osservazione aperta: scorrimento orizzontale nello stato export
+## Scorrimento orizzontale di pagina: causa e correzione (review R1)
 
-Nella cattura dell'export a 640×480 (già in P6-08) e a 820×500 a 2× compare,
+Al round 1 l'export a 640×480 (già in P6-08) e a 820×500 a 2× mostrava,
 oltre a quella interna della griglia, una barra di scorrimento orizzontale
-di pagina. La sua proporzione indica un contenuto largo ≈1.370 px CSS. Il
-dettaglio a 640×480 e le altre viste scorse non la mostrano. Ho
-riprodotto la vista con lo stesso CSS in WebKitGTK offscreen (markup statico
-di AppShell, Risultati, griglia ed export, testi corti e lunghi) a 640 e 820
-px: `scrollWidth` è uguale alla viewport e solo la tabella supera il bordo,
-dentro il proprio contenitore scorrevole. Non ho trovato la causa e non ho
-cambiato il CSS senza averla verificata. Il contenuto resta raggiungibile da
-tastiera. Non è una regressione di questa task; serve una verifica nel DOM
-vivo (per esempio con una build di debug con inspector), da decidere con
-l'autore.
+di pagina, senza causa nota.
+
+**Misura nel runtime.** Ho usato un binario diagnostico: lo stesso sorgente
+con [una sonda](T-MIG-P7-06-native/r1-overflow/probe.js) aggiunta in coda al
+bundle compilato. La sonda non è nel prodotto né nei sorgenti. Ogni 400 ms
+scrive in un riquadro fisso `scrollWidth` di pagina, i contenitori
+scorrevoli e gli elementi oltre il bordo destro, e la cattura nativa la
+fotografa. Prima della correzione, nell'export a 640×480 si leggeva
+`vw=640 html.sw=1349 body.sw=640`. Gli elementi oltre il bordo erano sei
+`span.sr-only` in `position: absolute`, a x = 1258–1349
+([cattura](T-MIG-P7-06-native/r1-overflow/before-export-640x480.png)).
+
+**Causa.** `PreviewText` aggiunge a un'anteprima incompleta lo span
+nascosto « (anteprima incompleta)», con la classe `sr-only` di Tailwind
+(`position: absolute`). Nelle celle della griglia nessun antenato è
+posizionato, quindi il blocco contenitore dello span è la viewport. Lo span
+sfugge così al ritaglio della cella e del contenitore scorrevole
+`.grid-viewport`, e la sua posizione statica, alla fine del testo troncato,
+allarga lo scorrimento della pagina. L'offscreen del round 1 non lo
+riproduceva perché i testi di prova erano anteprime complete, senza lo span.
+La barra si vedeva solo nell'export perché le barre overlay di WebKitGTK
+compaiono quando la pagina scorre. Con la sonda lo stesso allargamento si
+misura anche nei valori del dominio.
+
+**Correzione.** `position: relative` su `.grid-table td`
+(`src/style.css`, una dichiarazione). La cella, che ha già
+`overflow: hidden`, diventa il blocco contenitore dello span e lo ritaglia.
+Lo span resta nell'albero accessibile, e lo scorrimento della tabella nel
+proprio contenitore non cambia (`grid-viewport sw=1014` prima e dopo). Un
+test in `grid.test.mjs` fallisce se la regola perde `position: relative`
+(mutazione verificata).
+
+**Dopo la correzione**, con la stessa sonda:
+
+| Stato | Viewport CSS | `html.scrollWidth` | Cattura |
+|---|---|---|---|
+| Export | 640×480 | 640 (era 1349) | [after-export-640x480](T-MIG-P7-06-native/r1-overflow/after-export-640x480.png) |
+| Valori del dominio | 640×480 | 640 | [after-domain-values-640x480](T-MIG-P7-06-native/r1-overflow/after-domain-values-640x480.png) |
+| Dettaglio | 640×480 | 640 | [after-detail-640x480](T-MIG-P7-06-native/r1-overflow/after-detail-640x480.png) |
+| Export, scala 2 | 820×500 | 820 | [after-export-scale2-820x500](T-MIG-P7-06-native/r1-overflow/after-export-scale2-820x500.png) |
+| Valori del dominio, scala 2 | 820×500 | 820 | [after-domain-values-scale2-820x500](T-MIG-P7-06-native/r1-overflow/after-domain-values-scale2-820x500.png) |
+
+Gli elementi ancora elencati dalla sonda sono quelli ritagliati dentro
+`.grid-viewport`: celle in `position: relative` e i loro span. Non
+allargano la pagina. Binari diagnostici: prima `dc50b994…`, dopo
+`526c77a7…`. Nessuno dei due è un artefatto consegnato.
+
+**Binario finale senza sonda** (`cc21338e3b732d0c80afc6ca7d3541f0b6b4e72eea8595f831cbf35c42286d35`):
+
+- I 37 scenari di Risultati della campagna (`LINTRA_CAPTURE_ONLY=results-`,
+  640×480 e 1366×768, export inclusi) passano
+  ([ricevuta](T-MIG-P7-06-native/r1-overflow/final/results-receipt.json)).
+  Nell'export a 640×480 la barra di pagina non c'è più
+  ([cattura](T-MIG-P7-06-native/r1-overflow/final/results-export-640x480.png)).
+- A scala 2 (output headless temporaneo, poi rimosso) export e valori del
+  dominio passano, senza barra di pagina
+  ([ricevuta](T-MIG-P7-06-native/r1-overflow/final/scale2-receipt.json),
+  [export](T-MIG-P7-06-native/r1-overflow/final/scale2-workarea-results-export.png),
+  [dominio](T-MIG-P7-06-native/r1-overflow/final/scale2-workarea-results-domain-values.png)).
+- Confronto pixel con le stesse catture di `c031815`: 13 su 37 sono
+  identiche. Nelle altre cambiano poche strisce (barre overlay, cursore,
+  la barra di pagina sparita), con due eccezioni. In
+  `results-filter-cleared` la pagina, quando il focus arriva su «Azzera»,
+  si ferma più in basso: il pulsante è visibile e a fuoco in entrambe. In
+  `results-domain-values-1366x768` scompaiono le barre di scorrimento della
+  pagina. Le celle e la tabella sono invariate. Le immagini restano in
+  `~/.cache/lintra-p706-out/r1/`.
+
+Le ricevute di work area e scala 2 del round 1 (sezione precedente,
+binario `8b0a26f7…`) restano valide per tutto ciò che non dipende dalle
+celle della griglia. Le viste con la griglia sono state ripetute qui.
 
 ## Test
 
 | Comando | Esito |
 |---|---|
 | `npm run lint` | PASS (0) |
-| `npm test` (con l'hook a11y) | PASS (0), 204 test (200 + 4) |
+| `npm test` (con l'hook a11y) | PASS (0), 206 test (round 2: + R1 cella, + R2 coppie) |
 | `npm run build` | PASS (0) |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` | PASS (0) |
 | `cargo test … --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2` | PASS (0), 98 passed, 4 ignored |
 | `cargo clippy … --all-targets … -- -D warnings` | PASS (0) |
-| `cargo build … --release …` | PASS (0), binario `8b0a26f7…` |
+| `cargo build … --release …` | PASS (0), binario `cc21338e…` (round 1: `8b0a26f7…`) |
 | `python3 tests/security_audit.py` / `native_smoke.py <bin>` | PASS (0) / PASS (0) |
 | `native_capture.py <bin> <out>` (campagna completa) | PASS (0), 80 scenari + chiusura durante la run |
 | `LINTRA_CAPTURE_ONLY=workarea- native_capture.py <bin> <out> eDP-1` / `HDMI-A-1` | PASS (0) / PASS (0) |
 | `native_capture.py <bin> <out> LINTRA-P706` (scala 2) | PASS (0), 15 scenari |
-| Mutazioni (label, contrasto, coppia nuova) | i test falliscono come atteso |
+| Round 2, `cc21338e…`: `LINTRA_CAPTURE_ONLY=results-` / scala 2 export e dominio | PASS (0), 37 scenari / PASS (0) |
+| Round 2, binari diagnostici con sonda (prima / dopo la correzione) | `html.scrollWidth` 1349 → 640 a 640×480; 820 a scala 2 |
+| Mutazioni (label, contrasto, coppia nuova; round 2: `position: relative` tolto, `.skip-link` su coppia non verificata) | i test falliscono come atteso |
 | Windows 11 / WebView2 al 200%, CI remota | NOT_RUN (checkpoint del blocco P7) |
 
 `npm ci` è bloccato da engine-strict (Node 26.13.1 contro il pin 26.13.0):
@@ -165,7 +240,8 @@ l'autore.
 - L'oracolo legge il markup statico. Lo stato dinamico (focus dopo un
   aggiornamento, annunci al momento giusto) resta coperto dalle catture
   native e dai test esistenti, non da questo controllo.
-- Lo scorrimento orizzontale nello stato export resta senza causa nota.
+- Nella campagna di round 2 sono ripetute solo le viste di Risultati. Le
+  altre non contengono la griglia e restano quelle del round 1.
 - Nessuna prova con lettori di schermo reali (Orca/NVDA): il brief non la
   ratifica e non è stata eseguita.
 

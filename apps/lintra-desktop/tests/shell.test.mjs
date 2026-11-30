@@ -164,26 +164,58 @@ test("text roles keep at least 4.5:1 and the focus ring 3:1 in both themes", () 
   }
 });
 
-test("every text and background colour the interface uses is a checked pair", () => {
-  const css = readFileSync(new URL("src/style.css", base), "utf8");
+/** Colour problems of the stylesheet and of the components' string literals:
+ * - a text or background token with no pair in TEXT_PAIRS (census);
+ * - a text and a background token declared together (same CSS rule, same
+ *   string literal such as a className) that is not a pair of TEXT_PAIRS.
+ * A pair that arises only through inheritance (text of a child on the
+ * background of an ancestor) is not visible here: TEXT_PAIRS lists those. */
+function colourProblems(css, sources) {
   const rules = css.slice(css.indexOf("}", css.indexOf("@theme")));
   const theme = Object.fromEntries([...css.matchAll(/--color-([\w-]+):\s*var\(--([\w-]+)\)/g)].map(m => [m[1], m[2]]));
-  const used = { text: new Set(), background: new Set() };
-  for (const m of rules.matchAll(/(?<![\w-])color:\s*var\(--([\w-]+)\)/g)) used.text.add(m[1]);
-  for (const m of rules.matchAll(/(?<![\w-])background(?:-color)?:[^;]*?var\(--([\w-]+)\)[^;]*;/g)) {
-    for (const token of m[0].matchAll(/var\(--([\w-]+)\)/g)) used.background.add(token[1]);
+  const units = [];
+  for (const [, body] of rules.matchAll(/\{([^{}]*)\}/g)) {
+    units.push({ where: `rule {${body.trim().slice(0, 60)}}`,
+      text: [...body.matchAll(/(?<![\w-])color:\s*var\(--([\w-]+)\)/g)].map(m => m[1]),
+      background: [...body.matchAll(/(?<![\w-])background(?:-color)?:[^;]*;/g)]
+        .flatMap(m => [...m[0].matchAll(/var\(--([\w-]+)\)/g)].map(token => token[1])) });
   }
-  for (const file of ["AppShell", "AnalysisForm", "RunPanel", "Results", "Charts", "Export", "About", "ui"]) {
-    const source = readFileSync(new URL(`src/${file}.tsx`, base), "utf8");
-    for (const m of source.matchAll(/\b(text|bg)-([\w-]+)/g)) {
-      if (theme[m[2]]) used[m[1] === "text" ? "text" : "background"].add(theme[m[2]]);
+  for (const source of sources) {
+    for (const [literal] of source.matchAll(/"[^"\n]*"|`[^`\n]*`/g)) {
+      const tokens = kind => [...literal.matchAll(new RegExp(`\\b${kind}-([\\w-]+)`, "g"))].map(m => theme[m[1]]).filter(Boolean);
+      units.push({ where: literal, text: tokens("text"), background: tokens("bg") });
     }
   }
+  const pairs = new Set(TEXT_PAIRS.map(pair => pair.join("/")));
   const checked = { text: new Set(TEXT_PAIRS.map(([fg]) => fg)), background: new Set(TEXT_PAIRS.map(([, bg]) => bg)) };
-  assert.deepEqual([...used.text].filter(token => !checked.text.has(token)), [], "text colour without a contrast check");
-  assert.deepEqual([...used.background].filter(token => !checked.background.has(token) && !GRAPHIC.has(token)), [],
-    "background without a contrast check");
-  assert.ok(used.text.size >= 8 && used.background.size >= 10, "the scan found the colours");
+  const problems = new Set();
+  for (const { where, text, background } of units) {
+    for (const fg of text) if (!checked.text.has(fg)) problems.add(`text colour ${fg} without a contrast check`);
+    for (const bg of background) {
+      if (GRAPHIC.has(bg)) continue;
+      if (!checked.background.has(bg)) problems.add(`background ${bg} without a contrast check`);
+      for (const fg of text) if (!pairs.has(`${fg}/${bg}`)) problems.add(`${fg} on ${bg} without a contrast check: ${where}`);
+    }
+  }
+  const used = kind => new Set(units.flatMap(unit => unit[kind]));
+  assert.ok(used("text").size >= 8 && used("background").size >= 10, "the scan found the colours");
+  return [...problems];
+}
+const COMPONENTS = ["AppShell", "AnalysisForm", "RunPanel", "Results", "Charts", "Export", "About", "ui"]
+  .map(file => readFileSync(new URL(`src/${file}.tsx`, base), "utf8"));
+
+test("every text and background colour the interface uses is a checked pair", () => {
+  const css = readFileSync(new URL("src/style.css", base), "utf8");
+  assert.deepEqual(colourProblems(css, COMPONENTS), []);
+});
+
+test("a new pairing of known colours is caught (review R2)", () => {
+  const css = readFileSync(new URL("src/style.css", base), "utf8");
+  // muted and accent are both checked tokens, in other pairs: dark 1.12:1.
+  assert.deepEqual(colourProblems(`${css}\n.probe { color: var(--muted); background: var(--accent); }`, COMPONENTS),
+    ["muted on accent without a contrast check: rule {color: var(--muted); background: var(--accent);}"]);
+  assert.deepEqual(colourProblems(css, [...COMPONENTS, `<p className="text-muted bg-accent">x</p>`]),
+    ["muted on accent without a contrast check: \"text-muted bg-accent\""]);
 });
 
 test("colours live only in tokens.css", () => {

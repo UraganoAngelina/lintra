@@ -2,6 +2,7 @@
 // decimal u64 counters of Rust, the two-page cache, stale replies, and the
 // real ResultsGrid/Results components rendered with react-dom/server.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -136,6 +137,16 @@ test("rows carry only the row DTO: references, previews and the reason", () => {
   assert.match(html, /Synthetic detail…<span class="sr-only"> \(anteprima incompleta\)<\/span>/);
   assert.doesNotMatch(html, /trace_0|d0\b|raw_hex|fiscal|record_identity/);
   assert.equal(count(html, /\sstyle=/g), 0);
+});
+
+test("the hidden «anteprima incompleta» of a cell stays in its cell", () => {
+  // sr-only is position: absolute. With a static cell its containing block was
+  // the viewport: it escaped the grid's scrolling viewport after the ellipsed
+  // text and widened the page (T-MIG-P7-06 review R1, measured in the binary).
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+  const cell = css.match(/\.grid-table td \{([^}]*)\}/)[1];
+  assert.match(cell, /position: relative;/);
+  assert.match(cell, /overflow: hidden;/);
 });
 
 const noop = () => {};

@@ -334,8 +334,11 @@
     background: var(--subtle); border-bottom: 1px solid var(--border);
     font-size: var(--data-size); font-weight: 600; text-align: start; color: var(--muted); white-space: nowrap;
   }
+  /* position: relative makes the cell the containing block of its sr-only
+     «(anteprima incompleta)» (absolute): without it the span escaped the
+     viewport clip after the ellipsed text and widened the page. */
   .grid-table td {
-    height: 56px; padding: 0 var(--space-block); border-bottom: 1px solid var(--border);
+    position: relative; height: 56px; padding: 0 var(--space-block); border-bottom: 1px solid var(--border);
     color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28rem;
   }
   .grid-table tbody tr:hover td { background: var(--subtle); }
