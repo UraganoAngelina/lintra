@@ -280,6 +280,8 @@ impl AppState {
 #[cfg(test)]
 mod fuzz;
 #[cfg(test)]
+mod lifecycle;
+#[cfg(test)]
 mod perf;
 #[cfg(test)]
 mod tests {

@@ -171,6 +171,14 @@ test("Risultati states: no report, building, failed, empty and paged", () => {
   assert.match(failedPage, /role="alert"><p>Non è stato possibile leggere questa pagina dei risultati\.<\/p>/);
 });
 
+test("T-MIG-P7-05: a report of an earlier analysis says so above its results", () => {
+  const shown = results({ view: ready({ loading: false, current: page() }), previous: true });
+  assert.match(shown, /^<p class="report-previous" role="note">Questi risultati riguardano un&#x27;analisi precedente, non l&#x27;ultima avviata\./);
+  assert.doesNotMatch(results({ view: ready({ loading: false, current: page() }) }), /report-previous/);
+  const none = renderToStaticMarkup(createElement(Results, { view: { status: "none" }, about: { status: "none" }, overview: { status: "none" },
+    reportAvailable: false, filters: NO_FILTERS, onFilter: noop, onPage: noop, onRetry: noop, previous: true }));
+  assert.doesNotMatch(none, /report-previous/, "no report, nothing to qualify");
+});
 test("the summary shows only what Rust reported, with the outcome in words", () => {
   const html = results({ view: ready({ loading: false, current: page() }) });
   assert.match(html, /<h2>Record analizzati<\/h2><p class="kpi-value">1\.200\.000<\/p>/);

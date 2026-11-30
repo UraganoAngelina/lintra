@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { resultsContext, resultsDomain, resultsDomainState, resultsOverview, resultsPage, resultsQuery, resultsQueryState, resultsSelect, resultsSources, resultsText, type ContextPage, type DetailComponent, type DomainPage, type DomainSource, type Preview, type ReportAbout, type ResultRow, type ResultsOverview, type ResultsPage, type RunRef, type SelectedDiagnostic, type SourcesPage, type TextChunk } from "./ipc";
 import { Charts, type ChartScope } from "./Charts";
 import { previewText, reportStatusText, type AboutReport } from "./information";
+import { PREVIOUS_REPORT_NOTE } from "./run";
 import { NO_FILTERS, PAGE_ROWS, acceptPage, cached, filtering, pageCount, pageItems, pageOffset, rangeText, remember, sameRunRef, validLine, type ResultsFilters, type ResultsView } from "./pages";
 import { Badge, Button, Card, cn } from "./ui";
 
@@ -707,12 +708,14 @@ function emptyText(about: AboutReport): string {
  * the diagnostics card with its own states (building, failed, empty, page).
  */
 export function Results({ view, about, overview, reportAvailable, filters, onFilter, onPage, onRetry,
-  detail = NO_DETAIL, onSelect, onDetailRetry = noop, exportCard = null }:
+  detail = NO_DETAIL, onSelect, onDetailRetry = noop, exportCard = null, previous = false }:
   { view: ResultsView; about: AboutReport; overview: OverviewState; reportAvailable: boolean; filters: ResultsFilters;
     onFilter: (filters: ResultsFilters) => void; onPage: (page: bigint) => void; onRetry: () => void;
     detail?: DetailState; onSelect?: (selection: Selection) => void; onDetailRetry?: () => void;
     /** «Salva il report» (T-MIG-P6-08), shown once the report is described. */
-    exportCard?: ReactNode }) {
+    exportCard?: ReactNode;
+    /** The report belongs to an analysis before the latest one started (T-MIG-P7-05). */
+    previous?: boolean }) {
   const filtered = filtering(filters);
   const traces = useMemo<TraceNames>(() => overview.status === "ready"
     ? new Map(overview.overview.by_trace.map(entry => [entry.trace_ref, entry.trace])) : NO_TRACES, [overview]);
@@ -725,6 +728,7 @@ export function Results({ view, about, overview, reportAvailable, filters, onFil
     <p>I risultati di un'analisi conclusa compaiono in questa sezione.</p>
   </Card>;
   return <>
+    {previous && <p className="report-previous" role="note">{PREVIOUS_REPORT_NOTE}</p>}
     <Summary about={about} overview={overview} />
     {overview.status === "ready" && <Charts overview={overview.overview} scope={scope} />}
     {overview.status === "failed" && <p className="grid-message" role="alert">Non è stato possibile leggere i conteggi del report per i grafici.</p>}

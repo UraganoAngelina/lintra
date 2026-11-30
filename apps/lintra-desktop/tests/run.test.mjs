@@ -11,8 +11,8 @@ import { loadComponent } from "./tsx.mjs";
 import { IpcError, resourceBudgetState, validationBudget, validationBudgetDecide } from "../src/ipc.ts";
 import { INITIAL_SELECTION, reduce } from "../src/analysis.ts";
 import {
-  BUDGET_INVALID, INITIAL_RUN, POLL_MS, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
-  reduceRun, startRun,
+  BUDGET_INVALID, INITIAL_RUN, POLL_MS, PREVIOUS_REPORT_NOTE, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
+  previousReportShown, reduceRun, startRun,
 } from "../src/run.ts";
 
 globalThis.window = { crypto: globalThis.crypto };
@@ -320,4 +320,30 @@ test("no budget threshold or check lives in the frontend", () => {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, /input_bytes\s*[<>]=?|file_size\s*[<>]|>\s*BigInt\(.*budget/, file);
   }
+});
+
+test("T-MIG-P7-05: after a newer start the shown report is marked as an earlier analysis's", () => {
+  const cancelled = { ...valid, status: "cancelled", completeness: "partial", report_available: false };
+  const steps = [];
+  let state = INITIAL_RUN;
+  const step = (event, label) => { state = reduceRun(state, event); steps.push([label, previousReportShown(state)]); };
+  step({ type: "start", reports }, "first start");
+  step({ type: "started", token: 1, run }, "first running");
+  step({ type: "terminal", run, outcome: valid, acknowledged: true }, "first published");
+  step({ type: "start", reports }, "second start");
+  step({ type: "started", token: 2, run: other }, "second running");
+  // A late terminal of the first run cannot make its report current again.
+  step({ type: "terminal", run, outcome: valid, acknowledged: true }, "late first terminal");
+  step({ type: "terminal", run: other, outcome: cancelled, acknowledged: true }, "second cancelled");
+  step({ type: "start", reports }, "third start");
+  const third = { ...run, run_id: "3" };
+  step({ type: "started", token: 3, run: third }, "third running");
+  step({ type: "terminal", run: third, outcome: valid, acknowledged: true }, "third published");
+  assert.deepEqual(steps, [
+    ["first start", false], ["first running", false], ["first published", false],
+    ["second start", false], ["second running", true], ["late first terminal", true], ["second cancelled", true],
+    ["third start", true], ["third running", true], ["third published", false],
+  ]);
+  assert.equal(state.report, third);
+  assert.match(PREVIOUS_REPORT_NOTE, /analisi precedente, non l'ultima avviata/);
 });

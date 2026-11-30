@@ -12,7 +12,7 @@ import { DEFAULT_REPORTS, preferredFormat } from "./analysis";
 import { sameRunRef } from "./pages";
 import fontLicense from "../public/fonts/OFL.md?raw";
 import thirdPartyNotices from "../public/THIRD_PARTY_NOTICES?raw";
-import { busy } from "./run";
+import { busy, previousReportShown } from "./run";
 import { INITIAL_THEME, INITIAL_VIEW, applyTheme, type ThemePreference, type ViewId } from "./shell";
 import "./style.css";
 
@@ -52,7 +52,8 @@ function App() {
   const running = busy(run);
   // Report availability as Rust declared it in the outcome of the last run.
   // Rust keeps the last published report across cancelled or failed runs;
-  // the run screen says whose report it is (T-MIG-P5-06).
+  // the run screen (T-MIG-P5-06) and Risultati (T-MIG-P7-05) say whose
+  // report it is.
   const reportAvailable = run.report !== null;
   const report = service.kind === "ready" ? run.report : null;
   const about = useReportAbout(report, view === "informazioni" || view === "risultati");
@@ -77,7 +78,7 @@ function App() {
       <AnalysisForm state={selection} onEvent={onSelection} busy={running} />
       <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div> : null}
-    results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} /> : null}
+    results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}
     information={<About version={service.kind === "ready" ? service.version : null} selection={selection} report={about} notices={NOTICES} />} />;
 }
 

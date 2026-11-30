@@ -693,6 +693,12 @@ impl Jobs {
         self.refresh();
         self.last_report.clone()
     }
+    /// Private root for run spools (tests only): the dispatcher tests of
+    /// T-MIG-P7-05 count the spools of their own instance, not the system's.
+    #[cfg(test)]
+    pub(crate) fn set_spool_root(&mut self, root: std::path::PathBuf) {
+        self.spool_root = Some(root);
+    }
     /// Provenance and native export of the published report (P4-10).
     pub(crate) fn export(
         &mut self,

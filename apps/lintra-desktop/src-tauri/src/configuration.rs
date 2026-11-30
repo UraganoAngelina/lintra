@@ -1273,6 +1273,13 @@ impl Configuration {
         self.budget_directory = directory;
         self
     }
+    /// Run spools under `root` instead of the system temporary directory
+    /// (tests only, T-MIG-P7-05).
+    #[cfg(test)]
+    pub(crate) fn with_spool_root(mut self, root: PathBuf) -> Self {
+        self.jobs.set_spool_root(root);
+        self
+    }
 
     pub(crate) fn resolve() -> Result<Self, ErrorCode> {
         let executable = std::env::current_exe().map_err(|_| ErrorCode::TechnicalFailure)?;

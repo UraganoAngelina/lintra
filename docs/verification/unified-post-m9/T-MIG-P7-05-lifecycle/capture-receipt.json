@@ -1,0 +1,16 @@
+{
+  "during_second_run": {
+    "running": true,
+    "sha256": "2151a091597a1ea354726212cde097d7ef5ad93dbe9dc1a3719a9af03530d0ff"
+  },
+  "after_second_run": {
+    "sha256": "d4368ec0fc8c4cbc0b9f0f7368b51502a3e32bbaad5a8158b7ad5adf0f659ac7"
+  },
+  "exit_code": 0,
+  "spools_after_exit": [],
+  "stderr_lines": [
+    "",
+    "(lintra-desktop:184725): Gtk-CRITICAL **: 11:30:48.030: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+  ],
+  "binary_sha256": "e430a107a763b9aed885a5540d726da409d3f88ac69ef504cf2605ccc7fa3a02"
+}

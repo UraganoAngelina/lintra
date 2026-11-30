@@ -51,14 +51,14 @@ const QUERY_REPEATS: usize = 5;
 const CANCEL_REPEATS: usize = 5;
 
 /// MemAvailable in MiB (Linux); None where /proc is not available.
-fn available_mib() -> Option<u64> {
+pub(super) fn available_mib() -> Option<u64> {
     let text = fs::read_to_string("/proc/meminfo").ok()?;
     let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
     Some(line.split_whitespace().nth(1)?.parse::<u64>().ok()? / 1024)
 }
 
 /// VmRSS and VmHWM of this process in KiB (Linux).
-fn memory() -> Value {
+pub(super) fn memory() -> Value {
     let text = fs::read_to_string("/proc/self/status").unwrap_or_default();
     let field = |name: &str| {
         text.lines()
@@ -70,7 +70,7 @@ fn memory() -> Value {
 }
 
 /// Nearest-rank percentiles of a sample, in milliseconds.
-fn stats(samples: &[f64]) -> Value {
+pub(super) fn stats(samples: &[f64]) -> Value {
     let mut sorted = samples.to_vec();
     sorted.sort_by(f64::total_cmp);
     let rank =
@@ -79,7 +79,7 @@ fn stats(samples: &[f64]) -> Value {
         "max_ms":sorted[sorted.len()-1],"samples_ms":samples})
 }
 
-fn ms(since: Instant) -> f64 {
+pub(super) fn ms(since: Instant) -> f64 {
     since.elapsed().as_secs_f64() * 1000.0
 }
 
@@ -94,15 +94,15 @@ impl Rng {
     }
 }
 
-struct Bench {
-    state: AppState,
+pub(super) struct Bench {
+    pub(super) state: AppState,
     /// The file the native picker returns on the next choose.
     pick: Mutex<PathBuf>,
     /// Request ids are unique: a start replaying an id is refused by design.
     calls: std::sync::atomic::AtomicU64,
 }
 impl Bench {
-    fn new(configuration: Configuration) -> Self {
+    pub(super) fn new(configuration: Configuration) -> Self {
         let state = AppState::new(false);
         // On Windows the dispatcher refuses every request until the WebView
         // resource guard reports ready; the bench has no WebView, so it sets
@@ -119,7 +119,9 @@ impl Bench {
             calls: std::sync::atomic::AtomicU64::new(0),
         }
     }
-    fn ok(&self, operation: &str, payload: Value) -> Value {
+    /// One request through the dispatcher; returns the whole reply frame
+    /// (result or typed error).
+    pub(super) fn call(&self, operation: &str, payload: Value) -> Value {
         let id = format!("perf_{}", self.calls.fetch_add(1, Ordering::Relaxed));
         let raw = serde_json::to_vec(&json!({"schemaVersion":1,"request_id":id,"kind":"request","operation":operation,"payload":payload})).unwrap();
         let path = self.pick.lock().unwrap().clone();
@@ -127,13 +129,16 @@ impl Bench {
         let reply = self
             .state
             .handle("main", &Url::parse(ORIGIN).unwrap(), Some(&raw), &picker);
-        let frame: Value = serde_json::from_slice(&reply).unwrap();
+        serde_json::from_slice(&reply).unwrap()
+    }
+    pub(super) fn ok(&self, operation: &str, payload: Value) -> Value {
+        let frame = self.call(operation, payload);
         assert_eq!(frame["kind"], "result", "{operation}: {frame}");
         frame["payload"].clone()
     }
     /// Plan for `inputs` (one path per trace, in trace order) in `mode`;
     /// returns the plan and the compiled schema hash Rust selected.
-    fn plan(&self, mode: &str, inputs: &[PathBuf]) -> (Value, Value) {
+    pub(super) fn plan(&self, mode: &str, inputs: &[PathBuf]) -> (Value, Value) {
         self.ok("app_info", json!({"schemaVersion":1}));
         self.ok("client_ready", json!({"schemaVersion":1}));
         let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
@@ -176,14 +181,14 @@ impl Bench {
         self.ok("plan_prepare", json!({"schemaVersion":1,"plan_ref":plan}));
         (plan, schema_hash)
     }
-    fn start(&self, plan: &Value, mode: &str) -> Value {
+    pub(super) fn start(&self, plan: &Value, mode: &str) -> Value {
         self.ok(
             "validation_start",
             json!({"schemaVersion":1,"plan_ref":plan,"mode":mode}),
         )
     }
     /// Polls every 2 ms until terminal; returns the terminal snapshot.
-    fn terminal(&self, run: &Value) -> Value {
+    pub(super) fn terminal(&self, run: &Value) -> Value {
         let deadline = Instant::now() + Duration::from_secs(1800);
         loop {
             let state = self.ok("validation_state", json!({"schemaVersion":1,"run":run}));
@@ -195,7 +200,7 @@ impl Bench {
         }
     }
     /// Opens a query and polls every 1 ms until it settles.
-    fn query(&self, run: &Value, filters: Value) -> Value {
+    pub(super) fn query(&self, run: &Value, filters: Value) -> Value {
         let query = self.ok(
             "results_query",
             json!({"schemaVersion":1,"run":run,"filters":filters}),
@@ -214,7 +219,7 @@ impl Bench {
     }
 }
 
-fn length_stress(dir: &std::path::Path, count: usize) -> PathBuf {
+pub(super) fn length_stress(dir: &std::path::Path, count: usize) -> PathBuf {
     let path = dir.join("stress.txt");
     let mut file = BufWriter::new(fs::File::create(&path).unwrap());
     for _ in 0..count {

@@ -67,6 +67,14 @@ export function busy(state: RunState): boolean {
   return state.view.status === "starting" || state.view.status === "active";
 }
 
+/** T-MIG-P7-05: Risultati shows the last report Rust published, which after
+ * a newer start (running, cancelled or failed) belongs to an earlier
+ * analysis. It is shown as such, never as the outcome of the latest one. */
+export function previousReportShown(state: RunState): boolean {
+  return state.report !== null && state.lastRun !== null && !same(state.report, state.lastRun);
+}
+export const PREVIOUS_REPORT_NOTE = "Questi risultati riguardano un'analisi precedente, non l'ultima avviata. Lo stato dell'ultima analisi è nella sezione Analisi.";
+
 /** A new start is possible once Rust has the previous terminal acknowledged
  * (LIFECYCLE.md: start is refused before the ack). The stored budget state
  * never blocks it: each start reads the configuration again (P505-02). */
