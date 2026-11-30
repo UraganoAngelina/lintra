@@ -155,7 +155,15 @@ $flowScenarios = @(
     @('full-run-completed-workarea', $null, ($fullFiles + $params + @('WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
     @('full-monitor-pass1-workarea', $null, ($fullBig + $params + @('WAIT')), 'light', @{ full = $true; live = $true }),
     @('full-run-cancelled-workarea', $null, ($fullBig + $params + @('WAIT', $T, '{ENTER}', 'WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
-    @('full-run-completed-640x480', @(640, 480), ($fullFiles + $params + @('WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true })
+    @('full-run-completed-640x480', @(640, 480), ($fullFiles + $params + @('WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
+    # T-MIG-P7-09: the remaining Full states of the Linux campaign, same keys:
+    # year "20x6" refused at the field; only S assigned, Rust refuses the plan;
+    # T's DATA differs from S's, Rust's terminal is "Violazioni rilevate"; a
+    # later capture of the large run.
+    @('full-parameter-blocked-workarea', $null, ($fullFiles + @($T, 'TYPE:a', $T, 'WAIT', 'TYPE:20x6', '{ENTER}', 'WAIT', $T)), 'light', @{ full = $true }),
+    @('full-prepare-refused-workarea', $null, ($full + @($T, '{ENTER}', 'DIALOG:fulls.txt', 'WAIT', $T, $T, $T) + $start), 'light', @{ full = $true }),
+    @('full-run-invalid-workarea', $null, ($full + @($T, '{ENTER}', 'DIALOG:fulls.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:badt.txt', 'WAIT') + $params + @('WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
+    @('full-monitor-later-workarea', $null, ($fullBig + $params + @('WAIT') * 6), 'light', @{ full = $true; live = $true })
 )
 if ($Flows) {
     $Flows = (Resolve-Path -LiteralPath $Flows).Path

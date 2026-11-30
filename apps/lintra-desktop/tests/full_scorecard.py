@@ -1,4 +1,4 @@
-"""T-MIG-P7-09: Full end-to-end scorecard on one source SHA (Linux part).
+"""T-MIG-P7-09: Full end-to-end scorecard on one source SHA, Linux and Windows.
 
 Rows come from the ratified sources, nothing new is decided here:
 - contract: the 18 cases of docs/migration/ipc-v1/full-cases.json (G-MIG-2),
@@ -8,9 +8,14 @@ Rows come from the ratified sources, nothing new is decided here:
   in each pass, spool release, results/detail/export parity with the service;
 - native: the Full scenarios of native_capture.py on the product binary, plus
   full_xlsx_oracle.py (the Full XLSX the app saved = CLI, cell by cell).
-Windows is not run here: the scorecard records it as PENDING, never as PASS.
+Windows rows are read from the evidence of the Windows 11 VM (--windows DIR,
+layout in windows()): the same contract and bridge tests built with MSVC, the
+Full scenarios of windows_capture.ps1 on WebView2 and the Full XLSX the app
+saved there checked against the CLI. The VM must have built the zip of
+`git archive` of this very SHA. Without --windows the Windows row is PENDING,
+never PASS.
 
-Usage: python3 tests/full_scorecard.py <product binary> <lintra CLI> <out dir>
+Usage: python3 tests/full_scorecard.py <product binary> <lintra CLI> <out dir> [--windows DIR]
        python3 tests/full_scorecard.py --self-test
 """
 import hashlib
@@ -41,6 +46,11 @@ FULL = [
     "exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema",
 ]
 NATIVE = "full-,results-full-"
+# Full scenarios of windows_capture.ps1 (work area or 640x480 on the VM).
+WINDOWS_NATIVE = ["full-selection-workarea", "full-run-completed-workarea", "full-monitor-pass1-workarea",
+                  "full-run-cancelled-workarea", "full-run-completed-640x480", "full-parameter-blocked-workarea",
+                  "full-prepare-refused-workarea", "full-run-invalid-workarea", "full-monitor-later-workarea",
+                  "results-full-workarea", "results-full-detail-context-workarea", "results-full-export-workarea"]
 
 
 def passed(output):
@@ -90,6 +100,41 @@ def native(binary, cli, out, log):
     return rows, receipt.get("binary_sha256")
 
 
+def text(path):
+    """A log as written in the VM: UTF-16 (PowerShell 5.1 redirection) or UTF-8,
+    CRLF line ends."""
+    data = Path(path).read_bytes()
+    decoded = data.decode("utf-16") if data[:2] in (b"\xff\xfe", b"\xfe\xff") else data.decode("utf-8-sig", "replace")
+    return decoded.replace("\r\n", "\n")
+
+
+def windows(directory, cli, sha, log):
+    """Rows from DIR: manifest.json {archive_sha256, ...}, contract/<case id>.log,
+    bridge.log, capture/ (windows_capture.ps1 output with receipt.json, rf.xlsx)."""
+    rows = []
+    manifest = json.loads(text(directory / "manifest.json"))
+    archive = subprocess.run(["git", "archive", "--format=zip", sha], cwd=ROOT, capture_output=True, check=True).stdout
+    rows.append({"id": "windows_built_this_sha", "status": "PASS" if manifest.get("archive_sha256") == hashlib.sha256(archive).hexdigest() else "FAIL"})
+    for case in json.loads((ROOT / "docs/migration/ipc-v1/full-cases.json").read_text())["cases"]:
+        source = directory / "contract" / f"{case['id']}.log"
+        ok = source.is_file() and case["test"] in passed(text(source))
+        rows.append({"id": f"contract:{case['id']}", "status": "PASS" if ok else "FAIL"})
+    bridge_ok = passed(text(directory / "bridge.log")) if (directory / "bridge.log").is_file() else set()
+    rows += [{"id": f"bridge:{name}", "status": "PASS" if any(t.endswith(name) for t in bridge_ok) else "FAIL"} for name in FULL]
+    receipt = json.loads(text(directory / "capture/receipt.json"))
+    console = receipt.get("passed") is True and receipt.get("elevated") is False and receipt.get("session") == receipt.get("console_session")
+    rows.append({"id": "windows_capture_console_non_elevated", "status": "PASS" if console else "FAIL"})
+    seen = {item["name"]: item for item in receipt.get("scenarios", [])}
+    for name in WINDOWS_NATIVE:
+        item = seen.get(name, {})
+        rows.append({"id": f"native:{name}", "status": "PASS" if item.get("passed") is True and item.get("keys") else "FAIL",
+                     "image_sha256": item.get("image_sha256")})
+    code, out = run([sys.executable, "tests/full_xlsx_oracle.py", str(cli), str(directory / "capture/rf.xlsx")], DESKTOP)
+    log.write(f"== windows xlsx oracle exit {code}\n{out}\n")
+    rows.append({"id": "full_xlsx_equals_cli", "status": "PASS" if code == 0 else "FAIL"})
+    return rows, receipt.get("exe_sha256")
+
+
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -97,6 +142,11 @@ def digest(path):
 def self_test():
     sample = "test a::b ... ok\ntest a::c ... FAILED\ntest d ... ok\nnot a test ... ok trailing\n"
     assert passed(sample) == {"a::b", "d"}, passed(sample)
+    import tempfile
+    with tempfile.TemporaryDirectory() as temporary:
+        log = Path(temporary) / "log"
+        log.write_bytes(sample.replace("\n", "\r\n").encode("utf-16"))  # PowerShell 5.1 redirection
+        assert passed(text(log)) == {"a::b", "d"}, "UTF-16 CRLF log"
     print("SELF_TEST_PASS")
     return 0
 
@@ -104,23 +154,33 @@ def self_test():
 def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
-    binary, cli, out = Path(sys.argv[1]).resolve(strict=True), Path(sys.argv[2]).resolve(strict=True), Path(sys.argv[3]).absolute()
+    arguments = sys.argv[1:]
+    vm = None
+    if "--windows" in arguments:
+        at = arguments.index("--windows")
+        vm = Path(arguments[at + 1]).resolve(strict=True)
+        del arguments[at:at + 2]
+    binary, cli, out = Path(arguments[0]).resolve(strict=True), Path(arguments[1]).resolve(strict=True), Path(arguments[2]).absolute()
     out.mkdir(parents=True, exist_ok=False)
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     with (out / "scorecard.log").open("w") as log:
         rows = {"contract": contract(log), "bridge": bridge(log)}
         rows["native_linux"], product = native(binary, cli, out, log)
-    rows["windows"] = [{"id": "windows_11_msvc_webview2", "status": "PENDING",
-                        "note": "Not run by this script: P7 checkpoint (CI and Windows 11 VM), never counted as PASS"}]
-    linux = all(row["status"] == "PASS" for section in ("contract", "bridge", "native_linux") for row in rows[section])
+        if vm:
+            rows["windows"], exe = windows(vm, cli, sha, log)
+        else:
+            rows["windows"], exe = [{"id": "windows_11_msvc_webview2", "status": "PENDING",
+                                     "note": "No Windows evidence given (--windows): never counted as PASS"}], None
+    linux = "PASS" if not dirty and all(row["status"] == "PASS" for section in ("contract", "bridge", "native_linux") for row in rows[section]) else "FAIL"
+    win = "PENDING" if not vm else ("PASS" if all(row["status"] == "PASS" for row in rows["windows"]) else "FAIL")
+    overall = "FAIL" if "FAIL" in (linux, win) else ("PASS" if win == "PASS" else "PENDING_WINDOWS")
     card = {"format": "lintra.p7-09.full-scorecard.v1", "source_sha": sha, "worktree_clean": not dirty,
-            "product_binary_sha256": product, "cli_sha256": digest(cli), "rows": rows,
-            "linux": "PASS" if linux and not dirty else "FAIL", "windows": "PENDING",
-            "overall": "PENDING_WINDOWS" if linux and not dirty else "FAIL"}
+            "product_binary_sha256": product, "windows_exe_sha256": exe, "cli_sha256": digest(cli), "rows": rows,
+            "linux": linux, "windows": win, "overall": overall}
     (out / "scorecard.json").write_text(json.dumps(card, indent=2) + "\n")
     print(json.dumps({k: card[k] for k in ("source_sha", "worktree_clean", "linux", "windows", "overall")}))
-    return 0 if card["linux"] == "PASS" else 1
+    return 0 if overall == "PASS" else 1
 
 
 if __name__ == "__main__":
