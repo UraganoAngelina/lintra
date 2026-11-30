@@ -150,6 +150,24 @@ Dopo la pubblicazione della seconda, segnalata dalla rimozione dello spool
 della prima, la nota non c'è più
 ([cattura](T-MIG-P7-05-lifecycle/latest-report-after-run-1366x768.png)).
 
+## Review Codex round 1: APPROVED con R1
+
+Rapporto `lintra-review-handoffs/T-MIG-P7-05-CODEX-REVIEW.md` su `609ca9c`.
+
+| Rilievo | Esito |
+|---|---|
+| R1 MINOR: nel test di cancel `previous` partiva da `None`, così il report di warmup pubblicato da `run_duration` non veniva registrato. Se tutte le 30 run venivano annullate (caso 30/0 già osservato), il controllo sul report precedente non scattava mai | Corretto su richiesta dell'autore prima dell'integrazione. `run_duration` restituisce anche la run di warmup, che diventa il report precedente iniziale. Ogni round annullato ora interroga quel report e ne verifica identità (`run`) e conteggio. Gli altri chiamanti usano `.0` e si comportano come prima |
+
+Le ricevute di misura e `tools.sha256` restano quelle prodotte da
+`lifecycle.rs` a `609ca9c`. La correzione non cambia il codice della misura.
+Verifiche dopo la correzione (log in `~/.cache/lintra-p705-out/r2/`):
+`cargo fmt --check` PASS (0); `cargo test --locked --release …` PASS (0),
+98 passed, 4 ignored; test di cancel PASS (0), 28 annullate e 2 complete;
+clippy `--all-targets -D warnings` PASS (0). Prodotto invariato (modulo
+`#[cfg(test)]`), quindi niente nuova build né campagna nativa. Il delta non
+ha avuto una seconda review Codex: l'autore ha autorizzato l'integrazione
+dopo la correzione.
+
 ## Test
 
 | Comando | Esito |

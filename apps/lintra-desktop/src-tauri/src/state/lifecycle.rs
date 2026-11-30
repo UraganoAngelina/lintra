@@ -131,14 +131,15 @@ impl Rng {
     }
 }
 
-/// Wall time of one uncancelled run of `plan`, to spread schedules over it.
-fn run_duration(bench: &Bench, plan: &Value) -> Duration {
+/// Wall time of one uncancelled run of `plan`, to spread schedules over it,
+/// and that run, whose report it published.
+fn run_duration(bench: &Bench, plan: &Value) -> (Duration, Value) {
     let started = Instant::now();
     let run = bench.start(plan, "local_only");
     bench.terminal(&run);
     let duration = started.elapsed();
     bench.ok("validation_acknowledge", run_payload(&run));
-    duration
+    (duration, run)
 }
 
 #[test]
@@ -344,9 +345,12 @@ fn cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report
     let (root, inputs) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let bench = bench(root.path());
     let (plan, _) = bench.plan("local_only", &[length_stress(inputs.path(), RECORDS)]);
-    let span = run_duration(&bench, &plan).as_micros() as u64 * 3 / 2;
+    let (duration, warmup) = run_duration(&bench, &plan);
+    let span = duration.as_micros() as u64 * 3 / 2;
     let mut rng = Rng(0x7005_C0DE);
-    let mut previous: Option<Value> = None;
+    // The warmup report is the previous one from the first round on: its
+    // identity is checked even when every round is cancelled (review R1).
+    let mut previous = warmup;
     let mut outcomes = std::collections::BTreeMap::<String, usize>::new();
     for round in 0..30 {
         let run = bench.start(&plan, "local_only");
@@ -401,7 +405,7 @@ fn cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report
             assert_eq!(outcome["truncated"], false, "{terminal}");
             let query = bench.query(&run, json!({"schemaVersion":1}));
             assert_eq!(query["total_matches"], RECORDS.to_string(), "{query}");
-            previous = Some(run.clone());
+            previous = run.clone();
         } else {
             // Cancelled or not started only after an accepted request, and
             // never a published report: the previous one keeps its identity.
@@ -415,10 +419,9 @@ fn cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report
                 json!({"schemaVersion":1,"run":run,"filters":{"schemaVersion":1}}),
             );
             assert_eq!(code(&frame), "IPC_STALE_CONTEXT", "round {round}: {frame}");
-            if let Some(previous) = &previous {
-                let query = bench.query(previous, json!({"schemaVersion":1}));
-                assert_eq!(query["total_matches"], RECORDS.to_string(), "{query}");
-            }
+            let query = bench.query(&previous, json!({"schemaVersion":1}));
+            assert_eq!(query["run"], previous, "round {round}: {query}");
+            assert_eq!(query["total_matches"], RECORDS.to_string(), "{query}");
         }
         bench.ok("validation_acknowledge", run_payload(&run));
         assert!(
@@ -445,7 +448,7 @@ fn close_against_running_work_refuses_new_requests_and_shutdown_cleans_every_spo
         let bench = bench(root.path());
         let (plan, _) = bench.plan("local_only", std::slice::from_ref(&input));
         let span =
-            *span.get_or_insert_with(|| run_duration(&bench, &plan).as_micros() as u64 * 3 / 2);
+            *span.get_or_insert_with(|| run_duration(&bench, &plan).0.as_micros() as u64 * 3 / 2);
         let run = bench.start(&plan, "local_only");
         if round % 2 == 1 {
             bench.terminal(&run);
@@ -572,7 +575,7 @@ fn measure_cycles(inputs: &Path) -> Value {
     let root = tempfile::tempdir().unwrap();
     let bench = bench(root.path());
     let (plan, _) = bench.plan("local_only", &[length_stress(inputs, CYCLE_RECORDS)]);
-    let span = run_duration(&bench, &plan);
+    let span = run_duration(&bench, &plan).0;
     let cycles = std::env::var("LINTRA_LIFECYCLE_CYCLES")
         .ok()
         .and_then(|v| v.parse().ok())
@@ -685,7 +688,7 @@ fn measure_all(inputs: &Path) -> Value {
         let root = tempfile::tempdir().unwrap();
         let bench = bench(root.path());
         let (plan, _) = bench.plan("local_only", std::slice::from_ref(&input));
-        let span = run_duration(&bench, &plan);
+        let span = run_duration(&bench, &plan).0;
         bench.state.shutdown();
         span
     };
