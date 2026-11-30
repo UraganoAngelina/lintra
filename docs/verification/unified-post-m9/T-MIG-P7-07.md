@@ -1,6 +1,10 @@
 # T-MIG-P7-07 — Test regressione core/CLI/PERSIST
 
-Data 30 novembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 30 novembre 2026. Stato: **DONE**. Review Codex round 1 APPROVED su
+`95a56ba` con R1–R3 MINOR, corretti in `35a0029` su richiesta dell'autore
+senza rieseguire test (`lintra-review-handoffs/T-MIG-P7-07-CODEX-REVIEW.md`).
+Integrazione autorizzata dall'autore per fast-forward di `integration`,
+senza push. Nessuna nuova CI su questo SHA; G-MIG-7 NOT_VERIFIED. Prerequisiti
 T-MIG-P7-03, T-MIG-P7-04 e T-MIG-P7-05 DONE. Branch `work/T-MIG-P7-07` da
 `integration` `c223a98`, worktree `/home/alberto/Desktop/LINTRA/lintra-p7-07`.
 

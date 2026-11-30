@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **91/128 DONE;37 rimanenti** (18U-* e25MIG).
+Conteggio unificato: **92/128 DONE;36 rimanenti** (18U-* e24MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -137,7 +137,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P7-04 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-04.md) | benchmark end-to-end attraverso AppState::handle, CLI sugli stessi byte e binario di prodotto: stress 300k/1M e flusso Full sintetico con la forma CAD osservata (0%, 1%, 100% di difetti), n=5 run, oracolo sui conteggi, cancel terminali; input con manifest di 19 file e provenienza per scenario; nessuna soglia di prodotto ratificata inventata; rilievi: RSS ≈200 MiB del motore Full sulla forma CAD (U-PERF-02/G-PERF), JSONL della CLI non bufferizzato 17–50× più lento (decisione autore), query filtrate O(N); nessun codice di produzione cambiato; desktop 94 PASS, 3 ignored; 94d02f6+4123d94+3d88894; review Codex round 1 e 2 CHANGES, round 3 APPROVED; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance misure con protocollo P0-07 e budget strutturali PASS; G-MIG-7 e G-PERF NOT_VERIFIED |
 | T-MIG-P7-05 | T-MIG-P7-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-05.md) | race di LIFECYCLE.md attraverso AppState::handle con thread reali (start concorrenti, richieste del run precedente, cancel contro completamento, chiusura contro lavoro in corso); 60 cicli con thread, descrittori e spool limitati e RSS stabile; shutdown misurato nel dispatcher (1M: p50 33–39 ms) e nel binario (p50 78–130 ms, uscita 0, nessuno spool); difetto corretto: Risultati qualifica il report di un'analisi precedente all'ultima avviata; desktop 98 PASS, 4 ignored; Node 200 PASS; 609ca9c+790b6cc; review Codex round 1 APPROVED con R1 MINOR corretto prima dell'integrazione; Windows/WebView2 e CI remota al checkpoint blocco P7 | Acceptance nessuna vista stale come corrente, nessun leak illimitato, durata dello shutdown misurata PASS; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-06 | T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-06.md) | accessibilità, tastiera, DPI e localizzazione: oracolo a11y su ogni render di `npm test` (nome accessibile, riferimenti ARIA, id unici, alt); contrasti su 26 coppie testo/sfondo e focus su 7 sfondi nei due temi, guardiano su token e coppie dichiarate insieme; campagna nativa da tastiera (80 scenari + chiusura durante la run), Risultati a work area piena 1780×1040 e 1780×1160 e a scala 2; difetto corretto: lo span sr-only delle anteprime incomplete allargava la pagina (html.scrollWidth 1349 a 640 px), ora contenuto dalla cella; Node 206 PASS, desktop 98 PASS, 4 ignored; c031815+bb407cd; review Codex round 1 CHANGES (R1 MAJOR overflow, R2–R3 MINOR), round 2 APPROVED; Windows/WebView2 al 200% e CI remota al checkpoint blocco P7 | Acceptance parità di flussi e contrasti ratificati PASS; nessun confronto pixel cross-engine (CNF-MIG-03); G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-07 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-07.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-07 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-07.md) | regressione core/CLI/PERSIST contro la baseline della migrazione cb70bee: golden, fixture, schemi, bundle e lock invariati; passi Linux di ci.yml 21/21 PASS (workspace 1.116 PASS, 9 ignored; core senza bundle 1.071 PASS); tests/cli_version_regression.py, CLI di release baseline contro c223a98 su 13 scenari (golden, Full 0/1/100%, stress 300k/1M, storico con archivio creato dalla baseline) PASS, JSONL byte-identici; runtime di src/persistence invariato; Windows per equivalenza degli input con CI45981634381 su 3b21cce (G-MIG-6), nessuna nuova CI sullo SHA; 95a56ba+35a0029; review Codex round 1 APPROVED con R1–R3 MINOR corretti prima dell'integrazione senza rieseguire test | Acceptance golden byte-stable Linux/Windows PASS, nessuna regressione da decidere; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-08 | T-MIG-P7-01, T-MIG-P7-02, T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P7-06, T-MIG-P7-07, T-MIG-P7-09 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-08.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-09 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P6-10 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-09.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
 | T-MIG-P8-01 | T-MIG-P7-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-01.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
@@ -858,3 +858,21 @@ autorizzata dall'autore: fast-forward di integration, nessun push.
 Windows/WebView2 al 200%, CI remota e lettori di schermo non eseguiti, al
 checkpoint del blocco P7; G-MIG-7 e G-REL aperti. Prossime tecnicamente
 disponibili T-MIG-P7-07, T-MIG-P7-09.
+
+Chiusura T-MIG-P7-07, 30 novembre 2026: **DONE**, **92/128 (71,9%)**, 36
+rimanenti. Autore Claude Code, commit 95a56ba e 35a0029 su base c223a98.
+Regressione core/CLI/PERSIST contro la baseline qualificata della
+migrazione cb70bee. Golden, fixture, schemi, bundle e lock sono invariati;
+i passi Linux di ci.yml passano 21 su 21. Il nuovo
+tests/cli_version_regression.py esegue la CLI di release della baseline e
+quella corrente su 13 scenari sintetici (golden, Full 0/1/100% e stress
+300k/1M dal corpus rigenerato di P7-04, storico su un archivio SQLite creato
+dalla baseline): JSONL byte-identici, summary e XLSX uguali senza i campi
+del run. La parte Windows dei golden si basa sulla CI45981634381 di G-MIG-6
+su 3b21cce, i cui input core/test/build sono identici. Review Codex round 1
+APPROVED con tre MINOR (percorso di output relativo, exit della suite,
+frontiera CI citata), corretti in 35a0029 su richiesta dell'autore senza
+rieseguire test (`lintra-review-handoffs/T-MIG-P7-07-CODEX-REVIEW.md`).
+Integrazione autorizzata dall'autore: fast-forward di integration, nessun
+push. Nessuna nuova CI su questo SHA; G-MIG-7 e G-REL aperti. Prossima
+tecnicamente disponibile T-MIG-P7-09, poi T-MIG-P7-08.
