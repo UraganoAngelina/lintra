@@ -104,6 +104,14 @@ struct Bench {
 impl Bench {
     fn new(configuration: Configuration) -> Self {
         let state = AppState::new(false);
+        // On Windows the dispatcher refuses every request until the WebView
+        // resource guard reports ready; the bench has no WebView, so it sets
+        // the flag the way the other dispatcher tests do (state.rs, fuzz.rs).
+        #[cfg(target_os = "windows")]
+        state
+            .guards
+            .resource_guard_ready
+            .store(true, Ordering::Release);
         *state.gate.lock().unwrap() = Some(configuration);
         Self {
             state,

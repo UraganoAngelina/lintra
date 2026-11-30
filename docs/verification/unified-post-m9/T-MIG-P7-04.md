@@ -67,8 +67,9 @@ kit.
 `T-MIG-P7-04-perf/campaign.sh` (eseguito, [log](T-MIG-P7-04-perf/campaign.log)):
 input scritti una volta e resi di sola lettura (`chmod -R a-w`), manifest
 di 19 file ([input-manifest.json](T-MIG-P7-04-perf/input-manifest.json)),
-poi bridge, CLI e nativo in sequenza; il manifest è verificato dopo la
-scrittura e dopo ciascun percorso (4 × `PERF_MANIFEST_OK`). Gli hash si
+poi bridge, CLI e nativo in sequenza; il manifest viene scritto insieme
+agli input (`PERF_MANIFEST_WRITTEN`) e verificato dopo ciascuno dei tre
+percorsi (3 × `PERF_MANIFEST_OK`). Gli hash si
 calcolano fuori dagli intervalli cronometrati.
 [provenance.json](T-MIG-P7-04-perf/provenance.json) lega per scenario gli
 SHA-256 dei file letti, lo `schema_hash` del bridge e della CLI (uguali in
@@ -215,11 +216,29 @@ Rapporto `lintra-review-handoffs/T-MIG-P7-04.review-1.md` su `94d02f6`.
   forma CAD senza regole cross-record; perimetro P0-07 non chiuso da sola
   questa task.
 
+## Round 3 (review Codex round 2: CHANGES)
+
+Rapporto `lintra-review-handoffs/T-MIG-P7-04-CODEX-REVIEW.md` su `4123d94`.
+
+| Rilievo | Esito |
+|---|---|
+| R3 MAJOR: su Windows `Bench::new` non segnala pronto il guard delle risorse WebView, quindi il test sempre attivo del generatore riceve `IPC_TECHNICAL_FAILURE` alla prima `app_info` | Corretto in `state/perf.rs`: sotto `cfg(target_os = "windows")` il banco imposta `resource_guard_ready` come gli helper di `state.rs` e `state/fuzz.rs`. Il guard di produzione e il test restano invariati. Su Windows non è stato eseguito nulla: la prova spetta al checkpoint P7 |
+| R4 MINOR: la sintesi indicava 4 × `PERF_MANIFEST_OK` e i tempi del round 1 | Corretto: il dossier ora riporta una scrittura e 3 verifiche, come `campaign.log`. La sintesi dell'handoff usa i numeri del round 2. Nessuna nuova campagna |
+
+Verifiche Linux (log in `~/.cache/lintra-p704-out/r3/`): `cargo fmt --check`
+PASS (0); `cargo test --locked --release --target x86_64-unknown-linux-gnu
+--features tauri/custom-protocol -j 2` PASS (0), 94 passed, 3 ignored;
+clippy `--all-targets -D warnings` PASS (0); build PASS (0), binario
+`dbc4e368…` invariato (il modulo è `#[cfg(test)]`). Il controllo
+`clippy --target x86_64-pc-windows-gnu` è BLOCKED (101): manca
+`x86_64-w64-mingw32-gcc` per `libsqlite3-sys`, quindi il ramo Windows non è
+stato compilato in locale.
+
 ## Test
 
 | Verifica | Esito |
 |---|---|
-| `campaign.sh` (manifest ×4, 5 scenari del banco, CLI, nativo) | PASS (0), `CAMPAIGN_R2_DONE` |
+| `campaign.sh` (manifest scritto + 3 verifiche, 5 scenari del banco, CLI, nativo) | PASS (0), `CAMPAIGN_R2_DONE` |
 | `python3 tests/perf_direct.py --self-test` | PASS (0); con il `run()` di `94d02f6`: FAIL atteso |
 | `cargo fmt -- --check` / `cargo test --locked --release …` / `cargo clippy … --all-targets -D warnings` / `cargo build …` | PASS / 94 passed, 3 ignored / PASS / PASS (binario `dbc4e368…`, identico a quello misurato) |
 | `npm run lint` / `npm test` | PASS / 198 PASS |
