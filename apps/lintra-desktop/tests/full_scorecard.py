@@ -16,6 +16,7 @@ saved there checked against the CLI. The VM must have built the zip of
 never PASS.
 
 Usage: python3 tests/full_scorecard.py <product binary> <lintra CLI> <out dir> [--windows DIR]
+       python3 tests/full_scorecard.py --windows-cases   (cases.ps1 for the VM build)
        python3 tests/full_scorecard.py --self-test
 """
 import hashlib
@@ -46,6 +47,10 @@ FULL = [
     "exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema",
 ]
 NATIVE = "full-,results-full-"
+# Contract cases whose ratified test is Unix-only (`#[cfg(unix)]`): on Windows
+# the same case runs its declared counterpart in the same file. native_path:
+# non-UTF-8 bytes on Unix, an unpaired UTF-16 surrogate on Windows.
+WINDOWS_COUNTERPART = {"native_path": "native_non_unicode_parent_path_and_equals_are_preserved"}
 # Full scenarios of windows_capture.ps1 (work area or 640x480 on the VM).
 WINDOWS_NATIVE = ["full-selection-workarea", "full-run-completed-workarea", "full-monitor-pass1-workarea",
                   "full-run-cancelled-workarea", "full-run-completed-640x480", "full-parameter-blocked-workarea",
@@ -117,8 +122,9 @@ def windows(directory, cli, sha, log):
     rows.append({"id": "windows_built_this_sha", "status": "PASS" if manifest.get("archive_sha256") == hashlib.sha256(archive).hexdigest() else "FAIL"})
     for case in json.loads((ROOT / "docs/migration/ipc-v1/full-cases.json").read_text())["cases"]:
         source = directory / "contract" / f"{case['id']}.log"
-        ok = source.is_file() and case["test"] in passed(text(source))
-        rows.append({"id": f"contract:{case['id']}", "status": "PASS" if ok else "FAIL"})
+        test = WINDOWS_COUNTERPART.get(case["id"], case["test"])
+        ok = source.is_file() and test in passed(text(source))
+        rows.append({"id": f"contract:{case['id']}", "test": test, "status": "PASS" if ok else "FAIL"})
     bridge_ok = passed(text(directory / "bridge.log")) if (directory / "bridge.log").is_file() else set()
     rows += [{"id": f"bridge:{name}", "status": "PASS" if any(t.endswith(name) for t in bridge_ok) else "FAIL"} for name in FULL]
     receipt = json.loads(text(directory / "capture/receipt.json"))
@@ -133,6 +139,13 @@ def windows(directory, cli, sha, log):
     log.write(f"== windows xlsx oracle exit {code}\n{out}\n")
     rows.append({"id": "full_xlsx_equals_cli", "status": "PASS" if code == 0 else "FAIL"})
     return rows, receipt.get("exe_sha256")
+
+
+def windows_cases():
+    """The cases.ps1 the VM build runs: id, test file stem, Windows test name."""
+    cases = json.loads((ROOT / "docs/migration/ipc-v1/full-cases.json").read_text())["cases"]
+    rows = [f"    @('{c['id']}', '{Path(c['source']).stem}', '{WINDOWS_COUNTERPART.get(c['id'], c['test'])}')" for c in cases]
+    return "$cases = @(\n" + ",\n".join(rows) + "\n)\n"
 
 
 def digest(path):
@@ -154,6 +167,9 @@ def self_test():
 def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
+    if sys.argv[1:] == ["--windows-cases"]:
+        sys.stdout.write(windows_cases())
+        return 0
     arguments = sys.argv[1:]
     vm = None
     if "--windows" in arguments:

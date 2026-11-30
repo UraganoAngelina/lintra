@@ -290,3 +290,41 @@ fn native_non_utf8_parent_path_and_equals_are_preserved() {
         "input=original.txt"
     );
 }
+/// Windows counterpart of the test above (T-MIG-P7-09, Full contract case
+/// `native_path`): Windows paths are UTF-16, so the non-Unicode part is an
+/// unpaired surrogate, which NTFS accepts in a name. It reaches the
+/// `cfg(windows)` split of `--trace-input`: the path after the first `=`
+/// stays native, with its own `=`, and is never converted through UTF-8.
+#[cfg(windows)]
+#[test]
+fn native_non_unicode_parent_path_and_equals_are_preserved() {
+    use std::os::windows::ffi::OsStringExt;
+    let fixture = Fixture::new(full_schema::raw(), b"01AAOK", b"11AAOK");
+    let mut name: Vec<u16> = "parent".encode_utf16().collect();
+    name.push(0xD800);
+    name.extend("=name".encode_utf16());
+    let directory = fixture
+        ._root
+        .path()
+        .join(std::ffi::OsString::from_wide(&name));
+    fs::create_dir(&directory).unwrap();
+    let input = directory.join("input=original.txt");
+    fs::copy(&fixture.source, &input).unwrap();
+    let mut command = fixture.command();
+    command
+        .arg("--trace-input")
+        .arg(fixture.trace_argument("S", &input))
+        .arg("--trace-input")
+        .arg(fixture.trace_argument("T", &fixture.target));
+    let output = outputs(&mut command, &fixture);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        summary(&fixture)["inputs"][0]["file_name"],
+        "input=original.txt"
+    );
+}
