@@ -1,0 +1,792 @@
+{
+  "binary_sha256": "8b0a26f757e188b4e307f1d6651ed27adb32e5cd6572d3287666096b96dad875",
+  "scenarios": [
+    {
+      "name": "scale2-analisi-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1280,
+        960
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "96ec68fcd3540916d17aa5b1cbb1a3467a7071a71cfd16647b8e060470e12039"
+    },
+    {
+      "name": "scale2-analisi-workarea",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "74ea33cb2d38ca58f7f6afe6b49c3bdea5258734cde7d49f3cebeb87efedf5ae"
+    },
+    {
+      "name": "scale2-keyboard-skip-link-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1280,
+        960
+      ],
+      "keys": [
+        "Tab"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "1e7f5c3c0125350c47aa36cf4e51e4111024671014e52fc891090498c054349b"
+    },
+    {
+      "name": "scale2-keyboard-risultati-workarea",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "fdade16bb99a52c80e8c9cc698d7c3aa79df410896f6414c151af3347672d19a"
+    },
+    {
+      "name": "scale2-keyboard-informazioni-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1280,
+        960
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "9a13cd0f67040adb897a0f739059c2c153efc1d621e726ddf6e69eea30ccf42f"
+    },
+    {
+      "name": "scale2-keyboard-theme-light-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1280,
+        960
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "fb3b5bec41332d32cca42e63feeb2c4a86abb001410618ab489d10e5a51d7a5e"
+    },
+    {
+      "name": "scale2-keyboard-theme-dark-workarea",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "Down"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "fbc0ba6bf2b0e47b63d6d2786328a360c46d03a9d0dfacf2371dd13c54b90636"
+    },
+    {
+      "name": "workarea-analisi",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "4cf037ada4e2532ac43279ae47f30499e445f8ba93c53fb4637dda63198e09d8"
+    },
+    {
+      "name": "workarea-results-grid",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/invalid.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "9b2ba4300860e462a63058712dc74188e2547c55f4785fbfa48221c8a6a43aa1"
+    },
+    {
+      "name": "workarea-results-grid-dark",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/invalid.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "Down",
+        "Down",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "13f0e96992b845ccc7def773e814c8275a853e5b6d2a020e3f92eda9ad921bb1"
+    },
+    {
+      "name": "workarea-results-detail",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/invalid.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "b6aa49b316f283987ed9527b6b3e495d95ccf34e841b3e1496e386322faabd8d"
+    },
+    {
+      "name": "workarea-results-domain-values",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fields.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "Down",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "Tab",
+        "Return",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "ddbe8a861a845f68be83098afebb85c391567c04c34a149918dc2d9531fa28f1"
+    },
+    {
+      "name": "workarea-results-export",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fields.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "2ce1da9f1f6b6b98f31e51d5e8aa32a9e459b2d5d17f62081f055b102d87364f"
+    },
+    {
+      "name": "workarea-results-full-detail-context",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fullsr.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/badt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "Down",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "534f3ba738b31bb8a66dd5539b32f04f4c9654a5e16f0a9b08ddd9bb4dece543"
+    },
+    {
+      "name": "workarea-informazioni-report",
+      "requested": [
+        820,
+        500
+      ],
+      "captured": [
+        820,
+        500
+      ],
+      "monitor": "LINTRA-P706",
+      "scale": 2,
+      "work_area": [
+        820,
+        500
+      ],
+      "image_pixels": [
+        1640,
+        1000
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/partial.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "46aebb990ad7e45488f51385ac4ac83bf77bf7cf751255c1eebb7a5accad0d2a"
+    }
+  ]
+}

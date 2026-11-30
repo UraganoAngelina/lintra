@@ -4,7 +4,7 @@
   "version": "0.1.1-rc.3",
   "type": "module",
   "scripts": {
-    "test": "node --test --test-isolation=none tests/*.test.mjs",
+    "test": "node --import ./tests/a11y-setup.mjs --test --test-isolation=none tests/*.test.mjs",
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",

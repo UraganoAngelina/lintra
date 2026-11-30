@@ -137,21 +137,53 @@ function palette(scheme) {
   return name => resolve(raw[name]);
 }
 
+// Text on background pairs the interface paints (T-MIG-P7-06 adds those of
+// P6: sidebar, subtle panels, selected rows, alerts, badges, notes, buttons).
+const TEXT_PAIRS = [["ink", "bg"], ["ink", "surface"], ["muted", "bg"], ["muted", "surface"],
+  ["accent", "surface"], ["selected-ink", "selected-bg"], ["error", "surface"],
+  ["warn", "surface"], ["surface", "accent"], ["on-accent", "accent"],
+  ["ink", "sidebar"], ["muted", "sidebar"], ["ink", "subtle"], ["muted", "subtle"], ["error", "subtle"],
+  ["accent", "bg"], ["accent", "subtle"], ["selected-ink", "subtle"], ["ink", "selected-bg"], ["muted", "selected-bg"],
+  ["ink", "error-bg"], ["error", "error-bg"], ["ink", "warn-bg"], ["warn", "warn-bg"],
+  ["success", "surface"], ["success", "success-bg"]];
+// Backgrounds that carry no text: marks whose meaning is also written
+// (progress bar, selection bar, chart series, status dot) or borders.
+const GRAPHIC = new Set(["accent-bar", "border", "success", "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "chart-8"]);
+
 test("text roles keep at least 4.5:1 and the focus ring 3:1 in both themes", () => {
-  const text = [["ink", "bg"], ["ink", "surface"], ["muted", "bg"], ["muted", "surface"],
-    ["accent", "surface"], ["selected-ink", "selected-bg"], ["error", "surface"],
-    ["warn", "surface"], ["surface", "accent"]];
   for (const scheme of ["light", "dark"]) {
     const color = palette(scheme);
-    for (const [fg, bg] of text) {
+    for (const [fg, bg] of TEXT_PAIRS) {
       const ratio = contrast(color(fg), color(bg));
       assert.ok(ratio >= 4.5, `${scheme} ${fg}/${bg} ${ratio.toFixed(2)}`);
     }
-    for (const bg of ["bg", "surface", "selected-bg"]) {
+    for (const bg of ["bg", "surface", "selected-bg", "sidebar", "subtle", "error-bg", "warn-bg"]) {
       const ratio = contrast(color("accent"), color(bg));
       assert.ok(ratio >= 3, `${scheme} focus/${bg} ${ratio.toFixed(2)}`);
     }
   }
+});
+
+test("every text and background colour the interface uses is a checked pair", () => {
+  const css = readFileSync(new URL("src/style.css", base), "utf8");
+  const rules = css.slice(css.indexOf("}", css.indexOf("@theme")));
+  const theme = Object.fromEntries([...css.matchAll(/--color-([\w-]+):\s*var\(--([\w-]+)\)/g)].map(m => [m[1], m[2]]));
+  const used = { text: new Set(), background: new Set() };
+  for (const m of rules.matchAll(/(?<![\w-])color:\s*var\(--([\w-]+)\)/g)) used.text.add(m[1]);
+  for (const m of rules.matchAll(/(?<![\w-])background(?:-color)?:[^;]*?var\(--([\w-]+)\)[^;]*;/g)) {
+    for (const token of m[0].matchAll(/var\(--([\w-]+)\)/g)) used.background.add(token[1]);
+  }
+  for (const file of ["AppShell", "AnalysisForm", "RunPanel", "Results", "Charts", "Export", "About", "ui"]) {
+    const source = readFileSync(new URL(`src/${file}.tsx`, base), "utf8");
+    for (const m of source.matchAll(/\b(text|bg)-([\w-]+)/g)) {
+      if (theme[m[2]]) used[m[1] === "text" ? "text" : "background"].add(theme[m[2]]);
+    }
+  }
+  const checked = { text: new Set(TEXT_PAIRS.map(([fg]) => fg)), background: new Set(TEXT_PAIRS.map(([, bg]) => bg)) };
+  assert.deepEqual([...used.text].filter(token => !checked.text.has(token)), [], "text colour without a contrast check");
+  assert.deepEqual([...used.background].filter(token => !checked.background.has(token) && !GRAPHIC.has(token)), [],
+    "background without a contrast check");
+  assert.ok(used.text.size >= 8 && used.background.size >= 10, "the scan found the colours");
 });
 
 test("colours live only in tokens.css", () => {

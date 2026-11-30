@@ -362,6 +362,23 @@ SCALED_SCENARIOS = [
     ("scale2-keyboard-theme-dark-workarea", None, ["Tab"] * 5 + ["Down", "Down"]),
 ]
 
+# T-MIG-P7-06: the Risultati flows of P6 at the whole work area of a named
+# monitor (with SCALED_SCENARIOS): the 1920x1080 and 1920x1200 monitors at
+# scale 1, whose work areas are the largest viewports the brief allows
+# without commands outside the monitor, and a headless output at scale 2.
+WORKAREA_SCENARIOS = [
+    ("workarea-analisi", None, []),
+    ("workarea-results-grid", None, GRID),
+    ("workarea-results-grid-dark", None, GRID + ["shift-Tab", "Down", "Down", "wait"]),
+    ("workarea-results-detail", None, GRID + ["Tab"] * 9 + ["Down", "wait", "wait"]),
+    ("workarea-results-domain-values", None,
+     FIELDS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + ["Tab"] * 3 + ["Return", "wait", "wait", "Tab", "Return", "wait", "wait"]),
+    ("workarea-results-export", None, EXPORT + ["wait"]),
+    ("workarea-results-full-detail-context", None,
+     FULL_RESULTS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + FULL_CONTEXT, None, True),
+    ("workarea-informazioni-report", None, FILE + START + ["wait", "wait"] + ["shift-Tab"] * 10 + ["Return", "wait"]),
+]
+
 
 def hypr(expression):
     result = subprocess.run(["hyprctl", "dispatch", expression], capture_output=True, text=True, timeout=10)
@@ -692,7 +709,7 @@ def main():
     output = Path(sys.argv[2]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     monitor_name = sys.argv[3] if len(sys.argv) > 3 else None
-    scenarios = SCALED_SCENARIOS if monitor_name else SCENARIOS
+    scenarios = SCALED_SCENARIOS + WORKAREA_SCENARIOS if monitor_name else SCENARIOS
     # LINTRA_CAPTURE_ONLY=<prefix>[,<prefix>]: only those scenarios and the
     # untouched baselines of their sizes (the pixel-change check needs them),
     # to capture new states without repeating the whole campaign.
