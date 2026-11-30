@@ -2,7 +2,9 @@
 # T-MIG-P7-07: the Linux steps of .github/workflows/ci.yml (job Verify),
 # run on the candidate worktree. One log per step, exit codes in steps.txt.
 # Windows-only steps and the cross-OS jobs cannot run here (NOT_RUN).
+# Every step runs and is recorded; the script exits 1 if any failed (review R2).
 set -u
+FAILED=0
 cd /home/alberto/Desktop/LINTRA/lintra-p7-07
 L=/home/alberto/.cache/lintra-p707/suite
 mkdir -p "$L"
@@ -12,7 +14,9 @@ step() {
   local name=$1; shift
   echo "== $name $(date +%T) $(grep MemAvailable /proc/meminfo)" >> "$L/steps.txt"
   "$@" > "$L/$name.log" 2>&1
-  echo "$name=$?" >> "$L/steps.txt"
+  local code=$?
+  echo "$name=$code" >> "$L/steps.txt"
+  [ "$code" -eq 0 ] || FAILED=1
 }
 step python-tooling python3 -m unittest discover -s scripts/tests -v
 step fmt cargo fmt --all -- --check
@@ -39,3 +43,4 @@ mkdir -p target/cross-os-bundle
 step bundle-data cargo xtask bundle-data --input bundles/embedded --output-dir target/cross-os-bundle
 step packaging-probe python3 tests/packaging_probe.py produce --build-log target/native-release.log --bundle target/cross-os-bundle/schemas-synthetic-embedded-v1.zip --output target/cross-os-jsonl
 echo SUITE_DONE >> "$L/steps.txt"
+exit "$FAILED"

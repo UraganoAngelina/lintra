@@ -319,7 +319,8 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--corpus", type=Path, help="T-MIG-P7-04 synthetic inputs (cad-*, stress-*), checked by the caller")
     args = parser.parse_args()
-    return main_run(args.baseline.resolve(strict=True), args.candidate.resolve(strict=True), args.out,
+    # Absolute: each CLI runs with its own scenario directory as cwd (review R1).
+    return main_run(args.baseline.resolve(strict=True), args.candidate.resolve(strict=True), args.out.absolute(),
                     args.corpus.resolve(strict=True) if args.corpus else None)
 
 

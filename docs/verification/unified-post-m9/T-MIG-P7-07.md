@@ -28,10 +28,16 @@ originale non è nel kit.
     (U-OPS-04, `5fbe8cf`) e la durabilità della pubblicazione (`7d4c02e`,
     qualificata in U-OPS-04 con CI43060623511 e codice di U-REL-03).
   - `src/persistence` cambia solo nei test.
-- **Ultima CI remota completa:** CI45394234948 su `3057a02` (checkpoint
-  G-MIG-5). Da allora nel core è cambiato solo `src/report/index.rs`
-  (T-MIG-P6-01): un conteggio per tracciato e un accessor in sola lettura,
-  che non cambiano alcun output.
+- **Ultima CI remota completa:** CI45981634381 su `3b21cce` (checkpoint
+  G-MIG-6, `workflow_dispatch` su `integration`). Ha dato success su Verify
+  Linux e Windows MSVC, sulla riapertura degli snapshot nelle due direzioni
+  e sui confronti cross-OS di JSONL e pixel. Comprende già il delta di
+  T-MIG-P6-01 in `src/report/index.rs`. Fra `3b21cce` e `c223a98` il diff è
+  vuoto su `src`, `tests`, `ui`, `Cargo.toml`, `Cargo.lock`, `build.rs`,
+  toolchain, `.cargo`, workflow, `scripts`, `benches`, `xtask`, bundle,
+  schemi e `reference-data`. I cambi successivi del blocco P7 sono nel
+  workspace separato `apps/lintra-desktop` e nei dossier (correzione della
+  review, R3).
 - **Stato storico:** T-PERSIST-08, CAD12 e P18-04 risultano DONE in
   `IMPLEMENTATION_STATUS.md`. I loro test fanno parte della suite eseguita.
 
@@ -125,12 +131,11 @@ candidato e con l'artefatto di release della suite (hash in
 
 ## Cosa NON è stato eseguito
 
-- **Windows (MSVC):** la parte Windows dell'acceptance («golden
-  byte-stable Linux/Windows»), i confronti cross-OS di JSONL, pixel e
-  snapshot SQLite, la riapertura dello snapshot dell'altro OS e i test di
-  esportazione condivisa su Windows. Servono la CI remota su questo SHA o un
-  successivo, cioè push con autorizzazione dell'autore: NOT_RUN, al
-  checkpoint del blocco P7. Non attribuisco a questa task un esito Windows.
+- **Una nuova CI su questo SHA:** NOT_RUN, al checkpoint del blocco P7.
+  Per core, CLI e PERSIST la parte Windows è coperta dalla CI45981634381 su
+  `3b21cce`, perché gli input pertinenti sono identici (vedi Preflight). Il
+  contenuto Git di provenienza incorporato nel binario cambia; non dichiaro
+  identità binaria fra SHA diversi.
 - La job `ui-package` facoltativa, e i workflow `desktop.yml` e `sqlite.yml`
   non pertinenti a core/CLI/PERSIST.
 - `cli_version_regression.py` su Windows: non provato. Il file della chiave
@@ -142,8 +147,10 @@ candidato e con l'artefatto di release della suite (hash in
 - **Linux:** golden byte-stable e nessuna regressione fra la baseline della
   migrazione e `c223a98` su core, CLI e PERSIST. Nessuna differenza da
   decidere.
-- **Windows:** NOT_RUN. G-MIG-7 resta NOT_VERIFIED; questa task non lo
-  dichiara.
+- **Windows:** golden byte-stable per equivalenza degli input con
+  CI45981634381 (`3b21cce`), senza una nuova esecuzione su questo SHA.
+  G-MIG-7 resta NOT_VERIFIED: questa task non lo dichiara e non copre i
+  cambi Tauri del blocco P7.
 
 ## Test
 
@@ -155,17 +162,30 @@ candidato e con l'artefatto di release della suite (hash in
 | lo stesso con la baseline contro sé stessa (controllo dei campi del run) | PASS (0) |
 | `tests/packaging_probe.py produce` (baseline, candidato) e `compare` | PASS |
 | `apps/lintra-desktop/tests/perf_manifest.py check` sul corpus rigenerato | PASS, 19 file |
-| CI remota Linux/Windows | NOT_RUN (serve autorizzazione al push; checkpoint P7) |
+| CI remota Linux/Windows su questo SHA | NOT_RUN (checkpoint P7); riuso di CI45981634381 su `3b21cce`, input core identici |
 
 ## Rischi residui
 
-- Senza la CI Windows la stabilità byte per byte su Windows è dimostrata
-  solo fino a `3057a02` (CI45394234948). Il delta successivo del core
-  (`src/report/index.rs`) non cambia gli output, ma non è stato eseguito su
-  Windows.
+- La parte Windows si basa sulla CI di `3b21cce` e sull'equivalenza degli
+  input, non su un'esecuzione di questo SHA.
 - Il confronto fra versioni esclude per percorso i campi del run. Un cambio
   di formato dentro quei soli campi non verrebbe rilevato; i golden li
   fissano con valori di test.
 - Una sola macchina Linux.
+
+## Rework dopo la review (round 1 APPROVED con tre MINOR)
+
+Correzioni richieste dall'autore senza rieseguire test:
+
+- **R1:** `cli_version_regression.py` rende assoluto il percorso di output.
+  Prima, con un percorso relativo, la CLI lo cercava sotto la directory dello
+  scenario.
+- **R2:** `suite.sh` registra ancora tutti i passi, ma esce con 1 se almeno
+  uno fallisce.
+- **R3:** Preflight, esito Windows e rischi citano la CI45981634381 di
+  G-MIG-6 e l'equivalenza degli input.
+
+La campagna documentata sopra resta quella eseguita prima delle correzioni,
+con percorsi assoluti e 21 exit code 0 verificati uno per uno.
 
 Prossime tecnicamente disponibili: T-MIG-P7-09; T-MIG-P7-08 dopo P7-09.
