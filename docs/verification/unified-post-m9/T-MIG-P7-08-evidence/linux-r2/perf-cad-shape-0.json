@@ -1,0 +1,217 @@
+{
+  "available_mib_at_end": 8136,
+  "inputs_dir": "/home/alberto/.cache/lintra-p708-inputs",
+  "result": {
+    "expected_diagnostics": 0,
+    "first_query": {
+      "max_ms": 0.050512,
+      "min_ms": 0.034463,
+      "n": 5,
+      "p50_ms": 0.037595,
+      "p95_ms": 0.050512,
+      "samples_ms": [
+        0.050512,
+        0.034547,
+        0.037595,
+        0.049006,
+        0.034463
+      ]
+    },
+    "input_bytes": 8728731,
+    "input_files": [
+      "cad-0/A.txt",
+      "cad-0/B1.txt",
+      "cad-0/C.txt",
+      "cad-0/D.txt"
+    ],
+    "memory": {
+      "after_runs": {
+        "hwm_kib": 219116,
+        "rss_kib": 219116
+      },
+      "before": {
+        "hwm_kib": 19128,
+        "rss_kib": 19128
+      }
+    },
+    "mode": "full",
+    "outcome": {
+      "completeness": "complete",
+      "kind": "validation",
+      "report_available": true,
+      "schemaVersion": 1,
+      "status": "completed_valid",
+      "truncated": false
+    },
+    "phase_sequences": [
+      [
+        [
+          "local_validation",
+          2.226092
+        ],
+        [
+          "cross_record_validation",
+          313.382922
+        ],
+        [
+          "finalizing_report",
+          377.392837
+        ],
+        [
+          "terminal",
+          386.042039
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          2.2054750000000003
+        ],
+        [
+          "cross_record_validation",
+          238.120605
+        ],
+        [
+          "finalizing_report",
+          303.062576
+        ],
+        [
+          "terminal",
+          311.523068
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          2.189574
+        ],
+        [
+          "cross_record_validation",
+          232.24208700000003
+        ],
+        [
+          "finalizing_report",
+          295.71572499999996
+        ],
+        [
+          "terminal",
+          304.396266
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          2.176447
+        ],
+        [
+          "cross_record_validation",
+          243.403245
+        ],
+        [
+          "finalizing_report",
+          307.23373999999995
+        ],
+        [
+          "terminal",
+          315.89482000000004
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          2.158994
+        ],
+        [
+          "cross_record_validation",
+          234.080449
+        ],
+        [
+          "finalizing_report",
+          295.626867
+        ],
+        [
+          "terminal",
+          302.205914
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 64.94197099999997,
+        "min_ms": 61.54641800000002,
+        "n": 5,
+        "p50_ms": 63.83049499999996,
+        "p95_ms": 64.94197099999997,
+        "samples_ms": [
+          64.00991499999998,
+          64.94197099999997,
+          63.47363799999994,
+          63.83049499999996,
+          61.54641800000002
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 8.680541000000062,
+        "min_ms": 6.579047000000003,
+        "n": 5,
+        "p50_ms": 8.649202000000002,
+        "p95_ms": 8.680541000000062,
+        "samples_ms": [
+          8.649202000000002,
+          8.460492000000045,
+          8.680541000000062,
+          8.661080000000084,
+          6.579047000000003
+        ]
+      },
+      "local_validation": {
+        "max_ms": 311.15683,
+        "min_ms": 230.05251300000003,
+        "n": 5,
+        "p50_ms": 235.91513,
+        "p95_ms": 311.15683,
+        "samples_ms": [
+          311.15683,
+          235.91513,
+          230.05251300000003,
+          241.226798,
+          231.92145499999998
+        ]
+      },
+      "start_to_first_sample": {
+        "max_ms": 2.226092,
+        "min_ms": 2.158994,
+        "n": 5,
+        "p50_ms": 2.189574,
+        "p95_ms": 2.226092,
+        "samples_ms": [
+          2.226092,
+          2.2054750000000003,
+          2.189574,
+          2.176447,
+          2.158994
+        ]
+      }
+    },
+    "plan_ms": 1.2750249999999999,
+    "run": {
+      "max_ms": 386.04311,
+      "min_ms": 302.206591,
+      "n": 5,
+      "p50_ms": 311.52379,
+      "p95_ms": 386.04311,
+      "samples_ms": [
+        386.04311,
+        311.52379,
+        304.396969,
+        315.89543399999997,
+        302.206591
+      ]
+    },
+    "scenario": "cad-shape-0",
+    "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
+    "status": "MEASURED"
+  },
+  "seconds": 1.622406217,
+  "temp_dir": "/home/alberto/.cache/lintra-p708-tmp"
+}

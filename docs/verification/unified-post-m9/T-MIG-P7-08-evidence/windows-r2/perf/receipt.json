@@ -1,0 +1,681 @@
+﻿{
+    "only":  "",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "ff48c9e8ded06890c254b058b2a507f1a7f7d3e9bd68d27d082dc66f02f422f1",
+    "scenarios":  [
+
+                  ],
+    "perf":  [
+                 {
+                     "name":  "stress-300k",
+                     "sample":  "stress300k.txt",
+                     "status":  "MEASURED",
+                     "marks":  {
+                                   "idle":  [
+                                                {
+                                                    "utc":  "2026-12-01T16:02:38.2876864Z",
+                                                    "local":  "2026-12-01T17:02:38.2876864+01:00"
+                                                },
+                                                {
+                                                    "utc":  "2026-12-01T16:02:40.2945225Z",
+                                                    "local":  "2026-12-01T17:02:40.2945225+01:00"
+                                                }
+                                            ],
+                                   "run":  [
+                                               {
+                                                   "utc":  "2026-12-01T16:03:00.6425275Z",
+                                                   "local":  "2026-12-01T17:03:00.6425275+01:00"
+                                               },
+                                               {
+                                                   "utc":  "2026-12-01T16:03:01.2097150Z",
+                                                   "local":  "2026-12-01T17:03:01.2097150+01:00"
+                                               }
+                                           ],
+                                   "selection":  [
+                                                     {
+                                                         "utc":  "2026-12-01T16:03:24.5305047Z",
+                                                         "local":  "2026-12-01T17:03:24.5305047+01:00"
+                                                     },
+                                                     {
+                                                         "utc":  "2026-12-01T16:03:38.9792812Z",
+                                                         "local":  "2026-12-01T17:03:38.9792812+01:00"
+                                                     }
+                                                 ],
+                                   "paging":  [
+                                                  {
+                                                      "utc":  "2026-12-01T16:03:42.4124909Z",
+                                                      "local":  "2026-12-01T17:03:42.4124909+01:00"
+                                                  },
+                                                  {
+                                                      "utc":  "2026-12-01T16:03:53.2957879Z",
+                                                      "local":  "2026-12-01T17:03:53.2957879+01:00"
+                                                  }
+                                              ]
+                               },
+                     "sample_sha256":  "c68705f86c6a96b65ca7c1f28369b6415fad9d2a6148022dfc17ac8543266eca",
+                     "launch_to_painted_ms":  3150.3,
+                     "client_physical":  [
+                                             1100,
+                                             713
+                                         ],
+                     "dpi":  96,
+                     "run_to_published_ms":  564.2,
+                     "published_to_settled_ms":  2121.5,
+                     "results_sha256":  "4232b478e1fd0f7268cdc386edf820a1aa0290d5b42a8b331d2d9459e0651907",
+                     "paged_sha256":  "d6f9f044291503d79b9976331ab695657f79cf433e2743c7daed5e500b2863b0",
+                     "memory":  {
+                                    "idle":  {
+                                                 "processes":  [
+                                                                   {
+                                                                       "pid":  7320,
+                                                                       "type":  "app",
+                                                                       "working_set_kib":  31068,
+                                                                       "private_kib":  4424,
+                                                                       "peak_working_set_kib":  34148
+                                                                   },
+                                                                   {
+                                                                       "pid":  8116,
+                                                                       "type":  "browser",
+                                                                       "working_set_kib":  108644,
+                                                                       "private_kib":  32488,
+                                                                       "peak_working_set_kib":  109160
+                                                                   },
+                                                                   {
+                                                                       "pid":  8396,
+                                                                       "type":  "crashpad-handler",
+                                                                       "working_set_kib":  9828,
+                                                                       "private_kib":  2532,
+                                                                       "peak_working_set_kib":  9904
+                                                                   },
+                                                                   {
+                                                                       "pid":  8580,
+                                                                       "type":  "utility",
+                                                                       "working_set_kib":  35116,
+                                                                       "private_kib":  11096,
+                                                                       "peak_working_set_kib":  35200
+                                                                   },
+                                                                   {
+                                                                       "pid":  2128,
+                                                                       "type":  "gpu-process",
+                                                                       "working_set_kib":  47608,
+                                                                       "private_kib":  15152,
+                                                                       "peak_working_set_kib":  47732
+                                                                   },
+                                                                   {
+                                                                       "pid":  8020,
+                                                                       "type":  "utility",
+                                                                       "working_set_kib":  19588,
+                                                                       "private_kib":  7476,
+                                                                       "peak_working_set_kib":  19588
+                                                                   },
+                                                                   {
+                                                                       "pid":  2108,
+                                                                       "type":  "renderer",
+                                                                       "working_set_kib":  77616,
+                                                                       "private_kib":  31932,
+                                                                       "peak_working_set_kib":  78184
+                                                                   }
+                                                               ],
+                                                 "total_working_set_kib":  329468,
+                                                 "total_private_kib":  105100
+                                             },
+                                    "after_run":  {
+                                                      "processes":  [
+                                                                        {
+                                                                            "pid":  7320,
+                                                                            "type":  "app",
+                                                                            "working_set_kib":  69496,
+                                                                            "private_kib":  15904,
+                                                                            "peak_working_set_kib":  71744
+                                                                        },
+                                                                        {
+                                                                            "pid":  8116,
+                                                                            "type":  "browser",
+                                                                            "working_set_kib":  105352,
+                                                                            "private_kib":  32864,
+                                                                            "peak_working_set_kib":  109160
+                                                                        },
+                                                                        {
+                                                                            "pid":  8396,
+                                                                            "type":  "crashpad-handler",
+                                                                            "working_set_kib":  8976,
+                                                                            "private_kib":  2532,
+                                                                            "peak_working_set_kib":  9904
+                                                                        },
+                                                                        {
+                                                                            "pid":  8580,
+                                                                            "type":  "utility",
+                                                                            "working_set_kib":  32748,
+                                                                            "private_kib":  11096,
+                                                                            "peak_working_set_kib":  35200
+                                                                        },
+                                                                        {
+                                                                            "pid":  2128,
+                                                                            "type":  "gpu-process",
+                                                                            "working_set_kib":  51008,
+                                                                            "private_kib":  15364,
+                                                                            "peak_working_set_kib":  51008
+                                                                        },
+                                                                        {
+                                                                            "pid":  8020,
+                                                                            "type":  "utility",
+                                                                            "working_set_kib":  17888,
+                                                                            "private_kib":  7476,
+                                                                            "peak_working_set_kib":  19588
+                                                                        },
+                                                                        {
+                                                                            "pid":  2108,
+                                                                            "type":  "renderer",
+                                                                            "working_set_kib":  87640,
+                                                                            "private_kib":  36460,
+                                                                            "peak_working_set_kib":  87860
+                                                                        }
+                                                                    ],
+                                                      "total_working_set_kib":  373108,
+                                                      "total_private_kib":  121696
+                                                  },
+                                    "after_selection":  {
+                                                            "processes":  [
+                                                                              {
+                                                                                  "pid":  7320,
+                                                                                  "type":  "app",
+                                                                                  "working_set_kib":  65756,
+                                                                                  "private_kib":  17072,
+                                                                                  "peak_working_set_kib":  71744
+                                                                              },
+                                                                              {
+                                                                                  "pid":  8116,
+                                                                                  "type":  "browser",
+                                                                                  "working_set_kib":  105132,
+                                                                                  "private_kib":  32116,
+                                                                                  "peak_working_set_kib":  109160
+                                                                              },
+                                                                              {
+                                                                                  "pid":  8396,
+                                                                                  "type":  "crashpad-handler",
+                                                                                  "working_set_kib":  11624,
+                                                                                  "private_kib":  3184,
+                                                                                  "peak_working_set_kib":  18064
+                                                                              },
+                                                                              {
+                                                                                  "pid":  8580,
+                                                                                  "type":  "utility",
+                                                                                  "working_set_kib":  34316,
+                                                                                  "private_kib":  11012,
+                                                                                  "peak_working_set_kib":  35200
+                                                                              },
+                                                                              {
+                                                                                  "pid":  2128,
+                                                                                  "type":  "gpu-process",
+                                                                                  "working_set_kib":  62120,
+                                                                                  "private_kib":  15612,
+                                                                                  "peak_working_set_kib":  62348
+                                                                              },
+                                                                              {
+                                                                                  "pid":  8020,
+                                                                                  "type":  "utility",
+                                                                                  "working_set_kib":  17212,
+                                                                                  "private_kib":  7368,
+                                                                                  "peak_working_set_kib":  19588
+                                                                              },
+                                                                              {
+                                                                                  "pid":  2108,
+                                                                                  "type":  "renderer",
+                                                                                  "working_set_kib":  124056,
+                                                                                  "private_kib":  56196,
+                                                                                  "peak_working_set_kib":  127128
+                                                                              }
+                                                                          ],
+                                                            "total_working_set_kib":  420216,
+                                                            "total_private_kib":  142560
+                                                        },
+                                    "after_paging":  {
+                                                         "processes":  [
+                                                                           {
+                                                                               "pid":  7320,
+                                                                               "type":  "app",
+                                                                               "working_set_kib":  65336,
+                                                                               "private_kib":  16956,
+                                                                               "peak_working_set_kib":  71744
+                                                                           },
+                                                                           {
+                                                                               "pid":  8116,
+                                                                               "type":  "browser",
+                                                                               "working_set_kib":  102440,
+                                                                               "private_kib":  31492,
+                                                                               "peak_working_set_kib":  109160
+                                                                           },
+                                                                           {
+                                                                               "pid":  8396,
+                                                                               "type":  "crashpad-handler",
+                                                                               "working_set_kib":  11352,
+                                                                               "private_kib":  3184,
+                                                                               "peak_working_set_kib":  18064
+                                                                           },
+                                                                           {
+                                                                               "pid":  8580,
+                                                                               "type":  "utility",
+                                                                               "working_set_kib":  33268,
+                                                                               "private_kib":  10836,
+                                                                               "peak_working_set_kib":  35200
+                                                                           },
+                                                                           {
+                                                                               "pid":  2128,
+                                                                               "type":  "gpu-process",
+                                                                               "working_set_kib":  56896,
+                                                                               "private_kib":  15608,
+                                                                               "peak_working_set_kib":  62348
+                                                                           },
+                                                                           {
+                                                                               "pid":  8020,
+                                                                               "type":  "utility",
+                                                                               "working_set_kib":  16568,
+                                                                               "private_kib":  7368,
+                                                                               "peak_working_set_kib":  19588
+                                                                           },
+                                                                           {
+                                                                               "pid":  2108,
+                                                                               "type":  "renderer",
+                                                                               "working_set_kib":  116140,
+                                                                               "private_kib":  50356,
+                                                                               "peak_working_set_kib":  127128
+                                                                           }
+                                                                       ],
+                                                         "total_working_set_kib":  402000,
+                                                         "total_private_kib":  135800
+                                                     }
+                                },
+                     "selection_input_to_change":  {
+                                                       "n":  20,
+                                                       "timeouts":  0,
+                                                       "p50_ms":  150.33,
+                                                       "p95_ms":  210.72,
+                                                       "max_ms":  225.76,
+                                                       "samples_ms":  [
+                                                                          202.32,
+                                                                          133.35,
+                                                                          201.36,
+                                                                          208.63,
+                                                                          128.82,
+                                                                          115.3,
+                                                                          207.11,
+                                                                          146.54,
+                                                                          124.83,
+                                                                          125.08,
+                                                                          142.69,
+                                                                          198.99,
+                                                                          225.76,
+                                                                          128.44,
+                                                                          185.33,
+                                                                          199.1,
+                                                                          122.86,
+                                                                          210.72,
+                                                                          150.33,
+                                                                          156.11
+                                                                      ]
+                                                   },
+                     "page_input_to_change":  {
+                                                  "n":  10,
+                                                  "timeouts":  0,
+                                                  "p50_ms":  76.97,
+                                                  "p95_ms":  111.78,
+                                                  "max_ms":  111.78,
+                                                  "samples_ms":  [
+                                                                     45.33,
+                                                                     64.86,
+                                                                     87.35,
+                                                                     111.78,
+                                                                     93.56,
+                                                                     76.85,
+                                                                     97.96,
+                                                                     87.12,
+                                                                     63.51,
+                                                                     76.97
+                                                                 ]
+                                              },
+                     "frame_capture_ms_max":  200.13,
+                     "exit_code":  0,
+                     "spools_after_exit":  [
+
+                                           ]
+                 },
+                 {
+                     "name":  "stress-1m",
+                     "sample":  "stress1m.txt",
+                     "status":  "MEASURED",
+                     "marks":  {
+                                   "idle":  [
+                                                {
+                                                    "utc":  "2026-12-01T16:03:57.3571369Z",
+                                                    "local":  "2026-12-01T17:03:57.3571369+01:00"
+                                                },
+                                                {
+                                                    "utc":  "2026-12-01T16:03:59.3715422Z",
+                                                    "local":  "2026-12-01T17:03:59.3715422+01:00"
+                                                }
+                                            ],
+                                   "run":  [
+                                               {
+                                                   "utc":  "2026-12-01T16:04:20.0076411Z",
+                                                   "local":  "2026-12-01T17:04:20.0076411+01:00"
+                                               },
+                                               {
+                                                   "utc":  "2026-12-01T16:04:21.3940328Z",
+                                                   "local":  "2026-12-01T17:04:21.3940328+01:00"
+                                               }
+                                           ],
+                                   "selection":  [
+                                                     {
+                                                         "utc":  "2026-12-01T16:04:45.6296395Z",
+                                                         "local":  "2026-12-01T17:04:45.6296395+01:00"
+                                                     },
+                                                     {
+                                                         "utc":  "2026-12-01T16:05:00.0706322Z",
+                                                         "local":  "2026-12-01T17:05:00.0706322+01:00"
+                                                     }
+                                                 ],
+                                   "paging":  [
+                                                  {
+                                                      "utc":  "2026-12-01T16:05:03.5378926Z",
+                                                      "local":  "2026-12-01T17:05:03.5378926+01:00"
+                                                  },
+                                                  {
+                                                      "utc":  "2026-12-01T16:05:14.4392179Z",
+                                                      "local":  "2026-12-01T17:05:14.4392179+01:00"
+                                                  }
+                                              ]
+                               },
+                     "sample_sha256":  "5610494f68bd417bbaa130ff2c37fec5f9f2a452424d1e45a1f6cdeed9e749c5",
+                     "launch_to_painted_ms":  2731.4,
+                     "client_physical":  [
+                                             1100,
+                                             713
+                                         ],
+                     "dpi":  96,
+                     "run_to_published_ms":  1385.2,
+                     "published_to_settled_ms":  3159.3,
+                     "results_sha256":  "977973f7fb64bf80bdd2ba6f57e0f8e3978219c4f7ca93fc776567a2452780ed",
+                     "paged_sha256":  "b3ce41f96af84d2c5cb2b86f0413d8afc94e3a44f83864baa47f96d6678d9b18",
+                     "memory":  {
+                                    "idle":  {
+                                                 "processes":  [
+                                                                   {
+                                                                       "pid":  8972,
+                                                                       "type":  "app",
+                                                                       "working_set_kib":  31084,
+                                                                       "private_kib":  4508,
+                                                                       "peak_working_set_kib":  34660
+                                                                   },
+                                                                   {
+                                                                       "pid":  1836,
+                                                                       "type":  "browser",
+                                                                       "working_set_kib":  108560,
+                                                                       "private_kib":  32372,
+                                                                       "peak_working_set_kib":  108996
+                                                                   },
+                                                                   {
+                                                                       "pid":  2416,
+                                                                       "type":  "crashpad-handler",
+                                                                       "working_set_kib":  9844,
+                                                                       "private_kib":  2540,
+                                                                       "peak_working_set_kib":  9916
+                                                                   },
+                                                                   {
+                                                                       "pid":  6872,
+                                                                       "type":  "utility",
+                                                                       "working_set_kib":  35020,
+                                                                       "private_kib":  11156,
+                                                                       "peak_working_set_kib":  35120
+                                                                   },
+                                                                   {
+                                                                       "pid":  6688,
+                                                                       "type":  "gpu-process",
+                                                                       "working_set_kib":  46840,
+                                                                       "private_kib":  15124,
+                                                                       "peak_working_set_kib":  47228
+                                                                   },
+                                                                   {
+                                                                       "pid":  4276,
+                                                                       "type":  "utility",
+                                                                       "working_set_kib":  19420,
+                                                                       "private_kib":  7464,
+                                                                       "peak_working_set_kib":  19564
+                                                                   },
+                                                                   {
+                                                                       "pid":  8496,
+                                                                       "type":  "renderer",
+                                                                       "working_set_kib":  75688,
+                                                                       "private_kib":  30600,
+                                                                       "peak_working_set_kib":  76432
+                                                                   }
+                                                               ],
+                                                 "total_working_set_kib":  326456,
+                                                 "total_private_kib":  103764
+                                             },
+                                    "after_run":  {
+                                                      "processes":  [
+                                                                        {
+                                                                            "pid":  8972,
+                                                                            "type":  "app",
+                                                                            "working_set_kib":  76032,
+                                                                            "private_kib":  21552,
+                                                                            "peak_working_set_kib":  76468
+                                                                        },
+                                                                        {
+                                                                            "pid":  1836,
+                                                                            "type":  "browser",
+                                                                            "working_set_kib":  104828,
+                                                                            "private_kib":  32740,
+                                                                            "peak_working_set_kib":  109004
+                                                                        },
+                                                                        {
+                                                                            "pid":  2416,
+                                                                            "type":  "crashpad-handler",
+                                                                            "working_set_kib":  8856,
+                                                                            "private_kib":  2540,
+                                                                            "peak_working_set_kib":  9916
+                                                                        },
+                                                                        {
+                                                                            "pid":  6872,
+                                                                            "type":  "utility",
+                                                                            "working_set_kib":  32660,
+                                                                            "private_kib":  11168,
+                                                                            "peak_working_set_kib":  35120
+                                                                        },
+                                                                        {
+                                                                            "pid":  6688,
+                                                                            "type":  "gpu-process",
+                                                                            "working_set_kib":  50856,
+                                                                            "private_kib":  15360,
+                                                                            "peak_working_set_kib":  50856
+                                                                        },
+                                                                        {
+                                                                            "pid":  4276,
+                                                                            "type":  "utility",
+                                                                            "working_set_kib":  17484,
+                                                                            "private_kib":  7464,
+                                                                            "peak_working_set_kib":  19564
+                                                                        },
+                                                                        {
+                                                                            "pid":  8496,
+                                                                            "type":  "renderer",
+                                                                            "working_set_kib":  89864,
+                                                                            "private_kib":  39384,
+                                                                            "peak_working_set_kib":  90200
+                                                                        }
+                                                                    ],
+                                                      "total_working_set_kib":  380580,
+                                                      "total_private_kib":  130208
+                                                  },
+                                    "after_selection":  {
+                                                            "processes":  [
+                                                                              {
+                                                                                  "pid":  8972,
+                                                                                  "type":  "app",
+                                                                                  "working_set_kib":  68804,
+                                                                                  "private_kib":  21268,
+                                                                                  "peak_working_set_kib":  76468
+                                                                              },
+                                                                              {
+                                                                                  "pid":  1836,
+                                                                                  "type":  "browser",
+                                                                                  "working_set_kib":  102020,
+                                                                                  "private_kib":  31416,
+                                                                                  "peak_working_set_kib":  109004
+                                                                              },
+                                                                              {
+                                                                                  "pid":  2416,
+                                                                                  "type":  "crashpad-handler",
+                                                                                  "working_set_kib":  11440,
+                                                                                  "private_kib":  3140,
+                                                                                  "peak_working_set_kib":  18024
+                                                                              },
+                                                                              {
+                                                                                  "pid":  6872,
+                                                                                  "type":  "utility",
+                                                                                  "working_set_kib":  33840,
+                                                                                  "private_kib":  11036,
+                                                                                  "peak_working_set_kib":  35120
+                                                                              },
+                                                                              {
+                                                                                  "pid":  6688,
+                                                                                  "type":  "gpu-process",
+                                                                                  "working_set_kib":  59280,
+                                                                                  "private_kib":  15600,
+                                                                                  "peak_working_set_kib":  60072
+                                                                              },
+                                                                              {
+                                                                                  "pid":  4276,
+                                                                                  "type":  "utility",
+                                                                                  "working_set_kib":  16684,
+                                                                                  "private_kib":  7360,
+                                                                                  "peak_working_set_kib":  19564
+                                                                              },
+                                                                              {
+                                                                                  "pid":  8496,
+                                                                                  "type":  "renderer",
+                                                                                  "working_set_kib":  118392,
+                                                                                  "private_kib":  51752,
+                                                                                  "peak_working_set_kib":  123600
+                                                                              }
+                                                                          ],
+                                                            "total_working_set_kib":  410460,
+                                                            "total_private_kib":  141572
+                                                        },
+                                    "after_paging":  {
+                                                         "processes":  [
+                                                                           {
+                                                                               "pid":  8972,
+                                                                               "type":  "app",
+                                                                               "working_set_kib":  69220,
+                                                                               "private_kib":  21468,
+                                                                               "peak_working_set_kib":  76468
+                                                                           },
+                                                                           {
+                                                                               "pid":  1836,
+                                                                               "type":  "browser",
+                                                                               "working_set_kib":  99800,
+                                                                               "private_kib":  31336,
+                                                                               "peak_working_set_kib":  109004
+                                                                           },
+                                                                           {
+                                                                               "pid":  2416,
+                                                                               "type":  "crashpad-handler",
+                                                                               "working_set_kib":  11168,
+                                                                               "private_kib":  3140,
+                                                                               "peak_working_set_kib":  18024
+                                                                           },
+                                                                           {
+                                                                               "pid":  6872,
+                                                                               "type":  "utility",
+                                                                               "working_set_kib":  32764,
+                                                                               "private_kib":  10872,
+                                                                               "peak_working_set_kib":  35120
+                                                                           },
+                                                                           {
+                                                                               "pid":  6688,
+                                                                               "type":  "gpu-process",
+                                                                               "working_set_kib":  56244,
+                                                                               "private_kib":  15604,
+                                                                               "peak_working_set_kib":  60392
+                                                                           },
+                                                                           {
+                                                                               "pid":  4276,
+                                                                               "type":  "utility",
+                                                                               "working_set_kib":  15976,
+                                                                               "private_kib":  7360,
+                                                                               "peak_working_set_kib":  19564
+                                                                           },
+                                                                           {
+                                                                               "pid":  8496,
+                                                                               "type":  "renderer",
+                                                                               "working_set_kib":  113644,
+                                                                               "private_kib":  52672,
+                                                                               "peak_working_set_kib":  123600
+                                                                           }
+                                                                       ],
+                                                         "total_working_set_kib":  398816,
+                                                         "total_private_kib":  142452
+                                                     }
+                                },
+                     "selection_input_to_change":  {
+                                                       "n":  20,
+                                                       "timeouts":  0,
+                                                       "p50_ms":  166.2,
+                                                       "p95_ms":  220.01,
+                                                       "max_ms":  237.72,
+                                                       "samples_ms":  [
+                                                                          237.72,
+                                                                          127.31,
+                                                                          114.29,
+                                                                          216.91,
+                                                                          204.78,
+                                                                          188.95,
+                                                                          206.13,
+                                                                          220.01,
+                                                                          118.75,
+                                                                          201.3,
+                                                                          171.8,
+                                                                          158.7,
+                                                                          166.2,
+                                                                          120.25,
+                                                                          207.31,
+                                                                          147.37,
+                                                                          201.98,
+                                                                          120.99,
+                                                                          131.22,
+                                                                          120.92
+                                                                      ]
+                                                   },
+                     "page_input_to_change":  {
+                                                  "n":  10,
+                                                  "timeouts":  0,
+                                                  "p50_ms":  83.84,
+                                                  "p95_ms":  105.6,
+                                                  "max_ms":  105.6,
+                                                  "samples_ms":  [
+                                                                     86.33,
+                                                                     61.54,
+                                                                     83.84,
+                                                                     67.77,
+                                                                     66.72,
+                                                                     97.64,
+                                                                     63.74,
+                                                                     97.76,
+                                                                     105.6,
+                                                                     101.25
+                                                                 ]
+                                              },
+                     "frame_capture_ms_max":  194.66,
+                     "exit_code":  0,
+                     "spools_after_exit":  [
+
+                                           ]
+                 }
+             ]
+}

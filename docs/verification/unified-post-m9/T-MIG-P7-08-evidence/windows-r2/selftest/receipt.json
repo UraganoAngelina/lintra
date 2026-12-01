@@ -1,0 +1,101 @@
+﻿{
+    "only":  "",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "ff48c9e8ded06890c254b058b2a507f1a7f7d3e9bd68d27d082dc66f02f422f1",
+    "scenarios":  [
+
+                  ],
+    "self_test":  [
+                      {
+                          "name":  "clean-folder-complete",
+                          "passed":  true,
+                          "scan":  {
+                                       "root_present":  true,
+                                       "files":  2,
+                                       "bytes":  20,
+                                       "found":  [
+
+                                                 ],
+                                       "unlisted":  [
+
+                                                    ],
+                                       "complete":  true
+                                   }
+                      },
+                      {
+                          "name":  "ascii-and-utf16-found",
+                          "passed":  true,
+                          "scan":  {
+                                       "root_present":  true,
+                                       "files":  2,
+                                       "bytes":  66,
+                                       "found":  [
+                                                     {
+                                                         "path":  "utf16.bin",
+                                                         "bytes":  44,
+                                                         "hits":  {
+                                                                      "utf16le":  1
+                                                                  }
+                                                     },
+                                                     {
+                                                         "path":  "sub\\ascii.txt",
+                                                         "bytes":  22,
+                                                         "hits":  {
+                                                                      "ascii":  1
+                                                                  }
+                                                     }
+                                                 ],
+                                       "unlisted":  [
+
+                                                    ],
+                                       "complete":  true
+                                   }
+                      },
+                      {
+                          "name":  "unlistable-folder-not-clean",
+                          "passed":  true,
+                          "scan":  {
+                                       "root_present":  true,
+                                       "files":  1,
+                                       "bytes":  7,
+                                       "found":  [
+
+                                                 ],
+                                       "unlisted":  [
+                                                        {
+                                                            "path":  "C:\\Users\\lintra-agent\\AppData\\Local\\Temp\\lintra-p708-selftest\\locked\\deny",
+                                                            "error":  "Accesso al percorso \u0027C:\\Users\\lintra-agent\\AppData\\Local\\Temp\\lintra-p708-selftest\\locked\\deny\u0027 negato."
+                                                        }
+                                                    ],
+                                       "complete":  false
+                                   }
+                      },
+                      {
+                          "name":  "absent-root-reported",
+                          "passed":  true,
+                          "scan":  {
+                                       "root_present":  false,
+                                       "files":  0,
+                                       "bytes":  0,
+                                       "found":  [
+
+                                                 ],
+                                       "unlisted":  [
+
+                                                    ],
+                                       "complete":  true
+                                   }
+                      },
+                      {
+                          "name":  "start-lintra-failed-setup-collects-the-process",
+                          "passed":  true,
+                          "error_seen":  "Rendering did not become stable",
+                          "processes_left":  0
+                      }
+                  ]
+}

@@ -1,6 +1,10 @@
 # T-MIG-P7-08 — Gate sicurezza/performance e release candidate (G-MIG-7)
 
-Data 1 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 1 dicembre 2026. Stato: **BLOCKED** (non DONE), rework del round 1 in
+attesa di una decisione dell'autore. Round 1 (`e380821`) **BLOCKED** da Codex
+(`lintra-review-handoffs/T-MIG-P7-08.review-1.md`): misure prestazionali
+incomplete (R1), due MAJOR del banco privacy (R2, R3), geometria del 200%
+(R4); risposta in [Rework del round 1](#rework-del-round-1). Prerequisiti
 T-MIG-P7-01…P7-07 e T-MIG-P7-09 DONE. Branch `work/T-MIG-P7-08` da
 `integration` `51d56d9`, worktree `/home/alberto/Desktop/LINTRA/lintra-p7-08`.
 
@@ -19,14 +23,16 @@ inventata); dossier P7-01…P7-07, P7-09 e il modello del checkpoint
 precedente (`G-MIG-6.md`). Il `TASK_PROMPTS/T-MIG-P7-08.md` originale non è
 nel kit.
 
-## Esito proposto
+## Esito
 
-**G-MIG-7 PASS proposto**, da confermare con la review: ogni voce del gate ha
-un'evidenza sullo SHA `51d56d9` (CI remota, Windows 11 MSVC/WebView2 e
-Linux) oppure su uno SHA con lo stesso codice di prodotto (P7-09, `783473c`;
-P7-07). Nessuna soglia numerica è ratificata: le misure sono riportate, non
-giudicate contro limiti inventati. Restano aperte le decisioni dell'autore
-elencate sotto, nessuna delle quali è una regressione.
+**G-MIG-7 BLOCKED** su una sola voce: gli **intervalli di frame su Windows**
+non sono misurabili nella VM. Il protocollo (MIGRATION_PERFORMANCE_BUDGET,
+riga 19 e 62) li richiede per OS e una scheda incompleta non rende PASS il
+gate; serve una decisione dell'autore (vedi
+[Decisione richiesta](#decisione-richiesta)). Tutte le altre voci hanno
+un'evidenza sul codice `51d56d9` o su uno SHA con lo stesso codice di
+prodotto: CI remota, Windows 11 MSVC/WebView2, Linux, P7-09, P7-07. Nessuna
+soglia numerica è ratificata: le misure sono riportate, non giudicate.
 
 | Voce di G-MIG-7 | Evidenza | Esito |
 |---|---|---|
@@ -34,13 +40,14 @@ elencate sotto, nessuna delle quali è una regressione.
 | QG-2: Linux + Windows MSVC nativi sullo stesso SHA | stesse CI; VM Windows 11 MSVC su `git archive` dello SHA degli strumenti (prodotto = `51d56d9`) | PASS |
 | QG-3: vincoli di layer | passo «Verify workspace and core dependency boundary» dei job Verify (Linux, MSVC) | PASS |
 | QG-4: golden byte-identici e ordine | CI, confronto byte JSONL Linux/Windows; P7-07 (CLI baseline contro corrente); export Windows `r.jsonl` = CLI | PASS |
-| QG-6: memoria in streaming | benchmark 300k/1M sotto (bridge, CLI, binario) | misurato |
+| QG-6: memoria in streaming | benchmark 300k/1M sotto: bridge (Linux, MSVC), CLI, binario (WebKitGTK, WebView2), memoria per processo | misurato |
 | QG-7: parità visiva semantica | CI, pixel tema e regressione UI; catture WebView2 100% e 200% | PASS |
 | XSS/CSP | audit della policy (27 controlli) su Linux; iniezione nativa Linux e **WebView2** con collector loopback a 0 connessioni | PASS |
 | PHI (privacy DOM/log/temp/cache) | campagna privacy Linux e **WebView2** (profilo EBWebView, configurazione, TEMP, dump, WER) | PASS, limiti dichiarati |
 | Race e cleanup | P7-05; chiusura durante la run su Windows 100% e 200% (exit 0, nessuno spool) | PASS |
 | Qualifica Full end-to-end | scorecard P7-09 su `783473c` (prodotto = `51d56d9`), Linux PASS, Windows 53/53 | PASS |
-| Benchmark 300k/1M p95/RSS | sotto, su `51d56d9` | misurato |
+| Benchmark 300k/1M p95/RSS, per fase e per OS | sotto: Linux e Windows (bridge con fasi, binario con latenze e memoria per processo) | misurato |
+| Intervalli di frame per OS | Linux: `WAYLAND_DEBUG`, misurati; **Windows: NOT_MEASURED** (VM senza GPU, PresentMon non riceve present) | **BLOCKED** |
 | Native regression SQLite senza dati reali | P7-07, golden e storico byte-identici contro la baseline `cb70bee` | PASS |
 
 ## Run remote sullo SHA
@@ -122,7 +129,11 @@ ASCII e UTF-16LE con lettura condivisa):
   un debugger). Registrata la policy: nessuna chiave `LocalDumps` in HKLM o
   HKCU, nessun report WER che nomini l'app.
 
-**200%.** Ogni avvio a 192 DPI, finestra predefinita dentro la work area;
+**200%.** Ogni avvio a 192 DPI, su work area fisica 1280×704: client
+1254×632 pixel fisici, cioè viewport 627×316 CSS (ricevuta, primo
+scenario; correzione R4: nel round 1 avevo scritto 1920×1080, la risoluzione
+della cattura `virsh`, non quella del desktop del guest). Finestra
+predefinita dentro la work area;
 Risultati (griglia) e valori del dominio senza overflow orizzontale (viste
 del difetto corretto in P7-06).
 
@@ -171,7 +182,13 @@ Nessuno riguarda il prodotto.
 
 ## Linux (CachyOS, Hyprland, WebKitGTK) sullo SHA
 
-Worktree pulito a `0a13385` (prodotto = `51d56d9`), build release
+Prima campagna: worktree pulito a `0a13385` (prodotto = `51d56d9`); audit,
+iniezione e privacy completati, poi lo script si è fermato con un
+`IndexError` nella ricerca dell'eseguibile di test (nome del target). Il
+benchmark è stato rieseguito con `campaign-perf.sh`, che ha ricostruito gli
+stessi binari (hash verificati) e ha registrato `dirty=1`: l'unico file non
+committato era la cartella delle evidenze `docs/…/T-MIG-P7-08-evidence/`
+(non codice). Build release
 `x86_64-unknown-linux-gnu --features tauri/custom-protocol`: `lintra-desktop`
 `81f058d5…`, CLI `6b66ec2b…` (`lintra 0.1.1-rc.3`, commit `0a13385`).
 Script e log in [T-MIG-P7-08-evidence/linux/](T-MIG-P7-08-evidence/linux/).
@@ -182,7 +199,10 @@ Script e log in [T-MIG-P7-08-evidence/linux/](T-MIG-P7-08-evidence/linux/).
 | `native_capture.py`, `LINTRA_CAPTURE_ONLY=injection-` | PASS, 3 scenari + base, collector 0 connessioni |
 | `privacy_capture.py` | PASS: `closed` e `killed` come in P7-03; `dumped` registrato (dump di 1,5 GB con il sentinel, limite dichiarato in P7-03) |
 
-### Benchmark 300k/1M (protocollo di P7-04)
+### Benchmark 300k/1M del round 1 (protocollo di P7-04)
+
+Le tabelle seguenti sono del round 1. Il rework le completa con fasi,
+Windows e intervalli di frame: vedi [Prestazioni per fase e per OS](#prestazioni-per-fase-e-per-os).
 
 Stesse condizioni e stessi limiti di P7-04: portatile non isolato (i7-1185G7,
 16 GB, MemAvailable ≈9,5 GB), 5 run per scenario quindi **p95 = massimo**,
@@ -230,6 +250,121 @@ nel bridge (28 → 44 MiB da 300k a 1M), query filtrate O(N) (RSK-MIG-01),
 ≈200 MiB del motore Full sulla forma CAD (uguale nella CLI). Nessuna soglia
 ratificata con cui giudicarli; nessuna regressione rispetto a P7-04.
 
+## Rework del round 1
+
+| Rilievo | Esito | Correzione e prova |
+|---|---|---|
+| R1 BLOCKER: protocollo prestazionale incompleto | Fondato | Tempi per fase nel banco del bridge (`state/perf.rs`, solo test) su Linux e su Windows MSVC; benchmark nativo **WebView2** 300k/1M (`windows_capture.ps1 -Perf`) con latenze p50/p95/max e memoria per processo (app = Rust, processi WebView2 separati); intervalli di frame su **Linux** (`WAYLAND_DEBUG`). **Windows: intervalli di frame NOT_MEASURED**, vedi sotto. |
+| R2 MAJOR: processo senza owner se il setup fallisce | Fondato, corretto | `Start-Lintra` termina e raccoglie il processo su qualsiasi errore prima di restituirlo. Negativo `-SelfTest` nella VM: finestra «Lintra» che non si stabilizza mai → errore «Rendering did not become stable», 0 processi rimasti. PASS |
+| R3 MAJOR: cartelle non elencabili saltate in silenzio | Fondato, corretto | `Find-Sentinel` registra le cartelle che non può elencare (`unlisted`, superficie non completa, quindi non pulita), file e byte letti, radice assente come tale. Negativi `-SelfTest` nella VM: cartella con ListDirectory negato e una copia del sentinel → incompleta, non pulita; sentinel ASCII e UTF-16LE trovati; cartella pulita completa con 2 file; radice assente segnalata. PASS. Ricevuta privacy rifatta con l'inventario (profilo EBWebView 161–182 file, ~4 MB, completo). |
+| R4 MINOR: geometria del 200% | Fondato, corretto | Work area 1280×704, client 1254×632, viewport 627×316 CSS, 192 DPI (sopra). |
+
+Codice del rework: `8931eab` (strumenti), `20c42ad` (il `-Perf` attende lo
+stato terminale prima di Risultati). Nessun file di prodotto: il binario
+Linux ha lo stesso hash del round 1 (`81f058d5…`).
+
+## Prestazioni per fase e per OS
+
+Stessi input su entrambi gli OS (scritti dal test ignorato, hash
+`c68705f8…` per 300k e `5610494f…` per 1M, uguali al manifest Linux), build
+release, 5 run per scenario quindi **p95 = massimo** per le run.
+
+### Bridge, dispatcher reale senza WebView, con le fasi
+
+La fase è campionata a ogni polling (2 ms) da `validation_progress`: dice
+dove va il tempo, non è un profiler. «finalizing» comprende scrittura e
+pubblicazione del report e costruzione dell'indice. `plan_prepare` (catalogo,
+configurazione, scelta degli input, preflight) è misurato una volta (n=1):
+0,5–1,4 ms su Linux. Linux su `8931eab`, Windows MSVC nella VM (2 vCPU) con
+il binario di test dello stesso SHA.
+
+| Scenario | OS | Run p50 / max | Locale p50 | Tra record p50 | Finalizing p50 | Pagina 128 p50 / p95 | Query codice p50 | Cancel p50 |
+|---|---|---|---|---|---|---|---|---|
+| stress-300k | Linux | 609 / 629 ms | 228 ms | — | 379 ms | 2,5 / 2,9 ms | 339 ms | 2,1 ms |
+| stress-300k | Windows | 1.402 / 1.487 ms | 475 ms | — | 922 ms | 5,9 / 9,5 ms | 693 ms | 2,7 ms |
+| stress-1m | Linux | 2.035 / 2.064 ms | 791 ms | — | 1.257 ms | 2,5 / 2,8 ms | 1.170 ms | 2,2 ms |
+| stress-1m | Windows | 4.404 / 4.899 ms | 1.805 ms | — | 2.597 ms | 5,8 / 7,2 ms | 2.260 ms | 2,7 ms |
+| cad-shape-100 | Linux | 1.400 / 1.442 ms | 871 ms | 96 ms | 432 ms | 3,0 / 3,9 ms | 353 ms | 2,2 ms |
+| cad-shape-100 | Windows | 3.210 / 3.456 ms | 1.940 ms | 159 ms | 1.088 ms | 6,3 / 7,1 ms | 763 ms | 2,7 ms |
+
+CAD 0% e 1% nelle ricevute (`linux-r2/`, `windows-r2/bridge-perf/`). Esiti
+completi, nessun troncamento, conteggi dell'oracolo, 5 cancel `cancelled`,
+nessuno spool dopo il drop. Su Windows il banco non legge la memoria del
+proprio processo (niente `/proc`): la memoria Windows viene dalla sessione
+nativa sotto.
+
+### Binario di prodotto
+
+Linux: `81f058d5…`, WebKitGTK, 1366×768. Windows: `ff48c9e8…`, WebView2,
+client 1100×713 a 96 DPI. Latenza = dal tasto al primo fotogramma diverso.
+La risoluzione è il tempo di cattura (Linux ≤ 62 ms, Windows ≤ 200 ms nella
+VM), registrato nelle ricevute. «Avvio» non è confrontabile fra i due OS:
+su Windows include il primo rendering stabile.
+
+| Misura | Linux 300k | Linux 1M | Windows 300k | Windows 1M |
+|---|---|---|---|---|
+| «Avvia analisi» → spool pubblicato | 254 ms | 782 ms | 564 ms | 1.385 ms |
+| Pubblicato → rendering stabile (indice, stato terminale) | — | — | 2.122 ms | 3.159 ms |
+| Selezione → primo cambio, p50 / p95 / max (n=20) | 78 / 119 / 128 ms | 83 / 110 / 122 ms | 150 / 211 / 226 ms | 166 / 220 / 238 ms |
+| Pagina → primo cambio, p50 / p95 / max (n=10) | 79 / 88 / 88 ms | 82 / 110 / 110 ms | 77 / 112 / 112 ms | 84 / 106 / 106 ms |
+| Memoria app (Rust): a riposo → dopo paging | RSS 151 → 173 MiB | RSS 154 → 179 MiB | WS 30 → 63 MiB, privata 4 → 16 MiB | WS 30 → 67 MiB, privata 4 → 20 MiB |
+| Memoria renderer: a riposo → dopo paging | WebKitWebProcess RSS 223 → 279 MiB | 226 → 272 MiB | WebView2 renderer WS 75 → 113 MiB | 73 → 110 MiB |
+| Totale processi: a riposo → dopo paging | RSS 437 → 515, PSS 303 → 377 MiB | RSS 444 → 514, PSS 307 → 375 MiB | WS 321 → 392, privata 102 → 132 MiB | WS 318 → 389, privata 101 → 139 MiB |
+
+Su Windows i processi WebView2 del profilo (browser, GPU, renderer, utility,
+crashpad) sono elencati uno per uno nella ricevuta; working set e privata
+non sono RSS e PSS, e i valori non si confrontano fra OS. Il primo giro
+`-Perf` è in `windows-r2/attempts/`: a 1M i tasti verso Risultati partivano
+prima dello stato terminale e la sessione è rimasta su Analisi (tutti i
+campioni in timeout). Correzione del banco in `20c42ad`.
+
+### Intervalli di frame
+
+**Linux** (`WAYLAND_DEBUG=1`, sessione separata perché il log rallenta
+l'app). Intervalli fra i `wl_surface.commit` della superficie della finestra:
+
+| Finestra | 300k: commit, p50 / p95 / max | 1M: commit, p50 / p95 / max |
+|---|---|---|
+| Riposo (2 s) | 0 commit: nessun frame | 0 commit |
+| Run (barra animata) | 14, 16,6 / 19,0 / 19,0 ms | 44, 16,7 / 19,3 / 21,9 ms |
+| Selezione (20 tasti in 12,6 s) | 277, 16,8 / 416,9 / 482,1 ms | 279, 16,7 / 415,9 / 460,6 ms |
+| Paging (10 tasti in 10,5 s) | 217, 16,9 / 292,5 / 404,8 ms | 217, 16,9 / 300,4 / 422,2 ms |
+
+Durante l'animazione la finestra presenta a 60 Hz senza salti oltre 22 ms.
+Nelle finestre di selezione e paging il p50 resta a 16,7–16,9 ms. Gli
+intervalli lunghi coincidono con le pause del banco fra un tasto e l'altro
+(mezzo secondo dopo ogni cambio, più la cattura): sono attese senza nulla
+da disegnare, non frame persi. Il banco non separa le due cose.
+
+`WEBKIT_SHOW_FPS`, scelto in origine, non ha effetto con WebKitGTK 2.54.3:
+nessuna riga su stderr, nessun overlay, né nel prodotto né nel MiniBrowser
+con una pagina animata. `WEBKIT_DRAW_FPS` disegna solo un contatore
+aggregato sulla pagina. Nella build di release i canali di log di WebKit
+non sono compilati. `WAYLAND_DEBUG` è anch'esso esterno e lascia il prodotto
+invariato.
+
+**Windows: NOT_MEASURED.** PresentMon 2.6.0 (`b2a706bc…`, firma Intel
+valida) è stato eseguito come task SYSTEM attorno al giro `-Perf` e, come
+controllo, senza filtro di processo per 25 s, come SYSTEM e come
+amministratore, con l'app avviata nel frattempo. In nessun caso ha
+registrato un present, nemmeno di `dwm.exe` (log in
+`windows-r2/presentmon/`). La VM usa il **Microsoft Basic Display Adapter**
+(nessun driver GPU WDDM), quindi questi eventi non esistono. La cattura
+dello schermo non sostituisce la misura: impiega fino a 200 ms per
+fotogramma.
+
+## Decisione richiesta
+
+Gli intervalli di frame su Windows servono per il gate (riga 19 del
+protocollo) e in questa VM non si possono misurare. Possibilità:
+1. ripetere solo il giro `-Perf` con PresentMon su un Windows 11 con GPU
+   (macchina fisica o VM con GPU virtuale o passthrough);
+2. decisione esplicita dell'autore di rinviare questa voce a un checkpoint
+   successivo con hardware reale (G-MIG-8 o U-PERF-02), lasciandola
+   NOT_MEASURED senza waiver implicito.
+
+Finché l'autore non sceglie, G-MIG-7 resta BLOCKED.
+
 ## Release candidate
 
 Il codice qualificato da questo gate, `51d56d9`, è il candidato per la fase
@@ -272,6 +407,13 @@ modifica a CSP, capability, IPC, storage o regole.
 | Benchmark (`campaign.sh`, `campaign-perf.sh`) | `CAMPAIGN_P708_DONE`, manifest scritto e verificato 3 volte |
 | `full_xlsx_oracle.py <cli> windows/flows/rf.xlsx` / `cmp` di `r.jsonl` con la CLI | PASS / identici |
 | Hash delle immagini Windows contro le ricevute | 54 scenari + 5 privacy, nessuna differenza |
+| **Rework:** `perf_native.py --self-test`, `presentmon_frames.py --self-test`, `privacy_capture.py --self-test`, `full_scorecard.py --self-test` | PASS ciascuno |
+| Rework: `cargo fmt --check`, `clippy --all-targets -D warnings`, `cargo test` desktop (Linux) | PASS / PASS / 98 passed, 4 ignored |
+| Rework, Linux (`linux-r2/campaign-r2.sh` su `8931eab` pulito) | `CAMPAIGN_P708_R2_DONE`, input identici al round 1 |
+| Rework, VM: `windows_full_build.ps1` (root nuovo, `git archive 8931eab`) | exit 0, `BUILD_DONE`, exe `ff48c9e8…` |
+| Rework, VM: `-SelfTest` / `-Privacy` / `-Perf` (banco `20c42ad` nella VM, hash verificato) | 5/5 PASS / PASS / 300k e 1M MEASURED |
+| Rework, VM: banco del bridge con il binario di test MSVC | 5 scenari MEASURED, exit 0 |
+| Rework, VM: PresentMon (task SYSTEM, sonde senza filtro come SYSTEM e admin) | nessun present: **NOT_MEASURED** |
 
 ## Rischi residui
 
