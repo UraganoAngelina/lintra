@@ -643,7 +643,7 @@ function Invoke-PrivacyKilled {
         Wait-WebViewExit
         $record.spools_after_restart = Get-RunSpools
         $record.surfaces_after_restart = Get-PrivacySurfaces -SkipSpools
-        if (($record.spools_after_restart | ConvertTo-Json -Depth 6) -ne ($left | ConvertTo-Json -Depth 6)) { throw 'The next launch changed the spool of the killed run' }
+        if (($record.spools_after_restart | ConvertTo-Json -Depth 10) -ne ($left | ConvertTo-Json -Depth 10)) { throw 'The next launch changed the spool of the killed run' }
         if (-not (Test-Clean $record.surfaces_after_kill) -or -not (Test-Clean $record.surfaces_after_restart)) { throw 'Sentinel or unreadable file outside the run spool' }
         $record.passed = $true
     } catch { $record.error = $_.Exception.Message }
@@ -734,6 +734,6 @@ finally {
     Remove-Item -LiteralPath $runTempBase -Recurse -Force -ErrorAction SilentlyContinue
     if ($null -eq $originalTheme) { Remove-ItemProperty -Path $themeKey -Name AppsUseLightTheme -ErrorAction SilentlyContinue }
     else { Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value $originalTheme -Type DWord }
-    $result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $Output 'receipt.json') -Encoding utf8
+    $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Output 'receipt.json') -Encoding utf8
 }
 if (-not $result.passed) { exit 1 }
