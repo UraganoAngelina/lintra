@@ -832,6 +832,12 @@ function Invoke-PerfSession([string] $name, [string] $sample) {
         }
         $record.run_to_published_ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 1)
         $record.marks.run = @($start, (Get-Mark))
+        # The spool is published before the index is built (1M: seconds) and
+        # the run stays active, with «Interrompi analisi» in the tab order:
+        # the keys to Risultati wait for the terminal state, when the sliding
+        # bar stops and two frames are equal.
+        $clock.Restart(); Wait-StableRender $lintra.window 300
+        $record.published_to_settled_ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 1)
         $memory.after_run = Get-LintraMemory $lintra.app
         Send-LintraKeys $lintra.app $lintra.window ($toResults + @($T) * 9 + @('{DOWN}', 'WAIT'))
         $record.results_sha256 = Save-LintraCapture $lintra.window "perf-$name-results"
