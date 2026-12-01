@@ -1,0 +1,11 @@
+C:\Users\lintra-agent\LintraQualification\P7-09 already holds src or evidence: use a fresh root
+In C:\Users\lintra-agent\LintraQualification\P7-09\windows_full_build.ps1:18 car:52
++ ... ath $ev)) { throw "$root already holds src or evidence: use a fresh r ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (C:\Users\lintra...se a fresh root:String) [], Ru
+   ntimeException
+    + FullyQualifiedErrorId : C:\Users\lintra-agent\LintraQualification\P7-09 already holds src o
+   r evidence: use a fresh root
+
+rerun_exit=1
+BUILD_DONE

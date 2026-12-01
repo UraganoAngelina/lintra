@@ -6,7 +6,7 @@
     "elevated":  false,
     "session":  1,
     "console_session":  1,
-    "exe_sha256":  "92828146d2f4d72108837f18a29bd2c30207951cdbdbfcc0975bf7f83a50fd8c",
+    "exe_sha256":  "09219707e8300ccb81fd7425e6dc25f25e0f33a7eea03ca69a380ab6106cc2d9",
     "scenarios":  [
                       {
                           "name":  "analisi-workarea",
@@ -19,9 +19,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 78,
+                                                 26,
                                                  0,
-                                                 1194,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -52,9 +52,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 156,
+                                                 104,
                                                  0,
-                                                 1272,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -98,9 +98,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 78,
+                                                 26,
                                                  0,
-                                                 1194,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -166,9 +166,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -233,9 +233,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 104,
+                                                 26,
                                                  0,
-                                                 1220,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -252,7 +252,7 @@
                                            1264,
                                            713
                                        ],
-                          "image_sha256":  "3a15f992c9c16199814bf59eee42448596e671e626000f4f91779978def98ada",
+                          "image_sha256":  "42b55585e902a58ac18ec0c2e5df8f04fea6ddc07c3204ea85ac0cfc80b169c8",
                           "exit_code":  0
                       },
                       {
@@ -304,9 +304,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -323,7 +323,7 @@
                                            1264,
                                            713
                                        ],
-                          "image_sha256":  "9c49c94823919377017e00ca015706ef34c2eb54ffbab834c01d0a40634b04b7",
+                          "image_sha256":  "f2f82544d91c710c44f38c12904ce42cda5ddbd85d49cd9c58ae5695f5daaa82",
                           "exit_code":  0
                       },
                       {
@@ -372,9 +372,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 104,
+                                                 26,
                                                  0,
-                                                 1220,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -434,9 +434,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -494,9 +494,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 104,
+                                                 26,
                                                  0,
-                                                 1220,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -562,9 +562,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -634,9 +634,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 104,
+                                                 26,
                                                  0,
-                                                 1220,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -719,9 +719,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -823,9 +823,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 104,
+                                                 26,
                                                  0,
-                                                 1220,
+                                                 1142,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -924,9 +924,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 26,
+                                                 104,
                                                  0,
-                                                 1142,
+                                                 1220,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -950,13 +950,13 @@
     "exported":  [
                      {
                          "name":  "rf.xlsx",
-                         "bytes":  7843,
-                         "sha256":  "b21313556f23ee3ec491c6674ee77ba025fb2e5bc43ef8b32ff94fb88c808df4"
+                         "bytes":  7842,
+                         "sha256":  "baeeb9d9962e52f193cd0b8f3484f4d6fc0bd6f0af5ad715353bee46366a4435"
                      },
                      {
                          "name":  "rf.xlsx.summary.json",
                          "bytes":  1739,
-                         "sha256":  "d2c9a267b60700a93496623c269f233035b146ee19c2af204eda500734d9c013"
+                         "sha256":  "add3c9daa3891e3ae26732215ab6189302a69e9dcdf4ab8f4f212356f0e71eae"
                      }
                  ]
 }

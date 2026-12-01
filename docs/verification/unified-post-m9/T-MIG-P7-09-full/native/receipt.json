@@ -11,11 +11,11 @@
         640,
         480
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         640,
@@ -24,7 +24,7 @@
       "keys": [],
       "budget": null,
       "full_bundle": false,
-      "image_sha256": "64d346c4a9cd21622e29a2cf522c3eeae02c94d186c1b5bdc052a227a09fc768"
+      "image_sha256": "ab85836787cef07f6f2d6f3154cd7ac84fff2d2ac7af46fa1c9c46f46b9f9330"
     },
     {
       "name": "analisi-1366x768",
@@ -36,11 +36,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -49,32 +49,32 @@
       "keys": [],
       "budget": null,
       "full_bundle": false,
-      "image_sha256": "94cb6d516cd4ffac9d72649733cff4aa694a221ff03f4963c1a2da83a9f563b3"
+      "image_sha256": "200d146fcba1995ef3c4efdc8b10d3d81169b6c3e1af3ad34aa12ade53e4042f"
     },
     {
       "name": "analisi-workarea",
       "requested": [
         1780,
-        1160
+        1040
       ],
       "captured": [
         1780,
-        1160
+        1040
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1780,
-        1160
+        1040
       ],
       "keys": [],
       "budget": null,
       "full_bundle": false,
-      "image_sha256": "8ede18ede50d99d8a72d561e39749789ab7a7f50643602c35d3de7d6b1ab1038"
+      "image_sha256": "5391a453a29966fd31ca038bebf62f92018244f5a3b4885d0242a13a6f51fd53"
     },
     {
       "name": "results-full-1366x768",
@@ -86,11 +86,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -153,27 +153,27 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "945e0dcd168bd3d220878b4a48e6d230f2fa58c15633c1f944ef9cd5e4a21962"
+      "image_sha256": "0a455d1f4eafff78a4bb77a7ddf26fa4126fdd0ba8171834fa9177d001e5c51c"
     },
     {
       "name": "results-full-detail-context-workarea",
       "requested": [
         1780,
-        1160
+        1040
       ],
       "captured": [
         1780,
-        1160
+        1040
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1780,
-        1160
+        1040
       ],
       "keys": [
         "Tab",
@@ -251,7 +251,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "ead344867461774cd580a5ed84542d87342ba703b66b48c7fe1442858b3f7a45"
+      "image_sha256": "4fc3f239208735972c0e35ae5e0d524443c3abd743c0e59a78a841b52fbc50b9"
     },
     {
       "name": "results-full-export-1366x768",
@@ -263,11 +263,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -346,7 +346,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "4a364024bd8f0e3ae02a10bd8050507f7aa5a2b6e84fe005c85011c56f9f5958"
+      "image_sha256": "094d9cf6d94593b40299895bbd85437499714b7d7155c53f78f3fbb6d68b6fb9"
     },
     {
       "name": "full-selection-1366x768",
@@ -358,11 +358,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -386,7 +386,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "4a14c2675eeab183b6e6493767d3672e30f2303e5ccaf18464b50ae4ac7ad448"
+      "image_sha256": "5f3e2a69e920a901e299bb3bd3859f8497a0bcfacc209156e041cc4e8dfbb3cc"
     },
     {
       "name": "full-selection-640x480",
@@ -398,11 +398,11 @@
         640,
         480
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         640,
@@ -426,7 +426,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "7a49ff961c66fd438409c0d6aeb29f41be81e29399308557b8fbff81ed9b9ceb"
+      "image_sha256": "03a674315e872bdc85860dbe4f1452639f909f0247ef1c8ce2f36030b3c159e1"
     },
     {
       "name": "full-parameter-blocked-1366x768",
@@ -438,11 +438,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -482,7 +482,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "2932fd3705888e8afb8cd0097d7151c649ac987f68b5915128b0691070364038"
+      "image_sha256": "33dafd05c3f1b62a5e7e9a0ec21ca19c7c089ae4bd9cd55910244b413fa78258"
     },
     {
       "name": "full-prepare-refused-1366x768",
@@ -494,11 +494,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -536,7 +536,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "a2c849f8eb28afef9ea1116beb8307f9e496657a890778f5bd555feead42a317"
+      "image_sha256": "37ccc4eeb179a1f239e96c8a87fbd859610de1722c7ada262096586a120d2b67"
     },
     {
       "name": "full-run-completed-1366x768",
@@ -548,11 +548,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -598,7 +598,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "09caffab4309768d368de35c5f6055356d35937bb05d25bc5e02b2297ceacc5b"
+      "image_sha256": "1b1d3a79b85805ec26098ff9f2819ce366764971d02bd87a6ac731c7f57e18e5"
     },
     {
       "name": "full-monitor-pass1-1366x768",
@@ -610,11 +610,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -658,7 +658,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "e3aae00c727df2f4997e52a2af8b7e9380e3d78964365b7ec5bd0a8e7f4a4ea7"
+      "image_sha256": "698efc90555c58a9ea54b2f20a29a412e5d674b86d4e0a0d0bf2c1e2b878bd39"
     },
     {
       "name": "full-monitor-later-1366x768",
@@ -670,11 +670,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -723,7 +723,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "14f5fbf05ba0e3fac9bbe3068219720467c5c5ee98ed930ef5536563e1bed07f"
+      "image_sha256": "68fb03ba035805187381bad2a41d7200347fa419beb3613b57de16701bcdfa17"
     },
     {
       "name": "full-run-cancelled-1366x768",
@@ -735,11 +735,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -788,7 +788,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "17d191a836845fd87a1698c7220ebdd319f872f75fcfd101db42c74d6d98fd72"
+      "image_sha256": "c65646f28fa6600228d6bf1d1732f66249f55158d263a2ea5a0e799f90607197"
     },
     {
       "name": "full-run-invalid-1366x768",
@@ -800,11 +800,11 @@
         1366,
         768
       ],
-      "monitor": "HDMI-A-1",
+      "monitor": "eDP-1",
       "scale": 1,
       "work_area": [
         1780,
-        1160
+        1040
       ],
       "image_pixels": [
         1366,
@@ -850,7 +850,7 @@
       ],
       "budget": null,
       "full_bundle": true,
-      "image_sha256": "d7d8f608121324ded488f6d819206b8edde09bbe28c2453fdbcbfade501b7d0f"
+      "image_sha256": "8ff8bb4d1786f3390d246857c1e9b784b4f8b4c13e6a399323ab036b2254a29a"
     }
   ],
   "only": [
@@ -859,8 +859,8 @@
   ],
   "export": {
     "rf.xlsx": {
-      "bytes": 7845,
-      "sha256": "5f2b7e32f27d206bc69cd99e64f020eed4ad320712f6dfdc80cf0b35c104499c",
+      "bytes": 7842,
+      "sha256": "c2045405ad2ff8cc05d1a83484c74dc13394fe0b408ff09d400592cf77ac62b9",
       "sheets": {
         "Riepilogo": [
           [
@@ -873,7 +873,7 @@
           ],
           [
             "/elapsed/nanoseconds",
-            "103714"
+            "66227"
           ],
           [
             "/elapsed/seconds",
@@ -1105,7 +1105,7 @@
           ],
           [
             "/started_at",
-            "2026-11-30T21:12:56.547666025Z"
+            "2026-12-01T10:40:18.321952021Z"
           ],
           [
             "/total_errors",
@@ -1197,8 +1197,8 @@
       }
     },
     "rf.xlsx.summary.json": {
-      "bytes": 1739,
-      "sha256": "861e9b65b789720b2e16d154f567359a4206cb50c75518ca6368de5c0c1c47d7"
+      "bytes": 1738,
+      "sha256": "93b48c254d74845e7ab1cf141a639e64aa0fde59dba7c3d2ec3479d34558c868"
     }
   }
 }

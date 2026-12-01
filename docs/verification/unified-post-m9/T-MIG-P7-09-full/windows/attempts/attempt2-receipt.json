@@ -1,12 +1,12 @@
 ﻿{
     "only":  "full-,results-full-",
-    "passed":  false,
+    "passed":  true,
     "account":  "DESKTOP-RLLAD2M\\lintra-agent",
     "os_version":  "10.0.26300.0",
     "elevated":  false,
     "session":  1,
     "console_session":  1,
-    "exe_sha256":  "92828146d2f4d72108837f18a29bd2c30207951cdbdbfcc0975bf7f83a50fd8c",
+    "exe_sha256":  "09219707e8300ccb81fd7425e6dc25f25e0f33a7eea03ca69a380ab6106cc2d9",
     "scenarios":  [
                       {
                           "name":  "analisi-workarea",
@@ -19,9 +19,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -52,9 +52,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -98,9 +98,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -166,9 +166,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -233,9 +233,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -252,7 +252,7 @@
                                            1264,
                                            713
                                        ],
-                          "image_sha256":  "b723020341dba87f1c88dfc97c39c01012529f8795647db8113660184febb1fd",
+                          "image_sha256":  "d7ff35304185eb10e8c45a75b15dd68a02df5cb8a1d788fbe4a4d6eb95d6c9ca",
                           "exit_code":  0
                       },
                       {
@@ -304,9 +304,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -323,7 +323,7 @@
                                            1264,
                                            713
                                        ],
-                          "image_sha256":  "5722b3b57c3a6c71a47fcc746e5d0156748092fa7a34d50c69c91e743de17325",
+                          "image_sha256":  "6a6c688b28bbc41a935102a3f3d34b87b4ef0b15e3c101866b872c34bfa09817",
                           "exit_code":  0
                       },
                       {
@@ -372,9 +372,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -434,9 +434,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -494,9 +494,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -562,9 +562,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -634,9 +634,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -653,7 +653,7 @@
                                            1264,
                                            713
                                        ],
-                          "image_sha256":  "e54882e65e7588de3c39445d6d933ea6bc72a0b89c8be2c3c35dcc981a8016d2",
+                          "image_sha256":  "858f2d8c8e9272df991819a2e3789f9f3c2d4bd1cf32d1293002aaf1a8b4d2be",
                           "exit_code":  0
                       },
                       {
@@ -719,9 +719,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -823,9 +823,9 @@
                                       },
                           "passed":  true,
                           "default_window":  [
-                                                 52,
+                                                 156,
                                                  0,
-                                                 1168,
+                                                 1272,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -922,11 +922,11 @@
                           "options":  {
                                           "full":  true
                                       },
-                          "passed":  false,
+                          "passed":  true,
                           "default_window":  [
-                                                 130,
+                                                 78,
                                                  0,
-                                                 1246,
+                                                 1194,
                                                  752
                                              ],
                           "default_window_inside_work_area":  true,
@@ -935,19 +935,28 @@
                                                      1280,
                                                      752
                                                  ],
-                          "error":  "Native file dialog did not accept the file"
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "6f3bd0e9e4fd5f7644b38ff05eb19d0b21f1329f5ef71315aa550094c50b6e5a",
+                          "exit_code":  0
                       }
                   ],
     "exported":  [
                      {
                          "name":  "rf.xlsx",
-                         "bytes":  7844,
-                         "sha256":  "0c1479dd7e1d0d8c508d64503a26d25ad6f9fde2fc49fe85ce54929b73901f41"
+                         "bytes":  7843,
+                         "sha256":  "7b02f936f5dae1a556944bda3c8750e80a43b4cb09a6e23f9dfe5b3c50053e20"
                      },
                      {
                          "name":  "rf.xlsx.summary.json",
                          "bytes":  1739,
-                         "sha256":  "f5ee38082eaa9f81350dc7e872f249e85e87951e7732e219a33802b835b6c9e4"
+                         "sha256":  "32107d59ad384ceb4823898c03a3251580e85b1f4914e16e56f38da941764915"
                      }
                  ]
 }
