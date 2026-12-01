@@ -1,0 +1,200 @@
+{
+  "cli": "lintra 0.1.1-rc.3 (commit 0a13385b659fd73d586596124ec4b2f14e83b39e)",
+  "tmpdir": "/home/alberto/.cache/lintra-p708-tmp",
+  "scenarios": {
+    "stress-300k": {
+      "status": "MEASURED",
+      "expected_diagnostics": 300000,
+      "input_sha256": {
+        "inputs/stress-300k.txt": "c68705f86c6a96b65ca7c1f28369b6415fad9d2a6148022dfc17ac8543266eca",
+        "embedded/schemas/SYNTHETIC/v1/flow.json": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+      },
+      "schema_hash": "99f89afe8552edb6485ce48529e5bf099990d0f47bf76ac3b013169458e779ef",
+      "wall_ms": {
+        "n": 5,
+        "min": 28986.719,
+        "p50": 29409.838,
+        "p95": 30552.978,
+        "max": 30552.978,
+        "samples": [
+          28986.719,
+          30552.978,
+          29129.621,
+          30245.137,
+          29409.838
+        ]
+      },
+      "max_rss_kib": {
+        "n": 5,
+        "min": 21236,
+        "p50": 21236,
+        "p95": 21236,
+        "max": 21236,
+        "samples": [
+          21236,
+          21236,
+          21236,
+          21236,
+          21236
+        ]
+      }
+    },
+    "stress-1m": {
+      "status": "MEASURED",
+      "expected_diagnostics": 1000000,
+      "input_sha256": {
+        "inputs/stress-1m.txt": "5610494f68bd417bbaa130ff2c37fec5f9f2a452424d1e45a1f6cdeed9e749c5",
+        "embedded/schemas/SYNTHETIC/v1/flow.json": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+      },
+      "schema_hash": "99f89afe8552edb6485ce48529e5bf099990d0f47bf76ac3b013169458e779ef",
+      "wall_ms": {
+        "n": 5,
+        "min": 99253.867,
+        "p50": 101459.239,
+        "p95": 101603.604,
+        "max": 101603.604,
+        "samples": [
+          100728.331,
+          101588.989,
+          101459.239,
+          99253.867,
+          101603.604
+        ]
+      },
+      "max_rss_kib": {
+        "n": 5,
+        "min": 22168,
+        "p50": 22168,
+        "p95": 22168,
+        "max": 22168,
+        "samples": [
+          22168,
+          22168,
+          22168,
+          22168,
+          22168
+        ]
+      }
+    },
+    "cad-shape-0": {
+      "status": "MEASURED",
+      "expected_diagnostics": 0,
+      "input_sha256": {
+        "inputs/cad-0/A.txt": "03db6fec3f791715650993136299ba17640565cf55d1c40a0969b81929bba5b7",
+        "inputs/cad-0/B1.txt": "63e0efba2f2761a469832f27ee1221c4f302ccfadb0291c89eb4067de165366f",
+        "inputs/cad-0/C.txt": "c3d6783a4203e0f4617a1cd34e5db599befb7487f7c9361484f449e845a14129",
+        "inputs/cad-0/D.txt": "47538ef5e6ebb2d690cf4d5c1a08ddb2609382b1ff42facf187f356ef03eaa29",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
+      "wall_ms": {
+        "n": 5,
+        "min": 341.692,
+        "p50": 345.994,
+        "p95": 356.349,
+        "max": 356.349,
+        "samples": [
+          354.365,
+          356.349,
+          343.009,
+          341.692,
+          345.994
+        ]
+      },
+      "max_rss_kib": {
+        "n": 5,
+        "min": 205296,
+        "p50": 205380,
+        "p95": 205452,
+        "max": 205452,
+        "samples": [
+          205452,
+          205416,
+          205296,
+          205380,
+          205300
+        ]
+      }
+    },
+    "cad-shape-1": {
+      "status": "MEASURED",
+      "expected_diagnostics": 1882,
+      "input_sha256": {
+        "inputs/cad-1/A.txt": "6afbf6fd648a0b210950586cdef679cf5f9dc7707376db3653883aed39eacff0",
+        "inputs/cad-1/B1.txt": "6e99c2fdb5c4c30cbb944575dea7309991b8a18b6f5f2bdf88250c054893b74e",
+        "inputs/cad-1/C.txt": "55b42b7fc450e75451f8f96a020d8c1edd1d736323e2d00be46d06d2ddde45f4",
+        "inputs/cad-1/D.txt": "bad3921c732badc9ed85e9966ef42ae8a39d2b74ef2fafc7dded7b3bd65fda23",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
+      "wall_ms": {
+        "n": 5,
+        "min": 587.337,
+        "p50": 592.714,
+        "p95": 601.29,
+        "max": 601.29,
+        "samples": [
+          590.815,
+          592.714,
+          587.337,
+          601.29,
+          597.777
+        ]
+      },
+      "max_rss_kib": {
+        "n": 5,
+        "min": 205540,
+        "p50": 205732,
+        "p95": 205860,
+        "max": 205860,
+        "samples": [
+          205732,
+          205540,
+          205616,
+          205860,
+          205860
+        ]
+      }
+    },
+    "cad-shape-100": {
+      "status": "MEASURED",
+      "expected_diagnostics": 187926,
+      "input_sha256": {
+        "inputs/cad-100/A.txt": "33c7c6d1e988b61d8d3df6ca5b07340021d5d1fb8be5c52ef9e6653509894df2",
+        "inputs/cad-100/B1.txt": "a2c4fa7a89b6924612b71749f8bf51eee6e9132d8aea4b296bbaf02b75deb0d5",
+        "inputs/cad-100/C.txt": "2a43725b4cfc206d3239b08bb58c3acc91a5e73b32c998b204130116ef40ffb8",
+        "inputs/cad-100/D.txt": "15f5f6b6ce1b501683db2a0b617ec5c83d294f29f604fd4b1141c337684eb439",
+        "inputs/schemas/CADSHAPE/v1/flow.json": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+      },
+      "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
+      "wall_ms": {
+        "n": 5,
+        "min": 24412.477,
+        "p50": 24832.915,
+        "p95": 26190.695,
+        "max": 26190.695,
+        "samples": [
+          24968.87,
+          24806.787,
+          24412.477,
+          24832.915,
+          26190.695
+        ]
+      },
+      "max_rss_kib": {
+        "n": 5,
+        "min": 223632,
+        "p50": 223800,
+        "p95": 224016,
+        "max": 224016,
+        "samples": [
+          224016,
+          223800,
+          223952,
+          223776,
+          223632
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "available_mib_at_end": 9502,
+  "inputs_dir": "/home/alberto/.cache/lintra-p708-inputs",
+  "result": {
+    "expected_diagnostics": 0,
+    "first_query": {
+      "max_ms": 0.040407,
+      "min_ms": 0.037515,
+      "n": 5,
+      "p50_ms": 0.039196999999999996,
+      "p95_ms": 0.040407,
+      "samples_ms": [
+        0.039395,
+        0.040407,
+        0.038292,
+        0.039196999999999996,
+        0.037515
+      ]
+    },
+    "input_bytes": 8728731,
+    "input_files": [
+      "cad-0/A.txt",
+      "cad-0/B1.txt",
+      "cad-0/C.txt",
+      "cad-0/D.txt"
+    ],
+    "memory": {
+      "after_runs": {
+        "hwm_kib": 219296,
+        "rss_kib": 219296
+      },
+      "before": {
+        "hwm_kib": 19196,
+        "rss_kib": 19196
+      }
+    },
+    "mode": "full",
+    "outcome": {
+      "completeness": "complete",
+      "kind": "validation",
+      "report_available": true,
+      "schemaVersion": 1,
+      "status": "completed_valid",
+      "truncated": false
+    },
+    "run": {
+      "max_ms": 397.409833,
+      "min_ms": 299.76442399999996,
+      "n": 5,
+      "p50_ms": 306.86381,
+      "p95_ms": 397.409833,
+      "samples_ms": [
+        397.409833,
+        316.848038,
+        301.443775,
+        299.76442399999996,
+        306.86381
+      ]
+    },
+    "scenario": "cad-shape-0",
+    "schema_hash": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea",
+    "status": "MEASURED"
+  },
+  "seconds": 1.624764745,
+  "temp_dir": "/home/alberto/.cache/lintra-p708-tmp"
+}

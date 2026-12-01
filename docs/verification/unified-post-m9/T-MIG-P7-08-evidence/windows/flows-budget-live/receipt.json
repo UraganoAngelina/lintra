@@ -1,0 +1,107 @@
+﻿{
+    "only":  "budget-warning",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "5aa4d66a1b805bf2f5a3eab5917377e5e192c43ae893d041e06c5a40fabc0c71",
+    "scenarios":  [
+                      {
+                          "name":  "analisi-workarea",
+                          "keys":  [
+
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 156,
+                                                 0,
+                                                 1272,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "e2d7f73683724a05a0657e29e676ba6b0b493a25a7bf175f3577b16c5306e132",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "budget-warning-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:partial.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+                                          "budget":  "{\"version\":1,\"measurement_source\":\"misura sintetica\",\"input_bytes\":65536,\"reference_bytes\":null}",
+                                          "live":  true
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 78,
+                                                 0,
+                                                 1194,
+                                                 752
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  96,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     752
+                                                 ],
+                          "requested":  [
+                                            1264,
+                                            713
+                                        ],
+                          "captured":  [
+                                           1264,
+                                           713
+                                       ],
+                          "image_sha256":  "7d84fe3363919bf76898124606e739848b4cd479c68c2258f0715bdfaf497929",
+                          "exit_code":  0
+                      }
+                  ],
+    "exported":  [
+
+                 ]
+}

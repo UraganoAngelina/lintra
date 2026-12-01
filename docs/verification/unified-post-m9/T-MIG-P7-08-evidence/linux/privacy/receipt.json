@@ -1,0 +1,1772 @@
+{
+  "binary_sha256": "81f058d539257930236a5e6e20492ff8027d5cf2214e723c68f0cf23d801bbd7",
+  "sentinel": "ZQPRIVACYSENTINEL7Q3",
+  "patterns": [
+    "ascii",
+    "utf16le"
+  ],
+  "closed": {
+    "exit_code": 0,
+    "images": {
+      "results": "71a4af7c64f0679cc29c8c9a736583b7f90ea91db2efaf5250c397638c5d0f8f",
+      "detail": "8677628ed86d40704cfb2f831a19d97ab1d15afc3335d426d0f817c4dd39821c"
+    },
+    "recent_files_list_input": true,
+    "spools_while_open": [
+      {
+        "name": "lintra-desktop-run-RZcjZ6",
+        "mode": "0o700",
+        "uid": 1000,
+        "files": [
+          {
+            "name": "errors.jsonl",
+            "mode": "0o644",
+            "uid": 1000,
+            "bytes": 988,
+            "sha256": "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+            "hits": {
+              "ascii": 2
+            }
+          }
+        ]
+      }
+    ],
+    "spools_after_exit": [],
+    "streams": {
+      "stdout_bytes": 0,
+      "stderr_bytes": 136,
+      "stdout_hits": {},
+      "stderr_hits": {},
+      "stderr_lines": [
+        "",
+        "(lintra-desktop:334506): Gtk-CRITICAL **: 15:18:15.122: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+      ]
+    },
+    "surfaces": {
+      "data": [
+        {
+          "path": "gvfs-metadata/home",
+          "bytes": 64,
+          "hits": {}
+        },
+        {
+          "path": "gvfs-metadata/home-4e7b3379.log",
+          "bytes": 32768,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/CacheStorage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/WebKitCache/Version 17/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/hsts-storage.sqlite",
+          "bytes": 12288,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/mediakeys/v1/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/storage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "recently-used.xbel",
+          "bytes": 751,
+          "hits": {}
+        }
+      ],
+      "cache": [
+        {
+          "path": "mesa_shader_cache/00/509565e0fef91ee5811c71b2b8ba52bd3c5e4b2795b0c711640ac4f509d886",
+          "bytes": 1039,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/00/94439954a1f7168531da7044696ef3c286bf5ce8b808253e5d4c2ae2cc6826",
+          "bytes": 375,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/04/1c0d7cb0be12a7976b638f5cd65352bd5cd2c76d5b61c03fcf8355f772bc10",
+          "bytes": 377,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0b/900e12a8bd329b1dc2a48f6c8ba3a21c9fe78f5ad932c0e2ef940a9a48d727",
+          "bytes": 361,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0d/1447b56ebf0902b5e1629fcc431b5fa9c27ed7707bb40a253296e59a3238f3",
+          "bytes": 634,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0f/2738599f2a3e63738cfc7d96ce4e43bc019e6cdcddcbf1596bbea8f690fa19",
+          "bytes": 1350,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0f/abe4c3946974e3472337ee8c3932bbb2ff4e3ec4d35e1b547e93af9e5ce0d8",
+          "bytes": 719,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/10/955ac12733eee984f37cc60771109dc63579b37606e3d82afd42fb85c28e57",
+          "bytes": 335,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/11beb8b3b26d247ae56e6b8b6b418a26a9e676e233ac453bad8d88f45c74fd",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/73611dbb8e651e43e8f04619ed39473f762cd59f87641a22296a6c9470ebe3",
+          "bytes": 349,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/18/55dc50a0270fc9a6caf2246584fa9da320d4387a451afc5ac631eb66d44694",
+          "bytes": 2208,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/19/8f2c4a0c0003564c25b37b2866dc27a1dce41da1cfdc05891dac3a0bfb5fd5",
+          "bytes": 877,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/20/251a6e860a1358ec9af9f4386af4995ff11497983b0ee33333c1ca71b369f6",
+          "bytes": 286,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/25/283ce6504f25ef92fd188b711c6d66c141e0996c875c047887bb6fc15b4aa0",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/25/33a77ee80fb50e5648ec23d27cad8c6e0dea3c258bc857f85cdc2e385c69dc",
+          "bytes": 1911,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/28/887cccf1e854aba449871b781bbc814bab701ab83341ace3d361b9551f59a7",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2a/76eb0e553435d05c2e7e1a4ffef83f95d5d3d2e45b0a13e6a9b005025301bb",
+          "bytes": 367,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2c/56ad78916e07c8323a5a19fc6b1938e6b790cf387b665a7d77758d1169f95f",
+          "bytes": 891,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2e/7573d3d141b29307c03f86778d1ebacdb3546f3a34958ee3f47ab23ad1386b",
+          "bytes": 814,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/33/f762315c0838d742cf695084ee025f387b731d4f04739d8f186e3fbce40560",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/35/68e0d1505498e6de932c47a184b766699a51d55e56a07ec37e9807e91ea53c",
+          "bytes": 864,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/3a/4f4d58b47fdfa663ff8d88d947c8eac5491dcea3b95e8eb4b44e3b13198576",
+          "bytes": 445,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/48/e8fcd61c6e01829aa811f605ab7f21b59eabaec19aa1496c074fb2611d8220",
+          "bytes": 1968,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4b/2dfb52531e60b23629213ca1afa2e2e33aa476c21c84cee9240275c4fa027b",
+          "bytes": 1684,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4c/e9ef8229c4f4ec68c89ca6787f2aa75b964c2eefc74562d1466ae9d4bdc33a",
+          "bytes": 1438,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4f/69e7f641a5b3255aad1feec827df865cc3ffc85f553d12c5dd10b9417b450d",
+          "bytes": 2346,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/087ffe13274deedc70bedaa7f0883a1d3fdd9423a31306b0bbd1981d24712c",
+          "bytes": 1055,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/4ad14d46ddc463318bddb7120d57f9f1f2c168b7958cbb3fd47cd571cc1999",
+          "bytes": 1056,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/56/bdfa26cd2c694b4edefc7f0c55e1671bdee6dbd01816bfd4d031a2381e6812",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/58/2e4c8be9c32275b207ceb0ef31b9616a7aae304f8df5e3ccbe825305fd3f51",
+          "bytes": 1602,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/60/5bee698a5c0f540d2e31a95271fcd87fae231a794b0ddbcb164a5f0bd6150f",
+          "bytes": 938,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/1e45c30914823583422bf3e516df42bf38a2eedebd7dbe2fa2b6d03d80b457",
+          "bytes": 1673,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/31bb989c4db0bb3f76eddee4c74345947a28c1d48966a5fc2b21c8ada50f91",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/68/b02337d69861a6c07bc02e5ff9a4a7be09d76cfadda773cf29c9744a42ef19",
+          "bytes": 1041,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6c/f07d6c78a6e478ae90f8389cb22ee29577119bd9a438187c8ec5ee67762cdd",
+          "bytes": 1114,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6d/0d4cb34cdaa6ee2cf8fb5485fe7829e20380a7d9fa30b1dadb8ad9c91dfa44",
+          "bytes": 1075,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6f/e36385952c4c3bc597a88347e3aed6f7c735b4784c777c7a42a9e410d6aa57",
+          "bytes": 1182,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/75/96516804442fc2d54b762cefde79763183cb16e38eda91d60afd3581fc8a2d",
+          "bytes": 768,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/79/fd94f457cac231c263acf283df914b2396dbaa9318cfd5da36b4a39633819a",
+          "bytes": 2020,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/7c/3ead121644c539f549900c42d79b8c7014e06364c5d087e77c0d81ee784fed",
+          "bytes": 1063,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/82/e504d95977fb245422671eaf6fa4c7d7dd2faa5f951d77e800ae8ff077cb53",
+          "bytes": 1744,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/84/7361de239b81403ff9d9b23605c13107ef62d2ec7becc3de4aa18afcc48c4f",
+          "bytes": 395,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/87/718db675d783ab954647b2b115f9dd10ae66982ed6d44c619814cc5bf210b7",
+          "bytes": 1744,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/8c/b77455bbfd90be4912a6781061dfa885278958cdf5a901a9fb219cb6d93801",
+          "bytes": 1404,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/93/3486a86565e0c7b023ef9d6e8e3f112d7f70cbe1e3f88d16ec294dbad9758d",
+          "bytes": 577,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/99/39c64b84f41481dbe43ff7eaac1b8ce2c446765ff558c3d4c3253ad3d46c22",
+          "bytes": 998,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/9a/4bf5802de1ab0c72ea78bafcce80a3c4071af06db5be9df168d2865d1bc148",
+          "bytes": 916,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a0/270444bdfb40aa988a0c2510c6ac00373a9c1629c567d62bf267de8719f826",
+          "bytes": 1725,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/179a97f2d3723d7dcc0d499a218368cbfdf89348ec3ab8378b259a7dd68a2f",
+          "bytes": 310,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/eb686643001be9984c6060a5793f1f6717b2c1483f04ece6d4dbc22def6200",
+          "bytes": 977,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a8/dff3b0a73a2918f2bcb7cb5622948173f3733f87a004a1036c4302a634a5ea",
+          "bytes": 478,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ab/2ead41d794a9ac0fc44c7f69db0b06af2c02f7e62658daa2f096434f33f29c",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b0/6e6dd8530c834048768a4f068a63121fe68c2a1c0fd67d2bdf91f2ea2daca8",
+          "bytes": 391,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b1/3225a8c93d04d4ea2d2a36c6a5477ff14ebd54ec32dda0321307f4097a6a3b",
+          "bytes": 640,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/4a61eac3871142a96430443a2ccdaae248dd47737cba0f05c69b9fad1fc4af",
+          "bytes": 1030,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/a2897c6be9aa69ddaea0288ce25a5e0d8e5a73dadb8bb0058ca5e0dc0dd8eb",
+          "bytes": 425,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b9/1e3b7d26e715fffaeec5a277968d3e71303b9d24f338529b33227610ce25a8",
+          "bytes": 1317,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/bb/6c5cf51ba8d8bb234fb1c0dc815bc8d436d607b32899269711403ba0b38dd0",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c2/6069e13038c8128fc8ed46a0a2164a317cf20de75bc0fc2146c3ad73ddff91",
+          "bytes": 1538,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c3/b5af59a2ea66daf32d074f37b612795aac9b597f621c5e102bd2e67f930638",
+          "bytes": 2545,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c4/10c056aeaa2fcd24f21cab29d951447fd67f1204b8c3c70006afbf9dcdde8b",
+          "bytes": 1145,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c6/6e868e4dc33006e019369858d030ac6b9543a026da21b5711c168d985e4d8e",
+          "bytes": 997,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c9/69b2c7a23e76f69c90ab79a5e78077f5a02afa21900f096df90c0db610e54c",
+          "bytes": 2540,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ca/63dafb50363d6fdca813e98f7e4e93df424d211818f2631e294377bb256934",
+          "bytes": 682,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/cc/55cec86fb11a120f9ca617373694477d4eab0ddccb64a348617cdba8458714",
+          "bytes": 954,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/18b205c402d45d8eef6c664a0da02009b9850cd86928b981caa2238bd410b3",
+          "bytes": 948,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/9bc3ac059e0c370c610f22dd40048af587dca4a46e2164d194ca4a410d473d",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/d0/971fdc31980404524d937bf0afdd4534ae8862d5aeb70b4a90a82e1ed6cd5f",
+          "bytes": 2105,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/d7/f54ea4e21283652172c24d16f0e00700a3970f119021fb7b5dc0c91367e216",
+          "bytes": 1036,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/da/aaea8361f664c36b516502ed5e58144a78f9293a286a6e736d5b06824a9205",
+          "bytes": 2232,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/e1/20160294809a55cc48d326a62a7c5d0319cfa494285da7cb8a8a652c26f122",
+          "bytes": 588,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ea/db77389606118386da550ea4d8683bdb731005bdc8f9e5df8a9b1f40556c25",
+          "bytes": 1128,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ec/bb0239a2c804bc9bee3ba158804bc98e99189b1a5942e27c5431b637f2b356",
+          "bytes": 393,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ee/0e9730f7f3ff26cc96de0c9f6e08a84bcb323e11cad52a4edb6d8d33c9eaba",
+          "bytes": 1685,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/f1/2f6f271bc931a23c14b64c1d619edb50f5e792a9366ff79f1a868d7a9f92db",
+          "bytes": 398,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/f3/303f28e250b4698e8a3d42c3cc3bbe39c2f36a5bf6917dce210cb172805bde",
+          "bytes": 1118,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/2c03ac5013952c11feef03f07a64d6063875e45e2b3608f20c849d7b5697ff",
+          "bytes": 1379,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/d2d8b393ca89088cf1d7403cf4f0548ee73ad1f7aff0e8d755baaeb9cb0b9a",
+          "bytes": 2273,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fd/512de8834bb225a6ff89dd10134d5e3eafbaa6dbfc671f8fb1663238e91eb5",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fe/e8c0f1c653c5b8bbabdbdf26419e77d504e805cec5b69b2db2a0d05b245e3d",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ff/70496190a42deb5d10c7e421e5604db8ab90a3ec7fcb9e1dbc7084c72da17c",
+          "bytes": 387,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/index",
+          "bytes": 2097160,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/marker",
+          "bytes": 0,
+          "hits": {}
+        }
+      ],
+      "config": []
+    },
+    "tmp": []
+  },
+  "killed": {
+    "kill_exit": -9,
+    "images": {
+      "before_kill": "71a4af7c64f0679cc29c8c9a736583b7f90ea91db2efaf5250c397638c5d0f8f",
+      "restart": "200d146fcba1995ef3c4efdc8b10d3d81169b6c3e1af3ad34aa12ade53e4042f",
+      "restart_results": "fcadb51bb16e92aeca55699140cf7636b5146b08786f619e2a18f8b9cc9cf44e"
+    },
+    "streams_killed": {
+      "stdout_bytes": 0,
+      "stderr_bytes": 136,
+      "stdout_hits": {},
+      "stderr_hits": {},
+      "stderr_lines": [
+        "",
+        "(lintra-desktop:335984): Gtk-CRITICAL **: 15:19:04.919: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+      ]
+    },
+    "streams_restart": {
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "stdout_hits": {},
+      "stderr_hits": {},
+      "stderr_lines": []
+    },
+    "spools_after_kill": [
+      {
+        "name": "lintra-desktop-run-5ts2xD",
+        "mode": "0o700",
+        "uid": 1000,
+        "files": [
+          {
+            "name": "errors.jsonl",
+            "mode": "0o644",
+            "uid": 1000,
+            "bytes": 988,
+            "sha256": "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+            "hits": {
+              "ascii": 2
+            }
+          }
+        ]
+      }
+    ],
+    "spools_after_restart": [
+      {
+        "name": "lintra-desktop-run-5ts2xD",
+        "mode": "0o700",
+        "uid": 1000,
+        "files": [
+          {
+            "name": "errors.jsonl",
+            "mode": "0o644",
+            "uid": 1000,
+            "bytes": 988,
+            "sha256": "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+            "hits": {
+              "ascii": 2
+            }
+          }
+        ]
+      }
+    ],
+    "surfaces_after_kill": {
+      "data": [
+        {
+          "path": "gvfs-metadata/home",
+          "bytes": 64,
+          "hits": {}
+        },
+        {
+          "path": "gvfs-metadata/home-a2025b37.log",
+          "bytes": 32768,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/CacheStorage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/WebKitCache/Version 17/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/hsts-storage.sqlite",
+          "bytes": 12288,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/mediakeys/v1/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/storage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "recently-used.xbel",
+          "bytes": 751,
+          "hits": {}
+        }
+      ],
+      "cache": [
+        {
+          "path": "mesa_shader_cache/00/509565e0fef91ee5811c71b2b8ba52bd3c5e4b2795b0c711640ac4f509d886",
+          "bytes": 1039,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/00/94439954a1f7168531da7044696ef3c286bf5ce8b808253e5d4c2ae2cc6826",
+          "bytes": 375,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/04/1c0d7cb0be12a7976b638f5cd65352bd5cd2c76d5b61c03fcf8355f772bc10",
+          "bytes": 377,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0b/900e12a8bd329b1dc2a48f6c8ba3a21c9fe78f5ad932c0e2ef940a9a48d727",
+          "bytes": 361,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0d/1447b56ebf0902b5e1629fcc431b5fa9c27ed7707bb40a253296e59a3238f3",
+          "bytes": 634,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/10/955ac12733eee984f37cc60771109dc63579b37606e3d82afd42fb85c28e57",
+          "bytes": 335,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/11beb8b3b26d247ae56e6b8b6b418a26a9e676e233ac453bad8d88f45c74fd",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/73611dbb8e651e43e8f04619ed39473f762cd59f87641a22296a6c9470ebe3",
+          "bytes": 349,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/18/55dc50a0270fc9a6caf2246584fa9da320d4387a451afc5ac631eb66d44694",
+          "bytes": 2208,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/19/8f2c4a0c0003564c25b37b2866dc27a1dce41da1cfdc05891dac3a0bfb5fd5",
+          "bytes": 877,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/20/251a6e860a1358ec9af9f4386af4995ff11497983b0ee33333c1ca71b369f6",
+          "bytes": 286,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/25/283ce6504f25ef92fd188b711c6d66c141e0996c875c047887bb6fc15b4aa0",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/28/887cccf1e854aba449871b781bbc814bab701ab83341ace3d361b9551f59a7",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2a/76eb0e553435d05c2e7e1a4ffef83f95d5d3d2e45b0a13e6a9b005025301bb",
+          "bytes": 367,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2e/7573d3d141b29307c03f86778d1ebacdb3546f3a34958ee3f47ab23ad1386b",
+          "bytes": 814,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/33/f762315c0838d742cf695084ee025f387b731d4f04739d8f186e3fbce40560",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/35/68e0d1505498e6de932c47a184b766699a51d55e56a07ec37e9807e91ea53c",
+          "bytes": 868,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4b/2dfb52531e60b23629213ca1afa2e2e33aa476c21c84cee9240275c4fa027b",
+          "bytes": 1684,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4c/e9ef8229c4f4ec68c89ca6787f2aa75b964c2eefc74562d1466ae9d4bdc33a",
+          "bytes": 1438,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4f/69e7f641a5b3255aad1feec827df865cc3ffc85f553d12c5dd10b9417b450d",
+          "bytes": 2346,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/087ffe13274deedc70bedaa7f0883a1d3fdd9423a31306b0bbd1981d24712c",
+          "bytes": 1055,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/4ad14d46ddc463318bddb7120d57f9f1f2c168b7958cbb3fd47cd571cc1999",
+          "bytes": 1056,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/56/bdfa26cd2c694b4edefc7f0c55e1671bdee6dbd01816bfd4d031a2381e6812",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/58/2e4c8be9c32275b207ceb0ef31b9616a7aae304f8df5e3ccbe825305fd3f51",
+          "bytes": 1602,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/1e45c30914823583422bf3e516df42bf38a2eedebd7dbe2fa2b6d03d80b457",
+          "bytes": 1673,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/31bb989c4db0bb3f76eddee4c74345947a28c1d48966a5fc2b21c8ada50f91",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/68/b02337d69861a6c07bc02e5ff9a4a7be09d76cfadda773cf29c9744a42ef19",
+          "bytes": 1042,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6c/f07d6c78a6e478ae90f8389cb22ee29577119bd9a438187c8ec5ee67762cdd",
+          "bytes": 1114,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6d/0d4cb34cdaa6ee2cf8fb5485fe7829e20380a7d9fa30b1dadb8ad9c91dfa44",
+          "bytes": 1076,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6f/e36385952c4c3bc597a88347e3aed6f7c735b4784c777c7a42a9e410d6aa57",
+          "bytes": 1182,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/75/96516804442fc2d54b762cefde79763183cb16e38eda91d60afd3581fc8a2d",
+          "bytes": 768,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/79/fd94f457cac231c263acf283df914b2396dbaa9318cfd5da36b4a39633819a",
+          "bytes": 2020,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/7c/3ead121644c539f549900c42d79b8c7014e06364c5d087e77c0d81ee784fed",
+          "bytes": 1063,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/82/e504d95977fb245422671eaf6fa4c7d7dd2faa5f951d77e800ae8ff077cb53",
+          "bytes": 1743,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/84/7361de239b81403ff9d9b23605c13107ef62d2ec7becc3de4aa18afcc48c4f",
+          "bytes": 395,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/93/3486a86565e0c7b023ef9d6e8e3f112d7f70cbe1e3f88d16ec294dbad9758d",
+          "bytes": 577,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/99/39c64b84f41481dbe43ff7eaac1b8ce2c446765ff558c3d4c3253ad3d46c22",
+          "bytes": 998,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/9a/4bf5802de1ab0c72ea78bafcce80a3c4071af06db5be9df168d2865d1bc148",
+          "bytes": 916,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a0/270444bdfb40aa988a0c2510c6ac00373a9c1629c567d62bf267de8719f826",
+          "bytes": 1725,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/179a97f2d3723d7dcc0d499a218368cbfdf89348ec3ab8378b259a7dd68a2f",
+          "bytes": 310,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/eb686643001be9984c6060a5793f1f6717b2c1483f04ece6d4dbc22def6200",
+          "bytes": 977,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a8/dff3b0a73a2918f2bcb7cb5622948173f3733f87a004a1036c4302a634a5ea",
+          "bytes": 478,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ab/2ead41d794a9ac0fc44c7f69db0b06af2c02f7e62658daa2f096434f33f29c",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b0/6e6dd8530c834048768a4f068a63121fe68c2a1c0fd67d2bdf91f2ea2daca8",
+          "bytes": 391,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/4a61eac3871142a96430443a2ccdaae248dd47737cba0f05c69b9fad1fc4af",
+          "bytes": 1030,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/a2897c6be9aa69ddaea0288ce25a5e0d8e5a73dadb8bb0058ca5e0dc0dd8eb",
+          "bytes": 425,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b9/1e3b7d26e715fffaeec5a277968d3e71303b9d24f338529b33227610ce25a8",
+          "bytes": 1314,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c3/b5af59a2ea66daf32d074f37b612795aac9b597f621c5e102bd2e67f930638",
+          "bytes": 2545,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c4/10c056aeaa2fcd24f21cab29d951447fd67f1204b8c3c70006afbf9dcdde8b",
+          "bytes": 1145,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ca/63dafb50363d6fdca813e98f7e4e93df424d211818f2631e294377bb256934",
+          "bytes": 682,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/cc/55cec86fb11a120f9ca617373694477d4eab0ddccb64a348617cdba8458714",
+          "bytes": 954,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/18b205c402d45d8eef6c664a0da02009b9850cd86928b981caa2238bd410b3",
+          "bytes": 948,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/9bc3ac059e0c370c610f22dd40048af587dca4a46e2164d194ca4a410d473d",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/d0/971fdc31980404524d937bf0afdd4534ae8862d5aeb70b4a90a82e1ed6cd5f",
+          "bytes": 2105,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/da/aaea8361f664c36b516502ed5e58144a78f9293a286a6e736d5b06824a9205",
+          "bytes": 2232,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/e1/20160294809a55cc48d326a62a7c5d0319cfa494285da7cb8a8a652c26f122",
+          "bytes": 588,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ea/db77389606118386da550ea4d8683bdb731005bdc8f9e5df8a9b1f40556c25",
+          "bytes": 1128,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ec/bb0239a2c804bc9bee3ba158804bc98e99189b1a5942e27c5431b637f2b356",
+          "bytes": 393,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ee/0e9730f7f3ff26cc96de0c9f6e08a84bcb323e11cad52a4edb6d8d33c9eaba",
+          "bytes": 1685,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/f1/2f6f271bc931a23c14b64c1d619edb50f5e792a9366ff79f1a868d7a9f92db",
+          "bytes": 398,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/2c03ac5013952c11feef03f07a64d6063875e45e2b3608f20c849d7b5697ff",
+          "bytes": 1379,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/d2d8b393ca89088cf1d7403cf4f0548ee73ad1f7aff0e8d755baaeb9cb0b9a",
+          "bytes": 2273,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fd/512de8834bb225a6ff89dd10134d5e3eafbaa6dbfc671f8fb1663238e91eb5",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/index",
+          "bytes": 2097160,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/marker",
+          "bytes": 0,
+          "hits": {}
+        }
+      ],
+      "config": []
+    },
+    "surfaces_after_restart": {
+      "data": [
+        {
+          "path": "gvfs-metadata/home",
+          "bytes": 64,
+          "hits": {}
+        },
+        {
+          "path": "gvfs-metadata/home-a2025b37.log",
+          "bytes": 32768,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/CacheStorage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/WebKitCache/Version 17/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/hsts-storage.sqlite",
+          "bytes": 12288,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/mediakeys/v1/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/storage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "recently-used.xbel",
+          "bytes": 751,
+          "hits": {}
+        }
+      ],
+      "cache": [
+        {
+          "path": "mesa_shader_cache/00/509565e0fef91ee5811c71b2b8ba52bd3c5e4b2795b0c711640ac4f509d886",
+          "bytes": 1039,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/00/94439954a1f7168531da7044696ef3c286bf5ce8b808253e5d4c2ae2cc6826",
+          "bytes": 375,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/04/1c0d7cb0be12a7976b638f5cd65352bd5cd2c76d5b61c03fcf8355f772bc10",
+          "bytes": 377,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0b/900e12a8bd329b1dc2a48f6c8ba3a21c9fe78f5ad932c0e2ef940a9a48d727",
+          "bytes": 361,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0d/1447b56ebf0902b5e1629fcc431b5fa9c27ed7707bb40a253296e59a3238f3",
+          "bytes": 634,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/10/955ac12733eee984f37cc60771109dc63579b37606e3d82afd42fb85c28e57",
+          "bytes": 335,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/11beb8b3b26d247ae56e6b8b6b418a26a9e676e233ac453bad8d88f45c74fd",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/73611dbb8e651e43e8f04619ed39473f762cd59f87641a22296a6c9470ebe3",
+          "bytes": 349,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/18/55dc50a0270fc9a6caf2246584fa9da320d4387a451afc5ac631eb66d44694",
+          "bytes": 2208,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/19/8f2c4a0c0003564c25b37b2866dc27a1dce41da1cfdc05891dac3a0bfb5fd5",
+          "bytes": 877,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/20/251a6e860a1358ec9af9f4386af4995ff11497983b0ee33333c1ca71b369f6",
+          "bytes": 286,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/25/283ce6504f25ef92fd188b711c6d66c141e0996c875c047887bb6fc15b4aa0",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/28/887cccf1e854aba449871b781bbc814bab701ab83341ace3d361b9551f59a7",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2a/76eb0e553435d05c2e7e1a4ffef83f95d5d3d2e45b0a13e6a9b005025301bb",
+          "bytes": 367,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2e/7573d3d141b29307c03f86778d1ebacdb3546f3a34958ee3f47ab23ad1386b",
+          "bytes": 814,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/30/dc00d05e0983046686dfbb9a1e57673c993506b0e6e37236df6c252a670110",
+          "bytes": 1272,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/33/f762315c0838d742cf695084ee025f387b731d4f04739d8f186e3fbce40560",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/35/68e0d1505498e6de932c47a184b766699a51d55e56a07ec37e9807e91ea53c",
+          "bytes": 868,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4b/2dfb52531e60b23629213ca1afa2e2e33aa476c21c84cee9240275c4fa027b",
+          "bytes": 1684,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4c/e9ef8229c4f4ec68c89ca6787f2aa75b964c2eefc74562d1466ae9d4bdc33a",
+          "bytes": 1438,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4f/69e7f641a5b3255aad1feec827df865cc3ffc85f553d12c5dd10b9417b450d",
+          "bytes": 2346,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/087ffe13274deedc70bedaa7f0883a1d3fdd9423a31306b0bbd1981d24712c",
+          "bytes": 1055,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/4ad14d46ddc463318bddb7120d57f9f1f2c168b7958cbb3fd47cd571cc1999",
+          "bytes": 1056,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/56/bdfa26cd2c694b4edefc7f0c55e1671bdee6dbd01816bfd4d031a2381e6812",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/58/2e4c8be9c32275b207ceb0ef31b9616a7aae304f8df5e3ccbe825305fd3f51",
+          "bytes": 1602,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/1e45c30914823583422bf3e516df42bf38a2eedebd7dbe2fa2b6d03d80b457",
+          "bytes": 1673,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/31bb989c4db0bb3f76eddee4c74345947a28c1d48966a5fc2b21c8ada50f91",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/68/b02337d69861a6c07bc02e5ff9a4a7be09d76cfadda773cf29c9744a42ef19",
+          "bytes": 1042,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6c/f07d6c78a6e478ae90f8389cb22ee29577119bd9a438187c8ec5ee67762cdd",
+          "bytes": 1114,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6d/0d4cb34cdaa6ee2cf8fb5485fe7829e20380a7d9fa30b1dadb8ad9c91dfa44",
+          "bytes": 1076,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6f/e36385952c4c3bc597a88347e3aed6f7c735b4784c777c7a42a9e410d6aa57",
+          "bytes": 1182,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/75/96516804442fc2d54b762cefde79763183cb16e38eda91d60afd3581fc8a2d",
+          "bytes": 768,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/79/fd94f457cac231c263acf283df914b2396dbaa9318cfd5da36b4a39633819a",
+          "bytes": 2020,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/7c/3ead121644c539f549900c42d79b8c7014e06364c5d087e77c0d81ee784fed",
+          "bytes": 1063,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/82/e504d95977fb245422671eaf6fa4c7d7dd2faa5f951d77e800ae8ff077cb53",
+          "bytes": 1743,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/84/7361de239b81403ff9d9b23605c13107ef62d2ec7becc3de4aa18afcc48c4f",
+          "bytes": 395,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/93/3486a86565e0c7b023ef9d6e8e3f112d7f70cbe1e3f88d16ec294dbad9758d",
+          "bytes": 577,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/99/39c64b84f41481dbe43ff7eaac1b8ce2c446765ff558c3d4c3253ad3d46c22",
+          "bytes": 998,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/9a/4bf5802de1ab0c72ea78bafcce80a3c4071af06db5be9df168d2865d1bc148",
+          "bytes": 916,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/9e/c2300503d8f615f3b268a357ceccf166f76284d1a2e9a10972ea32967e3602",
+          "bytes": 580,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a0/270444bdfb40aa988a0c2510c6ac00373a9c1629c567d62bf267de8719f826",
+          "bytes": 1725,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/179a97f2d3723d7dcc0d499a218368cbfdf89348ec3ab8378b259a7dd68a2f",
+          "bytes": 310,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/eb686643001be9984c6060a5793f1f6717b2c1483f04ece6d4dbc22def6200",
+          "bytes": 977,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a8/dff3b0a73a2918f2bcb7cb5622948173f3733f87a004a1036c4302a634a5ea",
+          "bytes": 478,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ab/2ead41d794a9ac0fc44c7f69db0b06af2c02f7e62658daa2f096434f33f29c",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b0/6e6dd8530c834048768a4f068a63121fe68c2a1c0fd67d2bdf91f2ea2daca8",
+          "bytes": 391,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/4a61eac3871142a96430443a2ccdaae248dd47737cba0f05c69b9fad1fc4af",
+          "bytes": 1030,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/a2897c6be9aa69ddaea0288ce25a5e0d8e5a73dadb8bb0058ca5e0dc0dd8eb",
+          "bytes": 425,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b9/1e3b7d26e715fffaeec5a277968d3e71303b9d24f338529b33227610ce25a8",
+          "bytes": 1314,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c3/b5af59a2ea66daf32d074f37b612795aac9b597f621c5e102bd2e67f930638",
+          "bytes": 2545,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c4/10c056aeaa2fcd24f21cab29d951447fd67f1204b8c3c70006afbf9dcdde8b",
+          "bytes": 1145,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ca/63dafb50363d6fdca813e98f7e4e93df424d211818f2631e294377bb256934",
+          "bytes": 682,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/cc/55cec86fb11a120f9ca617373694477d4eab0ddccb64a348617cdba8458714",
+          "bytes": 954,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/18b205c402d45d8eef6c664a0da02009b9850cd86928b981caa2238bd410b3",
+          "bytes": 948,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/9bc3ac059e0c370c610f22dd40048af587dca4a46e2164d194ca4a410d473d",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/d0/971fdc31980404524d937bf0afdd4534ae8862d5aeb70b4a90a82e1ed6cd5f",
+          "bytes": 2105,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/da/aaea8361f664c36b516502ed5e58144a78f9293a286a6e736d5b06824a9205",
+          "bytes": 2232,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/e1/20160294809a55cc48d326a62a7c5d0319cfa494285da7cb8a8a652c26f122",
+          "bytes": 588,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ea/db77389606118386da550ea4d8683bdb731005bdc8f9e5df8a9b1f40556c25",
+          "bytes": 1128,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ec/bb0239a2c804bc9bee3ba158804bc98e99189b1a5942e27c5431b637f2b356",
+          "bytes": 393,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ee/0e9730f7f3ff26cc96de0c9f6e08a84bcb323e11cad52a4edb6d8d33c9eaba",
+          "bytes": 1685,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/f1/2f6f271bc931a23c14b64c1d619edb50f5e792a9366ff79f1a868d7a9f92db",
+          "bytes": 398,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/2c03ac5013952c11feef03f07a64d6063875e45e2b3608f20c849d7b5697ff",
+          "bytes": 1379,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/d2d8b393ca89088cf1d7403cf4f0548ee73ad1f7aff0e8d755baaeb9cb0b9a",
+          "bytes": 2273,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fd/512de8834bb225a6ff89dd10134d5e3eafbaa6dbfc671f8fb1663238e91eb5",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/index",
+          "bytes": 2097160,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/marker",
+          "bytes": 0,
+          "hits": {}
+        }
+      ],
+      "config": []
+    },
+    "restart_exit": 0
+  },
+  "dumped": {
+    "status": "RECORDED",
+    "signal_exit": -6,
+    "dump_bytes": 1571414016,
+    "dump_hits": {
+      "ascii": 13
+    },
+    "streams": {
+      "stdout_bytes": 0,
+      "stderr_bytes": 136,
+      "stdout_hits": {},
+      "stderr_hits": {},
+      "stderr_lines": [
+        "",
+        "(lintra-desktop:337153): Gtk-CRITICAL **: 15:19:51.719: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed"
+      ]
+    },
+    "surfaces": {
+      "data": [
+        {
+          "path": "gvfs-metadata/home",
+          "bytes": 64,
+          "hits": {}
+        },
+        {
+          "path": "gvfs-metadata/home-b77e007f.log",
+          "bytes": 32768,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/CacheStorage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/WebKitCache/Version 17/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/hsts-storage.sqlite",
+          "bytes": 12288,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/mediakeys/v1/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "it.lintra.desktop/storage/salt",
+          "bytes": 8,
+          "hits": {}
+        },
+        {
+          "path": "recently-used.xbel",
+          "bytes": 751,
+          "hits": {}
+        }
+      ],
+      "cache": [
+        {
+          "path": "mesa_shader_cache/00/509565e0fef91ee5811c71b2b8ba52bd3c5e4b2795b0c711640ac4f509d886",
+          "bytes": 1039,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/00/94439954a1f7168531da7044696ef3c286bf5ce8b808253e5d4c2ae2cc6826",
+          "bytes": 375,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/04/1c0d7cb0be12a7976b638f5cd65352bd5cd2c76d5b61c03fcf8355f772bc10",
+          "bytes": 377,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0b/900e12a8bd329b1dc2a48f6c8ba3a21c9fe78f5ad932c0e2ef940a9a48d727",
+          "bytes": 362,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0d/1447b56ebf0902b5e1629fcc431b5fa9c27ed7707bb40a253296e59a3238f3",
+          "bytes": 634,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/0f/2738599f2a3e63738cfc7d96ce4e43bc019e6cdcddcbf1596bbea8f690fa19",
+          "bytes": 1350,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/10/955ac12733eee984f37cc60771109dc63579b37606e3d82afd42fb85c28e57",
+          "bytes": 335,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/11beb8b3b26d247ae56e6b8b6b418a26a9e676e233ac453bad8d88f45c74fd",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/17/73611dbb8e651e43e8f04619ed39473f762cd59f87641a22296a6c9470ebe3",
+          "bytes": 347,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/18/55dc50a0270fc9a6caf2246584fa9da320d4387a451afc5ac631eb66d44694",
+          "bytes": 2209,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/19/8f2c4a0c0003564c25b37b2866dc27a1dce41da1cfdc05891dac3a0bfb5fd5",
+          "bytes": 877,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/20/251a6e860a1358ec9af9f4386af4995ff11497983b0ee33333c1ca71b369f6",
+          "bytes": 286,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/25/283ce6504f25ef92fd188b711c6d66c141e0996c875c047887bb6fc15b4aa0",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/28/887cccf1e854aba449871b781bbc814bab701ab83341ace3d361b9551f59a7",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2a/76eb0e553435d05c2e7e1a4ffef83f95d5d3d2e45b0a13e6a9b005025301bb",
+          "bytes": 367,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2d/3abac536cbdf2d2600363f059f5a700e998e9f9e415cf6e03ea65b28fca70a",
+          "bytes": 1303,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/2e/7573d3d141b29307c03f86778d1ebacdb3546f3a34958ee3f47ab23ad1386b",
+          "bytes": 814,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/33/f762315c0838d742cf695084ee025f387b731d4f04739d8f186e3fbce40560",
+          "bytes": 369,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/35/68e0d1505498e6de932c47a184b766699a51d55e56a07ec37e9807e91ea53c",
+          "bytes": 868,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/3e/37013cb644a87be173db36640595e5fe48e0ea81109e813e5dfc44a564eaba",
+          "bytes": 606,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4b/2dfb52531e60b23629213ca1afa2e2e33aa476c21c84cee9240275c4fa027b",
+          "bytes": 1684,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4c/e9ef8229c4f4ec68c89ca6787f2aa75b964c2eefc74562d1466ae9d4bdc33a",
+          "bytes": 1438,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/4f/69e7f641a5b3255aad1feec827df865cc3ffc85f553d12c5dd10b9417b450d",
+          "bytes": 2346,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/087ffe13274deedc70bedaa7f0883a1d3fdd9423a31306b0bbd1981d24712c",
+          "bytes": 1055,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/50/4ad14d46ddc463318bddb7120d57f9f1f2c168b7958cbb3fd47cd571cc1999",
+          "bytes": 1056,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/56/bdfa26cd2c694b4edefc7f0c55e1671bdee6dbd01816bfd4d031a2381e6812",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/58/2e4c8be9c32275b207ceb0ef31b9616a7aae304f8df5e3ccbe825305fd3f51",
+          "bytes": 1602,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/1e45c30914823583422bf3e516df42bf38a2eedebd7dbe2fa2b6d03d80b457",
+          "bytes": 1673,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/64/31bb989c4db0bb3f76eddee4c74345947a28c1d48966a5fc2b21c8ada50f91",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/68/b02337d69861a6c07bc02e5ff9a4a7be09d76cfadda773cf29c9744a42ef19",
+          "bytes": 1042,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6c/f07d6c78a6e478ae90f8389cb22ee29577119bd9a438187c8ec5ee67762cdd",
+          "bytes": 1114,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6d/0d4cb34cdaa6ee2cf8fb5485fe7829e20380a7d9fa30b1dadb8ad9c91dfa44",
+          "bytes": 1076,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/6f/e36385952c4c3bc597a88347e3aed6f7c735b4784c777c7a42a9e410d6aa57",
+          "bytes": 1182,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/75/96516804442fc2d54b762cefde79763183cb16e38eda91d60afd3581fc8a2d",
+          "bytes": 768,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/79/fd94f457cac231c263acf283df914b2396dbaa9318cfd5da36b4a39633819a",
+          "bytes": 2020,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/7c/3ead121644c539f549900c42d79b8c7014e06364c5d087e77c0d81ee784fed",
+          "bytes": 1063,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/82/e504d95977fb245422671eaf6fa4c7d7dd2faa5f951d77e800ae8ff077cb53",
+          "bytes": 1744,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/84/7361de239b81403ff9d9b23605c13107ef62d2ec7becc3de4aa18afcc48c4f",
+          "bytes": 395,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/87/718db675d783ab954647b2b115f9dd10ae66982ed6d44c619814cc5bf210b7",
+          "bytes": 1744,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/93/3486a86565e0c7b023ef9d6e8e3f112d7f70cbe1e3f88d16ec294dbad9758d",
+          "bytes": 577,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/99/39c64b84f41481dbe43ff7eaac1b8ce2c446765ff558c3d4c3253ad3d46c22",
+          "bytes": 998,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/9a/4bf5802de1ab0c72ea78bafcce80a3c4071af06db5be9df168d2865d1bc148",
+          "bytes": 916,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a0/270444bdfb40aa988a0c2510c6ac00373a9c1629c567d62bf267de8719f826",
+          "bytes": 1727,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/179a97f2d3723d7dcc0d499a218368cbfdf89348ec3ab8378b259a7dd68a2f",
+          "bytes": 310,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a5/eb686643001be9984c6060a5793f1f6717b2c1483f04ece6d4dbc22def6200",
+          "bytes": 971,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/a8/dff3b0a73a2918f2bcb7cb5622948173f3733f87a004a1036c4302a634a5ea",
+          "bytes": 478,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ab/2ead41d794a9ac0fc44c7f69db0b06af2c02f7e62658daa2f096434f33f29c",
+          "bytes": 406,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b0/6e6dd8530c834048768a4f068a63121fe68c2a1c0fd67d2bdf91f2ea2daca8",
+          "bytes": 391,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b1/3225a8c93d04d4ea2d2a36c6a5477ff14ebd54ec32dda0321307f4097a6a3b",
+          "bytes": 640,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/4a61eac3871142a96430443a2ccdaae248dd47737cba0f05c69b9fad1fc4af",
+          "bytes": 1030,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b8/a2897c6be9aa69ddaea0288ce25a5e0d8e5a73dadb8bb0058ca5e0dc0dd8eb",
+          "bytes": 425,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/b9/1e3b7d26e715fffaeec5a277968d3e71303b9d24f338529b33227610ce25a8",
+          "bytes": 1314,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c3/b5af59a2ea66daf32d074f37b612795aac9b597f621c5e102bd2e67f930638",
+          "bytes": 2545,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c4/10c056aeaa2fcd24f21cab29d951447fd67f1204b8c3c70006afbf9dcdde8b",
+          "bytes": 1145,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/c6/6e868e4dc33006e019369858d030ac6b9543a026da21b5711c168d985e4d8e",
+          "bytes": 997,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ca/63dafb50363d6fdca813e98f7e4e93df424d211818f2631e294377bb256934",
+          "bytes": 682,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/cc/55cec86fb11a120f9ca617373694477d4eab0ddccb64a348617cdba8458714",
+          "bytes": 963,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/18b205c402d45d8eef6c664a0da02009b9850cd86928b981caa2238bd410b3",
+          "bytes": 948,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ce/9bc3ac059e0c370c610f22dd40048af587dca4a46e2164d194ca4a410d473d",
+          "bytes": 409,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/d0/971fdc31980404524d937bf0afdd4534ae8862d5aeb70b4a90a82e1ed6cd5f",
+          "bytes": 2105,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/da/aaea8361f664c36b516502ed5e58144a78f9293a286a6e736d5b06824a9205",
+          "bytes": 2232,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/e1/20160294809a55cc48d326a62a7c5d0319cfa494285da7cb8a8a652c26f122",
+          "bytes": 588,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ea/db77389606118386da550ea4d8683bdb731005bdc8f9e5df8a9b1f40556c25",
+          "bytes": 1128,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ec/bb0239a2c804bc9bee3ba158804bc98e99189b1a5942e27c5431b637f2b356",
+          "bytes": 393,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ee/0e9730f7f3ff26cc96de0c9f6e08a84bcb323e11cad52a4edb6d8d33c9eaba",
+          "bytes": 1685,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/f1/2f6f271bc931a23c14b64c1d619edb50f5e792a9366ff79f1a868d7a9f92db",
+          "bytes": 398,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/2c03ac5013952c11feef03f07a64d6063875e45e2b3608f20c849d7b5697ff",
+          "bytes": 1379,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fc/d2d8b393ca89088cf1d7403cf4f0548ee73ad1f7aff0e8d755baaeb9cb0b9a",
+          "bytes": 2273,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/fd/512de8834bb225a6ff89dd10134d5e3eafbaa6dbfc671f8fb1663238e91eb5",
+          "bytes": 389,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/ff/70496190a42deb5d10c7e421e5604db8ab90a3ec7fcb9e1dbc7084c72da17c",
+          "bytes": 387,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/index",
+          "bytes": 2097160,
+          "hits": {}
+        },
+        {
+          "path": "mesa_shader_cache/marker",
+          "bytes": 0,
+          "hits": {}
+        }
+      ],
+      "config": []
+    },
+    "spools": [
+      {
+        "name": "lintra-desktop-run-9bB6An",
+        "mode": "0o700",
+        "uid": 1000,
+        "files": [
+          {
+            "name": "errors.jsonl",
+            "mode": "0o644",
+            "uid": 1000,
+            "bytes": 988,
+            "sha256": "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+            "hits": {
+              "ascii": 2
+            }
+          }
+        ]
+      }
+    ],
+    "core_pattern": "|/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h %d %F %I"
+  }
+}

@@ -1,0 +1,560 @@
+﻿{
+    "only":  "",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "5aa4d66a1b805bf2f5a3eab5917377e5e192c43ae893d041e06c5a40fabc0c71",
+    "scenarios":  [
+                      {
+                          "name":  "scale2-analisi-workarea",
+                          "keys":  [
+
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "da83ac83ea229a70e0b56b08bf72f19ea8dfb15eef227137bc89cda66e3684ad",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-analisi-system-dark-workarea",
+                          "keys":  [
+
+                                   ],
+                          "system_theme":  "dark",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "d8887d33772df623efaeacc66639bf895517818c35437fe480624b0efb110bf6",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-keyboard-skip-link-workarea",
+                          "keys":  [
+                                       "{TAB}"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "c1a1fe54d9a0a451b1d17bd4ce13ea2818a77da8b772e20e2718701a354eb0ca",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-keyboard-risultati-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "766c6cd97b506abf0dcd0148317ce0eaaf80bf0d63dda8a5da1b2a8ef2832327",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-keyboard-informazioni-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "7787dc9a930be8311679d7828b2e59549f7b5d3507e392854dea933aeeff00df",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-keyboard-theme-dark-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "{DOWN}"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "d3848fcccd86f5eb49f769b29298f886f5b9b139abf38079e9e6792309fbc375",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-keyboard-theme-light-on-dark-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}"
+                                   ],
+                          "system_theme":  "dark",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "fb0362925f5f21a280c02603722c9551e9981e44bec23736ce57daffbc3b7114",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-input-partial-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:partial.txt",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "9b5a643b7642cb05149b999e5325b681eae63eb5d368842a3b2af942c82440f5",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-run-completed-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:partial.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "af0b44436c98c1325b365a41681dfc9b964b04c73239a72a2a898f1558d6a4ff",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-results-grid-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:invalid.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "70be2a48788e3e1966dfe62b4fe13c8bcb8594946daff5ad3f67af964bba8852",
+                          "exit_code":  0
+                      },
+                      {
+                          "name":  "scale2-results-domain-values-workarea",
+                          "keys":  [
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "DIALOG:fields.txt",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "+{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{DOWN}",
+                                       "{DOWN}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT",
+                                       "{TAB}",
+                                       "{ENTER}",
+                                       "WAIT",
+                                       "WAIT"
+                                   ],
+                          "system_theme":  "light",
+                          "options":  {
+
+                                      },
+                          "passed":  true,
+                          "default_window":  [
+                                                 0,
+                                                 0,
+                                                 1280,
+                                                 704
+                                             ],
+                          "default_window_inside_work_area":  true,
+                          "dpi":  192,
+                          "work_area_physical":  [
+                                                     1280,
+                                                     704
+                                                 ],
+                          "requested":  [
+                                            627,
+                                            316
+                                        ],
+                          "captured":  [
+                                           1254,
+                                           632
+                                       ],
+                          "image_sha256":  "d638760a6b6e413090068bcf0ddcb2e8e6db9644c4a4d07af98ab7f4d8406c54",
+                          "exit_code":  0
+                      }
+                  ],
+    "close_during_run":  {
+                             "name":  "close-during-run",
+                             "passed":  true,
+                             "image_sha256":  "a16fc2dd8e02563c742edcbdcf3dfb8f14e1c3b92a42aa49f0ee955407605895",
+                             "spools_while_running":  [
+                                                          "lintra-desktop-run-OsR0uf"
+                                                      ],
+                             "seconds_to_exit":  0.11,
+                             "exit_code":  0,
+                             "spools_after_exit":  [
+
+                                                   ]
+                         },
+    "exported":  [
+
+                 ]
+}

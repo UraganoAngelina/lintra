@@ -1,0 +1,207 @@
+﻿{
+    "only":  "",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "os_version":  "10.0.26300.0",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "exe_sha256":  "5aa4d66a1b805bf2f5a3eab5917377e5e192c43ae893d041e06c5a40fabc0c71",
+    "scenarios":  [
+
+                  ],
+    "sentinel":  "ZQPRIVACYSENTINEL7Q3",
+    "privacy":  [
+                    {
+                        "name":  "closed",
+                        "passed":  true,
+                        "results_sha256":  "216a6826fd4985469d340910fa3723790a8044d3a4348ca9c34b69369fb1aa22",
+                        "detail_sha256":  "dc58355b515b98d7e95ffd964a9b2c5c22f635ace5fd1d743d76624c73aded00",
+                        "spools_while_open":  [
+                                                  {
+                                                      "name":  "lintra-desktop-run-ejxFRZ",
+                                                      "owner_is_account":  true,
+                                                      "rules":  [
+                                                                    {
+                                                                        "sid":  "S-1-5-18",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    },
+                                                                    {
+                                                                        "sid":  "S-1-5-32-544",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    },
+                                                                    {
+                                                                        "sid":  "S-1-5-21-2636699876-1827835716-1086100939-1002",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    }
+                                                                ],
+                                                      "broad_access":  false,
+                                                      "files":  [
+                                                                    {
+                                                                        "name":  "errors.jsonl",
+                                                                        "bytes":  988,
+                                                                        "sha256":  "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+                                                                        "hits":  {
+                                                                                     "ascii":  2
+                                                                                 }
+                                                                    }
+                                                                ]
+                                                  }
+                                              ],
+                        "exit_code":  0,
+                        "spools_after_exit":  [
+
+                                              ],
+                        "surfaces":  {
+                                         "profile":  [
+
+                                                     ],
+                                         "configuration":  [
+
+                                                           ],
+                                         "temp":  [
+
+                                                  ],
+                                         "crash_dumps":  [
+
+                                                         ],
+                                         "wer":  [
+
+                                                 ]
+                                     },
+                        "recent_items_shortcut":  false
+                    },
+                    {
+                        "name":  "killed",
+                        "passed":  true,
+                        "before_kill_sha256":  "216a6826fd4985469d340910fa3723790a8044d3a4348ca9c34b69369fb1aa22",
+                        "kill_exit":  -1,
+                        "spools_after_kill":  [
+                                                  {
+                                                      "name":  "lintra-desktop-run-Nw7Bxn",
+                                                      "owner_is_account":  true,
+                                                      "rules":  [
+                                                                    {
+                                                                        "sid":  "S-1-5-18",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    },
+                                                                    {
+                                                                        "sid":  "S-1-5-32-544",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    },
+                                                                    {
+                                                                        "sid":  "S-1-5-21-2636699876-1827835716-1086100939-1002",
+                                                                        "rights":  "FullControl",
+                                                                        "type":  "Allow",
+                                                                        "inherited":  true
+                                                                    }
+                                                                ],
+                                                      "broad_access":  false,
+                                                      "files":  [
+                                                                    {
+                                                                        "name":  "errors.jsonl",
+                                                                        "bytes":  988,
+                                                                        "sha256":  "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+                                                                        "hits":  {
+                                                                                     "ascii":  2
+                                                                                 }
+                                                                    }
+                                                                ]
+                                                  }
+                                              ],
+                        "surfaces_after_kill":  {
+                                                    "profile":  [
+
+                                                                ],
+                                                    "configuration":  [
+
+                                                                      ],
+                                                    "temp":  [
+
+                                                             ],
+                                                    "crash_dumps":  [
+
+                                                                    ],
+                                                    "wer":  [
+
+                                                            ]
+                                                },
+                        "restart_sha256":  "ec46163ba6475630500324aaa1ad04fc9054c6d680963efd9cc895386781e5cf",
+                        "restart_results_sha256":  "adecea299ff6d995c0bdb115e9497c3aba2a6625281fa3d5a884117e1ec4216b",
+                        "restart_exit":  0,
+                        "spools_after_restart":  [
+                                                     {
+                                                         "name":  "lintra-desktop-run-Nw7Bxn",
+                                                         "owner_is_account":  true,
+                                                         "rules":  [
+                                                                       {
+                                                                           "sid":  "S-1-5-18",
+                                                                           "rights":  "FullControl",
+                                                                           "type":  "Allow",
+                                                                           "inherited":  true
+                                                                       },
+                                                                       {
+                                                                           "sid":  "S-1-5-32-544",
+                                                                           "rights":  "FullControl",
+                                                                           "type":  "Allow",
+                                                                           "inherited":  true
+                                                                       },
+                                                                       {
+                                                                           "sid":  "S-1-5-21-2636699876-1827835716-1086100939-1002",
+                                                                           "rights":  "FullControl",
+                                                                           "type":  "Allow",
+                                                                           "inherited":  true
+                                                                       }
+                                                                   ],
+                                                         "broad_access":  false,
+                                                         "files":  [
+                                                                       {
+                                                                           "name":  "errors.jsonl",
+                                                                           "bytes":  988,
+                                                                           "sha256":  "1f477aa82bf1feff85e31340447c7f78cbe817f9f5c1201ebad2bdd4e8a952fd",
+                                                                           "hits":  {
+                                                                                        "ascii":  2
+                                                                                    }
+                                                                       }
+                                                                   ]
+                                                     }
+                                                 ],
+                        "surfaces_after_restart":  {
+                                                       "profile":  [
+
+                                                                   ],
+                                                       "configuration":  [
+
+                                                                         ],
+                                                       "temp":  [
+
+                                                                ],
+                                                       "crash_dumps":  [
+
+                                                                       ],
+                                                       "wer":  [
+
+                                                               ]
+                                                   }
+                    }
+                ],
+    "wer":  {
+                "dump_provoked":  false,
+                "reason":  "No external way to crash the app without a debugger",
+                "local_dumps_HKLM":  null,
+                "local_dumps_HKCU":  null,
+                "reports_naming_app":  [
+
+                                       ]
+            }
+}

@@ -1,0 +1,81 @@
+{
+  "format": "lintra.p7-04.input-manifest.v1",
+  "files": {
+    "inputs/cad-0/A.txt": {
+      "bytes": 601812,
+      "sha256": "03db6fec3f791715650993136299ba17640565cf55d1c40a0969b81929bba5b7"
+    },
+    "inputs/cad-0/B1.txt": {
+      "bytes": 562175,
+      "sha256": "63e0efba2f2761a469832f27ee1221c4f302ccfadb0291c89eb4067de165366f"
+    },
+    "inputs/cad-0/C.txt": {
+      "bytes": 2074784,
+      "sha256": "c3d6783a4203e0f4617a1cd34e5db599befb7487f7c9361484f449e845a14129"
+    },
+    "inputs/cad-0/D.txt": {
+      "bytes": 5489960,
+      "sha256": "47538ef5e6ebb2d690cf4d5c1a08ddb2609382b1ff42facf187f356ef03eaa29"
+    },
+    "inputs/cad-1/A.txt": {
+      "bytes": 601812,
+      "sha256": "6afbf6fd648a0b210950586cdef679cf5f9dc7707376db3653883aed39eacff0"
+    },
+    "inputs/cad-1/B1.txt": {
+      "bytes": 562175,
+      "sha256": "6e99c2fdb5c4c30cbb944575dea7309991b8a18b6f5f2bdf88250c054893b74e"
+    },
+    "inputs/cad-1/C.txt": {
+      "bytes": 2074784,
+      "sha256": "55b42b7fc450e75451f8f96a020d8c1edd1d736323e2d00be46d06d2ddde45f4"
+    },
+    "inputs/cad-1/D.txt": {
+      "bytes": 5489960,
+      "sha256": "bad3921c732badc9ed85e9966ef42ae8a39d2b74ef2fafc7dded7b3bd65fda23"
+    },
+    "inputs/cad-100/A.txt": {
+      "bytes": 601812,
+      "sha256": "33c7c6d1e988b61d8d3df6ca5b07340021d5d1fb8be5c52ef9e6653509894df2"
+    },
+    "inputs/cad-100/B1.txt": {
+      "bytes": 562175,
+      "sha256": "a2c4fa7a89b6924612b71749f8bf51eee6e9132d8aea4b296bbaf02b75deb0d5"
+    },
+    "inputs/cad-100/C.txt": {
+      "bytes": 2074784,
+      "sha256": "2a43725b4cfc206d3239b08bb58c3acc91a5e73b32c998b204130116ef40ffb8"
+    },
+    "inputs/cad-100/D.txt": {
+      "bytes": 5489960,
+      "sha256": "15f5f6b6ce1b501683db2a0b617ec5c83d294f29f604fd4b1141c337684eb439"
+    },
+    "inputs/schemas/CADSHAPE/v1/flow.json": {
+      "bytes": 8029,
+      "sha256": "cea5804d94332febb9a9aa30fcf4d7bd7ce9513a36fd6a34c333a213d7de67ea"
+    },
+    "inputs/stress-1m.txt": {
+      "bytes": 5000000,
+      "sha256": "5610494f68bd417bbaa130ff2c37fec5f9f2a452424d1e45a1f6cdeed9e749c5"
+    },
+    "inputs/stress-300k.txt": {
+      "bytes": 1500000,
+      "sha256": "c68705f86c6a96b65ca7c1f28369b6415fad9d2a6148022dfc17ac8543266eca"
+    },
+    "embedded/MANIFEST.json": {
+      "bytes": 310,
+      "sha256": "6e5409457ef121a471a4ba5ee38b4955613a4b9dc03237d8b1d8954c9c783b1e"
+    },
+    "embedded/README.md": {
+      "bytes": 634,
+      "sha256": "a5d2a55dffe56d966fbeabd9b693b04c74e03202b75f139ee65f0973d2fddf37"
+    },
+    "embedded/reference-data/example-codes.json": {
+      "bytes": 106,
+      "sha256": "d42577f285ce8926363ae9bf8b23ef3796512407553d9216e9bc9ee969607a5f"
+    },
+    "embedded/schemas/SYNTHETIC/v1/flow.json": {
+      "bytes": 2681,
+      "sha256": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+    }
+  }
+}
