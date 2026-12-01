@@ -5,7 +5,7 @@ Data 1 dicembre 2026. Stato: **DONE** per decisione dell'autore del
 PASS con gli intervalli di frame su Windows esclusi esplicitamente. Il
 rework non è stato rivisto da Codex: l'autore ha autorizzato integrazione e
 chiusura senza un secondo round. Integrazione per fast-forward di
-`integration`, senza push. Round 1 (`e380821`) **BLOCKED** da Codex
+`integration` a `8a9cbfc`, senza push; chiusura nello stato unificato. Round 1 (`e380821`) **BLOCKED** da Codex
 (`lintra-review-handoffs/T-MIG-P7-08.review-1.md`): misure prestazionali
 incomplete (R1), due MAJOR del banco privacy (R2, R3), geometria del 200%
 (R4); risposta in [Rework del round 1](#rework-del-round-1). Prerequisiti
