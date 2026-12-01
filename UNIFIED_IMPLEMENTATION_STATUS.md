@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **92/128 DONE;36 rimanenti** (18U-* e24MIG).
+Conteggio unificato: **93/128 DONE;35 rimanenti** (18U-* e17T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -139,7 +139,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P7-06 | T-MIG-P7-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-06.md) | accessibilità, tastiera, DPI e localizzazione: oracolo a11y su ogni render di `npm test` (nome accessibile, riferimenti ARIA, id unici, alt); contrasti su 26 coppie testo/sfondo e focus su 7 sfondi nei due temi, guardiano su token e coppie dichiarate insieme; campagna nativa da tastiera (80 scenari + chiusura durante la run), Risultati a work area piena 1780×1040 e 1780×1160 e a scala 2; difetto corretto: lo span sr-only delle anteprime incomplete allargava la pagina (html.scrollWidth 1349 a 640 px), ora contenuto dalla cella; Node 206 PASS, desktop 98 PASS, 4 ignored; c031815+bb407cd; review Codex round 1 CHANGES (R1 MAJOR overflow, R2–R3 MINOR), round 2 APPROVED; Windows/WebView2 al 200% e CI remota al checkpoint blocco P7 | Acceptance parità di flussi e contrasti ratificati PASS; nessun confronto pixel cross-engine (CNF-MIG-03); G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-07 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-07.md) | regressione core/CLI/PERSIST contro la baseline della migrazione cb70bee: golden, fixture, schemi, bundle e lock invariati; passi Linux di ci.yml 21/21 PASS (workspace 1.116 PASS, 9 ignored; core senza bundle 1.071 PASS); tests/cli_version_regression.py, CLI di release baseline contro c223a98 su 13 scenari (golden, Full 0/1/100%, stress 300k/1M, storico con archivio creato dalla baseline) PASS, JSONL byte-identici; runtime di src/persistence invariato; Windows per equivalenza degli input con CI45981634381 su 3b21cce (G-MIG-6), nessuna nuova CI sullo SHA; 95a56ba+35a0029; review Codex round 1 APPROVED con R1–R3 MINOR corretti prima dell'integrazione senza rieseguire test | Acceptance golden byte-stable Linux/Windows PASS, nessuna regressione da decidere; G-MIG-7 NOT_VERIFIED |
 | T-MIG-P7-08 | T-MIG-P7-01, T-MIG-P7-02, T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P7-06, T-MIG-P7-07, T-MIG-P7-09 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-08.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
-| T-MIG-P7-09 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P6-10 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P7-09.md) | —; Non eseguite | G-MIG-7 NOT_VERIFIED |
+| T-MIG-P7-09 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P6-10 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-09.md) | scorecard Full end-to-end legata allo SHA (apps/lintra-desktop/tests/full_scorecard.py) su 783473c pulito: Linux PASS (18 casi del contratto G-MIG-2, 13 test Full del bridge, 12 scenari WebKitGTK, XLSX = CLI), Windows 11 VM PASS 53/53 (archivio = git archive dello SHA in root nuovo, gate MSVC di desktop.yml e 18 casi con exit 0, catture WebView2 14/14 in sessione console non elevata con lo stesso exe 09219707 della build, XLSX salvato = CLI); controparte Windows del caso native_path in tests/cli_full.rs; nessun file di prodotto cambiato; dd74517+559bbb9+bb11b9d+1b00499+bacdc3d+783473c+36d9ca4; review Codex round 1 BLOCKED (Windows assente), round 2 CHANGES (R2–R3 MAJOR provenienza ed exit code del banco, R4 MINOR), round 3 APPROVED; CI remota non eseguita, Windows da VM distinta dalla CI ufficiale | Acceptance scorecard Full PASS con evidenze e SHA, nessun waiver PASS; G-MIG-7 NOT_VERIFIED (chiuso da P7-08) |
 | T-MIG-P8-01 | T-MIG-P7-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-01.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-02 | T-MIG-P8-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-02.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-03 | T-MIG-P8-01, T-MIG-P8-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-03.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
@@ -876,3 +876,23 @@ rieseguire test (`lintra-review-handoffs/T-MIG-P7-07-CODEX-REVIEW.md`).
 Integrazione autorizzata dall'autore: fast-forward di integration, nessun
 push. Nessuna nuova CI su questo SHA; G-MIG-7 e G-REL aperti. Prossima
 tecnicamente disponibile T-MIG-P7-09, poi T-MIG-P7-08.
+
+Chiusura T-MIG-P7-09, 1 dicembre 2026: **DONE**, **93/128 (72,7%)**, 35
+rimanenti. Autore Claude Code, commit dd74517…36d9ca4 su base e8b9943.
+Qualifica Full end-to-end con fixture sintetiche: full_scorecard.py lega
+ogni riga allo SHA sorgente 783473c (worktree pulito) ed è PASS su Linux e
+Windows. Linux: 18 casi del contratto Full di G-MIG-2 per nome esatto, 13
+test Full del bridge, 12 scenari nativi WebKitGTK e l'XLSX salvato
+dall'app uguale alla CLI. Windows 11 (VM, MSVC, WebView2): 53 righe, fra
+cui archivio uguale a git archive dello SHA in un root nuovo, gate MSVC di
+desktop.yml e 18 casi con exit code 0, catture 14/14 nella sessione console
+non elevata con lo stesso exe della build ed export uguale alla CLI. Il
+caso native_path, Unix-only, ha ora una controparte cfg(windows). Nessun
+file di prodotto cambiato. Review Codex: round 1 BLOCKED (Windows non
+eseguito), round 2 CHANGES_REQUESTED (provenienza ed exit code del banco
+Windows, ricevuta non versionata), round 3 APPROVED
+(`lintra-review-handoffs/T-MIG-P7-09.review-3.md`). Integrazione autorizzata
+dall'autore: fast-forward di integration, nessun push. CI remota non
+eseguita; G-MIG-7 e G-REL aperti. Il conteggio delle rimanenti MIG nella
+testata è corretto da 24 a 17: la tabella contava già 18 T-MIG non DONE
+prima di questa chiusura. Prossima tecnicamente disponibile T-MIG-P7-08.

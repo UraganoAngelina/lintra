@@ -1,6 +1,10 @@
 # T-MIG-P7-09 — Qualifica Full end-to-end Linux/Windows con fixture sintetiche
 
-Data 1 dicembre 2026. Stato: **IN_REVIEW** (non DONE), round 3. Round 1
+Data 1 dicembre 2026. Stato: **DONE**. Review Codex round 3 APPROVED su
+`36d9ca4` (`lintra-review-handoffs/T-MIG-P7-09.review-3.md`), nessun nuovo
+rilievo. Integrazione autorizzata dall'autore per fast-forward di
+`integration`, senza push. CI remota non eseguita; G-MIG-7 NOT_VERIFIED
+(chiuso da P7-08). Round 1
 (`559bbb9`, scorecard `dd74517`) **BLOCKED** da Codex: scorecard
 `PENDING_WINDOWS`, qualifica Full Windows non eseguita
 (`lintra-review-handoffs/T-MIG-P7-09-CODEX-REVIEW.md`). Round 2 (`bacdc3d`,
