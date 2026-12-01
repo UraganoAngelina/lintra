@@ -1,12 +1,13 @@
 name: Desktop adapter
 
+# T-MIG-P8-01: the same events as ci.yml, so the TypeScript/desktop gate runs
+# with the Rust core gate on every push and pull request. No path filter: the
+# adapter compiles the core crate and the embedded bundle (`lintra = { path }`),
+# so a core change must rebuild and retest it.
 on:
   push:
-    branches: [work/p1-foundations]
-    paths:
-      - apps/lintra-desktop/**
-      - .github/workflows/desktop.yml
-      - .gitattributes
+    branches: [main, work/p1-foundations]
+  pull_request:
   workflow_dispatch:
 
 permissions:

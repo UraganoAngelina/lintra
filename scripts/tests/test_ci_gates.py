@@ -1,0 +1,106 @@
+"""T-MIG-P8-01: the dual CI (Rust core + TypeScript desktop) cannot be lowered.
+
+Reads the two workflow files as text (no YAML dependency on the runner):
+- ci.yml (core) and desktop.yml (desktop) run on the same events: push to
+  main and to the default branch work/p1-foundations, every pull request, and
+  by hand; desktop.yml has no path filter, since the adapter compiles the core
+  crate and the embedded bundle;
+- each desktop job, Linux and Windows MSVC, keeps every gate: locked frontend
+  install, strict TypeScript lint, frontend tests, typed build, Rust fmt, test,
+  Clippy with -D warnings and build of the adapter on its target, and the
+  native smoke.
+A removed step or event fails this test, which ci.yml runs with the other
+script tests.
+"""
+from pathlib import Path
+import re
+import unittest
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+EVENTS = ("push", "pull_request", "workflow_dispatch")
+BRANCHES = ("main", "work/p1-foundations")
+TARGETS = {"windows": "x86_64-pc-windows-msvc", "linux": "x86_64-unknown-linux-gnu"}
+
+
+def triggers(text):
+    """The `on:` block, up to the next top-level key."""
+    match = re.search(r"^on:\n(.*?)(?=^\S)", text, re.M | re.S)
+    if not match:
+        raise AssertionError("no on: block")
+    return match.group(1)
+
+
+def job(text, name):
+    """The body of a top-level job, up to the next job or the end."""
+    match = re.search(rf"^  {name}:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
+    if not match:
+        raise AssertionError(f"no job {name}")
+    return match.group(1)
+
+
+def gates(body, target):
+    """The gate commands a desktop job must still run, missing ones listed."""
+    required = [
+        "npm ci --ignore-scripts",
+        "npm run lint",
+        "npm test",
+        "npm run build",
+        "cargo fmt --manifest-path src-tauri/Cargo.toml -- --check",
+        f"cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target {target}",
+        f"cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target {target}",
+        f"cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target {target}",
+        "tests/native_smoke.py",
+    ]
+    missing = [command for command in required if command not in body]
+    if not re.search(r"cargo clippy [^\n]*-- -D warnings", body):
+        missing.append("clippy -D warnings")
+    return missing
+
+
+def check(core, desktop):
+    """Problems of the two workflow texts; empty when the dual CI holds."""
+    problems = []
+    for name, text in (("ci.yml", core), ("desktop.yml", desktop)):
+        block = triggers(text)
+        problems += [f"{name}: no {event} trigger" for event in EVENTS if not re.search(rf"^  {event}:", block, re.M)]
+        push = re.search(r"^  push:\n((?:    .*\n)*)", block, re.M)
+        listed = push.group(1) if push else ""
+        problems += [f"{name}: push does not cover {branch}" for branch in BRANCHES if branch not in listed]
+        if re.search(r"^    (paths|paths-ignore|branches-ignore):", block, re.M):
+            problems.append(f"{name}: event filter skips changes")
+    for name, target in TARGETS.items():
+        body = job(desktop, name)
+        problems += [f"desktop.yml {name}: missing {gate}" for gate in gates(body, target)]
+        if "continue-on-error: true" in body:
+            problems.append(f"desktop.yml {name}: continue-on-error")
+    return problems
+
+
+class CiGateTests(unittest.TestCase):
+    def setUp(self):
+        self.core = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+        self.desktop = (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
+
+    def test_current_workflows_keep_the_dual_gate(self):
+        self.assertEqual(check(self.core, self.desktop), [])
+
+    def test_each_lowering_is_caught(self):
+        lowered = {
+            "desktop path filter": (self.core, self.desktop.replace("  pull_request:\n", "  pull_request:\n    paths:\n      - apps/lintra-desktop/**\n", 1)),
+            "desktop without pull requests": (self.core, self.desktop.replace("  pull_request:\n", "", 1)),
+            "core push only on main": (self.core.replace("branches: [main, work/p1-foundations]", "branches: [main]", 1), self.desktop),
+            "windows lint removed": (self.core, self.desktop.replace("npm run lint", "echo skipped", 1)),
+            "linux clippy warnings allowed": (self.core, self.desktop[:self.desktop.index("  linux:")]
+                                              + self.desktop[self.desktop.index("  linux:"):].replace("-- -D warnings", "", 1)),
+            "windows target changed": (self.core, self.desktop.replace("--target x86_64-pc-windows-msvc", "--target x86_64-pc-windows-gnu")),
+            "linux smoke removed": (self.core, self.desktop.replace("xvfb-run -a python3 tests/native_smoke.py", "true", 1)),
+            "failures tolerated": (self.core, self.desktop.replace("    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    continue-on-error: true\n", 1)),
+        }
+        for name, (core, desktop) in lowered.items():
+            with self.subTest(name):
+                self.assertNotEqual(core + desktop, self.core + self.desktop, "the mutation did not apply")
+                self.assertTrue(check(core, desktop), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

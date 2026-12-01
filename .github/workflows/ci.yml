@@ -1,8 +1,10 @@
 name: CI
 
+# T-MIG-P8-01: the default branch is work/p1-foundations; pushes to it run the
+# gate too (jobs and steps unchanged).
 on:
   push:
-    branches: [main]
+    branches: [main, work/p1-foundations]
   pull_request:
   workflow_dispatch:
     inputs:
