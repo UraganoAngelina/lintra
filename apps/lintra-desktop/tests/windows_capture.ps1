@@ -16,7 +16,10 @@
 # Sizes are CSS pixels; the harness is per-monitor DPI aware and converts them
 # with the window DPI, so the same scenarios hold at 100% and 200% scaling.
 # -Scale2 runs the 200% set (requires a 192 DPI desktop, e.g. 1920x1080 at 200%).
-param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows, [string] $Only)
+# T-MIG-P7-08 (checkpoint P7): -Flows also runs the injection-* scenarios of
+# T-MIG-P7-02 against a loopback collector; -Privacy -Flows runs the privacy
+# sessions of T-MIG-P7-03 instead of the scenarios.
+param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows, [string] $Only, [switch] $Privacy)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if (Test-Path -LiteralPath $Output) { throw 'Refusing to overwrite capture evidence' }
@@ -138,6 +141,15 @@ $p6Scenarios = @(
     @('results-full-detail-context-workarea', $null, ($fullResults + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
     @('results-full-export-workarea', $null, ($fullResults + @($T) * 11 + @('{ENTER}', 'DIALOG:rf', 'WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true })
 )
+# T-MIG-P7-02 on WebView2, keys of native_capture.py: hostile.txt on the
+# hostile bundle (trace and field names, an allowed value), then the grid, the
+# detail of the first row and the values of its domain.
+$hostile = $select + @($T, '{ENTER}', 'DIALOG:hostile.txt', 'WAIT') + $start + $toResults
+$p7Scenarios = @(
+    @('injection-results-workarea', $null, $hostile, 'light', @{ bundle = 'hostile' }),
+    @('injection-detail-workarea', $null, ($hostile + @($T) * 9 + @('{DOWN}', 'WAIT', 'WAIT')), 'light', @{ bundle = 'hostile' }),
+    @('injection-domain-values-workarea', $null, ($hostile + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT', $T, '{ENTER}', 'WAIT', 'WAIT')), 'light', @{ bundle = 'hostile' })
+)
 $flowScenarios = @(
     @('analisi-workarea', $null, @(), 'light', @{}),
     @('analisi-dark-workarea', $null, @(), 'dark', @{}),
@@ -170,11 +182,15 @@ if ($Flows) {
     # -Scale2 -Flows (P508-03): the 200% set, the analysis form by keyboard in
     # the minimum work area (focus scrolls the form) and the close during a run.
     if ($Scale2) {
+        # T-MIG-P7-08: Risultati at 200% too, grid and domain values (the views
+        # of the overflow corrected in T-MIG-P7-06), keys as the P6 scenarios.
         $scenarios = $scaledScenarios + @(
             @('scale2-input-partial-workarea', $null, $file, 'light', @{}),
-            @('scale2-run-completed-workarea', $null, ($file + $start + @('WAIT')), 'light', @{})
+            @('scale2-run-completed-workarea', $null, ($file + $start + @('WAIT')), 'light', @{}),
+            @('scale2-results-grid-workarea', $null, $grid, 'light', @{}),
+            @('scale2-results-domain-values-workarea', $null, ($fields + @($T) * 9 + @('{DOWN}', '{DOWN}', 'WAIT', 'WAIT') + @($T) * 3 + @('{ENTER}', 'WAIT', 'WAIT', $T, '{ENTER}', 'WAIT', 'WAIT')), 'light', @{})
         )
-    } else { $scenarios = $flowScenarios + $p6Scenarios }
+    } else { $scenarios = $flowScenarios + $p6Scenarios + $p7Scenarios }
     if ($Only) {
         $prefixes = $Only -split ','
         $chosen = @($scenarios | Where-Object { $name = $_[0]; $prefixes | Where-Object { $name.StartsWith($_) } })
@@ -421,28 +437,292 @@ function Invoke-CloseDuringRun {
     return $record
 }
 
+# T-MIG-P7-03 on WebView2 (-Privacy -Flows), the sessions of privacy_capture.py.
+# The sentinel of sentinel.txt (F2 of its only record) stands for personal
+# data: Rust reports it as the value read, the grid and the detail show it.
+# After each session every file of the app's surfaces is searched for it in
+# ASCII and UTF-16LE: the WebView2 profile (%LOCALAPPDATA%\it.lintra.desktop,
+# EBWebView), the configuration (%APPDATA%\it.lintra.desktop), the private
+# TEMP of the session and the per-user crash dumps and WER reports.
+# - closed: normal close. Expected exit 0, the report spool holds the sentinel
+#   while open, no spool and no sentinel anywhere after the exit.
+# - killed: TerminateProcess with the report published, then a new launch on
+#   the same TEMP. Expected: the spool of the killed run is left (D05),
+#   owned by the account with no Everyone/Users/Authenticated Users/Guests
+#   access, untouched by the next launch, which shows no report; the
+#   sentinel is nowhere else.
+# A crash dump is not provoked (no external way to crash the app without a
+# debugger): the WER LocalDumps policy is recorded, as the dump limitation.
+$privacyRun = $select + @($T, '{ENTER}', 'DIALOG:sentinel.txt', 'WAIT') + $start + $toResults
+$privacyDetail = @($T) * 9 + @('{DOWN}', 'WAIT', 'WAIT', $T, $T, 'WAIT')
+$sentinel = $null
+$profileDirectory = Join-Path $env:LOCALAPPDATA 'it.lintra.desktop'
+# Everyone, Users, Authenticated Users, Guests: SIDs, names are localized.
+$broadSids = @('S-1-1-0', 'S-1-5-32-545', 'S-1-5-11', 'S-1-5-32-546')
+
+function Get-SentinelHits([byte[]] $bytes, [int] $length) {
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $text = $latin1.GetString($bytes, 0, $length)
+    $hits = [ordered]@{}
+    $patterns = [ordered]@{ ascii = $sentinel; utf16le = $latin1.GetString([Text.Encoding]::Unicode.GetBytes($sentinel)) }
+    foreach ($name in $patterns.Keys) {
+        $count = ([regex]::Matches($text, [regex]::Escape($patterns[$name]))).Count
+        if ($count) { $hits[$name] = $count }
+    }
+    return $hits
+}
+
+function Read-Shared([string] $path) {
+    # Shared read: a WebView2 helper may still hold the file open.
+    $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'ReadWrite, Delete')
+    try {
+        $bytes = [byte[]]::new($stream.Length); $read = 0
+        while ($read -lt $bytes.Length) { $n = $stream.Read($bytes, $read, $bytes.Length - $read); if ($n -le 0) { break }; $read += $n }
+        return @{ bytes = $bytes; length = $read }
+    } finally { $stream.Dispose() }
+}
+
+function Find-Sentinel([string] $root, [switch] $SkipSpools) {
+    # Files under root holding the sentinel, or that cannot be read (both fail
+    # the session). -SkipSpools leaves out the run spools, checked apart.
+    $found = @()
+    if (-not (Test-Path -LiteralPath $root)) { return ,$found }
+    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue) {
+        $relative = $file.FullName.Substring($root.Length).TrimStart('\')
+        if ($SkipSpools -and $relative -like 'lintra-desktop-run-*') { continue }
+        try {
+            $data = Read-Shared $file.FullName
+            $hits = Get-SentinelHits $data.bytes $data.length
+            if ($hits.Count) { $found += [ordered]@{ path = $relative; bytes = $data.length; hits = $hits } }
+        } catch { $found += [ordered]@{ path = $relative; unreadable = $_.Exception.Message } }
+    }
+    return ,$found
+}
+
+function Get-PrivacySurfaces([switch] $SkipSpools) {
+    return [ordered]@{
+        profile = Find-Sentinel $profileDirectory
+        configuration = Find-Sentinel $configDirectory
+        temp = Find-Sentinel $runTemp -SkipSpools:$SkipSpools
+        crash_dumps = Find-Sentinel (Join-Path $env:LOCALAPPDATA 'CrashDumps')
+        wer = Find-Sentinel (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\WER')
+    }
+}
+
+function Test-Clean($surfaces) { return -not ($surfaces.Values | Where-Object { $_.Count -gt 0 }) }
+
+function Get-RunSpools {
+    # Run spools of the session TEMP: files with size, SHA-256 and hits; the
+    # directory owner and its access rules (SID, rights, allow/deny, inherited).
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    return ,@(Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' -Force | ForEach-Object {
+        $acl = Get-Acl -LiteralPath $_.FullName
+        $rules = @($acl.Access | ForEach-Object { [ordered]@{
+            sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+            rights = "$($_.FileSystemRights)"; type = "$($_.AccessControlType)"; inherited = $_.IsInherited } })
+        $owner = ([Security.Principal.NTAccount]$acl.Owner).Translate([Security.Principal.SecurityIdentifier]).Value
+        [ordered]@{
+            name = $_.Name; owner_is_account = ($owner -eq $me); rules = $rules
+            broad_access = @($rules | Where-Object { $_.type -eq 'Allow' -and $broadSids -contains $_.sid }).Count -gt 0
+            files = @(Get-ChildItem -LiteralPath $_.FullName -File -Force | ForEach-Object {
+                $data = Read-Shared $_.FullName
+                [ordered]@{ name = $_.Name; bytes = $data.length
+                    sha256 = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($data.bytes, 0, $data.length)).Replace('-', '').ToLowerInvariant()
+                    hits = Get-SentinelHits $data.bytes $data.length } })
+        } })
+}
+
+function Wait-WebViewExit {
+    # The WebView2 processes of the instance (their command line names the
+    # app's profile) outlive it briefly: the profile is read once they end.
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    do {
+        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*it.lintra.desktop*' })
+        if ($left.Count -eq 0) { return }
+        Start-Sleep -Seconds 1
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw "WebView2 processes of the app still running: $($left.ProcessId -join ', ')"
+}
+
+function Start-Lintra {
+    # Launch with the current environment; the visible owned window, painted.
+    $app = Start-Process -FilePath $Exe -PassThru
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    do { Start-Sleep -Milliseconds 300; $window = [LintraShellWindow]::FindVisible([uint32]$app.Id, 'Lintra') } until ($app.HasExited -or $window -ne [IntPtr]::Zero -or [DateTime]::UtcNow -ge $deadline)
+    if ($window -eq [IntPtr]::Zero) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw "Lintra window not visible after 30 s: $([LintraShellWindow]::Describe([uint32]$app.Id))" }
+    if ($app.SessionId -ne $session) { Stop-Process -Id $app.Id -Force; throw 'Window outside this console session' }
+    Wait-StableRender $window 60
+    return @{ app = $app; window = $window }
+}
+
+function Send-LintraKeys($app, [IntPtr] $window, $keys) {
+    foreach ($key in $keys) {
+        if ($key -eq 'WAIT') { Start-Sleep -Milliseconds 1500; continue }
+        if ($key.StartsWith('DIALOG:')) { Invoke-Dialog $app $window $key.Substring(7); continue }
+        Assert-Foreground $window
+        [Windows.Forms.SendKeys]::SendWait($key); Start-Sleep -Milliseconds 400
+    }
+    Wait-StableRender $window 30
+}
+
+function Save-LintraCapture([IntPtr] $window, [string] $name) {
+    Assert-Foreground $window
+    $client = [LintraShellWindow+Rect]::new(); [LintraShellWindow]::GetClientRect($window, [ref]$client) | Out-Null
+    $origin = [LintraShellWindow+Point]::new(); [LintraShellWindow]::ClientToScreen($window, [ref]$origin) | Out-Null
+    $bitmap = [Drawing.Bitmap]::new($client.Right, $client.Bottom)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    try {
+        $graphics.CopyFromScreen([Drawing.Point]::new($origin.X, $origin.Y), [Drawing.Point]::Empty, $bitmap.Size)
+        $image = Join-Path $Output "$name.png"
+        $bitmap.Save($image, [Drawing.Imaging.ImageFormat]::Png)
+        return (Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()
+    } finally { $graphics.Dispose(); $bitmap.Dispose() }
+}
+
+function Close-Lintra($app, [IntPtr] $window) {
+    if (-not [LintraShellWindow]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) -or -not $app.WaitForExit(15000)) { throw 'Normal close failed' }
+    if ($app.ExitCode -ne 0) { throw "Exit code $($app.ExitCode) after a normal close" }
+}
+
+function Invoke-PrivacyClosed {
+    $record = [ordered]@{ name = 'closed'; passed = $false }
+    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
+    Set-RunEnvironment @{ bundle = 'sentinel' }
+    $lintra = $null
+    try {
+        $lintra = Start-Lintra
+        Send-LintraKeys $lintra.app $lintra.window $privacyRun
+        $record.results_sha256 = Save-LintraCapture $lintra.window 'privacy-closed-results'
+        Send-LintraKeys $lintra.app $lintra.window $privacyDetail
+        $record.detail_sha256 = Save-LintraCapture $lintra.window 'privacy-closed-detail'
+        $record.spools_while_open = Get-RunSpools
+        if (-not ($record.spools_while_open.files | Where-Object { $_.name -eq 'errors.jsonl' -and $_.hits.Count })) { throw 'The published report does not hold the sentinel' }
+        Close-Lintra $lintra.app $lintra.window
+        $record.exit_code = $lintra.app.ExitCode
+        Wait-WebViewExit
+        $record.spools_after_exit = Get-RunSpools
+        $record.surfaces = Get-PrivacySurfaces
+        # The file dialog records the chosen file (a shortcut, the name, not
+        # the content) in the account's recent items: recorded as a limitation.
+        $record.recent_items_shortcut = Test-Path -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Recent\sentinel.txt.lnk')
+        if ($record.spools_after_exit.Count) { throw 'Run spool left after a normal close' }
+        if (-not (Test-Clean $record.surfaces)) { throw 'Sentinel or unreadable file outside the run spool' }
+        $record.passed = $true
+    } catch { $record.error = $_.Exception.Message }
+    finally { if ($lintra -and -not $lintra.app.HasExited) { Stop-Process -Id $lintra.app.Id -Force -ErrorAction SilentlyContinue } }
+    return $record
+}
+
+function Invoke-PrivacyKilled {
+    $record = [ordered]@{ name = 'killed'; passed = $false }
+    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
+    Set-RunEnvironment @{ bundle = 'sentinel' }
+    $lintra = $null; $again = $null
+    try {
+        $lintra = Start-Lintra
+        Send-LintraKeys $lintra.app $lintra.window $privacyRun
+        $record.before_kill_sha256 = Save-LintraCapture $lintra.window 'privacy-killed-results'
+        Stop-Process -Id $lintra.app.Id -Force
+        if (-not $lintra.app.WaitForExit(30000)) { throw 'Killed process did not end' }
+        $record.kill_exit = $lintra.app.ExitCode
+        Wait-WebViewExit
+        $left = Get-RunSpools
+        $record.spools_after_kill = $left
+        $record.surfaces_after_kill = Get-PrivacySurfaces -SkipSpools
+        if ($left.Count -ne 1) { throw "Expected the one spool of the killed run, found $($left.Count)" }
+        if (-not $left[0].owner_is_account -or $left[0].broad_access) { throw 'Spool of the killed run not private to the account' }
+        if (-not ($left[0].files | Where-Object { $_.name -eq 'errors.jsonl' -and $_.hits.Count })) { throw 'The spool of the killed run does not hold the report' }
+        # Same TEMP and bundle: the new instance starts with no report and
+        # leaves the spool as it was, for the operator (D05).
+        $again = Start-Lintra
+        $record.restart_sha256 = Save-LintraCapture $again.window 'privacy-restart-analisi'
+        Send-LintraKeys $again.app $again.window @($T, $T, $T, '{ENTER}', 'WAIT')
+        $record.restart_results_sha256 = Save-LintraCapture $again.window 'privacy-restart-risultati'
+        Close-Lintra $again.app $again.window
+        $record.restart_exit = $again.app.ExitCode
+        Wait-WebViewExit
+        $record.spools_after_restart = Get-RunSpools
+        $record.surfaces_after_restart = Get-PrivacySurfaces -SkipSpools
+        if (($record.spools_after_restart | ConvertTo-Json -Depth 6) -ne ($left | ConvertTo-Json -Depth 6)) { throw 'The next launch changed the spool of the killed run' }
+        if (-not (Test-Clean $record.surfaces_after_kill) -or -not (Test-Clean $record.surfaces_after_restart)) { throw 'Sentinel or unreadable file outside the run spool' }
+        $record.passed = $true
+    } catch { $record.error = $_.Exception.Message }
+    finally {
+        foreach ($instance in @($lintra, $again)) { if ($instance -and -not $instance.app.HasExited) { Stop-Process -Id $instance.app.Id -Force -ErrorAction SilentlyContinue } }
+    }
+    return $record
+}
+
+function Get-WerState {
+    # WER LocalDumps policy (machine and user) and any report naming the app.
+    $state = [ordered]@{ dump_provoked = $false; reason = 'No external way to crash the app without a debugger' }
+    foreach ($hive in @('HKLM', 'HKCU')) {
+        $key = "${hive}:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps"
+        $state["local_dumps_$hive"] = if (Test-Path $key) { (Get-ItemProperty $key | Select-Object DumpFolder, DumpCount, DumpType | ConvertTo-Json -Compress) } else { $null }
+    }
+    $state.reports_naming_app = @(foreach ($folder in @((Join-Path $env:LOCALAPPDATA 'CrashDumps'), (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\WER'))) {
+        if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*lintra*' } | ForEach-Object { $_.FullName } } })
+    return $state
+}
+
+# T-MIG-P7-02 on WebView2: every hostile string of the injection bundle points
+# at this loopback port (native_capture.COLLECTOR_PORT), so a markup
+# injection, a CSP bypass or a remote load shows up as a connection. The
+# backlog keeps a completed connection until accepted, so draining it after
+# each scenario counts what that scenario caused.
+$collectorPort = 49183
+$collector = $null
+function Get-CollectorConnections {
+    $count = 0
+    while ($collector.Pending()) { $collector.AcceptTcpClient().Close(); $count++ }
+    return $count
+}
+
 try {
     if ($result.elevated -or $session -eq 0 -or $session -ne $result.console_session) {
         throw 'A real non-elevated console desktop is required'
     }
-    foreach ($item in $scenarios) { $result.scenarios += Invoke-Scenario $item[0] $item[1] $item[2] $item[3] $(if ($item.Count -gt 4) { $item[4] } else { @{} }) }
-    if ($Flows -and -not $Only) { $result.close_during_run = Invoke-CloseDuringRun }
-    # G-MIG-6: the reports the export scenarios saved (r.jsonl, rf.xlsx and
-    # their summaries), copied next to the captures with size and SHA-256.
-    if ($Flows) {
-        $result.exported = @(Get-ChildItem -LiteralPath $Flows -File | Where-Object { $_.Name -match '^(r|rf)\.' } | ForEach-Object {
-            Copy-Item -LiteralPath $_.FullName -Destination $Output
-            [ordered]@{ name = $_.Name; bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
+    if ($Privacy) {
+        if (-not $Flows) { throw '-Privacy requires -Flows' }
+        $script:sentinel = [IO.File]::ReadAllText((Join-Path $Flows 'sentinel.txt')).Trim().Substring(3)
+        if ($sentinel -notmatch '^[A-Z0-9]{20}$') { throw 'sentinel.txt does not hold the 20-character sentinel' }
+        $result.sentinel = $sentinel
+        $result.privacy = @((Invoke-PrivacyClosed), (Invoke-PrivacyKilled))
+        $result.wer = Get-WerState
+        $result.passed = -not ($result.privacy | Where-Object { -not $_.passed })
+    } else {
+        if ($scenarios | Where-Object { $_[0].StartsWith('injection-') }) {
+            $script:collector = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $collectorPort)
+            $collector.Start()
+            $result.collector_port = $collectorPort
+        }
+        foreach ($item in $scenarios) {
+            $record = Invoke-Scenario $item[0] $item[1] $item[2] $item[3] $(if ($item.Count -gt 4) { $item[4] } else { @{} })
+            if ($item[0].StartsWith('injection-')) {
+                $record.collector_connections = Get-CollectorConnections
+                if ($record.collector_connections -ne 0) { $record.passed = $false; $record.error = "Loopback collector reached $($record.collector_connections) times" }
+            }
+            $result.scenarios += $record
+        }
+        if ($Flows -and -not $Only) { $result.close_during_run = Invoke-CloseDuringRun }
+        # G-MIG-6: the reports the export scenarios saved (r.jsonl, rf.xlsx and
+        # their summaries), copied next to the captures with size and SHA-256.
+        if ($Flows) {
+            $result.exported = @(Get-ChildItem -LiteralPath $Flows -File | Where-Object { $_.Name -match '^(r|rf)\.' } | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination $Output
+                [ordered]@{ name = $_.Name; bytes = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
+        }
+        # A key sequence must change the pixels of the untouched capture with the
+        # same size and system theme.
+        foreach ($record in $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -gt 0 }) {
+            $base = $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -eq 0 -and $_.system_theme -eq $record.system_theme -and "$($_.captured)" -eq "$($record.captured)" } | Select-Object -First 1
+            if ($null -eq $base -or $base.image_sha256 -eq $record.image_sha256) { $record.passed = $false; $record.error = 'No pixel change against the baseline' }
+        }
+        $result.passed = -not ($result.scenarios | Where-Object { -not $_.passed }) -and (-not $Flows -or $Only -or $result.close_during_run.passed)
     }
-    # A key sequence must change the pixels of the untouched capture with the
-    # same size and system theme.
-    foreach ($record in $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -gt 0 }) {
-        $base = $result.scenarios | Where-Object { $_.passed -and $_.keys.Count -eq 0 -and $_.system_theme -eq $record.system_theme -and "$($_.captured)" -eq "$($record.captured)" } | Select-Object -First 1
-        if ($null -eq $base -or $base.image_sha256 -eq $record.image_sha256) { $record.passed = $false; $record.error = 'No pixel change against the baseline' }
-    }
-    $result.passed = -not ($result.scenarios | Where-Object { -not $_.passed }) -and (-not $Flows -or $Only -or $result.close_during_run.passed)
 } catch { $result.error = $_.Exception.Message }
 finally {
+    if ($collector) { $collector.Stop() }
     Remove-Item Env:LINTRA_SCHEMA_DIR, Env:LINTRA_REFERENCE_DATA_DIR -ErrorAction SilentlyContinue
     if ($budgetTouched) {
         if ($null -ne $savedBudget) { [IO.File]::WriteAllBytes($budgetPath, $savedBudget) }

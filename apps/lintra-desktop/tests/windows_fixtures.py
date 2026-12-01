@@ -8,7 +8,11 @@ same builders, so Linux and Windows captures run on identical bytes:
   and, unless --no-big, big.txt (245 MB, only for the P5 run/cancel scenarios);
 - bundle/: the external Full bundle (S, T, unit, year);
 - reference/: fields.txt's LocalOnly bundle with F2 bound to a verified
-  reference dataset (P6-06).
+  reference dataset (P6-06);
+- hostile/ and hostile.txt: the content injection bundle and input of
+  native_capture.py (T-MIG-P7-02), for the injection-* scenarios;
+- sentinel/ and sentinel.txt: the privacy bundle and the record holding the
+  sentinel of privacy_capture.py (T-MIG-P7-03), for -Privacy.
 Copy the directory to the VM and pass it as -Flows.
 """
 import sys
@@ -16,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import native_capture  # noqa: E402  (same bundle builders as the Linux campaign)
+import privacy_capture  # noqa: E402
 
 INPUTS = {
     "partial.txt": b"001A  \n" * 20000,
@@ -27,6 +32,8 @@ INPUTS = {
     "invalid.txt": b"001A\n" * 100_000,
     "fields.txt": b"002B  \n00XA  \n",
     "fullsr.txt": b"01AAXX\n02CCYY\nbad\n",
+    "hostile.txt": b"<i><b>\n",  # P7-02: F1 "<i>", F2 "<b>", as native_capture.py
+    "sentinel.txt": f"001{privacy_capture.SENTINEL}\n".encode(),  # P7-03
 }
 
 
@@ -41,6 +48,8 @@ def main():
                 big.write(b"001A  \n" * 100_000)
     native_capture.full_bundle(root / "bundle")
     native_capture.verified_reference(root / "reference")
+    native_capture.hostile_bundle(root / "hostile")
+    privacy_capture.sentinel_bundle(root / "sentinel")
     print("WINDOWS_FIXTURES_DONE", root)
 
 
