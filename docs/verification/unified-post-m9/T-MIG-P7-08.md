@@ -1,7 +1,11 @@
 # T-MIG-P7-08 — Gate sicurezza/performance e release candidate (G-MIG-7)
 
-Data 1 dicembre 2026. Stato: **BLOCKED** (non DONE), rework del round 1 in
-attesa di una decisione dell'autore. Round 1 (`e380821`) **BLOCKED** da Codex
+Data 1 dicembre 2026. Stato: **DONE** per decisione dell'autore del
+1° dicembre (vedi [Decisione dell'autore](#decisione-dellautore)): G-MIG-7
+PASS con gli intervalli di frame su Windows esclusi esplicitamente. Il
+rework non è stato rivisto da Codex: l'autore ha autorizzato integrazione e
+chiusura senza un secondo round. Integrazione per fast-forward di
+`integration`, senza push. Round 1 (`e380821`) **BLOCKED** da Codex
 (`lintra-review-handoffs/T-MIG-P7-08.review-1.md`): misure prestazionali
 incomplete (R1), due MAJOR del banco privacy (R2, R3), geometria del 200%
 (R4); risposta in [Rework del round 1](#rework-del-round-1). Prerequisiti
@@ -25,8 +29,10 @@ nel kit.
 
 ## Esito
 
-**G-MIG-7 BLOCKED** su una sola voce: gli **intervalli di frame su Windows**
-non sono misurabili nella VM. Il protocollo (MIGRATION_PERFORMANCE_BUDGET,
+**G-MIG-7 PASS per decisione dell'autore.** L'unica voce non misurata, gli
+**intervalli di frame su Windows**, è esclusa esplicitamente dal gate
+dall'autore (sotto); prima della decisione il gate era BLOCKED perché
+quella voce non è misurabile nella VM. Il protocollo (MIGRATION_PERFORMANCE_BUDGET,
 riga 19 e 62) li richiede per OS e una scheda incompleta non rende PASS il
 gate; serve una decisione dell'autore (vedi
 [Decisione richiesta](#decisione-richiesta)). Tutte le altre voci hanno
@@ -47,7 +53,7 @@ soglia numerica è ratificata: le misure sono riportate, non giudicate.
 | Race e cleanup | P7-05; chiusura durante la run su Windows 100% e 200% (exit 0, nessuno spool) | PASS |
 | Qualifica Full end-to-end | scorecard P7-09 su `783473c` (prodotto = `51d56d9`), Linux PASS, Windows 53/53 | PASS |
 | Benchmark 300k/1M p95/RSS, per fase e per OS | sotto: Linux e Windows (bridge con fasi, binario con latenze e memoria per processo) | misurato |
-| Intervalli di frame per OS | Linux: `WAYLAND_DEBUG`, misurati; **Windows: NOT_MEASURED** (VM senza GPU, PresentMon non riceve present) | **BLOCKED** |
+| Intervalli di frame per OS | Linux: `WAYLAND_DEBUG`, misurati; **Windows: NOT_MEASURED** (VM senza GPU, PresentMon non riceve present) | Linux misurato; Windows **escluso dall'autore** |
 | Native regression SQLite senza dati reali | P7-07, golden e storico byte-identici contro la baseline `cb70bee` | PASS |
 
 ## Run remote sullo SHA
@@ -363,7 +369,16 @@ protocollo) e in questa VM non si possono misurare. Possibilità:
    successivo con hardware reale (G-MIG-8 o U-PERF-02), lasciandola
    NOT_MEASURED senza waiver implicito.
 
-Finché l'autore non sceglie, G-MIG-7 resta BLOCKED.
+## Decisione dell'autore
+
+1° dicembre 2026, in risposta alla domanda sulla voce bloccata: l'autore
+non dispone di un Windows 11 con GPU e autorizza a **non considerare gli
+intervalli di frame su Windows** fra le verifiche che il gate deve
+assicurare; se è l'ultima verifica mancante, G-MIG-7 è considerato passato
+e si procede con integrazione, chiusura e la fase MIG-P8. Era l'ultima.
+La voce resta NOT_MEASURED (non misurata, non dichiarata buona) e può
+essere ripresa su hardware con GPU in G-MIG-8 o U-PERF-02. Il rework non
+ha avuto un secondo round di Codex.
 
 ## Release candidate
 
