@@ -12,7 +12,9 @@ Windows rows are read from the evidence of the Windows 11 VM (--windows DIR,
 layout in windows()): the same contract and bridge tests built with MSVC, the
 Full scenarios of windows_capture.ps1 on WebView2 and the Full XLSX the app
 saved there checked against the CLI. The VM must have built the zip of
-`git archive` of this very SHA. Without --windows the Windows row is PENDING,
+`git archive` of this very SHA in a fresh root, every build step must have
+exited 0 (exit-codes.txt ending in BUILD_DONE), and the captures must come
+from the binary of that build. Without --windows the Windows row is PENDING,
 never PASS.
 
 Usage: python3 tests/full_scorecard.py <product binary> <lintra CLI> <out dir> [--windows DIR]
@@ -56,6 +58,8 @@ WINDOWS_NATIVE = ["full-selection-workarea", "full-run-completed-workarea", "ful
                   "full-run-cancelled-workarea", "full-run-completed-640x480", "full-parameter-blocked-workarea",
                   "full-prepare-refused-workarea", "full-run-invalid-workarea", "full-monitor-later-workarea",
                   "results-full-workarea", "results-full-detail-context-workarea", "results-full-export-workarea"]
+# Steps of windows_full_build.ps1 besides the contract cases (contract\<case id>).
+WINDOWS_STEPS = ["desktop-fmt", "bridge", "desktop-clippy", "desktop-build", "core-cli-full-clippy"]
 
 
 def passed(output):
@@ -113,32 +117,58 @@ def text(path):
     return decoded.replace("\r\n", "\n")
 
 
-def windows(directory, cli, sha, log):
-    """Rows from DIR: manifest.json {archive_sha256, ...}, contract/<case id>.log,
-    bridge.log, capture/ (windows_capture.ps1 output with receipt.json, rf.xlsx)."""
+def exit_codes(directory):
+    """Step name -> exit code from exit-codes.txt (windows_full_build.ps1), or {}
+    when the file is missing or the build did not end with BUILD_DONE. A step
+    whose code is not an integer (cargo never ran) is absent, so it fails."""
+    source = directory / "exit-codes.txt"
+    lines = [line.strip() for line in text(source).splitlines()] if source.is_file() else []
+    if "BUILD_DONE" not in lines:
+        return {}
+    return {m.group(1): int(m.group(2)) for m in (re.fullmatch(r"([^=\s]+)=(-?\d+)", line) for line in lines) if m}
+
+
+def windows_evidence(directory, archive_sha256):
+    """Rows from DIR, all but the XLSX oracle: manifest.json {archive_sha256,
+    fresh_root, exe_sha256, ...}, exit-codes.txt, contract/<case id>.log,
+    bridge.log, capture-exit.txt and capture/receipt.json (windows_capture.ps1).
+    A row passes only with its exit code 0 and the test reported ok."""
     rows = []
     manifest = json.loads(text(directory / "manifest.json"))
-    archive = subprocess.run(["git", "archive", "--format=zip", sha], cwd=ROOT, capture_output=True, check=True).stdout
-    rows.append({"id": "windows_built_this_sha", "status": "PASS" if manifest.get("archive_sha256") == hashlib.sha256(archive).hexdigest() else "FAIL"})
+    built = manifest.get("archive_sha256") == archive_sha256 and manifest.get("fresh_root") is True
+    rows.append({"id": "windows_built_this_sha", "status": "PASS" if built else "FAIL"})
+    codes = exit_codes(directory)
+    rows += [{"id": f"exit:{step}", "status": "PASS" if codes.get(step) == 0 else "FAIL"} for step in WINDOWS_STEPS]
     for case in json.loads((ROOT / "docs/migration/ipc-v1/full-cases.json").read_text())["cases"]:
         source = directory / "contract" / f"{case['id']}.log"
         test = WINDOWS_COUNTERPART.get(case["id"], case["test"])
-        ok = source.is_file() and test in passed(text(source))
+        ok = codes.get(f"contract\\{case['id']}") == 0 and source.is_file() and test in passed(text(source))
         rows.append({"id": f"contract:{case['id']}", "test": test, "status": "PASS" if ok else "FAIL"})
-    bridge_ok = passed(text(directory / "bridge.log")) if (directory / "bridge.log").is_file() else set()
+    bridge_ok = passed(text(directory / "bridge.log")) if codes.get("bridge") == 0 and (directory / "bridge.log").is_file() else set()
     rows += [{"id": f"bridge:{name}", "status": "PASS" if any(t.endswith(name) for t in bridge_ok) else "FAIL"} for name in FULL]
+    capture_exit = directory / "capture-exit.txt"
+    rows.append({"id": "exit:capture", "status": "PASS" if capture_exit.is_file() and text(capture_exit).strip() == "0" else "FAIL"})
     receipt = json.loads(text(directory / "capture/receipt.json"))
     console = receipt.get("passed") is True and receipt.get("elevated") is False and receipt.get("session") == receipt.get("console_session")
     rows.append({"id": "windows_capture_console_non_elevated", "status": "PASS" if console else "FAIL"})
+    exe = manifest.get("exe_sha256")
+    rows.append({"id": "windows_capture_is_this_build", "status": "PASS" if isinstance(exe, str) and len(exe) == 64 and receipt.get("exe_sha256") == exe else "FAIL"})
     seen = {item["name"]: item for item in receipt.get("scenarios", [])}
     for name in WINDOWS_NATIVE:
         item = seen.get(name, {})
         rows.append({"id": f"native:{name}", "status": "PASS" if item.get("passed") is True and item.get("keys") else "FAIL",
                      "image_sha256": item.get("image_sha256")})
+    return rows, receipt.get("exe_sha256")
+
+
+def windows(directory, cli, sha, log):
+    """windows_evidence() against `git archive` of SHA, plus the XLSX oracle on capture/rf.xlsx."""
+    archive = subprocess.run(["git", "archive", "--format=zip", sha], cwd=ROOT, capture_output=True, check=True).stdout
+    rows, exe = windows_evidence(directory, hashlib.sha256(archive).hexdigest())
     code, out = run([sys.executable, "tests/full_xlsx_oracle.py", str(cli), str(directory / "capture/rf.xlsx")], DESKTOP)
     log.write(f"== windows xlsx oracle exit {code}\n{out}\n")
     rows.append({"id": "full_xlsx_equals_cli", "status": "PASS" if code == 0 else "FAIL"})
-    return rows, receipt.get("exe_sha256")
+    return rows, exe
 
 
 def windows_cases():
@@ -152,6 +182,58 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def windows_negatives(temporary):
+    """Synthetic VM evidence: the complete set passes; each defect alone fails."""
+    import shutil
+    archive, exe = "a" * 64, "b" * 64
+    cases = json.loads((ROOT / "docs/migration/ipc-v1/full-cases.json").read_text())["cases"]
+    good = temporary / "good"
+    (good / "contract").mkdir(parents=True)
+    (good / "capture").mkdir()
+    steps = WINDOWS_STEPS + [f"contract\\{c['id']}" for c in cases]
+    (good / "exit-codes.txt").write_text("".join(f"== {s} 10:00:00\n{s}=0\n" for s in steps) + "BUILD_DONE\n")
+    (good / "manifest.json").write_text(json.dumps({"archive_sha256": archive, "fresh_root": True, "exe_sha256": exe}))
+    for c in cases:
+        (good / "contract" / f"{c['id']}.log").write_text(f"test {WINDOWS_COUNTERPART.get(c['id'], c['test'])} ... ok\n")
+    (good / "bridge.log").write_text("".join(f"test {name} ... ok\n" for name in FULL))
+    (good / "capture-exit.txt").write_text("0\n")
+    (good / "capture/receipt.json").write_text(json.dumps({
+        "passed": True, "elevated": False, "session": 1, "console_session": 1, "exe_sha256": exe,
+        "scenarios": [{"name": n, "passed": True, "keys": ["k"]} for n in WINDOWS_NATIVE]}))
+
+    def status(directory):
+        return {row["id"]: row["status"] for row in windows_evidence(directory, archive)[0]}
+    assert set(status(good).values()) == {"PASS"}, status(good)
+
+    def edit(name, old, new):
+        def apply(directory):
+            path = directory / name
+            assert path.read_text().count(old) == 1, (name, old)
+            path.write_text(path.read_text().replace(old, new))
+        return apply
+    negatives = {
+        # R2: evidence of another build or archive.
+        "windows_capture_is_this_build": [edit("capture/receipt.json", exe, "0" * 64),
+                                          edit("manifest.json", f'"{exe}"', "null")],
+        "windows_built_this_sha": [edit("manifest.json", archive, "c" * 64),
+                                   edit("manifest.json", '"fresh_root": true', '"fresh_root": false')],
+        # R3: a non-zero, missing or unfinished exit-code receipt.
+        "exit:desktop-build": [edit("exit-codes.txt", "desktop-build=0", "desktop-build=101"),
+                               edit("exit-codes.txt", "desktop-build=0", "desktop-build="),
+                               edit("exit-codes.txt", "BUILD_DONE", "BUILD_FAILED"),
+                               lambda d: (d / "exit-codes.txt").unlink()],
+        "contract:native_path": [edit("exit-codes.txt", "contract\\native_path=0", "contract\\native_path=101")],
+        "bridge:" + FULL[0]: [edit("exit-codes.txt", "bridge=0", "bridge=101")],
+        "exit:capture": [edit("capture-exit.txt", "0", "1"), lambda d: (d / "capture-exit.txt").unlink()],
+    }
+    for row, defects in negatives.items():
+        for number, defect in enumerate(defects):
+            bad = temporary / f"bad-{row.replace(':', '-')}-{number}"
+            shutil.copytree(good, bad)
+            defect(bad)
+            assert status(bad)[row] == "FAIL", (row, number)
+
+
 def self_test():
     sample = "test a::b ... ok\ntest a::c ... FAILED\ntest d ... ok\nnot a test ... ok trailing\n"
     assert passed(sample) == {"a::b", "d"}, passed(sample)
@@ -160,6 +242,7 @@ def self_test():
         log = Path(temporary) / "log"
         log.write_bytes(sample.replace("\n", "\r\n").encode("utf-16"))  # PowerShell 5.1 redirection
         assert passed(text(log)) == {"a::b", "d"}, "UTF-16 CRLF log"
+        windows_negatives(Path(temporary))
     print("SELF_TEST_PASS")
     return 0
 
