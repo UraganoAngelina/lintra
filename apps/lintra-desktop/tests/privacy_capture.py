@@ -92,12 +92,14 @@ def reap(process):
         process.communicate(timeout=10)
 
 
-def launch(binary, env, cwd):
+def launch(binary, env, cwd, stderr=subprocess.PIPE):
     """Start the app and set up its window. The caller owns the process only
     once this returns: on any failure before, the process is reaped here
-    (review R1: a window that never maps must not leave Lintra running)."""
+    (review R1: a window that never maps must not leave Lintra running).
+    stderr: an open file instead of a pipe for a verbose stream (T-MIG-P7-08,
+    WAYLAND_DEBUG), which would fill a pipe read only at the end."""
     process = subprocess.Popen([str(binary)], env=env, cwd=cwd,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                               stdout=subprocess.PIPE, stderr=stderr)
     try:
         client = nc.owned_window(process.pid, time.monotonic() + 30)
         target = f'window="address:{client["address"]}"'

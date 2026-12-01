@@ -199,6 +199,34 @@ impl Bench {
             std::thread::sleep(Duration::from_millis(2));
         }
     }
+    /// Like `terminal`, also sampling the progress phase on every poll
+    /// (T-MIG-P7-08, protocol P0-07 «per fase»): the phases in the order
+    /// first seen, each with its ms from `started`, then `terminal`. The
+    /// resolution is the 2 ms polling and the throttled progress samples: it
+    /// says where the time goes, it is not a profiler.
+    pub(super) fn terminal_phases(
+        &self,
+        run: &Value,
+        started: Instant,
+    ) -> (Value, Vec<(String, f64)>) {
+        let deadline = Instant::now() + Duration::from_secs(1800);
+        let mut seen: Vec<(String, f64)> = Vec::new();
+        loop {
+            let progress = self.call("validation_progress", json!({"schemaVersion":1,"run":run}));
+            if let Some(phase) = progress["payload"]["phase"].as_str()
+                && seen.last().map(|(last, _)| last.as_str()) != Some(phase)
+            {
+                seen.push((phase.to_owned(), ms(started)));
+            }
+            let state = self.ok("validation_state", json!({"schemaVersion":1,"run":run}));
+            if state["state"] == "terminal" {
+                seen.push(("terminal".to_owned(), ms(started)));
+                return (state, seen);
+            }
+            assert!(Instant::now() < deadline, "run did not finish");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
     /// Opens a query and polls every 1 ms until it settles.
     pub(super) fn query(&self, run: &Value, filters: Value) -> Value {
         let query = self.ok(
@@ -386,7 +414,11 @@ fn measure(scenario: &str, min: u64, root: &std::path::Path) -> Result<Value, Va
     };
     let input_bytes: u64 = paths.iter().map(|p| fs::metadata(p).unwrap().len()).sum();
     let before = memory();
+    // Catalog, configuration, input choice and plan_prepare (preflight and
+    // hashes of the inputs): once per scenario, n = 1.
+    let planned = Instant::now();
     let (plan, schema_hash) = bench.plan(mode, &paths);
+    let plan_ms = ms(planned);
     let files: Vec<String> = paths
         .iter()
         .map(|p| p.strip_prefix(root).unwrap().display().to_string())
@@ -397,12 +429,25 @@ fn measure(scenario: &str, min: u64, root: &std::path::Path) -> Result<Value, Va
     let mut publication = Vec::new();
     let mut run = Value::Null;
     let mut outcome = Value::Null;
+    // Per phase: its duration in each run (from its first sample to the next
+    // phase's, or to the terminal state); a phase seen twice is summed.
+    let mut phase_ms: std::collections::BTreeMap<String, Vec<f64>> = Default::default();
+    let mut phase_sequences = Vec::new();
     for repeat in 0..REPEATS_RUN {
         guard(min, &format!("run {repeat}"))?;
         let started = Instant::now();
         run = bench.start(&plan, mode);
-        let terminal = bench.terminal(&run);
+        let (terminal, phases) = bench.terminal_phases(&run, started);
         runs.push(ms(started));
+        let mut durations: std::collections::BTreeMap<String, f64> = Default::default();
+        durations.insert("start_to_first_sample".to_owned(), phases[0].1);
+        for pair in phases.windows(2) {
+            *durations.entry(pair[0].0.clone()).or_default() += pair[1].1 - pair[0].1;
+        }
+        for (phase, duration) in durations {
+            phase_ms.entry(phase).or_default().push(duration);
+        }
+        phase_sequences.push(json!(phases));
         let expected_status = if expected == 0 {
             "completed_valid"
         } else {
@@ -423,10 +468,14 @@ fn measure(scenario: &str, min: u64, root: &std::path::Path) -> Result<Value, Va
         outcome = terminal["outcome"].clone();
     }
     let after_runs = memory();
+    let phases: serde_json::Map<String, Value> = phase_ms
+        .iter()
+        .map(|(phase, samples)| (phase.clone(), stats(samples)))
+        .collect();
     if expected == 0 {
         return Ok(
             json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,"input_files":files,"schema_hash":schema_hash,
-            "expected_diagnostics":0,"outcome":outcome,"run":stats(&runs),
+            "expected_diagnostics":0,"outcome":outcome,"run":stats(&runs),"plan_ms":plan_ms,"phases":phases,"phase_sequences":phase_sequences,
             "first_query":stats(&publication),"memory":{"before":before,"after_runs":after_runs}}),
         );
     }
@@ -511,6 +560,7 @@ fn measure(scenario: &str, min: u64, root: &std::path::Path) -> Result<Value, Va
     Ok(
         json!({"scenario":scenario,"status":"MEASURED","mode":mode,"input_bytes":input_bytes,"input_files":files,"schema_hash":schema_hash,
         "expected_diagnostics":expected,"outcome":outcome,"run":stats(&runs),"first_query":stats(&publication),
+        "plan_ms":plan_ms,"phases":phases,"phase_sequences":phase_sequences,
         "overview_ms":overview_ms,"page_128":stats(&pages),"select":stats(&selects),
         "filtered_code_query":stats(&filtered),"filtered_line_query":stats(&single),
         "cancel_to_terminal":stats(&cancels),"cancel_outcomes":cancel_outcomes,

@@ -18,8 +18,10 @@
 # -Scale2 runs the 200% set (requires a 192 DPI desktop, e.g. 1920x1080 at 200%).
 # T-MIG-P7-08 (checkpoint P7): -Flows also runs the injection-* scenarios of
 # T-MIG-P7-02 against a loopback collector; -Privacy -Flows runs the privacy
-# sessions of T-MIG-P7-03 instead of the scenarios.
-param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows, [string] $Only, [switch] $Privacy)
+# sessions of T-MIG-P7-03 instead of the scenarios. Review round 1: -SelfTest
+# runs the negatives of the privacy helpers, -Perf -Flows the native
+# measurements of perf_native.py on WebView2.
+param([Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $Output, [switch] $Scale2, [string] $Flows, [string] $Only, [switch] $Privacy, [switch] $Perf, [switch] $SelfTest)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if (Test-Path -LiteralPath $Output) { throw 'Refusing to overwrite capture evidence' }
@@ -491,20 +493,31 @@ function Read-Shared([string] $path) {
 }
 
 function Find-Sentinel([string] $root, [switch] $SkipSpools) {
-    # Files under root holding the sentinel, or that cannot be read (both fail
-    # the session). -SkipSpools leaves out the run spools, checked apart.
-    $found = @()
-    if (-not (Test-Path -LiteralPath $root)) { return ,$found }
-    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue) {
+    # The scan of one surface: files holding the sentinel or unreadable
+    # (found), folders that could not be listed (unlisted), files and bytes
+    # read. complete is false when anything was skipped (review R3: a folder
+    # the enumeration cannot open must not leave the surface clean); an
+    # absent root is reported as such, not as a scan. -SkipSpools leaves out
+    # the run spools, checked apart.
+    $scan = [ordered]@{ root_present = (Test-Path -LiteralPath $root); files = 0; bytes = 0; found = @(); unlisted = @(); complete = $true }
+    if (-not $scan.root_present) { return $scan }
+    $listing = $null
+    $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue -ErrorVariable listing)
+    foreach ($problem in @($listing)) {
+        if ($null -ne $problem) { $scan.unlisted += [ordered]@{ path = "$($problem.TargetObject)"; error = $problem.Exception.Message } }
+    }
+    foreach ($file in $files) {
         $relative = $file.FullName.Substring($root.Length).TrimStart('\')
         if ($SkipSpools -and $relative -like 'lintra-desktop-run-*') { continue }
         try {
             $data = Read-Shared $file.FullName
+            $scan.files++; $scan.bytes += $data.length
             $hits = Get-SentinelHits $data.bytes $data.length
-            if ($hits.Count) { $found += [ordered]@{ path = $relative; bytes = $data.length; hits = $hits } }
-        } catch { $found += [ordered]@{ path = $relative; unreadable = $_.Exception.Message } }
+            if ($hits.Count) { $scan.found += [ordered]@{ path = $relative; bytes = $data.length; hits = $hits } }
+        } catch { $scan.found += [ordered]@{ path = $relative; unreadable = $_.Exception.Message } }
     }
-    return ,$found
+    $scan.complete = $scan.unlisted.Count -eq 0
+    return $scan
 }
 
 function Get-PrivacySurfaces([switch] $SkipSpools) {
@@ -517,7 +530,7 @@ function Get-PrivacySurfaces([switch] $SkipSpools) {
     }
 }
 
-function Test-Clean($surfaces) { return -not ($surfaces.Values | Where-Object { $_.Count -gt 0 }) }
+function Test-Clean($surfaces) { return -not ($surfaces.Values | Where-Object { $_.found.Count -gt 0 -or -not $_.complete }) }
 
 function Get-RunSpools {
     # Run spools of the session TEMP: files with size, SHA-256 and hits; the
@@ -552,15 +565,24 @@ function Wait-WebViewExit {
     throw "WebView2 processes of the app still running: $($left.ProcessId -join ', ')"
 }
 
-function Start-Lintra {
+function Start-Lintra([string] $Path = $Exe, [string[]] $Arguments = @()) {
     # Launch with the current environment; the visible owned window, painted.
-    $app = Start-Process -FilePath $Exe -PassThru
-    $deadline = [DateTime]::UtcNow.AddSeconds(30)
-    do { Start-Sleep -Milliseconds 300; $window = [LintraShellWindow]::FindVisible([uint32]$app.Id, 'Lintra') } until ($app.HasExited -or $window -ne [IntPtr]::Zero -or [DateTime]::UtcNow -ge $deadline)
-    if ($window -eq [IntPtr]::Zero) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw "Lintra window not visible after 30 s: $([LintraShellWindow]::Describe([uint32]$app.Id))" }
-    if ($app.SessionId -ne $session) { Stop-Process -Id $app.Id -Force; throw 'Window outside this console session' }
-    Wait-StableRender $window 60
-    return @{ app = $app; window = $window }
+    # The caller owns the process only once this returns: on any failure of
+    # the setup the process is ended and collected here (review R2, as
+    # privacy_capture.launch), then the error goes on.
+    $app = if ($Arguments.Count) { Start-Process -FilePath $Path -ArgumentList $Arguments -PassThru } else { Start-Process -FilePath $Path -PassThru }
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(30)
+        do { Start-Sleep -Milliseconds 300; $window = [LintraShellWindow]::FindVisible([uint32]$app.Id, 'Lintra') } until ($app.HasExited -or $window -ne [IntPtr]::Zero -or [DateTime]::UtcNow -ge $deadline)
+        if ($window -eq [IntPtr]::Zero) { throw "Lintra window not visible after 30 s: $([LintraShellWindow]::Describe([uint32]$app.Id))" }
+        if ($app.SessionId -ne $session) { throw 'Window outside this console session' }
+        Wait-StableRender $window 60
+        return @{ app = $app; window = $window }
+    } catch {
+        if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+        if (-not $app.WaitForExit(15000)) { throw "Process $($app.Id) did not end after a failed setup: $($_.Exception.Message)" }
+        throw
+    }
 }
 
 function Send-LintraKeys($app, [IntPtr] $window, $keys) {
@@ -673,6 +695,175 @@ function Get-WerState {
     return $state
 }
 
+# T-MIG-P7-08 review round 1 (-SelfTest): the negatives of R2 and R3 on the
+# real helpers, with no product process.
+# - R3: a folder the account cannot list (deny ListDirectory) holding a copy
+#   of the sentinel makes the surface incomplete, so not clean; readable
+#   copies (ASCII, UTF-16LE) are found; a clean folder is complete with its
+#   files counted; an absent root is reported as absent.
+# - R2: a stand-in process whose window is titled «Lintra» and repaints every
+#   200 ms never gives two equal frames: Start-Lintra must throw and leave no
+#   such process behind.
+function Invoke-SelfTest {
+    $cases = @()
+    $script:sentinel = 'ZQSELFTESTSENTINEL42'
+    $base = Join-Path ([IO.Path]::GetTempPath()) 'lintra-p708-selftest'
+    Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Path "$base\clean\sub", "$base\hits\sub", "$base\locked\deny" -Force | Out-Null
+    [IO.File]::WriteAllText("$base\clean\a.txt", 'nothing here'); [IO.File]::WriteAllText("$base\clean\sub\b.txt", 'nor here')
+    [IO.File]::WriteAllText("$base\hits\sub\ascii.txt", "x$($sentinel)y")
+    [IO.File]::WriteAllBytes("$base\hits\utf16.bin", [Text.Encoding]::Unicode.GetBytes("x$($sentinel)y"))
+    [IO.File]::WriteAllText("$base\locked\open.txt", 'nothing')
+    [IO.File]::WriteAllText("$base\locked\deny\hidden.txt", $sentinel)
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $denied = "$base\locked\deny"
+    $acl = Get-Acl -LiteralPath $denied
+    $rule = [Security.AccessControl.FileSystemAccessRule]::new($me, 'ListDirectory', 'Deny')
+    $acl.AddAccessRule($rule); Set-Acl -LiteralPath $denied -AclObject $acl
+    try {
+        $scan = Find-Sentinel "$base\clean"
+        $cases += [ordered]@{ name = 'clean-folder-complete'; passed = ($scan.complete -and $scan.files -eq 2 -and $scan.found.Count -eq 0 -and (Test-Clean @{ s = $scan })); scan = $scan }
+        $scan = Find-Sentinel "$base\hits"
+        $cases += [ordered]@{ name = 'ascii-and-utf16-found'; passed = ($scan.complete -and $scan.found.Count -eq 2 -and -not (Test-Clean @{ s = $scan })); scan = $scan }
+        $scan = Find-Sentinel "$base\locked"
+        $cases += [ordered]@{ name = 'unlistable-folder-not-clean'; passed = (-not $scan.complete -and $scan.unlisted.Count -ge 1 -and $scan.found.Count -eq 0 -and -not (Test-Clean @{ s = $scan })); scan = $scan }
+        $scan = Find-Sentinel "$base\absent"
+        $cases += [ordered]@{ name = 'absent-root-reported'; passed = (-not $scan.root_present -and $scan.files -eq 0); scan = $scan }
+    } finally {
+        $acl = Get-Acl -LiteralPath $denied; $acl.RemoveAccessRule($rule) | Out-Null; Set-Acl -LiteralPath $denied -AclObject $acl
+        Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    $stub = Join-Path ([IO.Path]::GetTempPath()) 'lintra-p708-unstable-window.ps1'
+    Set-Content -LiteralPath $stub -Encoding utf8 -Value @'
+Add-Type -AssemblyName System.Windows.Forms
+$form = [Windows.Forms.Form]::new(); $form.Text = 'Lintra'; $form.Width = 600; $form.Height = 400
+$label = [Windows.Forms.Label]::new(); $label.Dock = 'Fill'; $label.Font = [Drawing.Font]::new('Consolas', 28); $form.Controls.Add($label)
+$timer = [Windows.Forms.Timer]::new(); $timer.Interval = 200
+$timer.Add_Tick({ $label.Text = [DateTime]::Now.ToString('HH:mm:ss.fff') }); $timer.Start()
+[Windows.Forms.Application]::Run($form)
+'@
+    $record = [ordered]@{ name = 'start-lintra-failed-setup-collects-the-process'; passed = $false }
+    try {
+        $threw = $null
+        try { Start-Lintra 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $stub) | Out-Null } catch { $threw = $_.Exception.Message }
+        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -like "*lintra-p708-unstable-window*" })
+        $record.error_seen = $threw; $record.processes_left = $left.Count
+        $record.passed = ($threw -eq 'Rendering did not become stable' -and $left.Count -eq 0)
+        foreach ($process in $left) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
+    } finally { Remove-Item -LiteralPath $stub -ErrorAction SilentlyContinue }
+    $cases += $record
+    return ,$cases
+}
+
+# T-MIG-P7-08 review round 1 (-Perf -Flows): the native measurements of
+# perf_native.py on WebView2, same samples (stress300k.txt, stress1m.txt of
+# windows_fixtures.py, the bytes of the Rust input writer) and same keys.
+# Measured per session: launch → window painted (Start-Lintra, includes the
+# first stable render, so not comparable with the Linux setup time); Return
+# on «Avvia analisi» → published spool (errors.jsonl, polled every 10 ms);
+# End/Home in the grid and «Pagina 2»/«Pagina 1» → first frame that differs
+# (resolution: the frame capture time, recorded); memory of the app process
+# and of each WebView2 process of its profile (working set, private bytes,
+# peak) at each stage. Each stage also records its UTC and local start/end
+# so the frame intervals PresentMon records (started outside, elevated) can
+# be cut by stage.
+function Get-Percentiles($samples) {
+    $values = @($samples | Where-Object { $null -ne $_ } | Sort-Object)
+    if ($values.Count -eq 0) { return [ordered]@{ n = 0; timeouts = @($samples).Count } }
+    $rank = { param($p) $values[[Math]::Max(1, [Math]::Min($values.Count, [int][Math]::Ceiling($values.Count * $p))) - 1] }
+    return [ordered]@{ n = $values.Count; timeouts = @($samples).Count - $values.Count; p50_ms = (& $rank 0.5); p95_ms = (& $rank 0.95); max_ms = $values[-1]; samples_ms = @($samples) }
+}
+
+function Get-LintraMemory($app) {
+    $processes = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -eq $app.Id -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -like '*it.lintra.desktop*') } | ForEach-Object {
+        $live = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
+        if ($live) {
+            $type = if ($_.ProcessId -eq $app.Id) { 'app' } elseif ($_.CommandLine -match '--type=([\w-]+)') { $Matches[1] } else { 'browser' }
+            [ordered]@{ pid = $_.ProcessId; type = $type; working_set_kib = [int64]($live.WorkingSet64 / 1KB); private_kib = [int64]($live.PrivateMemorySize64 / 1KB); peak_working_set_kib = [int64]($live.PeakWorkingSet64 / 1KB) }
+        } })
+    return [ordered]@{ processes = $processes
+        total_working_set_kib = [int64](($processes | ForEach-Object { $_.working_set_kib } | Measure-Object -Sum).Sum)
+        total_private_kib = [int64](($processes | ForEach-Object { $_.private_kib } | Measure-Object -Sum).Sum) }
+}
+
+function Get-Mark { return [ordered]@{ utc = [DateTime]::UtcNow.ToString('o'); local = [DateTime]::Now.ToString('o') } }
+
+function Measure-Change([IntPtr] $window, [string] $key) {
+    # ms from the key to the first client frame that differs; frame time apart.
+    $before = (Get-ClientFrame $window).hash
+    Assert-Foreground $window
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    [Windows.Forms.SendKeys]::SendWait($key)
+    $frames = @()
+    while ($clock.Elapsed.TotalSeconds -lt 10) {
+        $grab = $clock.Elapsed.TotalMilliseconds
+        $hash = (Get-ClientFrame $window).hash
+        $frames += $clock.Elapsed.TotalMilliseconds - $grab
+        if ($hash -ne $before) {
+            $ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 2)
+            Start-Sleep -Milliseconds 500  # let loading finish before the next sample
+            return @{ ms = $ms; frame_ms = ($frames | Measure-Object -Maximum).Maximum }
+        }
+    }
+    return @{ ms = $null; frame_ms = ($frames | Measure-Object -Maximum).Maximum }
+}
+
+function Invoke-PerfSession([string] $name, [string] $sample) {
+    $record = [ordered]@{ name = $name; sample = $sample; status = 'FAILED'; marks = [ordered]@{} }
+    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
+    Set-RunEnvironment @{}
+    $record.sample_sha256 = (Get-FileHash -LiteralPath (Join-Path $Flows $sample) -Algorithm SHA256).Hash.ToLowerInvariant()
+    $lintra = $null
+    try {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $lintra = Start-Lintra
+        $record.launch_to_painted_ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 1)
+        $client = [LintraShellWindow+Rect]::new(); [LintraShellWindow]::GetClientRect($lintra.window, [ref]$client) | Out-Null
+        $record.client_physical = @($client.Right, $client.Bottom); $record.dpi = [LintraShellWindow]::GetDpiForWindow($lintra.window)
+        $start = Get-Mark; Start-Sleep -Seconds 2; $record.marks.idle = @($start, (Get-Mark))
+        $memory = [ordered]@{ idle = Get-LintraMemory $lintra.app }
+        Send-LintraKeys $lintra.app $lintra.window ($select + @($T, '{ENTER}', "DIALOG:$sample", 'WAIT') + @($T) * 4)
+        Assert-Foreground $lintra.window
+        $start = Get-Mark; $clock.Restart()
+        [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+        while (-not (Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'errors.jsonl') -PathType Leaf })) {
+            if ($clock.Elapsed.TotalSeconds -gt 600) { throw 'Run not published in 600 s' }
+            Start-Sleep -Milliseconds 10
+        }
+        $record.run_to_published_ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 1)
+        $record.marks.run = @($start, (Get-Mark))
+        $memory.after_run = Get-LintraMemory $lintra.app
+        Send-LintraKeys $lintra.app $lintra.window ($toResults + @($T) * 9 + @('{DOWN}', 'WAIT'))
+        $record.results_sha256 = Save-LintraCapture $lintra.window "perf-$name-results"
+        $start = Get-Mark
+        $selection = @(for ($i = 0; $i -lt 20; $i++) { Measure-Change $lintra.window $(if ($i % 2 -eq 0) { '{END}' } else { '{HOME}' }) })
+        $record.marks.selection = @($start, (Get-Mark))
+        $memory.after_selection = Get-LintraMemory $lintra.app
+        Send-LintraKeys $lintra.app $lintra.window (@($T) * 3)
+        $start = Get-Mark
+        $paging = @(for ($i = 0; $i -lt 10; $i++) {
+            Measure-Change $lintra.window '{ENTER}'  # «Pagina 2», then «Pagina 1»
+            Assert-Foreground $lintra.window
+            [Windows.Forms.SendKeys]::SendWait($(if ($i % 2 -eq 0) { '+{TAB}' } else { '{TAB}' })); Start-Sleep -Milliseconds 400
+        })
+        $record.marks.paging = @($start, (Get-Mark))
+        $record.paged_sha256 = Save-LintraCapture $lintra.window "perf-$name-paged"
+        $memory.after_paging = Get-LintraMemory $lintra.app
+        $record.memory = $memory
+        $record.selection_input_to_change = Get-Percentiles @($selection | ForEach-Object { $_.ms })
+        $record.page_input_to_change = Get-Percentiles @($paging | ForEach-Object { $_.ms })
+        $record.frame_capture_ms_max = [Math]::Round((@($selection + $paging) | ForEach-Object { $_.frame_ms } | Measure-Object -Maximum).Maximum, 2)
+        Close-Lintra $lintra.app $lintra.window
+        $record.exit_code = $lintra.app.ExitCode
+        Wait-WebViewExit
+        $record.spools_after_exit = @(Get-ChildItem -LiteralPath $runTemp -Filter 'lintra-desktop-run-*' -Name)
+        if ($record.spools_after_exit.Count) { throw 'Run spool left after a normal close' }
+        $record.status = 'MEASURED'
+    } catch { $record.error = $_.Exception.Message }
+    finally { if ($lintra -and -not $lintra.app.HasExited) { Stop-Process -Id $lintra.app.Id -Force -ErrorAction SilentlyContinue } }
+    return $record
+}
+
 # T-MIG-P7-02 on WebView2: every hostile string of the injection bundle points
 # at this loopback port (native_capture.COLLECTOR_PORT), so a markup
 # injection, a CSP bypass or a remote load shows up as a connection. The
@@ -690,7 +881,14 @@ try {
     if ($result.elevated -or $session -eq 0 -or $session -ne $result.console_session) {
         throw 'A real non-elevated console desktop is required'
     }
-    if ($Privacy) {
+    if ($SelfTest) {
+        $result.self_test = Invoke-SelfTest
+        $result.passed = -not ($result.self_test | Where-Object { -not $_.passed })
+    } elseif ($Perf) {
+        if (-not $Flows) { throw '-Perf requires -Flows' }
+        $result.perf = @((Invoke-PerfSession 'stress-300k' 'stress300k.txt'), (Invoke-PerfSession 'stress-1m' 'stress1m.txt'))
+        $result.passed = -not ($result.perf | Where-Object { $_.status -ne 'MEASURED' -or $_.exit_code -ne 0 })
+    } elseif ($Privacy) {
         if (-not $Flows) { throw '-Privacy requires -Flows' }
         $script:sentinel = [IO.File]::ReadAllText((Join-Path $Flows 'sentinel.txt')).Trim().Substring(3)
         if ($sentinel -notmatch '^[A-Z0-9]{20}$') { throw 'sentinel.txt does not hold the 20-character sentinel' }

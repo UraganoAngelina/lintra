@@ -20,10 +20,19 @@ spool lands there; keep it on disk, a tmpfs /tmp is RAM). Measured:
 - memory: VmRSS, VmHWM and Pss (smaps_rollup) of the app process and of every
   descendant (WebKit web and network processes), at each stage.
 Before each session MemAvailable must exceed LINTRA_PERF_MIN_AVAILABLE_MIB
-(default 1536), else the session is SKIPPED_LOW_MEMORY. Frame intervals of
-the page (requestAnimationFrame) are not measured: the product carries no
-probe, and none is added to the release bundle for this.
+(default 1536), else the session is SKIPPED_LOW_MEMORY.
+
+T-MIG-P7-08, frame intervals per OS (protocol P0-07): a second session per
+scenario, same keys, with WAYLAND_DEBUG=1 and stderr to a file. libwayland
+logs every request with its UTC time; the intervals between the
+wl_surface.commit of the window's main surface (the one with most commits)
+are the frames the app presented, counted in four windows: idle (2 s after
+setup), run (Return → published spool), selection and paging. The product
+carries no probe and none is added; WEBKIT_SHOW_FPS has no effect with
+WebKitGTK 2.54 (checked), WEBKIT_DRAW_FPS only paints a counter on the page.
+The logging slows the app, so the latencies of that session are not used.
 """
+import re
 import hashlib
 import json
 import os
@@ -119,11 +128,58 @@ def stats(samples):
             "p95_ms": rank(0.95), "max_ms": values[-1], "samples_ms": samples}
 
 
+COMMIT = re.compile(r"\[(\d+):(\d+):(\d+\.\d+)\].*-> wl_surface#(\d+)\.commit\(\)")
+
+
+def utc_ms():
+    """UTC milliseconds since midnight, the clock of the WAYLAND_DEBUG log."""
+    return (time.time() % 86400) * 1000
+
+
+def frame_intervals(log, windows):
+    """Commit intervals of the main surface inside each [start, end] window."""
+    commits = {}
+    with open(log, errors="replace") as lines:
+        for line in lines:
+            m = COMMIT.match(line)
+            if m:
+                at = (int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))) * 1000
+                commits.setdefault(m.group(4), []).append(at)
+    if not commits:
+        return {"status": "NO_COMMITS"}
+    surface, times = max(commits.items(), key=lambda item: len(item[1]))
+    result = {"surface": f"wl_surface#{surface}", "commits_total": len(times),
+              "surfaces": {f"wl_surface#{k}": len(v) for k, v in commits.items()}}
+    for name, (start, end) in windows.items():
+        inside = [t for t in times if start <= t <= end]
+        intervals = [round(b - a, 3) for a, b in zip(inside, inside[1:])]
+        result[name] = {"window_ms": round(end - start, 1), "commits": len(inside), **stats(intervals)}
+    return result
+
+
+def self_test():
+    """frame_intervals on a synthetic log: main surface, windows and gaps."""
+    with tempfile.TemporaryDirectory() as temporary:
+        log = Path(temporary) / "w.log"
+        lines = [f"[10:00:0{i // 10}.{(i % 10) * 100:03d}000] {{Default Queue}}  -> wl_surface#7.commit()" for i in range(30)]
+        lines += ["[10:00:01.050000] {Default Queue}  -> wl_surface#9.commit()", "unrelated line"]
+        log.write_text("\n".join(lines) + "\n")
+        base = 10 * 3600 * 1000
+        got = frame_intervals(log, {"all": (base, base + 3000), "first": (base, base + 450)})
+        assert got["surface"] == "wl_surface#7" and got["commits_total"] == 30, got
+        assert got["all"]["n"] == 29 and got["all"]["p50_ms"] == 100.0, got
+        assert got["first"]["commits"] == 5 and got["first"]["max_ms"] == 100.0, got
+        empty = Path(temporary) / "e.log"
+        empty.write_text("nothing\n")
+        assert frame_intervals(empty, {})["status"] == "NO_COMMITS"
+    print("PERF_NATIVE_SELF_TEST_PASS")
+
+
 def published(tmp):
     return [p for p in Path(tmp).glob("lintra-desktop-run-*") if (p / "errors.jsonl").is_file()]
 
 
-def session(binary, output, name, sample, minimum):
+def session(binary, output, name, sample, minimum, frames=False):
     free = available_mib()
     if free is not None and free < minimum:
         return {"status": "SKIPPED_LOW_MEMORY", "available_mib": free}
@@ -138,41 +194,65 @@ def session(binary, output, name, sample, minimum):
         env.pop("LINTRA_SCHEMA_DIR", None)
         env.pop("LINTRA_REFERENCE_DATA_DIR", None)
         tmp = Path(temporary) / "tmp"
+        log = Path(temporary) / "wayland.log"
+        stream = subprocess.PIPE
+        if frames:
+            env["WAYLAND_DEBUG"] = "1"
+            stream = log.open("w")
+        windows = {}
         launched = time.perf_counter()
-        process, client, target = pc.launch(binary, env, temporary)
+        process, client, target = pc.launch(binary, env, temporary, stream)
         # Up to the end of launch(): window mapped, floated, resized, moved
         # and focused through the compositor, minus its fixed 3 s settle. Not
         # the instant of the first mapped frame (review observation).
         launch_to_setup = round((time.perf_counter() - launched) * 1000 - 3000, 1)
         try:
+            if frames:
+                start = utc_ms()
+                time.sleep(2)
+                windows["idle"] = (start, utc_ms())
             idle = memory(process.pid)
             pc.drive(process, client, target, nc.SELECT + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/{sample}", "wait"]
                      + ["Tab"] * 4)
             nc.hypr(f'hl.dsp.focus({{{target}}})')
             pressed = time.perf_counter()
+            run_start = utc_ms()
             nc.hypr(f'hl.dsp.send_shortcut({{mods="", key="Return", {target}}})')
             while not published(tmp):
                 if time.perf_counter() - pressed > 600:
                     raise RuntimeError("run not published in 600 s")
                 time.sleep(0.01)
             run_ms = round((time.perf_counter() - pressed) * 1000, 1)
+            windows["run"] = (run_start, utc_ms())
             after_run = memory(process.pid)
             pc.drive(process, client, target, nc.TO_RESULTS + ["Tab"] * 9 + ["Down", "wait"])
             pc.capture(process, output, f"{name}-results-1366x768")
+            start = utc_ms()
             selection = [latency(process, target, "End" if i % 2 == 0 else "Home") for i in range(SAMPLES)]
+            windows["selection"] = (start, utc_ms())
             after_selection = memory(process.pid)
             # Viewport → «Pagina precedente» → «Pagina 1» → «Pagina 2».
             pc.drive(process, client, target, ["Tab"] * 3)
             paging = []
+            start = utc_ms()
             for i in range(SAMPLES // 2):
                 paging.append(latency(process, target, "Return"))  # «Pagina 2», then «Pagina 1»
                 pc.drive(process, client, target, ["shift-Tab"] if i % 2 == 0 else ["Tab"])
+            windows["paging"] = (start, utc_ms())
             pc.capture(process, output, f"{name}-paged-1366x768")
             after_paging = memory(process.pid)
             out, err = pc.stop(process, 0, target)
         except BaseException:
             pc.reap(process)
             raise
+        finally:
+            if frames:
+                stream.close()
+        if frames:
+            return {"status": "MEASURED", "sample": sample, "exit_code": process.returncode,
+                    "wayland_debug": True, "frame_intervals": frame_intervals(log, windows),
+                    "log_bytes": log.stat().st_size,
+                    "spools_after_exit": [p.name for p in tmp.glob("lintra-desktop-run-*")]}
         frames = [f for _, f in selection + paging]
         return {"status": "MEASURED", "sample": sample, "exit_code": process.returncode,
                 "launch_to_setup_ms": launch_to_setup, "run_to_published_ms": run_ms,
@@ -182,10 +262,12 @@ def session(binary, output, name, sample, minimum):
                 "memory": {"idle": idle, "after_run": after_run, "after_selection": after_selection,
                            "after_paging": after_paging},
                 "spools_after_exit": [p.name for p in tmp.glob("lintra-desktop-run-*")],
-                "stderr_lines": err.decode(errors="replace").splitlines()[:10]}
+                "stderr_lines": err.decode(errors="replace").splitlines()[:10] if err else []}
 
 
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     binary = Path(sys.argv[1]).resolve(strict=True)
     inputs = Path(sys.argv[2]).resolve(strict=True)
     manifest = json.loads(Path(sys.argv[3]).read_text())
@@ -205,6 +287,8 @@ def main():
             assert sha256(copy) == provenance[key], f"copy of {key} differs"
         sessions = {name: session(binary, output, name, f"{name.replace('-', '')}.txt", minimum)
                     for name in ("stress-300k", "stress-1m")}
+        sessions.update({f"{name}-frames": session(binary, output, f"{name}-frames", f"{name.replace('-', '')}.txt", minimum, True)
+                         for name in ("stress-300k", "stress-1m")})
     finally:
         for file in SAMPLE_DIR.iterdir():
             file.unlink()

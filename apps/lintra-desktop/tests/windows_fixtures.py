@@ -12,7 +12,9 @@ same builders, so Linux and Windows captures run on identical bytes:
 - hostile/ and hostile.txt: the content injection bundle and input of
   native_capture.py (T-MIG-P7-02), for the injection-* scenarios;
 - sentinel/ and sentinel.txt: the privacy bundle and the record holding the
-  sentinel of privacy_capture.py (T-MIG-P7-03), for -Privacy.
+  sentinel of privacy_capture.py (T-MIG-P7-03), for -Privacy;
+- stress300k.txt and stress1m.txt: the bytes of the Rust input writer
+  (state::perf::length_stress, "001A\n" per record), for -Perf.
 Copy the directory to the VM and pass it as -Flows.
 """
 import sys
@@ -34,6 +36,8 @@ INPUTS = {
     "fullsr.txt": b"01AAXX\n02CCYY\nbad\n",
     "hostile.txt": b"<i><b>\n",  # P7-02: F1 "<i>", F2 "<b>", as native_capture.py
     "sentinel.txt": f"001{privacy_capture.SENTINEL}\n".encode(),  # P7-03
+    "stress300k.txt": b"001A\n" * 300_000,  # P7-08 -Perf, as length_stress
+    "stress1m.txt": b"001A\n" * 1_000_000,
 }
 
 
