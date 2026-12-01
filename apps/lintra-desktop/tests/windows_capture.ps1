@@ -384,7 +384,13 @@ function Invoke-Scenario($name, $size, $keys, $theme, $options = @{}) {
         $record.exit_code = $app.ExitCode
         if ($app.ExitCode -ne 0) { throw 'Non-zero exit code' }
         $record.passed = $true
-    } catch { $record.error = $_.Exception.Message }
+    } catch {
+        $record.error = $_.Exception.Message
+        # An unstable render is kept as two frames one second apart, for diagnosis.
+        if ($record.error -eq 'Rendering did not become stable' -and $window -and -not $app.HasExited) {
+            try { $record.unstable_frames = @((Save-LintraCapture $window "$name-unstable-1"), (Start-Sleep -Seconds 1), (Save-LintraCapture $window "$name-unstable-2")) } catch { $record.unstable_frames_error = $_.Exception.Message }
+        }
+    }
     finally { if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue } }
     return $record
 }
