@@ -158,7 +158,9 @@ $flowScenarios = @(
     @('input-partial-workarea', $null, $file, 'light', @{}),
     @('input-partial-640x480', @(640, 480), $file, 'light', @{}),
     @('run-completed-workarea', $null, ($file + $start + @('WAIT')), 'light', @{}),
-    @('budget-warning-workarea', $null, ($file + $start), 'light', @{ budget = $budget }),
+    # live: the run waits for the D09 choice behind the modal dialog and its
+    # indeterminate bar keeps sliding (animated since 616a281), so no two equal frames.
+    @('budget-warning-workarea', $null, ($file + $start), 'light', @{ budget = $budget; live = $true }),
     @('run-active-workarea', $null, ($fileBig + @($T, $T, $T, $T, '{ENTER}', 'WAIT', 'WAIT')), 'light', @{ live = $true }),
     @('run-cancelled-workarea', $null, ($fileBig + @($T, $T, $T, $T, '{ENTER}', 'WAIT', $T, '{ENTER}', 'WAIT', 'WAIT', 'WAIT')), 'light', @{}),
     @('informazioni-report-workarea', $null, ($file + $start + @('WAIT') + @('+{TAB}') * 10 + @('{ENTER}', 'WAIT')), 'light', @{}),
