@@ -1,6 +1,7 @@
 # T-MIG-P8-02 — Audit licenze/SBOM/lock/asset
 
-Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Commit funzionale
+Data 2 dicembre 2026. Stato: **BLOCKED** (ambiente CI: un job Windows fallisce
+anche sul vecchio SHA, vedi «CI remota»); non DONE. Commit funzionale
 `42bd0e9`. Prerequisito
 T-MIG-P8-01 DONE (integrato in `0e877ce`). Branch `work/T-MIG-P8-02` da
 `integration` `0e877ce`, worktree `/home/alberto/Desktop/LINTRA/lintra-p8-02`.
@@ -164,16 +165,52 @@ Scostamenti locali come nei dossier precedenti: Node 26.13.1 al posto del pin
 26.13.0 (`node_modules` copiati da un worktree con `package-lock.json`
 identico), smoke sul display reale perché `xvfb-run` non è installato.
 
-**CI remota:** NOT_RUN. Il push non è autorizzato. Restano da eseguire in CI:
-Windows MSVC (core e desktop con le lock nuove), il passo `advisories` sul
-runner, benchmark smoke e campagne SMB/export.
+### CI remota su `742a188` (2 dicembre, push e dispatch autorizzati dall'autore)
+
+Il round 1 di Codex era BLOCKED perché questa sezione diceva NOT_RUN
+(`lintra-review-handoffs/T-MIG-P8-02-CODEX-REVIEW.md`, R1). `742a188` contiene
+il commit funzionale `42bd0e9` più il solo dossier.
+
+| Run | Esito |
+|---|---|
+| Desktop adapter [46852896029](https://github.com/UraganoAngelina/lintra/actions/runs/46852896029) | **success**: Linux e **Windows MSVC**, 207/207 test frontend su entrambi, fmt/test/Clippy/build, `NATIVE_DESKTOP_SMOKE_PASS` su entrambi; sul runner Linux `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS` (479 versioni, 4 id coperti dalle eccezioni) |
+| CI [46852890692](https://github.com/UraganoAngelina/lintra/actions/runs/46852890692) | **failure** per un solo job. Success: Verify Linux e **Verify Windows MSVC** (fmt, Clippy, test default e all-features, core senza bundle, xtask, build di release, README e probe di packaging), riapertura su Linux dello snapshot Windows, confronto byte JSONL, i due confronti pixel. `Qualify UI archives` skipped (richiede l'input opzionale `ui_packaging`). **Failure:** `Reopen counterpart snapshot (x86_64-pc-windows-msvc)`, 2 tentativi su 2 |
+
+**Il job fallito non dipende da questa task.** Il test
+`import_opposite_native_snapshot_fixture` si ferma a `qualification.rs:546`
+con `UnsupportedStorageFilesystem`. Sotto Windows quell'errore nasce solo da
+`check_filesystem` (`file_security/windows.rs`) quando il volume non è fisso
+o non è NTFS. Le prove:
+- la risoluzione di crate e feature del core per MSVC è identica prima e dopo,
+  salvo calamine, quick-xml e zip, che la persistenza non usa (`cargo tree -e
+  normal` a confronto); il codice di persistenza non cambia;
+- nello stesso run `Verify` Windows supera 130 test SQLite sul workspace `D:`;
+- **controllo:** lo stesso job rilanciato con l'autorizzazione dell'autore nel
+  run 46692403671 di P8-01, sullo SHA `36514d9` con le lock vecchie, passato
+  il 1° dicembre, ora fallisce con lo stesso errore (attempt 2, job
+  143396454432). Stessa immagine `windows-2025-vs2026` `20261123.321.1` in
+  tutti i casi; regioni diverse.
+
+Il runner Windows di questo job è cambiato fra il 1° e il 2 dicembre, e la
+causa esatta (tipo o filesystem del volume) non si vede dai log. Riguarda
+anche `integration` e va trattato a parte: un passo diagnostico o la
+preparazione del volume nel job sono una modifica alla workflow fuori dallo
+scope di P8-02. Log in `~/.cache/lintra-T-MIG-P8-02/`
+(`ci-reopen-windows-attempt1.log`, `-attempt2.log`,
+`control-36514d9-attempt2.log`).
+
+Benchmark smoke e campagne SMB/export, non replicati in locale, sono passati
+nei due job Verify (i soli passi skipped sono quelli riservati all'altro OS).
 
 ## Rischi residui
 
 - **G-MIG-8, «CI CLI/core invariata».** calamine cambia anche nel CLI, per
   decisione dell'autore. L'unico uso è l'importer di schemi; l'output sul
-  workbook normativo è identico. Golden e validazione non dipendono da
-  calamine, ma CLI e release vanno riqualificati in CI remota.
+  workbook normativo è identico. CLI e release sono riqualificati in CI
+  remota su Linux e Windows MSVC (Verify success su `742a188`).
+- **Riapertura Windows dello snapshot SQLite** in CI fallisce per una
+  regressione del runner, dimostrata sul vecchio SHA: finché non è risolta,
+  la CI non è verde su nessun branch.
 - **Notice delle licenze permissive.** `THIRD_PARTY_NOTICES` contiene i testi
   npm runtime, Tauri e MPL, non quelli delle altre ~260 crate linkate
   (MIT/Apache/BSD…), che ne chiedono la riproduzione nella distribuzione. Lo
