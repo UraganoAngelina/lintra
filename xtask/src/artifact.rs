@@ -86,6 +86,23 @@ const UI_WINDOWS_LIBRARIES: &[&str] = &[
     "msimg32.dll",
 ];
 const UI_GNU_LIBRARIES: &[&str] = &["libfontconfig.so.1"];
+/// Tauri 2 desktop executable, Linux GNU only: the direct imports of wry on
+/// WebKitGTK 4.1 (GTK 3, GLib, Cairo, libsoup 3, D-Bus) besides the CLI four.
+/// GUI-only exception of ADR-MIG-002 for the personal Linux build: exact
+/// SONAMEs, no wildcard; transitive runtime libraries are not listed here.
+const DESKTOP_GNU_LIBRARIES: &[&str] = &[
+    "libcairo.so.2",
+    "libdbus-1.so.3",
+    "libgdk-3.so.0",
+    "libgdk_pixbuf-2.0.so.0",
+    "libgio-2.0.so.0",
+    "libglib-2.0.so.0",
+    "libgobject-2.0.so.0",
+    "libgtk-3.so.0",
+    "libjavascriptcoregtk-4.1.so.0",
+    "libsoup-3.0.so.0",
+    "libwebkit2gtk-4.1.so.0",
+];
 fn check_product_libraries(
     target: &str,
     libraries: &[&str],
@@ -96,6 +113,7 @@ fn check_product_libraries(
             "x86_64-unknown-linux-gnu" => {
                 GNU_LIBRARIES.contains(&name)
                     || (product == Product::Ui && UI_GNU_LIBRARIES.contains(&name))
+                    || (product == Product::Desktop && DESKTOP_GNU_LIBRARIES.contains(&name))
             }
             "x86_64-unknown-linux-musl" => false,
             "x86_64-pc-windows-msvc" => {
@@ -233,7 +251,12 @@ fn inspect_product(
     paths: &[String],
     product: Product,
 ) -> Result<Vec<String>, Failure> {
-    if !supported(target) || (product == Product::Ui && target.ends_with("musl")) {
+    // The desktop policy covers only the personal Linux build for now; its
+    // Windows imports are not qualified by this verifier.
+    if !supported(target)
+        || (product == Product::Ui && target.ends_with("musl"))
+        || (product == Product::Desktop && target != "x86_64-unknown-linux-gnu")
+    {
         return Err(invalid("unsupported verification target for selected product").into());
     }
     let libraries = if target.ends_with("msvc") {
@@ -332,6 +355,15 @@ pub fn verify_product(
         "--format",
         "{p}",
     ]);
+    if product == Product::Desktop {
+        // Separate workspace and lock; the features of the shipped build.
+        cargo.args([
+            "--manifest-path",
+            "apps/lintra-desktop/src-tauri/Cargo.toml",
+            "--features",
+            "tauri/custom-protocol",
+        ]);
+    }
     cargo.args(["-p", product.package()]);
     if offline {
         cargo.arg("--offline");
@@ -404,7 +436,7 @@ pub fn negative_probe(
     probe
         .arg("verify-artifact")
         .arg("--product")
-        .arg(if product == Product::Ui { "ui" } else { "cli" })
+        .arg(product.name())
         .arg("--target")
         .arg(target)
         .arg("--artifact")
@@ -695,5 +727,86 @@ mod x11_runtime_path_tests {
             )
             .is_err()
         );
+    }
+}
+
+#[cfg(test)]
+mod tauri_desktop_policy_tests {
+    use super::*;
+    const GNU: &str = "x86_64-unknown-linux-gnu";
+    #[test]
+    fn webkit_libraries_are_desktop_only_and_exact() {
+        let mut all = GNU_LIBRARIES.to_vec();
+        all.extend(DESKTOP_GNU_LIBRARIES);
+        assert!(check_product_libraries(GNU, &all, Product::Desktop).is_ok());
+        // The CLI and the Slint policies do not gain any WebKitGTK import.
+        for library in DESKTOP_GNU_LIBRARIES {
+            for product in [Product::Cli, Product::Ui] {
+                assert!(check_product_libraries(GNU, &[library], product).is_err());
+            }
+        }
+        for bad in [
+            "libwebkit2gtk-4.0.so.37",
+            "libwebkitgtk-6.0.so.4",
+            "libgtk-4.so.1",
+            "libssl.so.3",
+            "libsqlite3.so.0",
+            "libfontconfig.so.1",
+            "LIBGTK-3.SO.0",
+            "/tmp/libgtk-3.so.0",
+            "libgtk-3.so.0/extra",
+        ] {
+            assert!(check_product_libraries(GNU, &[bad], Product::Desktop).is_err());
+        }
+    }
+    #[test]
+    fn desktop_is_verified_only_as_a_linux_gnu_executable() {
+        let bytes = fs::read(env::current_exe().unwrap()).unwrap();
+        for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-musl"] {
+            assert!(
+                inspect_product(&bytes, target, &[], Product::Desktop)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("unsupported verification target")
+            );
+        }
+        if cfg!(target_os = "linux") {
+            assert!(inspect_product(&bytes, GNU, &[], Product::Desktop).is_ok());
+        }
+    }
+    #[test]
+    fn desktop_gets_no_x11_or_host_path_exception() {
+        let paths = vec!["/tmp/".into(), "/home/".into()];
+        for bytes in [
+            b"/tmp/.X11-unix/X\xc0\0".as_slice(),
+            b"/home/builder/.cargo/registry/src/gtk-0.18.2/src/rt.rs\0",
+        ] {
+            assert!(check_product_paths(bytes, &paths, Product::Desktop, GNU).is_err());
+        }
+        assert!(
+            check_product_paths(
+                b"/cargo/registry/src/gtk-0.18.2/src/rt.rs\0/lintra/src/lib.rs\0",
+                &paths,
+                Product::Desktop,
+                GNU
+            )
+            .is_ok()
+        );
+    }
+    #[test]
+    fn verify_artifact_accepts_the_desktop_selector_only_once() {
+        for args in [
+            vec![
+                "verify-artifact",
+                "--product",
+                "desktop",
+                "--product",
+                "desktop",
+            ],
+            vec!["verify-artifact", "--product", "tauri"],
+        ] {
+            assert!(cli(Path::new("."), args.into_iter().map(str::to_owned)).is_err());
+        }
+        assert_eq!(Product::Desktop.name(), "desktop");
     }
 }

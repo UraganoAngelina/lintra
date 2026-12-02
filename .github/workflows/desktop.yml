@@ -98,8 +98,9 @@ jobs:
           path: |
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
-          key: Linux-desktop-rust1991-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Linux-desktop-rust1991-
+          # hostpaths: built with the remapping below; older caches are not reused.
+          key: Linux-desktop-rust1991-hostpaths-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Linux-desktop-rust1991-hostpaths-
       - name: Install native WebView and virtual display prerequisites
         run: |
           sudo apt-get update
@@ -110,12 +111,22 @@ jobs:
           npm run lint
           npm test
           npm run build
+      # T-MIG-P8-03: no build-host path may end up in the executable
+      # (ADR-MIG-002). Test, Clippy and build share the flags, so one set of
+      # compiled dependencies serves all three.
+      - name: Map build-host paths out of the Linux executable
+        run: echo "RUSTFLAGS=--remap-path-prefix=$GITHUB_WORKSPACE=/lintra --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup" >> "$GITHUB_ENV"
       - name: Check and build isolated native adapter
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
           cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2
           cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2 -- -D warnings
           cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2
+      # T-MIG-P8-03: the desktop policy of xtask, separate from the CLI one:
+      # exact WebKitGTK/GTK imports, no build-host path, no openssl-sys.
+      - name: Verify the Linux desktop executable
+        working-directory: ${{ github.workspace }}
+        run: cargo xtask verify-artifact --product desktop --target x86_64-unknown-linux-gnu --artifact apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop
       - name: Smoke native React and raw IPC in Xvfb
         env:
           GDK_BACKEND: x11

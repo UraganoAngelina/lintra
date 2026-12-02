@@ -13,23 +13,36 @@ use std::{
 type Failure = Box<dyn Error>;
 
 /// Product selection is explicit; CLI remains the backward-compatible default.
+/// `Ui` is the legacy Slint executable; `Desktop` is the Tauri 2 executable of
+/// apps/lintra-desktop, a separate Cargo workspace with its own lock (T-MIG-P8-03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Product {
     Cli,
     Ui,
+    Desktop,
 }
 impl Product {
     fn parse(value: &str) -> Result<Self, Failure> {
         match value {
             "cli" => Ok(Self::Cli),
             "ui" => Ok(Self::Ui),
-            _ => Err(invalid("product must be cli or ui").into()),
+            "desktop" => Ok(Self::Desktop),
+            _ => Err(invalid("product must be cli, ui or desktop").into()),
+        }
+    }
+    /// The selector spelling, used again when the tool calls itself.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Cli => "cli",
+            Self::Ui => "ui",
+            Self::Desktop => "desktop",
         }
     }
     fn package(self) -> &'static str {
         match self {
             Self::Cli => "lintra",
             Self::Ui => "lintra-ui",
+            Self::Desktop => "lintra-desktop",
         }
     }
     fn binary(self, target: &str) -> &'static str {
@@ -38,6 +51,8 @@ impl Product {
             (Self::Cli, true) => "lintra.exe",
             (Self::Ui, false) => "lintra-ui",
             (Self::Ui, true) => "lintra-ui.exe",
+            (Self::Desktop, false) => "lintra-desktop",
+            (Self::Desktop, true) => "lintra-desktop.exe",
         }
     }
 }
@@ -82,6 +97,14 @@ fn options(args: impl IntoIterator<Item = String>) -> Result<Options, Failure> {
             "--verify-artifact" if !verify_artifact => verify_artifact = true,
             _ => return Err(invalid("unknown or duplicate build option").into()),
         }
+    }
+    if product == Some(Product::Desktop) {
+        // The desktop executable is built from its own manifest after the
+        // frontend build (desktop.yml); this recipe only builds root packages.
+        return Err(invalid(
+            "build-release does not build the desktop adapter; check its executable with verify-artifact --product desktop",
+        )
+        .into());
     }
     let target = target.ok_or_else(|| invalid("explicit native target required"))?;
     if !matches!(
@@ -377,8 +400,20 @@ mod desktop_selector_tests {
                 "--target",
                 "x86_64-unknown-linux-gnu",
             ],
+            vec![
+                "build-release",
+                "--product",
+                "desktop",
+                "--target",
+                "x86_64-unknown-linux-gnu",
+            ],
         ] {
             assert!(options(args.into_iter().map(str::to_owned)).is_err());
         }
+        assert_eq!(Product::parse("desktop").unwrap(), Product::Desktop);
+        assert_eq!(
+            Product::Desktop.binary("x86_64-unknown-linux-gnu"),
+            "lintra-desktop"
+        );
     }
 }
