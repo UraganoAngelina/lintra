@@ -57,14 +57,8 @@ jobs:
           # as does a deployed per-account dictionary. Never alter a developer's
           # checkout or the runner user's shared/global temporary directory.
           $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          # The SQLite tests need a fixed NTFS volume and some runners now give
-          # D: as ReFS: target\ is a dedicated NTFS disk (scripts/ci_ntfs_volume.ps1)
-          # and the controlled TEMP lives on it.
-          $ntfsMount = Join-Path $env:GITHUB_WORKSPACE 'target'
-          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/ci_ntfs_volume.ps1') -Mount $ntfsMount
-          $fixtureTemp = Join-Path $ntfsMount 'lintra-controlled-tests'
-          New-Item -ItemType Directory -Path $fixtureTemp -Force | Out-Null
-          foreach ($ownedRoot in @($env:GITHUB_WORKSPACE, $fixtureTemp)) {
+          $protect = {
+            param($ownedRoot)
             # Inheritable ACEs belong on directories. Applying those flags to
             # every file after removing its inheritance can leave the file
             # unreadable. Protect the root, then restore descendant inheritance.
@@ -77,13 +71,21 @@ jobs:
               $security.AddAccessRule($rule)
             }
             Set-Acl -LiteralPath $ownedRoot -AclObject $security
-            # The mounted NTFS volume root has its own protected ACL: a volume root
-            # has no parent to inherit from, so it is never reset.
-            foreach ($child in Get-ChildItem -LiteralPath $ownedRoot -Force | Where-Object { $_.FullName -ne $ntfsMount }) {
-              icacls $child.FullName /reset /T /Q
+            if (Get-ChildItem -LiteralPath $ownedRoot -Force | Select-Object -First 1) {
+              icacls (Join-Path $ownedRoot '*') /reset /T /Q
               if ($LASTEXITCODE -ne 0) { throw 'Cannot restore controlled descendant inheritance' }
             }
           }
+          & $protect $env:GITHUB_WORKSPACE
+          # The SQLite tests need a fixed NTFS volume and some runners now give
+          # D: as ReFS: target\ becomes a dedicated NTFS disk (scripts/ci_ntfs_volume.ps1)
+          # holding the controlled TEMP. It is mounted after the workspace reset
+          # above, which must never reach a volume root (it has no parent).
+          $ntfsMount = Join-Path $env:GITHUB_WORKSPACE 'target'
+          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/ci_ntfs_volume.ps1') -Mount $ntfsMount
+          $fixtureTemp = Join-Path $ntfsMount 'lintra-controlled-tests'
+          New-Item -ItemType Directory -Path $fixtureTemp -Force | Out-Null
+          & $protect $fixtureTemp
           Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'scripts/tests/test_workspace.py') -TotalCount 1 | Out-Null
           $probe = Join-Path $fixtureTemp 'permission-probe.txt'
           [IO.File]::WriteAllText($probe, 'synthetic-readable-writable')
