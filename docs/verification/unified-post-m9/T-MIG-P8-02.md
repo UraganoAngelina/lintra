@@ -1,10 +1,11 @@
 # T-MIG-P8-02 — Audit licenze/SBOM/lock/asset
 
-Data 2 dicembre 2026. Stato: **BLOCKED** (ambiente CI: un job Windows fallisce
-anche sul vecchio SHA, vedi «CI remota»); non DONE. Commit funzionale
-`42bd0e9`. Prerequisito
+Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE), round 2. Commit
+funzionale `42bd0e9`; CI e Desktop verdi su `7daa619`, che aggiunge la
+correzione della CI Windows decisa dall'autore (vedi «CI remota»). Prerequisito
 T-MIG-P8-01 DONE (integrato in `0e877ce`). Branch `work/T-MIG-P8-02` da
-`integration` `0e877ce`, worktree `/home/alberto/Desktop/LINTRA/lintra-p8-02`.
+`integration` `0e877ce`, worktree `/home/alberto/Desktop/LINTRA/lintra-p8-02`,
+pubblicato su origin con l'autorizzazione dell'autore.
 
 Fonti: prompt atomico `MIGRAZIONE_89/T-MIG-P8-02.md` («Versioni lock e liste
 licenze, policy vulnerability/exception, asset local only»); MIGRATION_PLAN
@@ -125,7 +126,8 @@ due id), `SUPPLY_CHAIN_ADVISORIES_PASS`.
 
 IPC, frontend applicativo, Rust della desktop, codice del core (cambiano solo
 pin e lock), golden, schemi, bundle embedded, `release.py`, eventi e gate
-delle workflow (si aggiunge un passo). Nessuna dipendenza nuova: lo script
+delle workflow: `desktop.yml` aggiunge un passo; `ci.yml` cambia solo dove
+lavorano i due job Windows (sezione «CI remota»), non i comandi. Nessuna dipendenza nuova: lo script
 usa solo la libreria standard. Il lock npm è invariato.
 
 ## Test
@@ -165,52 +167,67 @@ Scostamenti locali come nei dossier precedenti: Node 26.13.1 al posto del pin
 26.13.0 (`node_modules` copiati da un worktree con `package-lock.json`
 identico), smoke sul display reale perché `xvfb-run` non è installato.
 
-### CI remota su `742a188` (2 dicembre, push e dispatch autorizzati dall'autore)
+### CI remota (2 dicembre, push e dispatch autorizzati dall'autore)
 
-Il round 1 di Codex era BLOCKED perché questa sezione diceva NOT_RUN
-(`lintra-review-handoffs/T-MIG-P8-02-CODEX-REVIEW.md`, R1). `742a188` contiene
-il commit funzionale `42bd0e9` più il solo dossier.
+Il round 1 di Codex era BLOCKED perché la CI remota non era stata eseguita
+(`lintra-review-handoffs/T-MIG-P8-02-CODEX-REVIEW.md`, R1).
+
+**Esito finale su `7daa619`:**
 
 | Run | Esito |
 |---|---|
-| Desktop adapter [46852896029](https://github.com/UraganoAngelina/lintra/actions/runs/46852896029) | **success**: Linux e **Windows MSVC**, 207/207 test frontend su entrambi, fmt/test/Clippy/build, `NATIVE_DESKTOP_SMOKE_PASS` su entrambi; sul runner Linux `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS` (479 versioni, 4 id coperti dalle eccezioni) |
-| CI [46852890692](https://github.com/UraganoAngelina/lintra/actions/runs/46852890692) | **failure** per un solo job. Success: Verify Linux e **Verify Windows MSVC** (fmt, Clippy, test default e all-features, core senza bundle, xtask, build di release, README e probe di packaging), riapertura su Linux dello snapshot Windows, confronto byte JSONL, i due confronti pixel. `Qualify UI archives` skipped (richiede l'input opzionale `ui_packaging`). **Failure:** `Reopen counterpart snapshot (x86_64-pc-windows-msvc)`, 2 tentativi su 2 |
+| CI [46870375063](https://github.com/UraganoAngelina/lintra/actions/runs/46870375063) | **success**: Verify Linux e **Verify Windows MSVC** (fmt, Clippy, test default e all-features, export condivisi Windows, core senza bundle, benchmark smoke, xtask, build di release riproducibile, README, probe di packaging), riapertura degli snapshot nei due versi, confronto byte JSONL, i due confronti pixel. `Qualify UI archives` skipped (richiede l'input opzionale `ui_packaging`) |
+| Desktop adapter [46876163904](https://github.com/UraganoAngelina/lintra/actions/runs/46876163904) | **success**: Linux e **Windows MSVC**, 207/207 test frontend, fmt/test/Clippy/build, `NATIVE_DESKTOP_SMOKE_PASS` su entrambi; sul runner Linux `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS` (479 versioni, 4 id coperti dalle eccezioni) |
 
-**Il job fallito non dipende da questa task.** Il test
-`import_opposite_native_snapshot_fixture` si ferma a `qualification.rs:546`
-con `UnsupportedStorageFilesystem`. Sotto Windows quell'errore nasce solo da
-`check_filesystem` (`file_security/windows.rs`) quando il volume non è fisso
-o non è NTFS. Le prove:
-- la risoluzione di crate e feature del core per MSVC è identica prima e dopo,
-  salvo calamine, quick-xml e zip, che la persistenza non usa (`cargo tree -e
-  normal` a confronto); il codice di persistenza non cambia;
-- nello stesso run `Verify` Windows supera 130 test SQLite sul workspace `D:`;
-- **controllo:** lo stesso job rilanciato con l'autorizzazione dell'autore nel
-  run 46692403671 di P8-01, sullo SHA `36514d9` con le lock vecchie, passato
-  il 1° dicembre, ora fallisce con lo stesso errore (attempt 2, job
-  143396454432). Stessa immagine `windows-2025-vs2026` `20261123.321.1` in
-  tutti i casi; regioni diverse.
+Fra `742a188` e `7daa619` cambiano solo il dossier e la CI di Windows
+(`ci.yml`, `scripts/ci_ntfs_volume.ps1`, `scripts/describe_volumes.ps1`).
+Il codice di P8-02 è lo stesso.
 
-Il runner Windows di questo job è cambiato fra il 1° e il 2 dicembre, e la
-causa esatta (tipo o filesystem del volume) non si vede dai log. Riguarda
-anche `integration` e va trattato a parte: un passo diagnostico o la
-preparazione del volume nel job sono una modifica alla workflow fuori dallo
-scope di P8-02. Log in `~/.cache/lintra-T-MIG-P8-02/`
-(`ci-reopen-windows-attempt1.log`, `-attempt2.log`,
-`control-36514d9-attempt2.log`).
+**Cosa è successo alla CI di Windows.** Su `742a188` (CI 46852890692) tutto
+riusciva tranne `Reopen counterpart snapshot (x86_64-pc-windows-msvc)`, che
+falliva con `UnsupportedStorageFilesystem` (2 tentativi su 2). Lo stesso job
+rilanciato sul vecchio SHA `36514d9` di P8-01, che il 1° dicembre passava,
+falliva allo stesso modo (job 143396454432): la causa era il runner. La
+diagnosi (`b226e87`, run 46864351691) mostra che su alcune VM il disco `D:`
+(workspace e `RUNNER_TEMP`) è ora **ReFS**. GitHub lo sta introducendo dal 30
+novembre 2026 ([actions/runner-images#15315](https://github.com/actions/runner-images/issues/15315)).
+Il backend SQLite accetta solo volumi fissi NTFS. Su quella VM anche Verify
+Windows perdeva 48 test SQLite.
 
-Benchmark smoke e campagne SMB/export, non replicati in locale, sono passati
-nei due job Verify (i soli passi skipped sono quelli riservati all'altro OS).
+**Correzione solo CI, decisa dall'autore** (opzione «volume NTFS solo in CI»,
+prodotto invariato):
+- `202897f`/`3e7ec49`: un volume NTFS montato su `target\` risolve il tipo
+  di filesystem, ma la persistenza rifiuta i reparse point sul percorso
+  dello storage, punti di montaggio compresi (`UnsafeStorageLocation`,
+  regola di sicurezza voluta e mantenuta).
+- `7daa619`, la soluzione adottata: `scripts/ci_ntfs_volume.ps1` crea un
+  VHDX NTFS espandibile con lettera `N:`, vi copia il checkout, lo protegge
+  con la stessa ACL che il job dava alla workspace, e ferma il job se la
+  copia non è vista come NTFS fisso con le stesse chiamate Win32 di
+  `check_filesystem`. Le righe Windows di Verify e della riapertura hanno
+  `workdir: 'N:\lintra'`; directory di lavoro, variabili `LINTRA_*` e
+  percorsi degli artefatti usano `matrix.workdir || github.workspace`, quindi
+  Linux resta sulla workspace. La `TEMP` controllata di Verify va su `N:`
+  con il trattamento ACL originale. I comandi dei passi non cambiano.
+- Prova: nel run 46870375063 Verify Windows è girato su una VM con `D:` ReFS
+  e la riapertura Windows su una con `D:` NTFS. Entrambi success.
+
+I run intermedi su `742a188`, `b226e87`, `202897f` e `3e7ec49` restano come
+storia della diagnosi (`3e7ec49` è stato annullato dalla `concurrency` del
+dispatch successivo). Log in `~/.cache/lintra-T-MIG-P8-02/`.
 
 ## Rischi residui
 
 - **G-MIG-8, «CI CLI/core invariata».** calamine cambia anche nel CLI, per
   decisione dell'autore. L'unico uso è l'importer di schemi; l'output sul
   workbook normativo è identico. CLI e release sono riqualificati in CI
-  remota su Linux e Windows MSVC (Verify success su `742a188`).
-- **Riapertura Windows dello snapshot SQLite** in CI fallisce per una
-  regressione del runner, dimostrata sul vecchio SHA: finché non è risolta,
-  la CI non è verde su nessun branch.
+  remota su Linux e Windows MSVC (Verify success su `7daa619`).
+- **CI Windows e ReFS.** La correzione vale per `ci.yml`. Finché non è
+  integrata, ogni altro branch può fallire su una VM con `D:` ReFS. Se GitHub
+  cambia anche `C:` o i diritti per creare VHDX, `ci_ntfs_volume.ps1` lo
+  segnala fermando il job. Il prodotto continua ad accettare solo NTFS:
+  se servisse ReFS sui PC degli utenti (Dev Drive), sarebbe una decisione
+  separata.
 - **Notice delle licenze permissive.** `THIRD_PARTY_NOTICES` contiene i testi
   npm runtime, Tauri e MPL, non quelli delle altre ~260 crate linkate
   (MIT/Apache/BSD…), che ne chiedono la riproduzione nella distribuzione. Lo
