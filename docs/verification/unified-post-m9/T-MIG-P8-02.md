@@ -1,6 +1,13 @@
 # T-MIG-P8-02 — Audit licenze/SBOM/lock/asset
 
-Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE), round 2. Commit
+Data 2 dicembre 2026. Stato: **DONE** (2 dicembre): review Codex round 2
+**APPROVED** su `ccfeded` senza rilievi, R1 del round 1 risolto
+(`lintra-review-handoffs/T-MIG-P8-02-CODEX-REVIEW.md`); integrazione per
+fast-forward di `integration` a `ccfeded`, senza push. Rischi residui del
+rapporto (§8): il controllo advisory copre le 479 versioni dello SBOM, non le
+109 crate del lock desktop fuori dai grafi Linux/Windows; notice permissive e
+confezionamento a P8-04/P9-03; eccezioni da rivedere entro il 2/3/2027; il
+disco `N:` dipende dalle capacità attuali dei runner Windows. Commit
 funzionale `42bd0e9`; CI e Desktop verdi su `7daa619`, che aggiunge la
 correzione della CI Windows decisa dall'autore (vedi «CI remota»). Prerequisito
 T-MIG-P8-01 DONE (integrato in `0e877ce`). Branch `work/T-MIG-P8-02` da
