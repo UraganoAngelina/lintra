@@ -40,9 +40,14 @@ jobs:
             target: x86_64-pc-windows-msvc
             binary: lintra.exe
             msvc_rustflags: '-C target-feature=+crt-static'
+            # D: may be ReFS: the Windows steps run from a copy on an NTFS disk.
+            workdir: 'N:\lintra'
     env:
       CARGO_TERM_COLOR: always
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: ${{ matrix.msvc_rustflags }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.workdir || github.workspace }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,14 +56,21 @@ jobs:
       - name: Prepare controlled Windows test deployment
         if: runner.os == 'Windows'
         shell: pwsh
+        working-directory: ${{ github.workspace }}
         run: |
           # This job owns its disposable checkout and temporary directory.
           # Reference integrity tests require controlled mutation permissions,
           # as does a deployed per-account dictionary. Never alter a developer's
           # checkout or the runner user's shared/global temporary directory.
           $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          $protect = {
-            param($ownedRoot)
+          # D: may be ReFS (actions/runner-images#15315) and the SQLite tests need
+          # NTFS with no reparse point on their path: the job works on a protected
+          # copy of the checkout on a dedicated NTFS disk (scripts/ci_ntfs_volume.ps1).
+          $workdir = '${{ matrix.workdir }}'
+          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/ci_ntfs_volume.ps1') -Source $env:GITHUB_WORKSPACE -Destination $workdir
+          $fixtureTemp = Join-Path (Split-Path -Qualifier $workdir) '\lintra-controlled-tests'
+          New-Item -ItemType Directory -Path $fixtureTemp -Force | Out-Null
+          foreach ($ownedRoot in @($fixtureTemp)) {
             # Inheritable ACEs belong on directories. Applying those flags to
             # every file after removing its inheritance can leave the file
             # unreadable. Protect the root, then restore descendant inheritance.
@@ -76,24 +88,14 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw 'Cannot restore controlled descendant inheritance' }
             }
           }
-          & $protect $env:GITHUB_WORKSPACE
-          # The SQLite tests need a fixed NTFS volume and some runners now give
-          # D: as ReFS: target\ becomes a dedicated NTFS disk (scripts/ci_ntfs_volume.ps1)
-          # holding the controlled TEMP. It is mounted after the workspace reset
-          # above, which must never reach a volume root (it has no parent).
-          $ntfsMount = Join-Path $env:GITHUB_WORKSPACE 'target'
-          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/ci_ntfs_volume.ps1') -Mount $ntfsMount
-          $fixtureTemp = Join-Path $ntfsMount 'lintra-controlled-tests'
-          New-Item -ItemType Directory -Path $fixtureTemp -Force | Out-Null
-          & $protect $fixtureTemp
-          Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'scripts/tests/test_workspace.py') -TotalCount 1 | Out-Null
+          Get-Content -LiteralPath (Join-Path $workdir 'scripts/tests/test_workspace.py') -TotalCount 1 | Out-Null
           $probe = Join-Path $fixtureTemp 'permission-probe.txt'
           [IO.File]::WriteAllText($probe, 'synthetic-readable-writable')
           if ([IO.File]::ReadAllText($probe) -ne 'synthetic-readable-writable') { throw 'Test permissions are ineffective' }
           Remove-Item -LiteralPath $probe
           Add-Content -Path $env:GITHUB_ENV -Value "TEMP=$fixtureTemp" -Encoding utf8
           Add-Content -Path $env:GITHUB_ENV -Value "TMP=$fixtureTemp" -Encoding utf8
-          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/describe_volumes.ps1') -Paths (Join-Path $ntfsMount 'sqlite-tests'), $fixtureTemp -Require
+          & (Join-Path $workdir 'scripts/describe_volumes.ps1') -Paths (Join-Path $workdir 'target\sqlite-tests'), $fixtureTemp -Require
       - name: Prepare synthetic loopback SMB export destinations
         if: runner.os == 'Windows'
         shell: pwsh
@@ -208,14 +210,14 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bootstrap-pixels-${{ matrix.target }}
-          path: target/ui-bootstrap-visual/*.rgb
+          path: ${{ matrix.workdir || github.workspace }}/target/ui-bootstrap-visual/*.rgb
           if-no-files-found: error
           retention-days: 7
       - name: Upload production visual regression pixels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: regression-pixels-${{ matrix.target }}
-          path: target/ui-regression/*.rgb
+          path: ${{ matrix.workdir || github.workspace }}/target/ui-regression/*.rgb
           if-no-files-found: error
           retention-days: 7
       - name: Upload desktop captures and contrast evidence
@@ -223,14 +225,14 @@ jobs:
         with:
           name: bootstrap-evidence-${{ matrix.target }}
           path: |
-            target/ui-bootstrap-visual/*.png
-            target/ui-bootstrap-visual/contrast.tsv
-            target/ui-worker-visual/*.png
-            target/ui-results-visual/*.png
-            target/ui-results-visual/scrolling.json
-            target/ui-exports/*.png
-            target/ui-regression/*.png
-            target/ui-signature/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-bootstrap-visual/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-bootstrap-visual/contrast.tsv
+            ${{ matrix.workdir || github.workspace }}/target/ui-worker-visual/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-results-visual/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-results-visual/scrolling.json
+            ${{ matrix.workdir || github.workspace }}/target/ui-exports/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-regression/*.png
+            ${{ matrix.workdir || github.workspace }}/target/ui-signature/*.png
           if-no-files-found: error
           retention-days: 7
       - name: Smoke synthetic benchmark and verify expected validation counts
@@ -243,18 +245,18 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: persistence-profiles-${{ matrix.target }}
-          path: target/persistence-profiles-smoke.json
+          path: ${{ matrix.workdir || github.workspace }}/target/persistence-profiles-smoke.json
           if-no-files-found: error
           retention-days: 7
       - name: Export a closed synthetic SQLite database for the opposite OS
         env:
-          LINTRA_SQLITE_EXPORT_DIR: ${{ github.workspace }}/target/persistence-transfer
+          LINTRA_SQLITE_EXPORT_DIR: ${{ matrix.workdir || github.workspace }}/target/persistence-transfer
         run: cargo test -p lintra --lib --target ${{ matrix.target }} --locked persistence::sqlite::tests::qualification::export_native_snapshot_fixture -- --exact --ignored
       - name: Upload the synthetic database and transport manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot-portability-${{ matrix.target }}
-          path: target/persistence-transfer/*
+          path: ${{ matrix.workdir || github.workspace }}/target/persistence-transfer/*
           if-no-files-found: error
           retention-days: 7
       - name: Check tooling formatting
@@ -263,7 +265,7 @@ jobs:
         run: cargo clippy --manifest-path xtask/Cargo.toml --all-targets --locked -- -D warnings
       - name: Test tooling and extracted data bundle
         env:
-          LINTRA_TEST_BIN: ${{ github.workspace }}/target/${{ matrix.target }}/debug/${{ matrix.binary }}
+          LINTRA_TEST_BIN: ${{ matrix.workdir || github.workspace }}/target/${{ matrix.target }}/debug/${{ matrix.binary }}
         run: cargo test --manifest-path xtask/Cargo.toml --locked -- --include-ignored
       - name: Build reproducible release and verify artifact
         shell: bash
@@ -276,7 +278,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: readme-smoke-${{ matrix.target }}
-          path: target/readme-smoke.json
+          path: ${{ matrix.workdir || github.workspace }}/target/readme-smoke.json
           if-no-files-found: error
           retention-days: 7
       - name: Package synthetic data for native bundle probe
@@ -290,7 +292,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jsonl-${{ matrix.target }}
-          path: target/cross-os-jsonl/*.jsonl
+          path: ${{ matrix.workdir || github.workspace }}/target/cross-os-jsonl/*.jsonl
           if-no-files-found: error
           retention-days: 7
 
@@ -313,24 +315,29 @@ jobs:
             peer_target: x86_64-unknown-linux-gnu
             peer_os: linux
             msvc_rustflags: '-C target-feature=+crt-static'
+            workdir: 'N:\lintra'
     env:
       CARGO_TERM_COLOR: always
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: ${{ matrix.msvc_rustflags }}
-      LINTRA_SQLITE_IMPORT_DIR: ${{ github.workspace }}/target/persistence-counterpart
+      LINTRA_SQLITE_IMPORT_DIR: ${{ matrix.workdir || github.workspace }}/target/persistence-counterpart
       LINTRA_SQLITE_EXPECTED_ORIGIN: ${{ matrix.peer_os }}
-      LINTRA_SQLITE_IMPORT_RESULT: ${{ github.workspace }}/target/persistence-import-result.json
+      LINTRA_SQLITE_IMPORT_RESULT: ${{ matrix.workdir || github.workspace }}/target/persistence-import-result.json
+    defaults:
+      run:
+        working-directory: ${{ matrix.workdir || github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Mount the NTFS test volume on target (Windows runners may give ReFS)
+      - name: Copy the checkout to an NTFS disk (Windows runners may give ReFS)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/ci_ntfs_volume.ps1 -Mount "$env:GITHUB_WORKSPACE\target"
+        working-directory: ${{ github.workspace }}
+        run: ./scripts/ci_ntfs_volume.ps1 -Source $env:GITHUB_WORKSPACE -Destination '${{ matrix.workdir }}'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: snapshot-portability-${{ matrix.peer_target }}
-          path: target/persistence-counterpart
+          path: ${{ matrix.workdir || github.workspace }}/target/persistence-counterpart
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain
       - name: Install native target
@@ -341,7 +348,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot-import-${{ matrix.target }}
-          path: target/persistence-import-result.json
+          path: ${{ matrix.workdir || github.workspace }}/target/persistence-import-result.json
           if-no-files-found: error
           retention-days: 7
 
