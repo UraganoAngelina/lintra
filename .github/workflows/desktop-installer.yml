@@ -1,0 +1,74 @@
+name: Desktop Windows installer
+
+# T-MIG-P8-04: the NSIS installer of the desktop app (perMachine, WebView2
+# offlineInstaller, no downgrades), built on demand for the Windows 11
+# qualification; it publishes nothing. A second installer of the same source
+# with version 0.1.1-rc.4 exists only to test the update and is never
+# distributed (author's decision, 2 December 2026). The receipt records both
+# installers and verifies the embedded WebView2 redistributable at every build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nsis:
+    name: Windows NSIS installer (not Windows 11 qualification)
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/lintra-desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: apps/lintra-desktop/package-lock.json
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/lintra-desktop/src-tauri/target
+          key: Windows-desktop-rust1991-msvc-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Windows-desktop-rust1991-msvc-
+      - name: Install the locked frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Locked frontend installation failed' }
+      - name: Build the installer and the update-test installer
+        run: |
+          $nsis = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
+          $out = Join-Path $env:RUNNER_TEMP 'installers'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          npm run tauri -- build --bundles nsis --target x86_64-pc-windows-msvc -- --locked -j 2
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS build failed' }
+          $built = @(Get-ChildItem $nsis -Filter '*-setup.exe' -File)
+          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.3_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+          Move-Item -LiteralPath $built[0].FullName -Destination $out
+          $override = Join-Path $env:RUNNER_TEMP 'update-test.conf.json'
+          '{ "version": "0.1.1-rc.4" }' | Set-Content -LiteralPath $override -Encoding utf8
+          npm run tauri -- build --bundles nsis --target x86_64-pc-windows-msvc --config $override -- --locked -j 2
+          if ($LASTEXITCODE -ne 0) { throw 'Update-test NSIS build failed' }
+          $built = @(Get-ChildItem $nsis -Filter '*-setup.exe' -File)
+          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.4_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+          Move-Item -LiteralPath $built[0].FullName -Destination $out
+      - name: Verify the installers and the embedded WebView2 redistributable
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'installers'
+          ./tests/windows_installer_receipt.ps1 -Installers (Join-Path $out 'Lintra_0.1.1-rc.3_x64-setup.exe'), (Join-Path $out 'Lintra_0.1.1-rc.4_x64-setup.exe') -Output (Join-Path $out 'installer-receipt.json')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lintra-desktop-installer-${{ github.sha }}
+          path: ${{ runner.temp }}/installers/
+          if-no-files-found: error
+          retention-days: 7

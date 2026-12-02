@@ -13,8 +13,9 @@ Il file è il JSON versionato della CLI (`--resource-budget`), stesso parser
 stretto (`ResourceBudget::parse` nel core): `version` 1, `measurement_source`
 non vuota, soglie intere positive o `null`, nessun campo sconosciuto. Si
 chiama `resource-budget.json` e sta nella directory di configurazione
-per-utente che Tauri risolve per l'app (`app_config_dir`, identifier
-`it.lintra.desktop`). Rust legge il file a ogni avvio di un run, entro 64 KiB
+per-utente: su Linux quella che Tauri risolve per l'app (`app_config_dir`,
+identifier `it.lintra.desktop`), su Windows `%LOCALAPPDATA%\Lintra\config`
+(T-MIG-P8-04). Rust legge il file a ogni avvio di un run, entro 64 KiB
 (limite di lettura, non budget).
 
 | File | Stato | Effetto |

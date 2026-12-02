@@ -106,7 +106,7 @@ if ($Scale2) { $scenarios = $scaledScenarios }
 # Fifth item: options. full = external synthetic Full bundle (S, T, unit,
 # year) through LINTRA_SCHEMA_DIR; live = capture while a run is active (the
 # indeterminate bar never gives two equal frames); budget = resource-budget.json
-# written in %APPDATA%\it.lintra.desktop (Tauri app_config_dir) before launch.
+# written in %LOCALAPPDATA%\Lintra\config (T-MIG-P8-04) before launch.
 # Steps: WAIT (a Rust round trip), DIALOG:<file> (typed in the owned dialog's
 # file name box), TYPE:<text>, otherwise SendKeys. Tab order as on Linux:
 # skip link, Analisi, Risultati, Informazioni, theme, flow, version, mode,
@@ -203,7 +203,7 @@ if ($Flows) {
             ($chosen | Where-Object { "$($_[1])" -eq "$($item[1])" -and $_[3] -eq $item[3] })) })
     }
 }
-$configDirectory = Join-Path $env:APPDATA 'it.lintra.desktop'
+$configDirectory = Join-Path $env:LOCALAPPDATA 'Lintra\config'
 # The account's own budget file is saved before the first change and put back
 # at the end (P508-01); nothing is touched before the console preflight passes.
 $budgetPath = Join-Path $configDirectory 'resource-budget.json'
@@ -451,8 +451,8 @@ function Invoke-CloseDuringRun {
 # The sentinel of sentinel.txt (F2 of its only record) stands for personal
 # data: Rust reports it as the value read, the grid and the detail show it.
 # After each session every file of the app's surfaces is searched for it in
-# ASCII and UTF-16LE: the WebView2 profile (%LOCALAPPDATA%\it.lintra.desktop,
-# EBWebView), the configuration (%APPDATA%\it.lintra.desktop), the private
+# ASCII and UTF-16LE: the WebView2 profile (%LOCALAPPDATA%\Lintra\webview,
+# EBWebView), the configuration (%LOCALAPPDATA%\Lintra\config), the private
 # TEMP of the session and the per-user crash dumps and WER reports.
 # - closed: normal close. Expected exit 0, the report spool holds the sentinel
 #   while open, no spool and no sentinel anywhere after the exit.
@@ -466,7 +466,7 @@ function Invoke-CloseDuringRun {
 $privacyRun = $select + @($T, '{ENTER}', 'DIALOG:sentinel.txt', 'WAIT') + $start + $toResults
 $privacyDetail = @($T) * 9 + @('{DOWN}', 'WAIT', 'WAIT', $T, $T, 'WAIT')
 $sentinel = $null
-$profileDirectory = Join-Path $env:LOCALAPPDATA 'it.lintra.desktop'
+$profileDirectory = Join-Path $env:LOCALAPPDATA 'Lintra\webview'
 # Everyone, Users, Authenticated Users, Guests: SIDs, names are localized.
 $broadSids = @('S-1-1-0', 'S-1-5-32-545', 'S-1-5-11', 'S-1-5-32-546')
 
@@ -558,7 +558,7 @@ function Wait-WebViewExit {
     # app's profile) outlive it briefly: the profile is read once they end.
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do {
-        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*it.lintra.desktop*' })
+        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*\Lintra\webview*' })
         if ($left.Count -eq 0) { return }
         Start-Sleep -Seconds 1
     } until ([DateTime]::UtcNow -ge $deadline)
@@ -775,7 +775,7 @@ function Get-Percentiles($samples) {
 }
 
 function Get-LintraMemory($app) {
-    $processes = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -eq $app.Id -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -like '*it.lintra.desktop*') } | ForEach-Object {
+    $processes = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -eq $app.Id -or ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -like '*\Lintra\webview*') } | ForEach-Object {
         $live = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
         if ($live) {
             $type = if ($_.ProcessId -eq $app.Id) { 'app' } elseif ($_.CommandLine -match '--type=([\w-]+)') { $Matches[1] } else { 'browser' }

@@ -44,9 +44,13 @@ test("every shipped static asset is declared with its hash and nothing is fetche
   const shipped = [...files("public"), ...files("src-tauri/icons")].filter(path => path !== provenance.notices.file);
   assert.deepEqual(shipped.sort(), [...declared.keys()].sort());
   for (const [path, hash] of declared) assert.equal(sha(readFileSync(new URL(path, base))), hash, path);
-  for (const entry of provenance.app_icons.files) {
-    assert.deepEqual(readFileSync(new URL(entry.destination, base)), readFileSync(new URL(entry.source, repository)));
-  }
+  // T-MIG-P8-04: product icons from the author's app mark (source outside the
+  // repository, bound by hash); the ICO carries every size Windows asks for.
+  const ico = readFileSync(new URL("src-tauri/icons/icon.ico", base));
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
+  assert.deepEqual(sizes, [256, 128, 64, 48, 32, 24, 16]);
+  const png = readFileSync(new URL("src-tauri/icons/128x128.png", base));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [128, 128]);
   const config = JSON.parse(readFileSync(new URL("src-tauri/tauri.conf.json", base), "utf8"));
   for (const icon of config.bundle.icon) assert.ok(declared.has(`src-tauri/${icon}`), icon);
   assert.doesNotMatch(readFileSync(new URL("index.html", base), "utf8"), /(?:src|href)="(?:[a-z]+:)?\/\//i);

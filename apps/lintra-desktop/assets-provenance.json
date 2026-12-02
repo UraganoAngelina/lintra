@@ -381,18 +381,20 @@
     ]
   },
   "app_icons": {
-    "task": "T-MIG-P8-02",
-    "note": "Placeholder icons of the qualified Tauri runtime spike (P1-01), copied unchanged; the product icons are prepared with the installer (T-MIG-P8-04). No remote or generated-at-build asset.",
+    "task": "T-MIG-P8-04",
+    "source": "lintra_ui_references/Simbolo Lintra a Nastro Blu e Ciano.png (app mark supplied by the author on 2 December 2026; read-only, outside the repository)",
+    "source_sha256": "7064297a249b7591e51745a92ebbdb02035137f6d949f85a25083bc970d04df6",
+    "note": "Artwork not redrawn or recoloured: the transparent mark is trimmed, centred on a transparent 940x940 square and resized with ImageMagick 7.1.2-36; regenerating gives identical bytes. Replaces the spike placeholders.",
     "files": [
       {
-        "source": "spikes/tauri-runtime/src-tauri/icons/128x128.png",
         "destination": "src-tauri/icons/128x128.png",
-        "sha256": "e42645408761e4e1971c6d3f34faef1317866a01e9c188e6593119326b09b259"
+        "process": "-trim +repage -background none -gravity center -extent 940x940 -strip -filter Lanczos -resize 128x128 -define png:exclude-chunks=date,time",
+        "sha256": "7d281618150ce00a8fb9e9d4db5ef45ca391bd75dad03ca45a6390f86467f696"
       },
       {
-        "source": "spikes/tauri-runtime/src-tauri/icons/icon.ico",
         "destination": "src-tauri/icons/icon.ico",
-        "sha256": "a7c33bc2a63369bf29d65be8c89644e0142643afd2e0c173972156e49cad52ff"
+        "process": "-trim +repage -background none -gravity center -extent 940x940 -strip -filter Lanczos -define icon:auto-resize=256,128,64,48,32,24,16",
+        "sha256": "fe25749098b6aa3d0698b41bf3f88102fff0ab5d110fafbfa24ddefc96264266"
       }
     ]
   }

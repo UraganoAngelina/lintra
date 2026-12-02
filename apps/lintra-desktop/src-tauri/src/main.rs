@@ -84,6 +84,18 @@ fn lintra_ipc(
     tauri::ipc::Response::new(bytes)
 }
 
+/// ADR-MIG-002: on Windows every mutable per-account file lives under
+/// `%LOCALAPPDATA%\Lintra`, never in the Roaming profile, which a domain may
+/// copy to a server: `config` holds resource-budget.json, `webview` the
+/// WebView2 profile. Returns (configuration, WebView profile). T-MIG-P8-04.
+#[cfg(any(target_os = "windows", test))]
+fn windows_account_directories(
+    local_app_data: &std::path::Path,
+) -> (std::path::PathBuf, std::path::PathBuf) {
+    let root = local_app_data.join("Lintra");
+    (root.join("config"), root.join("webview"))
+}
+
 fn main() {
     let shell_smoke = std::env::args()
         .skip(1)
@@ -94,10 +106,18 @@ fn main() {
         ))
         .setup(move |app| {
             // D09: per-user configuration directory for resource-budget.json.
-            // Not resolvable means no budget can be configured (documented).
+            // Linux: not resolvable means no budget can be configured
+            // (documented). Windows: without %LOCALAPPDATA% the WebView2
+            // profile would have no private place either, so startup fails.
+            #[cfg(not(target_os = "windows"))]
             if let Ok(directory) = app.path().app_config_dir() {
                 let _ = app.state::<AppState>().budget_directory.set(directory);
             }
+            #[cfg(target_os = "windows")]
+            let (budget, webview_profile) =
+                windows_account_directories(&app.path().local_data_dir()?);
+            #[cfg(target_os = "windows")]
+            let _ = app.state::<AppState>().budget_directory.set(budget);
             let config = app
                 .config()
                 .app
@@ -127,6 +147,7 @@ fn main() {
                 .on_web_resource_request(|_, response| {
                     security::restrict_document_connections(response.headers_mut());
                 })
+                .data_directory(webview_profile)
                 .visible(false);
             let built = window.build()?;
             // Windows lets the app place its window, so it must keep it inside
@@ -166,4 +187,21 @@ fn main() {
                 app.state::<AppState>().shutdown();
             }
         });
+}
+
+#[cfg(test)]
+mod account_directory_tests {
+    use super::windows_account_directories;
+    use std::path::Path;
+    #[test]
+    fn windows_account_data_stays_under_local_app_data_lintra() {
+        let local = Path::new("C:/Users/test/AppData/Local");
+        let (config, webview) = windows_account_directories(local);
+        assert_eq!(config, local.join("Lintra").join("config"));
+        assert_eq!(webview, local.join("Lintra").join("webview"));
+        for path in [&config, &webview] {
+            assert!(path.starts_with(local));
+            assert!(!path.to_string_lossy().contains("Roaming"));
+        }
+    }
 }

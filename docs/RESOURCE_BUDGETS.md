@@ -45,9 +45,9 @@ L'API Rust mantiene la conferma in un oggetto con campi privati.
 ## Applicazione desktop (T-MIG-P5-05)
 
 L'app React/Tauri usa lo stesso file e lo stesso parser. Va copiato con nome
-`resource-budget.json` nella directory di configurazione per-utente dell'app
-(identifier `it.lintra.desktop`): su Windows `%APPDATA%\it.lintra.desktop`,
-su Linux `$XDG_CONFIG_HOME/it.lintra.desktop` (di solito
+`resource-budget.json` nella directory di configurazione per-utente dell'app:
+su Windows `%LOCALAPPDATA%\Lintra\config` (da T-MIG-P8-04, mai nel profilo
+Roaming), su Linux `$XDG_CONFIG_HOME/it.lintra.desktop` (di solito
 `~/.config/it.lintra.desktop`). Il file viene riletto a ogni avvio di
 un'analisi, senza riavviare l'app.
 
