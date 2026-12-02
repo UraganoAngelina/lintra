@@ -9,6 +9,11 @@ on:
     branches: [main, work/p1-foundations]
   pull_request:
   workflow_dispatch:
+    inputs:
+      installer:
+        description: Also build and verify the Windows NSIS installers (T-MIG-P8-04)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -146,3 +151,8 @@ jobs:
           path: apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop
           if-no-files-found: error
           retention-days: 7
+
+  installer:
+    name: Windows NSIS installer
+    if: github.event_name == 'workflow_dispatch' && inputs.installer
+    uses: ./.github/workflows/desktop-installer.yml

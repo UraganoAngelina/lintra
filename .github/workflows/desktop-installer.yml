@@ -6,8 +6,11 @@ name: Desktop Windows installer
 # with version 0.1.1-rc.4 exists only to test the update and is never
 # distributed (author's decision, 2 December 2026). The receipt records both
 # installers and verifies the embedded WebView2 redistributable at every build.
+# Called by desktop.yml when dispatched with installer: true (a dispatch needs
+# the workflow on the default branch); also dispatchable once it is there.
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
