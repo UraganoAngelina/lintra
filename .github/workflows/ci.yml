@@ -57,7 +57,12 @@ jobs:
           # as does a deployed per-account dictionary. Never alter a developer's
           # checkout or the runner user's shared/global temporary directory.
           $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          $fixtureTemp = Join-Path $env:RUNNER_TEMP 'lintra-controlled-tests'
+          # The SQLite tests need a fixed NTFS volume and some runners now give
+          # D: as ReFS: target\ is a dedicated NTFS disk (scripts/ci_ntfs_volume.ps1)
+          # and the controlled TEMP lives on it.
+          $ntfsMount = Join-Path $env:GITHUB_WORKSPACE 'target'
+          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/ci_ntfs_volume.ps1') -Mount $ntfsMount
+          $fixtureTemp = Join-Path $ntfsMount 'lintra-controlled-tests'
           New-Item -ItemType Directory -Path $fixtureTemp -Force | Out-Null
           foreach ($ownedRoot in @($env:GITHUB_WORKSPACE, $fixtureTemp)) {
             # Inheritable ACEs belong on directories. Applying those flags to
@@ -72,8 +77,10 @@ jobs:
               $security.AddAccessRule($rule)
             }
             Set-Acl -LiteralPath $ownedRoot -AclObject $security
-            if (Get-ChildItem -LiteralPath $ownedRoot -Force | Select-Object -First 1) {
-              icacls (Join-Path $ownedRoot '*') /reset /T /Q
+            # The mounted NTFS volume root has its own protected ACL: a volume root
+            # has no parent to inherit from, so it is never reset.
+            foreach ($child in Get-ChildItem -LiteralPath $ownedRoot -Force | Where-Object { $_.FullName -ne $ntfsMount }) {
+              icacls $child.FullName /reset /T /Q
               if ($LASTEXITCODE -ne 0) { throw 'Cannot restore controlled descendant inheritance' }
             }
           }
@@ -84,11 +91,7 @@ jobs:
           Remove-Item -LiteralPath $probe
           Add-Content -Path $env:GITHUB_ENV -Value "TEMP=$fixtureTemp" -Encoding utf8
           Add-Content -Path $env:GITHUB_ENV -Value "TMP=$fixtureTemp" -Encoding utf8
-      - name: Describe the storage volumes of this job (diagnostic)
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: ./scripts/describe_volumes.ps1 -Paths "$env:GITHUB_WORKSPACE\target\sqlite-tests", $env:TEMP, $env:RUNNER_TEMP
+          & (Join-Path $env:GITHUB_WORKSPACE 'scripts/describe_volumes.ps1') -Paths (Join-Path $ntfsMount 'sqlite-tests'), $fixtureTemp -Require
       - name: Prepare synthetic loopback SMB export destinations
         if: runner.os == 'Windows'
         shell: pwsh
@@ -318,6 +321,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Mount the NTFS test volume on target (Windows runners may give ReFS)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci_ntfs_volume.ps1 -Mount "$env:GITHUB_WORKSPACE\target"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: snapshot-portability-${{ matrix.peer_target }}
@@ -326,11 +333,6 @@ jobs:
         run: rustup show active-toolchain
       - name: Install native target
         run: rustup target add ${{ matrix.target }}
-      - name: Describe the storage volumes of this job (diagnostic)
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: ./scripts/describe_volumes.ps1 -Paths "$env:GITHUB_WORKSPACE\target\sqlite-tests", $env:TEMP, $env:RUNNER_TEMP
       - name: Reopen and authenticate the database produced by the opposite OS
         run: cargo test -p lintra --lib --target ${{ matrix.target }} --locked persistence::sqlite::tests::qualification::import_opposite_native_snapshot_fixture -- --exact --ignored
       - name: Upload native cross-OS snapshot evidence

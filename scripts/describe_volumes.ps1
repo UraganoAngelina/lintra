@@ -3,8 +3,9 @@
 # (GetVolumePathNameW, GetDriveTypeW, GetVolumeInformationW). The durable SQLite
 # backend accepts only a fixed NTFS volume. Added on 2 December 2026 after the
 # Windows reopen job started to fail with UnsupportedStorageFilesystem on an
-# unchanged commit; it never fails the job, it only prints.
-param([Parameter(Mandatory = $true)][string[]]$Paths)
+# unchanged commit (runner D: became ReFS). It only prints, unless -Require:
+# then any path not on a fixed NTFS volume stops the job before the tests.
+param([Parameter(Mandatory = $true)][string[]]$Paths, [switch]$Require)
 $ErrorActionPreference = 'Continue'
 Add-Type -TypeDefinition @'
 using System;
@@ -31,12 +32,18 @@ public static class LintraVolume {
     }
 }
 '@
+$unsupported = @()
 foreach ($path in $Paths) {
     try {
         New-Item -ItemType Directory -Path $path -Force | Out-Null
-        Write-Output ("VOLUME {0}: {1}" -f $path, [LintraVolume]::Describe((Resolve-Path -LiteralPath $path).ProviderPath))
+        $volume = [LintraVolume]::Describe((Resolve-Path -LiteralPath $path).ProviderPath)
     } catch {
-        Write-Output ("VOLUME {0}: diagnostic error {1}" -f $path, $_.Exception.Message)
+        $volume = "diagnostic error " + $_.Exception.Message
     }
+    Write-Output ("VOLUME {0}: {1}" -f $path, $volume)
+    if ($volume -notmatch ' drive_type=3 filesystem=NTFS$') { $unsupported += $path }
 }
 Get-Volume | Format-Table -AutoSize DriveLetter, FileSystemLabel, FileSystem, DriveType, Size | Out-String -Width 200 | Write-Output
+if ($Require -and $unsupported.Count -gt 0) {
+    throw ("Not on a fixed NTFS volume, the SQLite tests would fail: " + ($unsupported -join ', '))
+}
