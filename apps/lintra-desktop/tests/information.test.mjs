@@ -51,7 +51,9 @@ test("Tauri runtime crates are noticed at the Cargo.lock versions and Slint is n
     assert.equal(versions.length, 1, name);
     assert.ok(cargo.some(item => item.name === name && item.version === versions[0]), name);
   }
-  for (const item of cargo) assert.deepEqual(lockVersions(item.name), [item.version], item.name);
+  // MPL-2.0 crates (T-MIG-P8-02) may have a second, unreached version in the lock;
+  // which version is linked is bound by scripts/supply_chain.py check.
+  for (const item of cargo) assert.ok(lockVersions(item.name).includes(item.version), item.name);
   // Every dual-licensed crate ships both texts; tao is Apache-2.0 only.
   for (const name of ["tauri", "wry"]) {
     assert.equal(declared.blocks.filter(block => block.packages.some(item => item.name === name)).length, 2, name);

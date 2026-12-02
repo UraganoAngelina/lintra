@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 const base = new URL("../", import.meta.url);
@@ -28,4 +28,26 @@ test("CSS font resources are local and every declared font is packaged", () => {
   for (const [, path] of fonts) assert.ok(readFileSync(new URL(`public${path}`, base)).length > 0);
   assert.match(tokens, /--brand: #0b2a5b;/);
   assert.match(tokens, /--brand-cyan: #00c2e8;/);
+});
+
+// T-MIG-P8-02, asset local only: the static files the app ships (public/ and
+// the executable icons) are exactly the declared ones, at the declared bytes,
+// and the page and bundle configuration name only local files.
+const files = dir => readdirSync(new URL(`${dir}/`, base), { recursive: true })
+  .map(path => `${dir}/${path.replace(/\\/g, "/")}`)
+  .filter(path => statSync(new URL(path, base)).isFile());
+
+test("every shipped static asset is declared with its hash and nothing is fetched remotely", () => {
+  const declared = new Map([...provenance.fonts, ...provenance.brand_assets.files, ...provenance.app_icons.files]
+    .map(entry => [entry.destination, entry.sha256]));
+  // THIRD_PARTY_NOTICES is bound block by block in information.test.mjs.
+  const shipped = [...files("public"), ...files("src-tauri/icons")].filter(path => path !== provenance.notices.file);
+  assert.deepEqual(shipped.sort(), [...declared.keys()].sort());
+  for (const [path, hash] of declared) assert.equal(sha(readFileSync(new URL(path, base))), hash, path);
+  for (const entry of provenance.app_icons.files) {
+    assert.deepEqual(readFileSync(new URL(entry.destination, base)), readFileSync(new URL(entry.source, repository)));
+  }
+  const config = JSON.parse(readFileSync(new URL("src-tauri/tauri.conf.json", base), "utf8"));
+  for (const icon of config.bundle.icon) assert.ok(declared.has(`src-tauri/${icon}`), icon);
+  assert.doesNotMatch(readFileSync(new URL("index.html", base), "utf8"), /(?:src|href)="(?:[a-z]+:)?\/\//i);
 });

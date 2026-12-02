@@ -1,0 +1,30 @@
+{
+  "policy": "T-MIG-P8-02: an advisory on a locked package fails scripts/supply_chain.py advisories unless an entry below names it (id or alias), the ecosystem, the package and the version, with a reason and a review date not in the past. Unmatched or expired entries fail too.",
+  "exceptions": [
+    {
+      "id": "RUSTSEC-2024-0429",
+      "aliases": ["GHSA-wrw7-89jp-8q8g"],
+      "ecosystem": "crates.io",
+      "package": "glib",
+      "versions": ["0.18.5"],
+      "reason": "Unsound VariantStrIter. Linux only: GTK 3 stack of Tauri 2 (gtk, tao, wry, muda on gtk-rs 0.18). No linked Linux crate and no lintra-desktop source uses VariantStrIter or Variant::array_iter_str (source scan 2 December 2026; only glib's own tests do). The fix is glib 0.20, which needs a Tauri release on gtk-rs 0.20. Linux is the personal build, not the official Windows target.",
+      "review_by": "2027-03-02"
+    },
+    {
+      "id": "RUSTSEC-2024-0370",
+      "ecosystem": "crates.io",
+      "package": "proc-macro-error",
+      "versions": ["1.0.4"],
+      "reason": "Unmaintained, no known vulnerability. Build-only on Linux: dependency of the glib-macros proc-macro, so none of its code is in the executable.",
+      "review_by": "2027-03-02"
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "ecosystem": "crates.io",
+      "package": "chrono",
+      "versions": ["0.4.45"],
+      "reason": "Unmaintained, no known vulnerability (informational advisory). Direct core dependency pinned =0.4.45 with only the std feature, used for timestamps of history and persistence; replacing it with jiff or time changes core date handling and needs its own authorised task.",
+      "review_by": "2027-03-02"
+    }
+  ]
+}

@@ -53,8 +53,9 @@ rust_xlsxwriter = { version = "=0.100.0", default-features = false, features = [
 # Same pinned package already qualified in the XLSX backend subtree.
 tempfile = { version = "=3.27.0", default-features = false }
 
-# Offline schema tooling only; same version qualified in T-P12-05.
-calamine = { version = "=0.36.1", default-features = false }
+# Offline schema tooling only (T-P12-05). T-MIG-P8-02: 0.38.0 fixes RUSTSEC-2026-0436
+# (CFB parser panic/OOM) and moves zip from 8.6.0 to the 9.x line (8.6.0 advisories).
+calamine = { version = "=0.38.0", default-features = false }
 
 [dev-dependencies]
 # Read the actual XLSX ZIP/XML in the backend probe; same pure-Rust backend.

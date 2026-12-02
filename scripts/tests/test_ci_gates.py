@@ -8,7 +8,8 @@ Reads the two workflow files as text (no YAML dependency on the runner):
 - each desktop job, Linux and Windows MSVC, keeps every gate: locked frontend
   install, strict TypeScript lint, frontend tests, typed build, Rust fmt, test,
   Clippy with -D warnings and build of the adapter on its target, and the
-  native smoke.
+  native smoke; the Linux job also runs the supply-chain gate of T-MIG-P8-02
+  (SBOM and license check, osv.dev advisories).
 A removed step or event fails this test, which ci.yml runs with the other
 script tests.
 """
@@ -20,6 +21,7 @@ WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 EVENTS = ("push", "pull_request", "workflow_dispatch")
 BRANCHES = ("main", "work/p1-foundations")
 TARGETS = {"windows": "x86_64-pc-windows-msvc", "linux": "x86_64-unknown-linux-gnu"}
+SUPPLY_CHAIN = ("scripts/supply_chain.py check", "scripts/supply_chain.py advisories")
 
 
 def triggers(text):
@@ -71,6 +73,8 @@ def check(core, desktop):
     for name, target in TARGETS.items():
         body = job(desktop, name)
         problems += [f"desktop.yml {name}: missing {gate}" for gate in gates(body, target)]
+        if name == "linux":
+            problems += [f"desktop.yml linux: missing {gate}" for gate in SUPPLY_CHAIN if gate not in body]
         if "continue-on-error: true" in body:
             problems.append(f"desktop.yml {name}: continue-on-error")
     return problems
@@ -93,6 +97,7 @@ class CiGateTests(unittest.TestCase):
             "linux clippy warnings allowed": (self.core, self.desktop[:self.desktop.index("  linux:")]
                                               + self.desktop[self.desktop.index("  linux:"):].replace("-- -D warnings", "", 1)),
             "windows target changed": (self.core, self.desktop.replace("--target x86_64-pc-windows-msvc", "--target x86_64-pc-windows-gnu")),
+            "supply-chain advisories removed": (self.core, self.desktop.replace("python3 ../../scripts/supply_chain.py advisories\n", "", 1)),
             "linux smoke removed": (self.core, self.desktop.replace("xvfb-run -a python3 tests/native_smoke.py", "true", 1)),
             "failures tolerated": (self.core, self.desktop.replace("    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    continue-on-error: true\n", 1)),
         }

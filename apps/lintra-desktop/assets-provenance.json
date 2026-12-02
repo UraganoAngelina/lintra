@@ -35,7 +35,7 @@
   "notices": {
     "task": "T-MIG-P5-07",
     "file": "public/THIRD_PARTY_NOTICES",
-    "scope": "Runtime JavaScript packages of the bundle and Tauri runtime crates (tauri, tauri-runtime, tauri-runtime-wry, tauri-utils, wry, tao) linked into the desktop executable. The complete Rust license inventory is T-MIG-P8-02.",
+    "scope": "Runtime JavaScript packages of the bundle, Tauri runtime crates (tauri, tauri-runtime, tauri-runtime-wry, tauri-utils, wry, tao) and the MPL-2.0 crates linked into the desktop executable (T-MIG-P8-02 license policy). The complete inventory with licenses is sbom.cdx.json.",
     "blocks": [
       {
         "ecosystem": "npm",
@@ -313,6 +313,44 @@
         ],
         "file": "LICENSE",
         "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+      },
+      {
+        "ecosystem": "cargo",
+        "packages": [
+          {
+            "name": "cssparser",
+            "version": "0.37.0"
+          },
+          {
+            "name": "selectors",
+            "version": "0.38.0"
+          }
+        ],
+        "file": "LICENSE",
+        "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+        "note": "selectors 0.38.0 ships no license file; its manifest declares MPL-2.0 and the text is the one of cssparser 0.37.0 (same Servo project)."
+      },
+      {
+        "ecosystem": "cargo",
+        "packages": [
+          {
+            "name": "dtoa-short",
+            "version": "0.3.5"
+          }
+        ],
+        "file": "LICENSE",
+        "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+      },
+      {
+        "ecosystem": "cargo",
+        "packages": [
+          {
+            "name": "option-ext",
+            "version": "0.2.0"
+          }
+        ],
+        "file": "LICENSE.txt",
+        "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
       }
     ]
   },
@@ -339,6 +377,22 @@
         "crop": "170x170+82+822 (icona / app mark)",
         "process": "-fuzz 12% -transparent white -trim -resize 128x128",
         "sha256": "c864ebe467225fb6271bf7f88f7bc48ff5dd72aa3d7f9526d5a1a16d2533c8ce"
+      }
+    ]
+  },
+  "app_icons": {
+    "task": "T-MIG-P8-02",
+    "note": "Placeholder icons of the qualified Tauri runtime spike (P1-01), copied unchanged; the product icons are prepared with the installer (T-MIG-P8-04). No remote or generated-at-build asset.",
+    "files": [
+      {
+        "source": "spikes/tauri-runtime/src-tauri/icons/128x128.png",
+        "destination": "src-tauri/icons/128x128.png",
+        "sha256": "e42645408761e4e1971c6d3f34faef1317866a01e9c188e6593119326b09b259"
+      },
+      {
+        "source": "spikes/tauri-runtime/src-tauri/icons/icon.ico",
+        "destination": "src-tauri/icons/icon.ico",
+        "sha256": "a7c33bc2a63369bf29d65be8c89644e0142643afd2e0c173972156e49cad52ff"
       }
     ]
   }
