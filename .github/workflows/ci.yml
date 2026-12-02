@@ -84,6 +84,11 @@ jobs:
           Remove-Item -LiteralPath $probe
           Add-Content -Path $env:GITHUB_ENV -Value "TEMP=$fixtureTemp" -Encoding utf8
           Add-Content -Path $env:GITHUB_ENV -Value "TMP=$fixtureTemp" -Encoding utf8
+      - name: Describe the storage volumes of this job (diagnostic)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/describe_volumes.ps1 -Paths "$env:GITHUB_WORKSPACE\target\sqlite-tests", $env:TEMP, $env:RUNNER_TEMP
       - name: Prepare synthetic loopback SMB export destinations
         if: runner.os == 'Windows'
         shell: pwsh
@@ -321,6 +326,11 @@ jobs:
         run: rustup show active-toolchain
       - name: Install native target
         run: rustup target add ${{ matrix.target }}
+      - name: Describe the storage volumes of this job (diagnostic)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/describe_volumes.ps1 -Paths "$env:GITHUB_WORKSPACE\target\sqlite-tests", $env:TEMP, $env:RUNNER_TEMP
       - name: Reopen and authenticate the database produced by the opposite OS
         run: cargo test -p lintra --lib --target ${{ matrix.target }} --locked persistence::sqlite::tests::qualification::import_opposite_native_snapshot_fixture -- --exact --ignored
       - name: Upload native cross-OS snapshot evidence
