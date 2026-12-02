@@ -1,6 +1,9 @@
 # T-MIG-P8-01 — CI dual Rust + TypeScript senza abbassare gate
 
-Data 1 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 1 dicembre 2026. Stato: **DONE** (2 dicembre): review Codex round 1
+**APPROVED** su `950e05f` senza rilievi
+(`lintra-review-handoffs/T-MIG-P8-01-CODEX-REVIEW.md`); integrazione per
+fast-forward di `integration` a `950e05f`, senza push. Prerequisito
 T-MIG-P7-08 DONE (G-MIG-7 PASS per decisione dell'autore). Branch
 `work/T-MIG-P8-01` da `integration` `78a37eb`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-01`.
