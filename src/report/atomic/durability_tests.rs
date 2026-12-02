@@ -30,7 +30,10 @@ pub(super) fn checkpoint(phase: &str, destination: &Path) {
         return;
     }
     let root = destination.parent().unwrap();
-    fs::write(root.join("barrier.ready"), phase).unwrap();
+    // The parent polls for barrier.ready and then reads the phase: write it
+    // aside and rename, so the file never appears empty (seen on Windows CI).
+    fs::write(root.join("barrier.writing"), phase).unwrap();
+    fs::rename(root.join("barrier.writing"), root.join("barrier.ready")).unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
     while !root.join("release.barrier").exists() {
         assert!(
