@@ -61,15 +61,50 @@ richiederebbe un'azione sul repository remoto.
 |---|---|
 | `python3 -m unittest scripts/tests/test_ci_gates.py -v` | PASS (2 test, 8 abbassamenti rifiutati) |
 | `check()` sulle workflow di `integration` (prima della modifica) | 4 problemi: `ci.yml` senza il branch di default; `desktop.yml` senza pull request, senza `main`, con filtro di percorso |
-| `python3 -m unittest discover -s scripts/tests` | PASS |
-| Validazione YAML locale | NOT_RUN: nessun parser YAML né actionlint disponibile; blocco `on:` controllato a vista |
-| CI remota su questo SHA (QG-1/QG-2 con i nuovi eventi) | NOT_RUN: richiede un push, da autorizzare |
+| `python3 -m unittest discover -s scripts/tests` | PASS (26 test) |
+| Validazione YAML (`uv run --no-project --with pyyaml`, fuori dal repo) | PASS: entrambe le workflow si caricano; `on` = push `[main, work/p1-foundations]`, `pull_request`, `workflow_dispatch`; job invariati |
+
+### Replica locale dei job Linux (2 dicembre 2026, `36514d9`)
+
+Comandi ufficiali di `desktop.yml` (job `linux`) e di `ci.yml` (job `verify`,
+target `x86_64-unknown-linux-gnu`), uno per passo con exit code; log in
+`~/.cache/lintra-T-MIG-P8-01/logs/`. Tutti exit 0.
+
+| Passo | Esito |
+|---|---|
+| desktop: `npm run lint`, `npm test`, `npm run build` | PASS (206/206 test frontend) |
+| desktop: `cargo fmt --check`, `test`, `clippy -D warnings`, `build` (`--release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol`) | PASS (98 passed, 4 ignored) |
+| desktop: `tests/native_smoke.py` sul binario `76444a4f…3f8a` | PASS, `NATIVE_DESKTOP_SMOKE_PASS` |
+| core: `cargo fmt --all --check`, `clippy --workspace` (default e `--all-features`) `-D warnings` | PASS |
+| core: `cargo test --workspace` (default e `--all-features`) | PASS (1116 passed, 9 ignored ciascuno) |
+| core: `cargo test -p lintra --no-default-features` | PASS (1071 passed, 8 ignored) |
+| `scripts/check_workspace.py`, xtask `fmt` e `clippy` | PASS |
+
+Scostamenti dalla CI, come nei dossier precedenti: Node di sistema 26.13.1 al
+posto del pin 26.13.0, quindi `npm ci` è sostituito da `node_modules` copiati
+dal worktree P7-09 con `package-lock.json` identico (verificato con `cmp`);
+`xvfb-run` non è installato, quindi lo smoke gira sul display reale
+(Hyprland). Benchmark smoke, campagne SMB/export e passi Windows restano
+alla CI remota.
+
+### CI remota sullo SHA `36514d9` (1 dicembre 2026, `workflow_dispatch`)
+
+| Run | Esito |
+|---|---|
+| CI [46692403671](https://github.com/UraganoAngelina/lintra/actions/runs/46692403671) | success: Verify Linux e **Windows MSVC** (tutti i passi success; `test_ci_gates` eseguito su entrambi, 2/2 ok), snapshot incrociati, JSONL e pixel. `Qualify UI archives` skipped: richiede l'input opzionale `ui_packaging`, come al checkpoint P7 |
+| Desktop adapter [46692412910](https://github.com/UraganoAngelina/lintra/actions/runs/46692412910) | success: Linux build + smoke X11; **Windows MSVC** lint, test e build frontend, fmt/test/Clippy/build, smoke nativo |
+
+QG-1 (workspace cargo + frontend) e QG-2 (Linux e Windows MSVC sullo stesso
+SHA) sono quindi verificati in CI remota su `36514d9`. Il commit successivo
+cambia solo questo dossier.
 
 ## Rischi residui
 
-- I nuovi trigger non sono ancora stati eseguiti da GitHub: finché non gira
-  una CI su questo SHA, la sintassi e gli eventi sono verificati solo
-  localmente.
+- I run remoti sono `workflow_dispatch`. Gli eventi nuovi (push sul branch di
+  default, `pull_request` per `desktop.yml`) entreranno in azione solo dopo
+  l'integrazione su `work/p1-foundations` o alla prima pull request. GitHub ha
+  già caricato le due workflow (i run lo dimostrano) e il blocco `on` è stato
+  verificato con PyYAML, ma lo scatto degli eventi non è ancora stato osservato.
 - Il branch di default non è protetto: i controlli girano ma non sono
   obbligatori per il merge. Renderli obbligatori è una decisione dell'autore.
 - Più run: ogni push e pull request esegue anche i job desktop (Windows).
