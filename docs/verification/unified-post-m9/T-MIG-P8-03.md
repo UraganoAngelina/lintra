@@ -141,7 +141,21 @@ solo l'esistenza: non hanno la race.
 Correzione `324b67d`, decisa dall'autore dentro P8-03: il figlio scrive
 `barrier.writing` e lo rinomina in `barrier.ready`. Locale: test del core
 160 passed e 5 ignored, il test dei kill ripetuto 6 volte PASS, Clippy del
-workspace `-D warnings` exit 0. Esito remoto sul nuovo SHA: sotto.
+workspace `-D warnings` exit 0.
+
+**Esito finale su `d47a74a`** (stesso codice di `324b67d`, più il dossier):
+- Desktop [46906692787](https://github.com/UraganoAngelina/lintra/actions/runs/46906692787):
+  **success** su Linux e Windows MSVC. Job Linux: rimappatura applicata,
+  `artifact_verified=true` con le 15 librerie, `NATIVE_DESKTOP_SMOKE_PASS`,
+  `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS`.
+- CI [46906701918](https://github.com/UraganoAngelina/lintra/actions/runs/46906701918):
+  **success** in tutti i job (Verify Linux e Windows MSVC, riapertura
+  snapshot nei due versi, JSONL, pixel; `Qualify UI archives` skipped per il
+  suo input opzionale). Il test dei kill passa in Test, Test all features e
+  Test core without embedded bundle sui due sistemi. **Verifier CLI
+  invariato e verde**: `artifact_verified=true` con le 4 librerie Linux e le
+  DLL di sistema Windows, `negative_artifact_probe=rejected exit=1` su
+  entrambi.
 
 ## Rischi residui
 
