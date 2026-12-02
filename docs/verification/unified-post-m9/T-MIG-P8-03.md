@@ -3,7 +3,9 @@
 Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
 T-MIG-P8-01 e T-MIG-P8-02 DONE (integrate in `6921e64`). Branch
 `work/T-MIG-P8-03` da `integration` `6921e64`, worktree
-`/home/alberto/Desktop/LINTRA/lintra-p8-03`. Commit funzionale `0f3e734`.
+`/home/alberto/Desktop/LINTRA/lintra-p8-03`. Commit funzionale `0f3e734`;
+`324b67d` corregge una race del banco di un test del core, fuori scope per
+decisione dell'autore (sezione «CI remota»).
 
 Fonti: prompt atomico `MIGRAZIONE_89/T-MIG-P8-03.md` («UI artifact verifier
 eseguito nativo; verifier CLI immutato e verde»); MIGRATION_PLAN v1.1 §6.2
@@ -117,10 +119,29 @@ SONAME vicine rifiutate (WebKitGTK 4.0 e 6.0, GTK 4, maiuscole, path,
 suffissi); solo target Linux GNU; nessuna eccezione X11 o path host;
 selettore unico; `build-release --product desktop` rifiutato.
 
-### CI remota
+### CI remota (push e dispatch autorizzati dall'autore, 2 dicembre)
 
-**NOT_RUN.** Il passo nuovo di `desktop.yml` (rimappatura e verifier sul
-runner Ubuntu 24.04) richiede push e dispatch, da autorizzare dall'autore.
+Primo giro su `f74f053`:
+- Desktop [46901785548](https://github.com/UraganoAngelina/lintra/actions/runs/46901785548):
+  **success** su Linux e Windows MSVC; nel job Linux la rimappatura e
+  `verify-artifact --product desktop` sono passati sul runner Ubuntu 24.04.
+- CI [46901793575](https://github.com/UraganoAngelina/lintra/actions/runs/46901793575):
+  **failure** solo in Verify Windows, passo Test:
+  `report::atomic::durability_tests::actual_kill_before_and_after_rename_preserves_complete_outputs_and_blocks_stale_part_reuse`,
+  `left: []` contro `"created"` (riga 167). Verify Linux success; i job
+  successivi sono stati saltati.
+
+Causa: race del banco di prova, non del prodotto né di P8-03. Il processo
+figlio scriveva `barrier.ready` con `fs::write`, che crea il file e poi lo
+riempie; il padre aspetta che il file esista e legge subito la fase, quindi
+può trovarlo vuoto. Non risultava fallito prima (sei esecuzioni PASS nella
+qualifica U-REL-03). Le barriere SQLite scrivono file vuoti e ne controllano
+solo l'esistenza: non hanno la race.
+
+Correzione `324b67d`, decisa dall'autore dentro P8-03: il figlio scrive
+`barrier.writing` e lo rinomina in `barrier.ready`. Locale: test del core
+160 passed e 5 ignored, il test dei kill ripetuto 6 volte PASS, Clippy del
+workspace `-D warnings` exit 0. Esito remoto sul nuovo SHA: sotto.
 
 ## Rischi residui
 
