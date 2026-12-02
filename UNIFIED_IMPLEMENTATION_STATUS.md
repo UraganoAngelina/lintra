@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **96/128 DONE;32 rimanenti** (18U-* e14T-MIG).
+Conteggio unificato: **97/128 DONE;31 rimanenti** (18U-* e13T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -143,7 +143,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P7-09 | T-MIG-P7-03, T-MIG-P7-04, T-MIG-P7-05, T-MIG-P6-10 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P7-09.md) | scorecard Full end-to-end legata allo SHA (apps/lintra-desktop/tests/full_scorecard.py) su 783473c pulito: Linux PASS (18 casi del contratto G-MIG-2, 13 test Full del bridge, 12 scenari WebKitGTK, XLSX = CLI), Windows 11 VM PASS 53/53 (archivio = git archive dello SHA in root nuovo, gate MSVC di desktop.yml e 18 casi con exit 0, catture WebView2 14/14 in sessione console non elevata con lo stesso exe 09219707 della build, XLSX salvato = CLI); controparte Windows del caso native_path in tests/cli_full.rs; nessun file di prodotto cambiato; dd74517+559bbb9+bb11b9d+1b00499+bacdc3d+783473c+36d9ca4; review Codex round 1 BLOCKED (Windows assente), round 2 CHANGES (R2–R3 MAJOR provenienza ed exit code del banco, R4 MINOR), round 3 APPROVED; CI remota non eseguita, Windows da VM distinta dalla CI ufficiale | Acceptance scorecard Full PASS con evidenze e SHA, nessun waiver PASS; G-MIG-7 NOT_VERIFIED (chiuso da P7-08) |
 | T-MIG-P8-01 | T-MIG-P7-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-01.md) | CI dual: desktop.yml sugli stessi eventi di ci.yml (push a main e work/p1-foundations, ogni pull request, avvio manuale) senza filtro di percorso; ci.yml anche sul push del branch di default, job e passi invariati; scripts/tests/test_ci_gates.py rifiuta la perdita di eventi e di gate desktop Linux/Windows MSVC (8 mutazioni nel test, 18 rimozioni di gate verificate da Codex); replica locale dei passi Linux di desktop.yml e ci.yml tutti exit 0 (Node 206, adapter 98 PASS 4 ignored, workspace 1.116 PASS 9 ignored, core senza bundle 1.071 PASS); CI46692403671 e Desktop46692412910 success su 36514d9 (workflow_dispatch, Linux e Windows MSVC); nessun file di prodotto; 857b6f9+36514d9+950e05f; review Codex round 1 APPROVED senza rilievi; scatto dei nuovi eventi push/PR non ancora osservato | Acceptance QG-1/QG-2 con test frontend, cargo workspace, TS lint/typecheck, Windows MSVC PASS; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-02 | T-MIG-P8-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-02.md) | scripts/supply_chain.py (solo libreria standard): sbom scrive apps/lintra-desktop/sbom.cdx.json (CycloneDX 1.6, 481 componenti, crate linkate/solo build per target Linux e Windows, npm runtime/dev, legato agli hash delle lock); check offline (SBOM identico al rigenerato, licenze permissive più MPL-2.0 solo da registry con notice: 271 crate linkate e 17 pacchetti npm runtime PASS); advisories su osv.dev (479 versioni, 3 eccezioni motivate glib/proc-macro-error/chrono con revisione entro il 2/3/2027, fallisce su advisory scoperte, eccezioni scadute o errori di rete); 17 test sintetici e 8 mutazioni; calamine =0.38.0 nel core per decisione dell'autore (import del workbook SIOC reale identico byte per byte), patch desktop url/rustix/cookie: 10 delle 13 advisory iniziali corrette; notice MPL di cssparser/selectors, dtoa-short, option-ext; inventario chiuso degli asset statici; gate supply chain nel job Linux di desktop.yml protetto da test_ci_gates.py; CI Windows su copia del checkout in un disco NTFS N: (runner con D: ReFS dal 30/11/2026, prodotto invariato); CI46870375063 e Desktop46876163904 success su 7daa619 (Linux e Windows MSVC); 42bd0e9…ccfeded; review Codex round 1 BLOCKED (CI remota assente), round 2 APPROVED senza rilievi; advisory limitate allo SBOM, notice permissive complete a P8-04/P9-03 | Acceptance versioni lock, liste licenze, policy vulnerability/exception e asset locali PASS; G-MIG-8 NOT_VERIFIED |
-| T-MIG-P8-03 | T-MIG-P8-01, T-MIG-P8-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-03.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
+| T-MIG-P8-03 | T-MIG-P8-01, T-MIG-P8-02 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-03.md) | cargo xtask verify-artifact --product desktop (xtask/src/artifact.rs): eseguibile Tauri, solo x86_64-unknown-linux-gnu; le 4 librerie della CLI più 11 SONAME esatte WebKitGTK 4.1/GTK 3 (eccezione GUI-only ADR-MIG-002), scanner dei path host senza eccezione X11, openssl-sys assente dal grafo del manifest desktop con tauri/custom-protocol; policy CLI e Slint invariate, build-release --product desktop rifiutato; desktop.yml Linux compila con --remap-path-prefix di checkout, cargo e rustup (l'eseguibile aveva 403 path host, ora 0) e verifica prima di smoke e upload, protetto da test_ci_gates.py (12 mutazioni); 9 negativi nativi exit 1; verifier CLI riproducibile e verde; correzione fuori scope autorizzata della race della barriera in report::atomic::durability_tests (CI46901793575 Windows); CI46906701918 e Desktop46906692787 success su d47a74a (Linux e Windows MSVC); 0f3e734…1dd5bbc; review Codex round 1 APPROVED senza rilievi; runtime WebKitGTK a P8-05, verifier Windows desktop e riproducibilità a P8-04/P8-06/P8-08 | Acceptance UI artifact verifier eseguito nativo e verifier CLI immutato e verde PASS; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-04 | T-MIG-P8-01, T-MIG-P8-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-04.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-05 | T-MIG-P8-01, T-MIG-P8-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-05.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-06 | T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-06.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
@@ -948,3 +948,19 @@ advisory solo sulle versioni dello SBOM, notice permissive e confezionamento a
 P8-04/P9-03, eccezioni in scadenza il 2/3/2027. Integrazione autorizzata
 dall'autore: fast-forward di integration, nessun push. G-MIG-8 e G-REL aperti.
 Prossime tecnicamente disponibili T-MIG-P8-03 e T-MIG-P8-04.
+
+Chiusura T-MIG-P8-03, 2 dicembre 2026: **DONE**, **97/128 (75,8%)**, 31
+rimanenti. Autore Claude Code, commit 0f3e734…1dd5bbc su base 6921e64. Il
+verifier di xtask ha una policy desktop separata da CLI e Slint per
+l'eseguibile Tauri Linux: librerie dirette esatte (le 4 della CLI più 11
+WebKitGTK/GTK), nessun path della macchina di build, niente openssl-sys. La CI
+desktop Linux compila con i path rimappati e verifica l'eseguibile prima dello
+smoke; la policy e la ricetta della CLI restano invariate e verdi. Corretta
+anche, con l'autorizzazione dell'autore, la race della barriera in un test di
+durabilità del core emersa su Windows. CI e Desktop adapter success su d47a74a
+(stesso codice di 1dd5bbc), Linux e Windows MSVC. Review Codex round 1
+APPROVED senza rilievi (`lintra-review-handoffs/T-MIG-P8-03-CODEX-REVIEW.md`).
+Rischi residui: librerie caricate a runtime da WebKitGTK a P8-05, verifier
+Windows desktop e riproducibilità a P8-04/P8-06/P8-08. Integrazione
+autorizzata dall'autore: fast-forward di integration, nessun push. G-MIG-8 e
+G-REL aperti. Prossime tecnicamente disponibili T-MIG-P8-04 e T-MIG-P8-05.

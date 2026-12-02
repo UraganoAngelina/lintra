@@ -1,6 +1,12 @@
 # T-MIG-P8-03 — Verifier artefatti UI Linux distinto da CLI
 
-Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 2 dicembre 2026. Stato: **DONE** (2 dicembre): review Codex round 1
+**APPROVED** su `1dd5bbc` senza rilievi, correzione del test di durabilità
+verificata (`lintra-review-handoffs/T-MIG-P8-03-CODEX-REVIEW.md`);
+integrazione per fast-forward di `integration` a `1dd5bbc`, senza push.
+Rischi residui del rapporto (§8): solo Linux GNU e importazioni dirette
+(runtime WebKitGTK a P8-05); verifier Windows e riproducibilità desktop a
+P8-04/P8-06/P8-08; allowlist chiusa da aggiornare con motivazione. Prerequisiti
 T-MIG-P8-01 e T-MIG-P8-02 DONE (integrate in `6921e64`). Branch
 `work/T-MIG-P8-03` da `integration` `6921e64`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-03`. Commit funzionale `0f3e734`;
