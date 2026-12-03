@@ -19,6 +19,8 @@ assert result.returncode == 127, "Expected loader failure, not a namespace setup
 # invalid ELF error. The contract is the loader naming this exact dependency,
 # exit 127 and no application start; a generic bubblewrap failure cannot pass.
 assert "error while loading shared libraries: libwebkit2gtk-4.1.so.0:" in result.stdout
+# Spike (P1-03) and product (P8-05) acknowledgements: neither may appear.
 assert "LINTRA_RUNTIME_RENDER_ACK" not in result.stdout, "No simulated runtime fallback"
+assert "LINTRA_DESKTOP_READY" not in result.stdout, "No simulated runtime fallback"
 assert hashlib.sha256(library.read_bytes()).hexdigest() == before, "Host library changed"
 print("MISSING_WEBKIT_NEGATIVE_PASS host_library_unchanged", before, flush=True)

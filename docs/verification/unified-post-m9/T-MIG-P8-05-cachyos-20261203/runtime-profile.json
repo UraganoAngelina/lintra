@@ -1,0 +1,1981 @@
+{
+  "scope": "CachyOS personal build/smoke only; not an official Linux GUI release",
+  "binary_sha256": "5ee96d3a2e432a46d1d0cb73fc66cd560a5aa729b7d06426955cc0ae8d5c9831",
+  "source_git_head": "9afbb6f6dc4433089b020e15f9a6ccb95a74ba29",
+  "os_release": [
+    "NAME=\"CachyOS Linux\"",
+    "PRETTY_NAME=\"CachyOS\"",
+    "ID=cachyos",
+    "ID_LIKE=arch",
+    "BUILD_ID=rolling",
+    "ANSI_COLOR=\"38;2;23;147;209\"",
+    "HOME_URL=\"https://cachyos.org/\"",
+    "DOCUMENTATION_URL=\"https://wiki.cachyos.org/\"",
+    "SUPPORT_URL=\"https://discuss.cachyos.org/\"",
+    "BUG_REPORT_URL=\"https://github.com/cachyos\"",
+    "PRIVACY_POLICY_URL=\"https://terms.archlinux.org/docs/privacy-policy/\"",
+    "LOGO=cachyos"
+  ],
+  "machine": "x86_64",
+  "root_ELFs": {
+    "/home/alberto/Desktop/LINTRA/lintra-p8-05/apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop": [
+      "\tlinux-vdso.so.1 (0x00007fb6bb704000)",
+      "\tlibgdk-3.so.0 => /usr/lib/libgdk-3.so.0 (0x00007fb6ba4f0000)",
+      "\tlibgdk_pixbuf-2.0.so.0 => /usr/lib/libgdk_pixbuf-2.0.so.0 (0x00007fb6bb679000)",
+      "\tlibcairo.so.2 => /usr/lib/libcairo.so.2 (0x00007fb6ba33b000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007fb6bb605000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007fb6ba1b2000)",
+      "\tlibdbus-1.so.3 => /usr/lib/libdbus-1.so.3 (0x00007fb6ba152000)",
+      "\tlibwebkit2gtk-4.1.so.0 => /usr/lib/libwebkit2gtk-4.1.so.0 (0x00007fb6b4600000)",
+      "\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x00007fb6b3e00000)",
+      "\tlibsoup-3.0.so.0 => /usr/lib/libsoup-3.0.so.0 (0x00007fb6b3d48000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007fb6b3a00000)",
+      "\tlibjavascriptcoregtk-4.1.so.0 => /usr/lib/libjavascriptcoregtk-4.1.so.0 (0x00007fb6b1200000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007fb6ba11c000)",
+      "\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007fb6b3c41000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007fb6b0e00000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007fb6bb706000)",
+      "\tlibpango-1.0.so.0 => /usr/lib/libpango-1.0.so.0 (0x00007fb6b3982000)",
+      "\tlibfribidi.so.0 => /usr/lib/libfribidi.so.0 (0x00007fb6ba0f7000)",
+      "\tlibcairo-gobject.so.2 => /usr/lib/libcairo-gobject.so.2 (0x00007fb6ba0ee000)",
+      "\tlibepoxy.so.0 => /usr/lib/libepoxy.so.0 (0x00007fb6b3861000)",
+      "\tlibfontconfig.so.1 => /usr/lib/libfontconfig.so.1 (0x00007fb6b1175000)",
+      "\tlibpangocairo-1.0.so.0 => /usr/lib/libpangocairo-1.0.so.0 (0x00007fb6ba0db000)",
+      "\tlibxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0 (0x00007fb6b1107000)",
+      "\tlibwayland-client.so.0 => /usr/lib/libwayland-client.so.0 (0x00007fb6ba0ca000)",
+      "\tlibwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0 (0x00007fb6ba0bf000)",
+      "\tlibwayland-egl.so.1 => /usr/lib/libwayland-egl.so.1 (0x00007fb6b45fb000)",
+      "\tlibX11.so.6 => /usr/lib/libX11.so.6 (0x00007fb6b0c82000)",
+      "\tlibXi.so.6 => /usr/lib/libXi.so.6 (0x00007fb6b45e3000)",
+      "\tlibXext.so.6 => /usr/lib/libXext.so.6 (0x00007fb6b3c27000)",
+      "\tlibXcursor.so.1 => /usr/lib/libXcursor.so.1 (0x00007fb6b45d5000)",
+      "\tlibXdamage.so.1 => /usr/lib/libXdamage.so.1 (0x00007fb6b45ce000)",
+      "\tlibXfixes.so.3 => /usr/lib/libXfixes.so.3 (0x00007fb6b3c1f000)",
+      "\tlibXcomposite.so.1 => /usr/lib/libXcomposite.so.1 (0x00007fb6b3c1a000)",
+      "\tlibXrandr.so.2 => /usr/lib/libXrandr.so.2 (0x00007fb6b3c0b000)",
+      "\tlibXinerama.so.1 => /usr/lib/libXinerama.so.1 (0x00007fb6b3c06000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007fb6b385a000)",
+      "\tlibglycin-2.so.0 => /usr/lib/libglycin-2.so.0 (0x00007fb6b0600000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007fb6b381f000)",
+      "\tlibpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007fb6b10af000)",
+      "\tlibfreetype.so.6 => /usr/lib/libfreetype.so.6 (0x00007fb6b0b47000)",
+      "\tlibXrender.so.1 => /usr/lib/libXrender.so.1 (0x00007fb6b10a0000)",
+      "\tlibxcb.so.1 => /usr/lib/libxcb.so.1 (0x00007fb6b1073000)",
+      "\tlibxcb-render.so.0 => /usr/lib/libxcb-render.so.0 (0x00007fb6b1063000)",
+      "\tlibxcb-shm.so.0 => /usr/lib/libxcb-shm.so.0 (0x00007fb6b105e000)",
+      "\tlibpixman-1.so.0 => /usr/lib/libpixman-1.so.0 (0x00007fb6b04b9000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007fb6b104f000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007fb6b03e9000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007fb6b029f000)",
+      "\tlibharfbuzz.so.0 => /usr/lib/libharfbuzz.so.0 (0x00007fb6b00da000)",
+      "\tlibatk-1.0.so.0 => /usr/lib/libatk-1.0.so.0 (0x00007fb6b0b1f000)",
+      "\tlibwebpmux.so.3 => /usr/lib/libwebpmux.so.3 (0x00007fb6b0b12000)",
+      "\tlibexpat.so.1 => /usr/lib/libexpat.so.1 (0x00007fb6b0ada000)",
+      "\tlibicui18n.so.78 => /usr/lib/libicui18n.so.78 (0x00007fb6afc00000)",
+      "\tlibjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007fb6b0032000)",
+      "\tlibicuuc.so.78 => /usr/lib/libicuuc.so.78 (0x00007fb6af800000)",
+      "\tlibxml2.so.16 => /usr/lib/libxml2.so.16 (0x00007fb6afa7d000)",
+      "\tlibsqlite3.so.0 => /usr/lib/libsqlite3.so.0 (0x00007fb6af663000)",
+      "\tlibxslt.so.1 => /usr/lib/libxslt.so.1 (0x00007fb6b0a95000)",
+      "\tliblcms2.so.2 => /usr/lib/liblcms2.so.2 (0x00007fb6af5cf000)",
+      "\tlibgcrypt.so.20 => /usr/lib/libgcrypt.so.20 (0x00007fb6af200000)",
+      "\tlibgstallocators-1.0.so.0 => /usr/lib/libgstallocators-1.0.so.0 (0x00007fb6b0026000)",
+      "\tlibgstapp-1.0.so.0 => /usr/lib/libgstapp-1.0.so.0 (0x00007fb6b000d000)",
+      "\tlibgstbase-1.0.so.0 => /usr/lib/libgstbase-1.0.so.0 (0x00007fb6af547000)",
+      "\tlibgstreamer-1.0.so.0 => /usr/lib/libgstreamer-1.0.so.0 (0x00007fb6af08d000)",
+      "\tlibgstpbutils-1.0.so.0 => /usr/lib/libgstpbutils-1.0.so.0 (0x00007fb6af502000)",
+      "\tlibgstaudio-1.0.so.0 => /usr/lib/libgstaudio-1.0.so.0 (0x00007fb6af477000)",
+      "\tlibgsttag-1.0.so.0 => /usr/lib/libgsttag-1.0.so.0 (0x00007fb6af04e000)",
+      "\tlibgstvideo-1.0.so.0 => /usr/lib/libgstvideo-1.0.so.0 (0x00007fb6aef6f000)",
+      "\tlibgstgl-1.0.so.0 => /usr/lib/libgstgl-1.0.so.0 (0x00007fb6aeed9000)",
+      "\tlibgstfft-1.0.so.0 => /usr/lib/libgstfft-1.0.so.0 (0x00007fb6b0000000)",
+      "\tlibwebpdemux.so.2 => /usr/lib/libwebpdemux.so.2 (0x00007fb6afff7000)",
+      "\tlibwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007fb6aee09000)",
+      "\tlibjxl.so.0.13 => /usr/lib/libjxl.so.0.13 (0x00007fb6ae600000)",
+      "\tlibavif.so.16 => /usr/lib/libavif.so.16 (0x00007fb6aedb2000)",
+      "\tlibharfbuzz-icu.so.0 => /usr/lib/libharfbuzz-icu.so.0 (0x00007fb6afff2000)",
+      "\tlibwayland-server.so.0 => /usr/lib/libwayland-server.so.0 (0x00007fb6affdb000)",
+      "\tlibmanette-0.2.so.0 => /usr/lib/libmanette-0.2.so.0 (0x00007fb6aed60000)",
+      "\tlibseccomp.so.2 => /usr/lib/libseccomp.so.2 (0x00007fb6aed33000)",
+      "\tlibenchant-2.so.2 => /usr/lib/libenchant-2.so.2 (0x00007fb6afa6b000)",
+      "\tlibgbm.so.1 => /usr/lib/libgbm.so.1 (0x00007fb6affd3000)",
+      "\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007fb6afa52000)",
+      "\tlibtasn1.so.6 => /usr/lib/libtasn1.so.6 (0x00007fb6af45d000)",
+      "\tlibhyphen.so.0 => /usr/lib/libhyphen.so.0 (0x00007fb6af452000)",
+      "\tlibsecret-1.so.0 => /usr/lib/libsecret-1.so.0 (0x00007fb6aece5000)",
+      "\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007fb6ae200000)",
+      "\tlibpangoft2-1.0.so.0 => /usr/lib/libpangoft2-1.0.so.0 (0x00007fb6aecc5000)",
+      "\tlibatk-bridge-2.0.so.0 => /usr/lib/libatk-bridge-2.0.so.0 (0x00007fb6aec83000)",
+      "\tlibcloudproviders.so.0 => /usr/lib/libcloudproviders.so.0 (0x00007fb6aec6b000)",
+      "\tlibtinysparql-3.0.so.0 => /usr/lib/libtinysparql-3.0.so.0 (0x00007fb6ae129000)",
+      "\tlibpsl.so.5 => /usr/lib/libpsl.so.5 (0x00007fb6aec57000)",
+      "\tlibbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1 (0x00007fb6aec47000)",
+      "\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007fb6adfaa000)",
+      "\tlibgssapi_krb5.so.2 => /usr/lib/libgssapi_krb5.so.2 (0x00007fb6ae598000)",
+      "\tlibnghttp2.so.14 => /usr/lib/libnghttp2.so.14 (0x00007fb6aec18000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007fb6ae52f000)",
+      "\tlibatomic.so.1 => /usr/lib/libatomic.so.1 (0x00007fb6adf9f000)",
+      "\tlibthai.so.0 => /usr/lib/libthai.so.0 (0x00007fb6adf92000)",
+      "\tlibbz2.so.1.0 => /usr/lib/libbz2.so.1.0 (0x00007fb6adf7e000)",
+      "\tlibXau.so.6 => /usr/lib/libXau.so.6 (0x00007fb6aec13000)",
+      "\tlibXdmcp.so.6 => /usr/lib/libXdmcp.so.6 (0x00007fb6adf76000)",
+      "\tlibgraphite2.so.3 => /usr/lib/libgraphite2.so.3 (0x00007fb6adf53000)",
+      "\tlibicudata.so.78 => /usr/lib/libicudata.so.78 (0x00007fb6abe00000)",
+      "\tlibgpg-error.so.0 => /usr/lib/libgpg-error.so.0 (0x00007fb6adf1d000)",
+      "\tlibunwind.so.8 => /usr/lib/libunwind.so.8 (0x00007fb6adefe000)",
+      "\tlibdw.so.1 => /usr/lib/libdw.so.1 (0x00007fb6ade5c000)",
+      "\tliborc-0.4.so.0 => /usr/lib/liborc-0.4.so.0 (0x00007fb6abc96000)",
+      "\tlibEGL.so.1 => /usr/lib/libEGL.so.1 (0x00007fb6ade48000)",
+      "\tlibGLX.so.0 => /usr/lib/libGLX.so.0 (0x00007fb6ade16000)",
+      "\tlibX11-xcb.so.1 => /usr/lib/libX11-xcb.so.1 (0x00007fb6ade11000)",
+      "\tlibgudev-1.0.so.0 => /usr/lib/libgudev-1.0.so.0 (0x00007fb6ade03000)",
+      "\tlibsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007fb6addf7000)",
+      "\tlibjxl_cms.so.0.13 => /usr/lib/libjxl_cms.so.0.13 (0x00007fb6addc2000)",
+      "\tlibhwy.so.1 => /usr/lib/libhwy.so.1 (0x00007fb6addb2000)",
+      "\tlibbrotlienc.so.1 => /usr/lib/libbrotlienc.so.1 (0x00007fb6abb96000)",
+      "\tlibyuv.so => /usr/lib/libyuv.so (0x00007fb6aba5f000)",
+      "\tlibdav1d.so.7 => /usr/lib/libdav1d.so.7 (0x00007fb6ab800000)",
+      "\tlibrav1e.so.0.8 => /usr/lib/librav1e.so.0.8 (0x00007fb6ab400000)",
+      "\tlibSvtAv1Enc.so.4 => /usr/lib/libSvtAv1Enc.so.4 (0x00007fb6aac00000)",
+      "\tlibaom.so.3 => /usr/lib/libaom.so.3 (0x00007fb6aa200000)",
+      "\tlibhidapi-hidraw.so.0 => /usr/lib/libhidapi-hidraw.so.0 (0x00007fb6adda8000)",
+      "\tlibevdev.so.2 => /usr/lib/libevdev.so.2 (0x00007fb6aba48000)",
+      "\tlibtss2-esys.so.0 => /usr/lib/libtss2-esys.so.0 (0x00007fb6ab759000)",
+      "\tlibtss2-mu.so.0 => /usr/lib/libtss2-mu.so.0 (0x00007fb6ab3ae000)",
+      "\tlibtss2-rc.so.0 => /usr/lib/libtss2-rc.so.0 (0x00007fb6add9d000)",
+      "\tlibtss2-tctildr.so.0 => /usr/lib/libtss2-tctildr.so.0 (0x00007fb6aba3f000)",
+      "\tlibatspi.so.0 => /usr/lib/libatspi.so.0 (0x00007fb6ab369000)",
+      "\tlibjson-glib-1.0.so.0 => /usr/lib/libjson-glib-1.0.so.0 (0x00007fb6ab72c000)",
+      "\tlibunistring.so.5 => /usr/lib/libunistring.so.5 (0x00007fb6aa008000)",
+      "\tlibidn2.so.0 => /usr/lib/libidn2.so.0 (0x00007fb6ab346000)",
+      "\tlibbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1 (0x00007fb6ab323000)",
+      "\tlibkrb5.so.3 => /usr/lib/libkrb5.so.3 (0x00007fb6aaafa000)",
+      "\tlibk5crypto.so.3 => /usr/lib/libk5crypto.so.3 (0x00007fb6aaac6000)",
+      "\tlibcom_err.so.2 => /usr/lib/libcom_err.so.2 (0x00007fb6add95000)",
+      "\tlibkrb5support.so.0 => /usr/lib/libkrb5support.so.0 (0x00007fb6aba2d000)",
+      "\tlibkeyutils.so.1 => /usr/lib/libkeyutils.so.1 (0x00007fb6ab725000)",
+      "\tlibresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007fb6aaab1000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007fb6aaa66000)",
+      "\tlibdatrie.so.1 => /usr/lib/libdatrie.so.1 (0x00007fb6ab71c000)",
+      "\tliblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007fb6aaa30000)",
+      "\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007fb6a9fe9000)",
+      "\tlibGLdispatch.so.0 => /usr/lib/libGLdispatch.so.0 (0x00007fb6a9f70000)",
+      "\tlibudev.so.1 => /usr/lib/libudev.so.1 (0x00007fb6a9f20000)",
+      "\tlibcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007fb6a9800000)",
+      "\tlibtss2-sys.so.1 => /usr/lib/libtss2-sys.so.1 (0x00007fb6a9efd000)"
+    ],
+    "/usr/lib/webkit2gtk-4.1/WebKitWebProcess": [
+      "\tlinux-vdso.so.1 (0x00007f1a1c387000)",
+      "\tlibwebkit2gtk-4.1.so.0 => /usr/lib/libwebkit2gtk-4.1.so.0 (0x00007f1a16800000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f1a16400000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007f1a16000000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007f1a1c348000)",
+      "\tlibepoxy.so.0 => /usr/lib/libepoxy.so.0 (0x00007f1a166df000)",
+      "\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x00007f1a15800000)",
+      "\tlibgdk-3.so.0 => /usr/lib/libgdk-3.so.0 (0x00007f1a162f0000)",
+      "\tlibpango-1.0.so.0 => /usr/lib/libpango-1.0.so.0 (0x00007f1a1c2c8000)",
+      "\tlibharfbuzz.so.0 => /usr/lib/libharfbuzz.so.0 (0x00007f1a1563b000)",
+      "\tlibatk-1.0.so.0 => /usr/lib/libatk-1.0.so.0 (0x00007f1a166b7000)",
+      "\tlibcairo.so.2 => /usr/lib/libcairo.so.2 (0x00007f1a15486000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f1a1667c000)",
+      "\tlibfreetype.so.6 => /usr/lib/libfreetype.so.6 (0x00007f1a1534b000)",
+      "\tlibfontconfig.so.1 => /usr/lib/libfontconfig.so.1 (0x00007f1a16265000)",
+      "\tlibwebpmux.so.3 => /usr/lib/libwebpmux.so.3 (0x00007f1a1666f000)",
+      "\tlibexpat.so.1 => /usr/lib/libexpat.so.1 (0x00007f1a1622d000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007f1a152d7000)",
+      "\tlibjavascriptcoregtk-4.1.so.0 => /usr/lib/libjavascriptcoregtk-4.1.so.0 (0x00007f1a12c00000)",
+      "\tlibicui18n.so.78 => /usr/lib/libicui18n.so.78 (0x00007f1a12800000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007f1a126b6000)",
+      "\tlibjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007f1a1522f000)",
+      "\tlibpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007f1a1265e000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007f1a124d5000)",
+      "\tlibicuuc.so.78 => /usr/lib/libicuuc.so.78 (0x00007f1a12200000)",
+      "\tlibxml2.so.16 => /usr/lib/libxml2.so.16 (0x00007f1a1207d000)",
+      "\tlibsqlite3.so.0 => /usr/lib/libsqlite3.so.0 (0x00007f1a11ee0000)",
+      "\tlibxslt.so.1 => /usr/lib/libxslt.so.1 (0x00007f1a12490000)",
+      "\tliblcms2.so.2 => /usr/lib/liblcms2.so.2 (0x00007f1a11e4c000)",
+      "\tlibgcrypt.so.20 => /usr/lib/libgcrypt.so.20 (0x00007f1a11c00000)",
+      "\tlibgstallocators-1.0.so.0 => /usr/lib/libgstallocators-1.0.so.0 (0x00007f1a16665000)",
+      "\tlibgstapp-1.0.so.0 => /usr/lib/libgstapp-1.0.so.0 (0x00007f1a1664c000)",
+      "\tlibgstbase-1.0.so.0 => /usr/lib/libgstbase-1.0.so.0 (0x00007f1a11b78000)",
+      "\tlibgstreamer-1.0.so.0 => /usr/lib/libgstreamer-1.0.so.0 (0x00007f1a11a05000)",
+      "\tlibgstpbutils-1.0.so.0 => /usr/lib/libgstpbutils-1.0.so.0 (0x00007f1a119c0000)",
+      "\tlibgstaudio-1.0.so.0 => /usr/lib/libgstaudio-1.0.so.0 (0x00007f1a11935000)",
+      "\tlibgsttag-1.0.so.0 => /usr/lib/libgsttag-1.0.so.0 (0x00007f1a118f6000)",
+      "\tlibgstvideo-1.0.so.0 => /usr/lib/libgstvideo-1.0.so.0 (0x00007f1a11817000)",
+      "\tlibgstgl-1.0.so.0 => /usr/lib/libgstgl-1.0.so.0 (0x00007f1a11781000)",
+      "\tlibgstfft-1.0.so.0 => /usr/lib/libgstfft-1.0.so.0 (0x00007f1a16222000)",
+      "\tlibwebpdemux.so.2 => /usr/lib/libwebpdemux.so.2 (0x00007f1a1621b000)",
+      "\tlibwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007f1a116b1000)",
+      "\tlibjxl.so.0.13 => /usr/lib/libjxl.so.0.13 (0x00007f1a11000000)",
+      "\tlibavif.so.16 => /usr/lib/libavif.so.16 (0x00007f1a1165a000)",
+      "\tlibharfbuzz-icu.so.0 => /usr/lib/libharfbuzz-icu.so.0 (0x00007f1a16216000)",
+      "\tlibsoup-3.0.so.0 => /usr/lib/libsoup-3.0.so.0 (0x00007f1a10f48000)",
+      "\tlibX11.so.6 => /usr/lib/libX11.so.6 (0x00007f1a10dca000)",
+      "\tlibwayland-server.so.0 => /usr/lib/libwayland-server.so.0 (0x00007f1a15fe9000)",
+      "\tlibwayland-client.so.0 => /usr/lib/libwayland-client.so.0 (0x00007f1a16203000)",
+      "\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007f1a10cc3000)",
+      "\tlibmanette-0.2.so.0 => /usr/lib/libmanette-0.2.so.0 (0x00007f1a10c71000)",
+      "\tlibseccomp.so.2 => /usr/lib/libseccomp.so.2 (0x00007f1a12bd3000)",
+      "\tlibenchant-2.so.2 => /usr/lib/libenchant-2.so.2 (0x00007f1a15fd7000)",
+      "\tlibgbm.so.1 => /usr/lib/libgbm.so.1 (0x00007f1a15fcf000)",
+      "\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007f1a12477000)",
+      "\tlibtasn1.so.6 => /usr/lib/libtasn1.so.6 (0x00007f1a1245d000)",
+      "\tlibhyphen.so.0 => /usr/lib/libhyphen.so.0 (0x00007f1a15224000)",
+      "\tlibsecret-1.so.0 => /usr/lib/libsecret-1.so.0 (0x00007f1a10c23000)",
+      "\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f1a10800000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f1a11624000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f1a1c389000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007f1a10bba000)",
+      "\tlibpangocairo-1.0.so.0 => /usr/lib/libpangocairo-1.0.so.0 (0x00007f1a10ba7000)",
+      "\tlibpangoft2-1.0.so.0 => /usr/lib/libpangoft2-1.0.so.0 (0x00007f1a10b87000)",
+      "\tlibfribidi.so.0 => /usr/lib/libfribidi.so.0 (0x00007f1a10b62000)",
+      "\tlibcairo-gobject.so.2 => /usr/lib/libcairo-gobject.so.2 (0x00007f1a12454000)",
+      "\tlibgdk_pixbuf-2.0.so.0 => /usr/lib/libgdk_pixbuf-2.0.so.0 (0x00007f1a107a9000)",
+      "\tlibXi.so.6 => /usr/lib/libXi.so.6 (0x00007f1a10b4a000)",
+      "\tlibatk-bridge-2.0.so.0 => /usr/lib/libatk-bridge-2.0.so.0 (0x00007f1a10767000)",
+      "\tlibcloudproviders.so.0 => /usr/lib/libcloudproviders.so.0 (0x00007f1a10b32000)",
+      "\tlibtinysparql-3.0.so.0 => /usr/lib/libtinysparql-3.0.so.0 (0x00007f1a10690000)",
+      "\tlibXfixes.so.3 => /usr/lib/libXfixes.so.3 (0x00007f1a1161c000)",
+      "\tlibxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0 (0x00007f1a10622000)",
+      "\tlibwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0 (0x00007f1a11613000)",
+      "\tlibwayland-egl.so.1 => /usr/lib/libwayland-egl.so.1 (0x00007f1a10b2d000)",
+      "\tlibXext.so.6 => /usr/lib/libXext.so.6 (0x00007f1a10608000)",
+      "\tlibXcursor.so.1 => /usr/lib/libXcursor.so.1 (0x00007f1a105fa000)",
+      "\tlibXdamage.so.1 => /usr/lib/libXdamage.so.1 (0x00007f1a105f5000)",
+      "\tlibXcomposite.so.1 => /usr/lib/libXcomposite.so.1 (0x00007f1a105f0000)",
+      "\tlibXrandr.so.2 => /usr/lib/libXrandr.so.2 (0x00007f1a105e1000)",
+      "\tlibXinerama.so.1 => /usr/lib/libXinerama.so.1 (0x00007f1a105dc000)",
+      "\tlibthai.so.0 => /usr/lib/libthai.so.0 (0x00007f1a105cf000)",
+      "\tlibgraphite2.so.3 => /usr/lib/libgraphite2.so.3 (0x00007f1a105ac000)",
+      "\tlibXrender.so.1 => /usr/lib/libXrender.so.1 (0x00007f1a1059d000)",
+      "\tlibxcb.so.1 => /usr/lib/libxcb.so.1 (0x00007f1a10570000)",
+      "\tlibxcb-render.so.0 => /usr/lib/libxcb-render.so.0 (0x00007f1a10560000)",
+      "\tlibxcb-shm.so.0 => /usr/lib/libxcb-shm.so.0 (0x00007f1a1055b000)",
+      "\tlibpixman-1.so.0 => /usr/lib/libpixman-1.so.0 (0x00007f1a10414000)",
+      "\tlibbz2.so.1.0 => /usr/lib/libbz2.so.1.0 (0x00007f1a10400000)",
+      "\tlibbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1 (0x00007f1a103f0000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007f1a103e1000)",
+      "\tlibatomic.so.1 => /usr/lib/libatomic.so.1 (0x00007f1a103d6000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007f1a10306000)",
+      "\tlibicudata.so.78 => /usr/lib/libicudata.so.78 (0x00007f1a0e200000)",
+      "\tlibgpg-error.so.0 => /usr/lib/libgpg-error.so.0 (0x00007f1a102d0000)",
+      "\tlibunwind.so.8 => /usr/lib/libunwind.so.8 (0x00007f1a102b1000)",
+      "\tlibdw.so.1 => /usr/lib/libdw.so.1 (0x00007f1a1020d000)",
+      "\tliborc-0.4.so.0 => /usr/lib/liborc-0.4.so.0 (0x00007f1a0e096000)",
+      "\tlibEGL.so.1 => /usr/lib/libEGL.so.1 (0x00007f1a101fb000)",
+      "\tlibGLX.so.0 => /usr/lib/libGLX.so.0 (0x00007f1a101c9000)",
+      "\tlibX11-xcb.so.1 => /usr/lib/libX11-xcb.so.1 (0x00007f1a101c4000)",
+      "\tlibgudev-1.0.so.0 => /usr/lib/libgudev-1.0.so.0 (0x00007f1a101b4000)",
+      "\tlibsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007f1a101a8000)",
+      "\tlibjxl_cms.so.0.13 => /usr/lib/libjxl_cms.so.0.13 (0x00007f1a0e063000)",
+      "\tlibhwy.so.1 => /usr/lib/libhwy.so.1 (0x00007f1a10198000)",
+      "\tlibbrotlienc.so.1 => /usr/lib/libbrotlienc.so.1 (0x00007f1a0df63000)",
+      "\tlibyuv.so => /usr/lib/libyuv.so (0x00007f1a0de2c000)",
+      "\tlibdav1d.so.7 => /usr/lib/libdav1d.so.7 (0x00007f1a0da00000)",
+      "\tlibrav1e.so.0.8 => /usr/lib/librav1e.so.0.8 (0x00007f1a0d600000)",
+      "\tlibSvtAv1Enc.so.4 => /usr/lib/libSvtAv1Enc.so.4 (0x00007f1a0ce00000)",
+      "\tlibaom.so.3 => /usr/lib/libaom.so.3 (0x00007f1a0c400000)",
+      "\tlibpsl.so.5 => /usr/lib/libpsl.so.5 (0x00007f1a0de18000)",
+      "\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f1a0dc97000)",
+      "\tlibgssapi_krb5.so.2 => /usr/lib/libgssapi_krb5.so.2 (0x00007f1a0dc2f000)",
+      "\tlibnghttp2.so.14 => /usr/lib/libnghttp2.so.14 (0x00007f1a0d9d1000)",
+      "\tlibhidapi-hidraw.so.0 => /usr/lib/libhidapi-hidraw.so.0 (0x00007f1a0d9c9000)",
+      "\tlibevdev.so.2 => /usr/lib/libevdev.so.2 (0x00007f1a0d9b2000)",
+      "\tlibtss2-esys.so.0 => /usr/lib/libtss2-esys.so.0 (0x00007f1a0d559000)",
+      "\tlibtss2-mu.so.0 => /usr/lib/libtss2-mu.so.0 (0x00007f1a0d960000)",
+      "\tlibtss2-rc.so.0 => /usr/lib/libtss2-rc.so.0 (0x00007f1a0d957000)",
+      "\tlibtss2-tctildr.so.0 => /usr/lib/libtss2-tctildr.so.0 (0x00007f1a0d94e000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007f1a0cdb5000)",
+      "\tlibglycin-2.so.0 => /usr/lib/libglycin-2.so.0 (0x00007f1a0be00000)",
+      "\tlibatspi.so.0 => /usr/lib/libatspi.so.0 (0x00007f1a0cd70000)",
+      "\tlibdbus-1.so.3 => /usr/lib/libdbus-1.so.3 (0x00007f1a0cd10000)",
+      "\tlibjson-glib-1.0.so.0 => /usr/lib/libjson-glib-1.0.so.0 (0x00007f1a0d91f000)",
+      "\tlibdatrie.so.1 => /usr/lib/libdatrie.so.1 (0x00007f1a0d550000)",
+      "\tlibXau.so.6 => /usr/lib/libXau.so.6 (0x00007f1a0d54b000)",
+      "\tlibXdmcp.so.6 => /usr/lib/libXdmcp.so.6 (0x00007f1a0d543000)",
+      "\tlibbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1 (0x00007f1a0d520000)",
+      "\tliblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007f1a0ccda000)",
+      "\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007f1a0ccbb000)",
+      "\tlibGLdispatch.so.0 => /usr/lib/libGLdispatch.so.0 (0x00007f1a0cc42000)",
+      "\tlibudev.so.1 => /usr/lib/libudev.so.1 (0x00007f1a0c3b0000)",
+      "\tlibunistring.so.5 => /usr/lib/libunistring.so.5 (0x00007f1a0bc08000)",
+      "\tlibidn2.so.0 => /usr/lib/libidn2.so.0 (0x00007f1a0c38d000)",
+      "\tlibkrb5.so.3 => /usr/lib/libkrb5.so.3 (0x00007f1a0bb02000)",
+      "\tlibk5crypto.so.3 => /usr/lib/libk5crypto.so.3 (0x00007f1a0c359000)",
+      "\tlibcom_err.so.2 => /usr/lib/libcom_err.so.2 (0x00007f1a0cc3c000)",
+      "\tlibkrb5support.so.0 => /usr/lib/libkrb5support.so.0 (0x00007f1a0cc2c000)",
+      "\tlibkeyutils.so.1 => /usr/lib/libkeyutils.so.1 (0x00007f1a0c352000)",
+      "\tlibresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007f1a0c33d000)",
+      "\tlibcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007f1a0b400000)",
+      "\tlibtss2-sys.so.1 => /usr/lib/libtss2-sys.so.1 (0x00007f1a0c31a000)"
+    ],
+    "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess": [
+      "\tlinux-vdso.so.1 (0x00007f135eacc000)",
+      "\tlibwebkit2gtk-4.1.so.0 => /usr/lib/libwebkit2gtk-4.1.so.0 (0x00007f1358e00000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f1358a00000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007f1358600000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007f135ea8d000)",
+      "\tlibepoxy.so.0 => /usr/lib/libepoxy.so.0 (0x00007f135e96a000)",
+      "\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x00007f1357e00000)",
+      "\tlibgdk-3.so.0 => /usr/lib/libgdk-3.so.0 (0x00007f1358cf0000)",
+      "\tlibpango-1.0.so.0 => /usr/lib/libpango-1.0.so.0 (0x00007f135e8ec000)",
+      "\tlibharfbuzz.so.0 => /usr/lib/libharfbuzz.so.0 (0x00007f135883b000)",
+      "\tlibatk-1.0.so.0 => /usr/lib/libatk-1.0.so.0 (0x00007f135e8c4000)",
+      "\tlibcairo.so.2 => /usr/lib/libcairo.so.2 (0x00007f1357c4b000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f1358cb5000)",
+      "\tlibfreetype.so.6 => /usr/lib/libfreetype.so.6 (0x00007f1357b10000)",
+      "\tlibfontconfig.so.1 => /usr/lib/libfontconfig.so.1 (0x00007f1357a85000)",
+      "\tlibwebpmux.so.3 => /usr/lib/libwebpmux.so.3 (0x00007f1358ca8000)",
+      "\tlibexpat.so.1 => /usr/lib/libexpat.so.1 (0x00007f1358c70000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007f1357a11000)",
+      "\tlibjavascriptcoregtk-4.1.so.0 => /usr/lib/libjavascriptcoregtk-4.1.so.0 (0x00007f1355200000)",
+      "\tlibicui18n.so.78 => /usr/lib/libicui18n.so.78 (0x00007f1354e00000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007f13578c7000)",
+      "\tlibjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007f135781f000)",
+      "\tlibpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007f1354da8000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007f1354c1f000)",
+      "\tlibicuuc.so.78 => /usr/lib/libicuuc.so.78 (0x00007f1354800000)",
+      "\tlibxml2.so.16 => /usr/lib/libxml2.so.16 (0x00007f1354a9c000)",
+      "\tlibsqlite3.so.0 => /usr/lib/libsqlite3.so.0 (0x00007f1354663000)",
+      "\tlibxslt.so.1 => /usr/lib/libxslt.so.1 (0x00007f1354a57000)",
+      "\tliblcms2.so.2 => /usr/lib/liblcms2.so.2 (0x00007f13545cf000)",
+      "\tlibgcrypt.so.20 => /usr/lib/libgcrypt.so.20 (0x00007f1354200000)",
+      "\tlibgstallocators-1.0.so.0 => /usr/lib/libgstallocators-1.0.so.0 (0x00007f1358c64000)",
+      "\tlibgstapp-1.0.so.0 => /usr/lib/libgstapp-1.0.so.0 (0x00007f1358c4b000)",
+      "\tlibgstbase-1.0.so.0 => /usr/lib/libgstbase-1.0.so.0 (0x00007f1354547000)",
+      "\tlibgstreamer-1.0.so.0 => /usr/lib/libgstreamer-1.0.so.0 (0x00007f135408d000)",
+      "\tlibgstpbutils-1.0.so.0 => /usr/lib/libgstpbutils-1.0.so.0 (0x00007f1354502000)",
+      "\tlibgstaudio-1.0.so.0 => /usr/lib/libgstaudio-1.0.so.0 (0x00007f1354477000)",
+      "\tlibgsttag-1.0.so.0 => /usr/lib/libgsttag-1.0.so.0 (0x00007f135404e000)",
+      "\tlibgstvideo-1.0.so.0 => /usr/lib/libgstvideo-1.0.so.0 (0x00007f1353f6f000)",
+      "\tlibgstgl-1.0.so.0 => /usr/lib/libgstgl-1.0.so.0 (0x00007f1353ed9000)",
+      "\tlibgstfft-1.0.so.0 => /usr/lib/libgstfft-1.0.so.0 (0x00007f135882e000)",
+      "\tlibwebpdemux.so.2 => /usr/lib/libwebpdemux.so.2 (0x00007f1358827000)",
+      "\tlibwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007f1353e09000)",
+      "\tlibjxl.so.0.13 => /usr/lib/libjxl.so.0.13 (0x00007f1353600000)",
+      "\tlibavif.so.16 => /usr/lib/libavif.so.16 (0x00007f1353db2000)",
+      "\tlibharfbuzz-icu.so.0 => /usr/lib/libharfbuzz-icu.so.0 (0x00007f1358820000)",
+      "\tlibsoup-3.0.so.0 => /usr/lib/libsoup-3.0.so.0 (0x00007f1353cfa000)",
+      "\tlibX11.so.6 => /usr/lib/libX11.so.6 (0x00007f1353482000)",
+      "\tlibwayland-server.so.0 => /usr/lib/libwayland-server.so.0 (0x00007f1358807000)",
+      "\tlibwayland-client.so.0 => /usr/lib/libwayland-client.so.0 (0x00007f13585ef000)",
+      "\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007f135337b000)",
+      "\tlibmanette-0.2.so.0 => /usr/lib/libmanette-0.2.so.0 (0x00007f1353ca8000)",
+      "\tlibseccomp.so.2 => /usr/lib/libseccomp.so.2 (0x00007f13551d3000)",
+      "\tlibenchant-2.so.2 => /usr/lib/libenchant-2.so.2 (0x00007f13585dd000)",
+      "\tlibgbm.so.1 => /usr/lib/libgbm.so.1 (0x00007f13585d7000)",
+      "\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007f135445e000)",
+      "\tlibtasn1.so.6 => /usr/lib/libtasn1.so.6 (0x00007f1353c8e000)",
+      "\tlibhyphen.so.0 => /usr/lib/libhyphen.so.0 (0x00007f1354453000)",
+      "\tlibsecret-1.so.0 => /usr/lib/libsecret-1.so.0 (0x00007f1353c40000)",
+      "\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f1353000000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f1353345000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f135eace000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007f1352f97000)",
+      "\tlibpangocairo-1.0.so.0 => /usr/lib/libpangocairo-1.0.so.0 (0x00007f1353c2d000)",
+      "\tlibpangoft2-1.0.so.0 => /usr/lib/libpangoft2-1.0.so.0 (0x00007f1352f77000)",
+      "\tlibfribidi.so.0 => /usr/lib/libfribidi.so.0 (0x00007f1352f52000)",
+      "\tlibcairo-gobject.so.2 => /usr/lib/libcairo-gobject.so.2 (0x00007f1353c24000)",
+      "\tlibgdk_pixbuf-2.0.so.0 => /usr/lib/libgdk_pixbuf-2.0.so.0 (0x00007f1352efb000)",
+      "\tlibXi.so.6 => /usr/lib/libXi.so.6 (0x00007f135332d000)",
+      "\tlibatk-bridge-2.0.so.0 => /usr/lib/libatk-bridge-2.0.so.0 (0x00007f1352eb9000)",
+      "\tlibcloudproviders.so.0 => /usr/lib/libcloudproviders.so.0 (0x00007f1352ea1000)",
+      "\tlibtinysparql-3.0.so.0 => /usr/lib/libtinysparql-3.0.so.0 (0x00007f1352dca000)",
+      "\tlibXfixes.so.3 => /usr/lib/libXfixes.so.3 (0x00007f1353c1c000)",
+      "\tlibxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0 (0x00007f1352d5c000)",
+      "\tlibwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0 (0x00007f1353c13000)",
+      "\tlibwayland-egl.so.1 => /usr/lib/libwayland-egl.so.1 (0x00007f13585ce000)",
+      "\tlibXext.so.6 => /usr/lib/libXext.so.6 (0x00007f1352d42000)",
+      "\tlibXcursor.so.1 => /usr/lib/libXcursor.so.1 (0x00007f1352d34000)",
+      "\tlibXdamage.so.1 => /usr/lib/libXdamage.so.1 (0x00007f1354a52000)",
+      "\tlibXcomposite.so.1 => /usr/lib/libXcomposite.so.1 (0x00007f135444e000)",
+      "\tlibXrandr.so.2 => /usr/lib/libXrandr.so.2 (0x00007f1352d25000)",
+      "\tlibXinerama.so.1 => /usr/lib/libXinerama.so.1 (0x00007f1352d20000)",
+      "\tlibthai.so.0 => /usr/lib/libthai.so.0 (0x00007f1352d13000)",
+      "\tlibgraphite2.so.3 => /usr/lib/libgraphite2.so.3 (0x00007f1352cf0000)",
+      "\tlibXrender.so.1 => /usr/lib/libXrender.so.1 (0x00007f1352ce1000)",
+      "\tlibxcb.so.1 => /usr/lib/libxcb.so.1 (0x00007f1352cb4000)",
+      "\tlibxcb-render.so.0 => /usr/lib/libxcb-render.so.0 (0x00007f1352ca4000)",
+      "\tlibxcb-shm.so.0 => /usr/lib/libxcb-shm.so.0 (0x00007f1352c9f000)",
+      "\tlibpixman-1.so.0 => /usr/lib/libpixman-1.so.0 (0x00007f1352b58000)",
+      "\tlibbz2.so.1.0 => /usr/lib/libbz2.so.1.0 (0x00007f1352b44000)",
+      "\tlibbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1 (0x00007f1352b34000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007f1352b25000)",
+      "\tlibatomic.so.1 => /usr/lib/libatomic.so.1 (0x00007f1352b18000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007f1352a48000)",
+      "\tlibicudata.so.78 => /usr/lib/libicudata.so.78 (0x00007f1350a00000)",
+      "\tlibgpg-error.so.0 => /usr/lib/libgpg-error.so.0 (0x00007f1352a12000)",
+      "\tlibunwind.so.8 => /usr/lib/libunwind.so.8 (0x00007f13529f3000)",
+      "\tlibdw.so.1 => /usr/lib/libdw.so.1 (0x00007f135095e000)",
+      "\tliborc-0.4.so.0 => /usr/lib/liborc-0.4.so.0 (0x00007f13507f4000)",
+      "\tlibEGL.so.1 => /usr/lib/libEGL.so.1 (0x00007f13529df000)",
+      "\tlibGLX.so.0 => /usr/lib/libGLX.so.0 (0x00007f13529ad000)",
+      "\tlibX11-xcb.so.1 => /usr/lib/libX11-xcb.so.1 (0x00007f13529a8000)",
+      "\tlibgudev-1.0.so.0 => /usr/lib/libgudev-1.0.so.0 (0x00007f1352998000)",
+      "\tlibsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007f13507e8000)",
+      "\tlibjxl_cms.so.0.13 => /usr/lib/libjxl_cms.so.0.13 (0x00007f13507b5000)",
+      "\tlibhwy.so.1 => /usr/lib/libhwy.so.1 (0x00007f13507a5000)",
+      "\tlibbrotlienc.so.1 => /usr/lib/libbrotlienc.so.1 (0x00007f13506a5000)",
+      "\tlibyuv.so => /usr/lib/libyuv.so (0x00007f135056e000)",
+      "\tlibdav1d.so.7 => /usr/lib/libdav1d.so.7 (0x00007f1350200000)",
+      "\tlibrav1e.so.0.8 => /usr/lib/librav1e.so.0.8 (0x00007f134fe00000)",
+      "\tlibSvtAv1Enc.so.4 => /usr/lib/libSvtAv1Enc.so.4 (0x00007f134f600000)",
+      "\tlibaom.so.3 => /usr/lib/libaom.so.3 (0x00007f134ec00000)",
+      "\tlibpsl.so.5 => /usr/lib/libpsl.so.5 (0x00007f135055a000)",
+      "\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f134f481000)",
+      "\tlibgssapi_krb5.so.2 => /usr/lib/libgssapi_krb5.so.2 (0x00007f13504f0000)",
+      "\tlibnghttp2.so.14 => /usr/lib/libnghttp2.so.14 (0x00007f13504c1000)",
+      "\tlibhidapi-hidraw.so.0 => /usr/lib/libhidapi-hidraw.so.0 (0x00007f13504b9000)",
+      "\tlibevdev.so.2 => /usr/lib/libevdev.so.2 (0x00007f13504a2000)",
+      "\tlibtss2-esys.so.0 => /usr/lib/libtss2-esys.so.0 (0x00007f1350159000)",
+      "\tlibtss2-mu.so.0 => /usr/lib/libtss2-mu.so.0 (0x00007f135044e000)",
+      "\tlibtss2-rc.so.0 => /usr/lib/libtss2-rc.so.0 (0x00007f1350445000)",
+      "\tlibtss2-tctildr.so.0 => /usr/lib/libtss2-tctildr.so.0 (0x00007f135043c000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007f134fdb5000)",
+      "\tlibglycin-2.so.0 => /usr/lib/libglycin-2.so.0 (0x00007f134e600000)",
+      "\tlibatspi.so.0 => /usr/lib/libatspi.so.0 (0x00007f134fd70000)",
+      "\tlibdbus-1.so.3 => /usr/lib/libdbus-1.so.3 (0x00007f134eba0000)",
+      "\tlibjson-glib-1.0.so.0 => /usr/lib/libjson-glib-1.0.so.0 (0x00007f135012c000)",
+      "\tlibdatrie.so.1 => /usr/lib/libdatrie.so.1 (0x00007f1350431000)",
+      "\tlibXau.so.6 => /usr/lib/libXau.so.6 (0x00007f1350127000)",
+      "\tlibXdmcp.so.6 => /usr/lib/libXdmcp.so.6 (0x00007f135011f000)",
+      "\tlibbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1 (0x00007f134fd4d000)",
+      "\tliblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007f134f44b000)",
+      "\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007f134fd2e000)",
+      "\tlibGLdispatch.so.0 => /usr/lib/libGLdispatch.so.0 (0x00007f134eb27000)",
+      "\tlibudev.so.1 => /usr/lib/libudev.so.1 (0x00007f134ead7000)",
+      "\tlibunistring.so.5 => /usr/lib/libunistring.so.5 (0x00007f134e408000)",
+      "\tlibidn2.so.0 => /usr/lib/libidn2.so.0 (0x00007f134eab4000)",
+      "\tlibkrb5.so.3 => /usr/lib/libkrb5.so.3 (0x00007f134e302000)",
+      "\tlibk5crypto.so.3 => /usr/lib/libk5crypto.so.3 (0x00007f134e2ce000)",
+      "\tlibcom_err.so.2 => /usr/lib/libcom_err.so.2 (0x00007f134fd28000)",
+      "\tlibkrb5support.so.0 => /usr/lib/libkrb5support.so.0 (0x00007f134f43b000)",
+      "\tlibkeyutils.so.1 => /usr/lib/libkeyutils.so.1 (0x00007f134fd21000)",
+      "\tlibresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007f134ea9f000)",
+      "\tlibcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007f134dc00000)",
+      "\tlibtss2-sys.so.1 => /usr/lib/libtss2-sys.so.1 (0x00007f134e2ab000)"
+    ],
+    "/usr/lib/webkit2gtk-4.1/WebKitGPUProcess": [
+      "\tlinux-vdso.so.1 (0x00007f2993fa1000)",
+      "\tlibwebkit2gtk-4.1.so.0 => /usr/lib/libwebkit2gtk-4.1.so.0 (0x00007f298e400000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f298e000000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007f298dc00000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007f2993f62000)",
+      "\tlibepoxy.so.0 => /usr/lib/libepoxy.so.0 (0x00007f298e2df000)",
+      "\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x00007f298d400000)",
+      "\tlibgdk-3.so.0 => /usr/lib/libgdk-3.so.0 (0x00007f298def0000)",
+      "\tlibpango-1.0.so.0 => /usr/lib/libpango-1.0.so.0 (0x00007f2993ee2000)",
+      "\tlibharfbuzz.so.0 => /usr/lib/libharfbuzz.so.0 (0x00007f298d23b000)",
+      "\tlibatk-1.0.so.0 => /usr/lib/libatk-1.0.so.0 (0x00007f298e2b7000)",
+      "\tlibcairo.so.2 => /usr/lib/libcairo.so.2 (0x00007f298d086000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f298e27c000)",
+      "\tlibfreetype.so.6 => /usr/lib/libfreetype.so.6 (0x00007f298cf4b000)",
+      "\tlibfontconfig.so.1 => /usr/lib/libfontconfig.so.1 (0x00007f298de65000)",
+      "\tlibwebpmux.so.3 => /usr/lib/libwebpmux.so.3 (0x00007f2993ed3000)",
+      "\tlibexpat.so.1 => /usr/lib/libexpat.so.1 (0x00007f298de2d000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007f298ced7000)",
+      "\tlibjavascriptcoregtk-4.1.so.0 => /usr/lib/libjavascriptcoregtk-4.1.so.0 (0x00007f298a800000)",
+      "\tlibicui18n.so.78 => /usr/lib/libicui18n.so.78 (0x00007f298a400000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007f298a2b6000)",
+      "\tlibjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007f298ce2f000)",
+      "\tlibpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007f298a25e000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007f298a0d5000)",
+      "\tlibicuuc.so.78 => /usr/lib/libicuuc.so.78 (0x00007f2989e00000)",
+      "\tlibxml2.so.16 => /usr/lib/libxml2.so.16 (0x00007f2989c7d000)",
+      "\tlibsqlite3.so.0 => /usr/lib/libsqlite3.so.0 (0x00007f2989ae0000)",
+      "\tlibxslt.so.1 => /usr/lib/libxslt.so.1 (0x00007f298a090000)",
+      "\tliblcms2.so.2 => /usr/lib/liblcms2.so.2 (0x00007f2989a4c000)",
+      "\tlibgcrypt.so.20 => /usr/lib/libgcrypt.so.20 (0x00007f2989800000)",
+      "\tlibgstallocators-1.0.so.0 => /usr/lib/libgstallocators-1.0.so.0 (0x00007f2993ec3000)",
+      "\tlibgstapp-1.0.so.0 => /usr/lib/libgstapp-1.0.so.0 (0x00007f298e263000)",
+      "\tlibgstbase-1.0.so.0 => /usr/lib/libgstbase-1.0.so.0 (0x00007f2989778000)",
+      "\tlibgstreamer-1.0.so.0 => /usr/lib/libgstreamer-1.0.so.0 (0x00007f2989605000)",
+      "\tlibgstpbutils-1.0.so.0 => /usr/lib/libgstpbutils-1.0.so.0 (0x00007f29895c0000)",
+      "\tlibgstaudio-1.0.so.0 => /usr/lib/libgstaudio-1.0.so.0 (0x00007f2989535000)",
+      "\tlibgsttag-1.0.so.0 => /usr/lib/libgsttag-1.0.so.0 (0x00007f29894f6000)",
+      "\tlibgstvideo-1.0.so.0 => /usr/lib/libgstvideo-1.0.so.0 (0x00007f2989417000)",
+      "\tlibgstgl-1.0.so.0 => /usr/lib/libgstgl-1.0.so.0 (0x00007f2989381000)",
+      "\tlibgstfft-1.0.so.0 => /usr/lib/libgstfft-1.0.so.0 (0x00007f298e258000)",
+      "\tlibwebpdemux.so.2 => /usr/lib/libwebpdemux.so.2 (0x00007f298e251000)",
+      "\tlibwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007f29892b1000)",
+      "\tlibjxl.so.0.13 => /usr/lib/libjxl.so.0.13 (0x00007f2988c00000)",
+      "\tlibavif.so.16 => /usr/lib/libavif.so.16 (0x00007f298925a000)",
+      "\tlibharfbuzz-icu.so.0 => /usr/lib/libharfbuzz-icu.so.0 (0x00007f298e24c000)",
+      "\tlibsoup-3.0.so.0 => /usr/lib/libsoup-3.0.so.0 (0x00007f2988b48000)",
+      "\tlibX11.so.6 => /usr/lib/libX11.so.6 (0x00007f29889ca000)",
+      "\tlibwayland-server.so.0 => /usr/lib/libwayland-server.so.0 (0x00007f298de16000)",
+      "\tlibwayland-client.so.0 => /usr/lib/libwayland-client.so.0 (0x00007f298de05000)",
+      "\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007f29888c3000)",
+      "\tlibmanette-0.2.so.0 => /usr/lib/libmanette-0.2.so.0 (0x00007f2988871000)",
+      "\tlibseccomp.so.2 => /usr/lib/libseccomp.so.2 (0x00007f298dbd3000)",
+      "\tlibenchant-2.so.2 => /usr/lib/libenchant-2.so.2 (0x00007f298ce1d000)",
+      "\tlibgbm.so.1 => /usr/lib/libgbm.so.1 (0x00007f298dbcd000)",
+      "\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007f298a7e7000)",
+      "\tlibtasn1.so.6 => /usr/lib/libtasn1.so.6 (0x00007f298a076000)",
+      "\tlibhyphen.so.0 => /usr/lib/libhyphen.so.0 (0x00007f298a7dc000)",
+      "\tlibsecret-1.so.0 => /usr/lib/libsecret-1.so.0 (0x00007f2988823000)",
+      "\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f2988400000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f2989224000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f2993fa3000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007f29887ba000)",
+      "\tlibpangocairo-1.0.so.0 => /usr/lib/libpangocairo-1.0.so.0 (0x00007f298a063000)",
+      "\tlibpangoft2-1.0.so.0 => /usr/lib/libpangoft2-1.0.so.0 (0x00007f298879a000)",
+      "\tlibfribidi.so.0 => /usr/lib/libfribidi.so.0 (0x00007f2988775000)",
+      "\tlibcairo-gobject.so.2 => /usr/lib/libcairo-gobject.so.2 (0x00007f298a05a000)",
+      "\tlibgdk_pixbuf-2.0.so.0 => /usr/lib/libgdk_pixbuf-2.0.so.0 (0x00007f29883a9000)",
+      "\tlibXi.so.6 => /usr/lib/libXi.so.6 (0x00007f298875d000)",
+      "\tlibatk-bridge-2.0.so.0 => /usr/lib/libatk-bridge-2.0.so.0 (0x00007f2988367000)",
+      "\tlibcloudproviders.so.0 => /usr/lib/libcloudproviders.so.0 (0x00007f2988745000)",
+      "\tlibtinysparql-3.0.so.0 => /usr/lib/libtinysparql-3.0.so.0 (0x00007f2988290000)",
+      "\tlibXfixes.so.3 => /usr/lib/libXfixes.so.3 (0x00007f298a052000)",
+      "\tlibxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0 (0x00007f2988222000)",
+      "\tlibwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0 (0x00007f298921b000)",
+      "\tlibwayland-egl.so.1 => /usr/lib/libwayland-egl.so.1 (0x00007f298a7d1000)",
+      "\tlibXext.so.6 => /usr/lib/libXext.so.6 (0x00007f2988208000)",
+      "\tlibXcursor.so.1 => /usr/lib/libXcursor.so.1 (0x00007f2988737000)",
+      "\tlibXdamage.so.1 => /usr/lib/libXdamage.so.1 (0x00007f2989214000)",
+      "\tlibXcomposite.so.1 => /usr/lib/libXcomposite.so.1 (0x00007f2988732000)",
+      "\tlibXrandr.so.2 => /usr/lib/libXrandr.so.2 (0x00007f29881f9000)",
+      "\tlibXinerama.so.1 => /usr/lib/libXinerama.so.1 (0x00007f298872d000)",
+      "\tlibthai.so.0 => /usr/lib/libthai.so.0 (0x00007f29881ea000)",
+      "\tlibgraphite2.so.3 => /usr/lib/libgraphite2.so.3 (0x00007f29881c7000)",
+      "\tlibXrender.so.1 => /usr/lib/libXrender.so.1 (0x00007f29881b8000)",
+      "\tlibxcb.so.1 => /usr/lib/libxcb.so.1 (0x00007f298818b000)",
+      "\tlibxcb-render.so.0 => /usr/lib/libxcb-render.so.0 (0x00007f298817b000)",
+      "\tlibxcb-shm.so.0 => /usr/lib/libxcb-shm.so.0 (0x00007f2988174000)",
+      "\tlibpixman-1.so.0 => /usr/lib/libpixman-1.so.0 (0x00007f298802d000)",
+      "\tlibbz2.so.1.0 => /usr/lib/libbz2.so.1.0 (0x00007f2988019000)",
+      "\tlibbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1 (0x00007f2988009000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007f2987ffa000)",
+      "\tlibatomic.so.1 => /usr/lib/libatomic.so.1 (0x00007f2987fed000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007f2987f1d000)",
+      "\tlibicudata.so.78 => /usr/lib/libicudata.so.78 (0x00007f2985e00000)",
+      "\tlibgpg-error.so.0 => /usr/lib/libgpg-error.so.0 (0x00007f2987ee7000)",
+      "\tlibunwind.so.8 => /usr/lib/libunwind.so.8 (0x00007f2987ec8000)",
+      "\tlibdw.so.1 => /usr/lib/libdw.so.1 (0x00007f2987e24000)",
+      "\tliborc-0.4.so.0 => /usr/lib/liborc-0.4.so.0 (0x00007f2985c96000)",
+      "\tlibEGL.so.1 => /usr/lib/libEGL.so.1 (0x00007f2987e12000)",
+      "\tlibGLX.so.0 => /usr/lib/libGLX.so.0 (0x00007f2987de0000)",
+      "\tlibX11-xcb.so.1 => /usr/lib/libX11-xcb.so.1 (0x00007f2987ddb000)",
+      "\tlibgudev-1.0.so.0 => /usr/lib/libgudev-1.0.so.0 (0x00007f2987dcb000)",
+      "\tlibsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007f2987dbf000)",
+      "\tlibjxl_cms.so.0.13 => /usr/lib/libjxl_cms.so.0.13 (0x00007f2985c63000)",
+      "\tlibhwy.so.1 => /usr/lib/libhwy.so.1 (0x00007f2987daf000)",
+      "\tlibbrotlienc.so.1 => /usr/lib/libbrotlienc.so.1 (0x00007f2985b63000)",
+      "\tlibyuv.so => /usr/lib/libyuv.so (0x00007f2985a2c000)",
+      "\tlibdav1d.so.7 => /usr/lib/libdav1d.so.7 (0x00007f2985600000)",
+      "\tlibrav1e.so.0.8 => /usr/lib/librav1e.so.0.8 (0x00007f2985200000)",
+      "\tlibSvtAv1Enc.so.4 => /usr/lib/libSvtAv1Enc.so.4 (0x00007f2984a00000)",
+      "\tlibaom.so.3 => /usr/lib/libaom.so.3 (0x00007f2984000000)",
+      "\tlibpsl.so.5 => /usr/lib/libpsl.so.5 (0x00007f2987d99000)",
+      "\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f29858ad000)",
+      "\tlibgssapi_krb5.so.2 => /usr/lib/libgssapi_krb5.so.2 (0x00007f2985845000)",
+      "\tlibnghttp2.so.14 => /usr/lib/libnghttp2.so.14 (0x00007f29855d1000)",
+      "\tlibhidapi-hidraw.so.0 => /usr/lib/libhidapi-hidraw.so.0 (0x00007f298583d000)",
+      "\tlibevdev.so.2 => /usr/lib/libevdev.so.2 (0x00007f29855ba000)",
+      "\tlibtss2-esys.so.0 => /usr/lib/libtss2-esys.so.0 (0x00007f2985159000)",
+      "\tlibtss2-mu.so.0 => /usr/lib/libtss2-mu.so.0 (0x00007f2985568000)",
+      "\tlibtss2-rc.so.0 => /usr/lib/libtss2-rc.so.0 (0x00007f2985834000)",
+      "\tlibtss2-tctildr.so.0 => /usr/lib/libtss2-tctildr.so.0 (0x00007f298555f000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007f29849b5000)",
+      "\tlibglycin-2.so.0 => /usr/lib/libglycin-2.so.0 (0x00007f2983a00000)",
+      "\tlibatspi.so.0 => /usr/lib/libatspi.so.0 (0x00007f298551a000)",
+      "\tlibdbus-1.so.3 => /usr/lib/libdbus-1.so.3 (0x00007f2984955000)",
+      "\tlibjson-glib-1.0.so.0 => /usr/lib/libjson-glib-1.0.so.0 (0x00007f298512c000)",
+      "\tlibdatrie.so.1 => /usr/lib/libdatrie.so.1 (0x00007f2985123000)",
+      "\tlibXau.so.6 => /usr/lib/libXau.so.6 (0x00007f2984950000)",
+      "\tlibXdmcp.so.6 => /usr/lib/libXdmcp.so.6 (0x00007f2984948000)",
+      "\tlibbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1 (0x00007f2984925000)",
+      "\tliblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007f29848ef000)",
+      "\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007f29848d0000)",
+      "\tlibGLdispatch.so.0 => /usr/lib/libGLdispatch.so.0 (0x00007f2984857000)",
+      "\tlibudev.so.1 => /usr/lib/libudev.so.1 (0x00007f2983fb0000)",
+      "\tlibunistring.so.5 => /usr/lib/libunistring.so.5 (0x00007f2983808000)",
+      "\tlibidn2.so.0 => /usr/lib/libidn2.so.0 (0x00007f2984834000)",
+      "\tlibkrb5.so.3 => /usr/lib/libkrb5.so.3 (0x00007f2983eaa000)",
+      "\tlibk5crypto.so.3 => /usr/lib/libk5crypto.so.3 (0x00007f29837d4000)",
+      "\tlibcom_err.so.2 => /usr/lib/libcom_err.so.2 (0x00007f298482e000)",
+      "\tlibkrb5support.so.0 => /usr/lib/libkrb5support.so.0 (0x00007f2983e9a000)",
+      "\tlibkeyutils.so.1 => /usr/lib/libkeyutils.so.1 (0x00007f29837cd000)",
+      "\tlibresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007f29837b8000)",
+      "\tlibcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007f2983000000)",
+      "\tlibtss2-sys.so.1 => /usr/lib/libtss2-sys.so.1 (0x00007f2983795000)"
+    ],
+    "/usr/lib/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so": [
+      "\tlinux-vdso.so.1 (0x00007f42679ea000)",
+      "\tlibwebkit2gtk-4.1.so.0 => /usr/lib/libwebkit2gtk-4.1.so.0 (0x00007f4261e00000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f4261a00000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007f4261600000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007f42679ab000)",
+      "\tlibepoxy.so.0 => /usr/lib/libepoxy.so.0 (0x00007f4261cdf000)",
+      "\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x00007f4260e00000)",
+      "\tlibgdk-3.so.0 => /usr/lib/libgdk-3.so.0 (0x00007f42618f0000)",
+      "\tlibpango-1.0.so.0 => /usr/lib/libpango-1.0.so.0 (0x00007f426792b000)",
+      "\tlibharfbuzz.so.0 => /usr/lib/libharfbuzz.so.0 (0x00007f4260c3b000)",
+      "\tlibatk-1.0.so.0 => /usr/lib/libatk-1.0.so.0 (0x00007f4267903000)",
+      "\tlibcairo.so.2 => /usr/lib/libcairo.so.2 (0x00007f4260a86000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f42678c6000)",
+      "\tlibfreetype.so.6 => /usr/lib/libfreetype.so.6 (0x00007f426094b000)",
+      "\tlibfontconfig.so.1 => /usr/lib/libfontconfig.so.1 (0x00007f4261c54000)",
+      "\tlibwebpmux.so.3 => /usr/lib/libwebpmux.so.3 (0x00007f42618e3000)",
+      "\tlibexpat.so.1 => /usr/lib/libexpat.so.1 (0x00007f42618ab000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007f4261837000)",
+      "\tlibjavascriptcoregtk-4.1.so.0 => /usr/lib/libjavascriptcoregtk-4.1.so.0 (0x00007f425e200000)",
+      "\tlibicui18n.so.78 => /usr/lib/libicui18n.so.78 (0x00007f425de00000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007f425dcb6000)",
+      "\tlibjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007f42608a3000)",
+      "\tlibpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007f426084b000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007f425db2d000)",
+      "\tlibicuuc.so.78 => /usr/lib/libicuuc.so.78 (0x00007f425d800000)",
+      "\tlibxml2.so.16 => /usr/lib/libxml2.so.16 (0x00007f425d67d000)",
+      "\tlibsqlite3.so.0 => /usr/lib/libsqlite3.so.0 (0x00007f425d4e0000)",
+      "\tlibxslt.so.1 => /usr/lib/libxslt.so.1 (0x00007f425dae8000)",
+      "\tliblcms2.so.2 => /usr/lib/liblcms2.so.2 (0x00007f425da54000)",
+      "\tlibgcrypt.so.20 => /usr/lib/libgcrypt.so.20 (0x00007f425d200000)",
+      "\tlibgstallocators-1.0.so.0 => /usr/lib/libgstallocators-1.0.so.0 (0x00007f4261c4a000)",
+      "\tlibgstapp-1.0.so.0 => /usr/lib/libgstapp-1.0.so.0 (0x00007f426181e000)",
+      "\tlibgstbase-1.0.so.0 => /usr/lib/libgstbase-1.0.so.0 (0x00007f425d458000)",
+      "\tlibgstreamer-1.0.so.0 => /usr/lib/libgstreamer-1.0.so.0 (0x00007f425d08d000)",
+      "\tlibgstpbutils-1.0.so.0 => /usr/lib/libgstpbutils-1.0.so.0 (0x00007f425d048000)",
+      "\tlibgstaudio-1.0.so.0 => /usr/lib/libgstaudio-1.0.so.0 (0x00007f425cfbd000)",
+      "\tlibgsttag-1.0.so.0 => /usr/lib/libgsttag-1.0.so.0 (0x00007f425cf7e000)",
+      "\tlibgstvideo-1.0.so.0 => /usr/lib/libgstvideo-1.0.so.0 (0x00007f425ce9f000)",
+      "\tlibgstgl-1.0.so.0 => /usr/lib/libgstgl-1.0.so.0 (0x00007f425ce09000)",
+      "\tlibgstfft-1.0.so.0 => /usr/lib/libgstfft-1.0.so.0 (0x00007f4261813000)",
+      "\tlibwebpdemux.so.2 => /usr/lib/libwebpdemux.so.2 (0x00007f426180c000)",
+      "\tlibwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007f425cd39000)",
+      "\tlibjxl.so.0.13 => /usr/lib/libjxl.so.0.13 (0x00007f425c600000)",
+      "\tlibavif.so.16 => /usr/lib/libavif.so.16 (0x00007f425cce2000)",
+      "\tlibharfbuzz-icu.so.0 => /usr/lib/libharfbuzz-icu.so.0 (0x00007f4261805000)",
+      "\tlibsoup-3.0.so.0 => /usr/lib/libsoup-3.0.so.0 (0x00007f425cc2a000)",
+      "\tlibX11.so.6 => /usr/lib/libX11.so.6 (0x00007f425c482000)",
+      "\tlibwayland-server.so.0 => /usr/lib/libwayland-server.so.0 (0x00007f42615e9000)",
+      "\tlibwayland-client.so.0 => /usr/lib/libwayland-client.so.0 (0x00007f42615d8000)",
+      "\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007f425c37b000)",
+      "\tlibmanette-0.2.so.0 => /usr/lib/libmanette-0.2.so.0 (0x00007f425c329000)",
+      "\tlibseccomp.so.2 => /usr/lib/libseccomp.so.2 (0x00007f426081e000)",
+      "\tlibenchant-2.so.2 => /usr/lib/libenchant-2.so.2 (0x00007f425e1ee000)",
+      "\tlibgbm.so.1 => /usr/lib/libgbm.so.1 (0x00007f42615d0000)",
+      "\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007f425e1d5000)",
+      "\tlibtasn1.so.6 => /usr/lib/libtasn1.so.6 (0x00007f425c30f000)",
+      "\tlibhyphen.so.0 => /usr/lib/libhyphen.so.0 (0x00007f425d44d000)",
+      "\tlibsecret-1.so.0 => /usr/lib/libsecret-1.so.0 (0x00007f425c2c1000)",
+      "\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f425be00000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f425c28b000)",
+      "\t/usr/lib64/ld-linux-x86-64.so.2 (0x00007f42679ec000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007f425c222000)",
+      "\tlibpangocairo-1.0.so.0 => /usr/lib/libpangocairo-1.0.so.0 (0x00007f425cc17000)",
+      "\tlibpangoft2-1.0.so.0 => /usr/lib/libpangoft2-1.0.so.0 (0x00007f425c202000)",
+      "\tlibfribidi.so.0 => /usr/lib/libfribidi.so.0 (0x00007f425c1dd000)",
+      "\tlibcairo-gobject.so.2 => /usr/lib/libcairo-gobject.so.2 (0x00007f425c1d4000)",
+      "\tlibgdk_pixbuf-2.0.so.0 => /usr/lib/libgdk_pixbuf-2.0.so.0 (0x00007f425c17d000)",
+      "\tlibXi.so.6 => /usr/lib/libXi.so.6 (0x00007f425c165000)",
+      "\tlibatk-bridge-2.0.so.0 => /usr/lib/libatk-bridge-2.0.so.0 (0x00007f425bdbe000)",
+      "\tlibcloudproviders.so.0 => /usr/lib/libcloudproviders.so.0 (0x00007f425c14d000)",
+      "\tlibtinysparql-3.0.so.0 => /usr/lib/libtinysparql-3.0.so.0 (0x00007f425bce7000)",
+      "\tlibXfixes.so.3 => /usr/lib/libXfixes.so.3 (0x00007f425c145000)",
+      "\tlibxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0 (0x00007f425bc79000)",
+      "\tlibwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0 (0x00007f425c13c000)",
+      "\tlibwayland-egl.so.1 => /usr/lib/libwayland-egl.so.1 (0x00007f425c137000)",
+      "\tlibXext.so.6 => /usr/lib/libXext.so.6 (0x00007f425bc5f000)",
+      "\tlibXcursor.so.1 => /usr/lib/libXcursor.so.1 (0x00007f425bc51000)",
+      "\tlibXdamage.so.1 => /usr/lib/libXdamage.so.1 (0x00007f425c132000)",
+      "\tlibXcomposite.so.1 => /usr/lib/libXcomposite.so.1 (0x00007f425c12d000)",
+      "\tlibXrandr.so.2 => /usr/lib/libXrandr.so.2 (0x00007f425bc42000)",
+      "\tlibXinerama.so.1 => /usr/lib/libXinerama.so.1 (0x00007f425bc3d000)",
+      "\tlibthai.so.0 => /usr/lib/libthai.so.0 (0x00007f425bc30000)",
+      "\tlibgraphite2.so.3 => /usr/lib/libgraphite2.so.3 (0x00007f425bc0d000)",
+      "\tlibXrender.so.1 => /usr/lib/libXrender.so.1 (0x00007f425bbfe000)",
+      "\tlibxcb.so.1 => /usr/lib/libxcb.so.1 (0x00007f425bbd1000)",
+      "\tlibxcb-render.so.0 => /usr/lib/libxcb-render.so.0 (0x00007f425bbc1000)",
+      "\tlibxcb-shm.so.0 => /usr/lib/libxcb-shm.so.0 (0x00007f425bbbc000)",
+      "\tlibpixman-1.so.0 => /usr/lib/libpixman-1.so.0 (0x00007f425ba75000)",
+      "\tlibbz2.so.1.0 => /usr/lib/libbz2.so.1.0 (0x00007f425ba61000)",
+      "\tlibbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1 (0x00007f425ba51000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007f425ba42000)",
+      "\tlibatomic.so.1 => /usr/lib/libatomic.so.1 (0x00007f425ba37000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007f425b967000)",
+      "\tlibicudata.so.78 => /usr/lib/libicudata.so.78 (0x00007f4259800000)",
+      "\tlibgpg-error.so.0 => /usr/lib/libgpg-error.so.0 (0x00007f425b931000)",
+      "\tlibunwind.so.8 => /usr/lib/libunwind.so.8 (0x00007f425b912000)",
+      "\tlibdw.so.1 => /usr/lib/libdw.so.1 (0x00007f425b86e000)",
+      "\tliborc-0.4.so.0 => /usr/lib/liborc-0.4.so.0 (0x00007f4259696000)",
+      "\tlibEGL.so.1 => /usr/lib/libEGL.so.1 (0x00007f425b85c000)",
+      "\tlibGLX.so.0 => /usr/lib/libGLX.so.0 (0x00007f425b82a000)",
+      "\tlibX11-xcb.so.1 => /usr/lib/libX11-xcb.so.1 (0x00007f425b825000)",
+      "\tlibgudev-1.0.so.0 => /usr/lib/libgudev-1.0.so.0 (0x00007f425b815000)",
+      "\tlibsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007f425b809000)",
+      "\tlibjxl_cms.so.0.13 => /usr/lib/libjxl_cms.so.0.13 (0x00007f425b7d6000)",
+      "\tlibhwy.so.1 => /usr/lib/libhwy.so.1 (0x00007f425b7c6000)",
+      "\tlibbrotlienc.so.1 => /usr/lib/libbrotlienc.so.1 (0x00007f4259596000)",
+      "\tlibyuv.so => /usr/lib/libyuv.so (0x00007f425945f000)",
+      "\tlibdav1d.so.7 => /usr/lib/libdav1d.so.7 (0x00007f4259200000)",
+      "\tlibrav1e.so.0.8 => /usr/lib/librav1e.so.0.8 (0x00007f4258e00000)",
+      "\tlibSvtAv1Enc.so.4 => /usr/lib/libSvtAv1Enc.so.4 (0x00007f4258600000)",
+      "\tlibaom.so.3 => /usr/lib/libaom.so.3 (0x00007f4257c00000)",
+      "\tlibpsl.so.5 => /usr/lib/libpsl.so.5 (0x00007f425b7b0000)",
+      "\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f4258481000)",
+      "\tlibgssapi_krb5.so.2 => /usr/lib/libgssapi_krb5.so.2 (0x00007f4259198000)",
+      "\tlibnghttp2.so.14 => /usr/lib/libnghttp2.so.14 (0x00007f4259430000)",
+      "\tlibhidapi-hidraw.so.0 => /usr/lib/libhidapi-hidraw.so.0 (0x00007f425b7a6000)",
+      "\tlibevdev.so.2 => /usr/lib/libevdev.so.2 (0x00007f4259181000)",
+      "\tlibtss2-esys.so.0 => /usr/lib/libtss2-esys.so.0 (0x00007f4258d59000)",
+      "\tlibtss2-mu.so.0 => /usr/lib/libtss2-mu.so.0 (0x00007f425912f000)",
+      "\tlibtss2-rc.so.0 => /usr/lib/libtss2-rc.so.0 (0x00007f425b79b000)",
+      "\tlibtss2-tctildr.so.0 => /usr/lib/libtss2-tctildr.so.0 (0x00007f4259126000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007f4258436000)",
+      "\tlibglycin-2.so.0 => /usr/lib/libglycin-2.so.0 (0x00007f4257600000)",
+      "\tlibatspi.so.0 => /usr/lib/libatspi.so.0 (0x00007f4257bbb000)",
+      "\tlibdbus-1.so.3 => /usr/lib/libdbus-1.so.3 (0x00007f4257b5b000)",
+      "\tlibjson-glib-1.0.so.0 => /usr/lib/libjson-glib-1.0.so.0 (0x00007f4258d2c000)",
+      "\tlibdatrie.so.1 => /usr/lib/libdatrie.so.1 (0x00007f425911d000)",
+      "\tlibXau.so.6 => /usr/lib/libXau.so.6 (0x00007f4258d27000)",
+      "\tlibXdmcp.so.6 => /usr/lib/libXdmcp.so.6 (0x00007f4258d1f000)",
+      "\tlibbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1 (0x00007f4257b38000)",
+      "\tliblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007f4257b02000)",
+      "\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007f4257ae3000)",
+      "\tlibGLdispatch.so.0 => /usr/lib/libGLdispatch.so.0 (0x00007f4257587000)",
+      "\tlibudev.so.1 => /usr/lib/libudev.so.1 (0x00007f4257537000)",
+      "\tlibunistring.so.5 => /usr/lib/libunistring.so.5 (0x00007f425733f000)",
+      "\tlibidn2.so.0 => /usr/lib/libidn2.so.0 (0x00007f4257ac0000)",
+      "\tlibkrb5.so.3 => /usr/lib/libkrb5.so.3 (0x00007f4257239000)",
+      "\tlibk5crypto.so.3 => /usr/lib/libk5crypto.so.3 (0x00007f4257205000)",
+      "\tlibcom_err.so.2 => /usr/lib/libcom_err.so.2 (0x00007f4258430000)",
+      "\tlibkrb5support.so.0 => /usr/lib/libkrb5support.so.0 (0x00007f4257ab0000)",
+      "\tlibkeyutils.so.1 => /usr/lib/libkeyutils.so.1 (0x00007f4257aa9000)",
+      "\tlibresolv.so.2 => /usr/lib/libresolv.so.2 (0x00007f4257a94000)",
+      "\tlibcrypto.so.4 => /usr/lib/libcrypto.so.4 (0x00007f4256a00000)",
+      "\tlibtss2-sys.so.1 => /usr/lib/libtss2-sys.so.1 (0x00007f42571e2000)"
+    ],
+    "/usr/bin/bwrap": [
+      "\tlinux-vdso.so.1 (0x00007f0869517000)",
+      "\tlibcap.so.2 => /usr/lib/libcap.so.2 (0x00007f08694be000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f0869488000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f0869200000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f0869519000)"
+    ],
+    "/usr/bin/xdg-dbus-proxy": [
+      "\tlinux-vdso.so.1 (0x00007f3f839d5000)",
+      "\tlibglib-2.0.so.0 => /usr/lib/libglib-2.0.so.0 (0x00007f3f83807000)",
+      "\tlibgio-2.0.so.0 => /usr/lib/libgio-2.0.so.0 (0x00007f3f83600000)",
+      "\tlibgobject-2.0.so.0 => /usr/lib/libgobject-2.0.so.0 (0x00007f3f8358c000)",
+      "\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f3f83556000)",
+      "\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f3f83200000)",
+      "\tlibpcre2-8.so.0 => /usr/lib/libpcre2-8.so.0 (0x00007f3f83486000)",
+      "\tlibgmodule-2.0.so.0 => /usr/lib/libgmodule-2.0.so.0 (0x00007f3f8347f000)",
+      "\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f3f831c5000)",
+      "\tlibmount.so.1 => /usr/lib/libmount.so.1 (0x00007f3f8315c000)",
+      "\tlibffi.so.8 => /usr/lib/libffi.so.8 (0x00007f3f83470000)",
+      "\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f3f839d7000)",
+      "\tlibblkid.so.1 => /usr/lib/libblkid.so.1 (0x00007f3f83111000)",
+      "\tlibsystemd.so.0 => /usr/lib/libsystemd.so.0 (0x00007f3f82fc7000)"
+    ]
+  },
+  "ELF_files": {
+    "/home/alberto/Desktop/LINTRA/lintra-p8-05/apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop": {
+      "sha256": "5ee96d3a2e432a46d1d0cb73fc66cd560a5aa729b7d06426955cc0ae8d5c9831",
+      "bytes": 16741936
+    },
+    "/usr/bin/bwrap": {
+      "sha256": "4933d8b8964d999ae09c02b5185f61e3e4ba028c9bae36eab891c2ac0db7f1fe",
+      "bytes": 88560
+    },
+    "/usr/bin/xdg-dbus-proxy": {
+      "sha256": "f48fbe21ad5461b94c610e2b3748c29bf6e8daaf55cd6d33cc0a8d3650ffb64c",
+      "bytes": 67856
+    },
+    "/usr/lib/ld-linux-x86-64.so.2": {
+      "sha256": "d21ba62158dc939d5b272141db34bbef1c56230c9230bc2abf3e1a3eb1ea5e22",
+      "bytes": 287736
+    },
+    "/usr/lib/libEGL.so.1.1.0": {
+      "sha256": "5abf75181cf85376893f8c3b0848e758cf1836f25b218eceb9ef8535c4c32ff3",
+      "bytes": 67536
+    },
+    "/usr/lib/libGLX.so.0.0.0": {
+      "sha256": "9b361c64b1e7460b50f7acafe982489fe333c6520a13875979aff098b76c6108",
+      "bytes": 137160
+    },
+    "/usr/lib/libGLdispatch.so.0.0.0": {
+      "sha256": "7ef043c911380ba37913da4529595fc33fb60a841e1f08e6357ba92ceba2e0ee",
+      "bytes": 460896
+    },
+    "/usr/lib/libSvtAv1Enc.so.4.2.0": {
+      "sha256": "92b041c19223ae93cb6c0e1d23610a88ce42a1b43dd031813f9729663e913807",
+      "bytes": 7208600
+    },
+    "/usr/lib/libX11-xcb.so.1.0.0": {
+      "sha256": "c6439e7173c2083e29897d0c053918912967896ac4b05cedf49bc376abfa1b9d",
+      "bytes": 13976
+    },
+    "/usr/lib/libX11.so.6.4.0": {
+      "sha256": "2dbbcfc654bbd07a445750f442e3ff2f353f4b000cac122124e245fe1426c015",
+      "bytes": 1558144
+    },
+    "/usr/lib/libXau.so.6.0.0": {
+      "sha256": "dcdf6cc1271692b80dc835094c7130797c34c1d5ea8b6b22d785091c7bb9c43a",
+      "bytes": 14232
+    },
+    "/usr/lib/libXcomposite.so.1.0.0": {
+      "sha256": "4eb917a20a2ba449f1aa4ce285d9032a799213678944ba96a0bad0aa8f6ded8c",
+      "bytes": 14208
+    },
+    "/usr/lib/libXcursor.so.1.0.2": {
+      "sha256": "de2b1b5beb7793e1962b6464e47497564c405580ec38f167fd850bfd892c058b",
+      "bytes": 55240
+    },
+    "/usr/lib/libXdamage.so.1.1.0": {
+      "sha256": "a6d338bddfd301ad47387353563f35a022df36bc204305942374927340aca39a",
+      "bytes": 14208
+    },
+    "/usr/lib/libXdmcp.so.6.0.0": {
+      "sha256": "3cd366d1d147a6336c6333159333c4688994b9694c82c376be64a7e9c212a947",
+      "bytes": 26488
+    },
+    "/usr/lib/libXext.so.6.4.0": {
+      "sha256": "4dd4d4c0c39715255ea98b3bd1ff5d3309f7a3d5ae19ac1ba4c18ad98cfe4995",
+      "bytes": 101504
+    },
+    "/usr/lib/libXfixes.so.3.1.0": {
+      "sha256": "bdd51f3c94624aea7195847327359fb5215a897f5b11e49e91539d694d2f1446",
+      "bytes": 30600
+    },
+    "/usr/lib/libXi.so.6.1.0": {
+      "sha256": "374dcd9acfa411ae3a710fd1fad9038ff9b8dd072b398f22b67f78b37a8a6e2f",
+      "bytes": 92216
+    },
+    "/usr/lib/libXinerama.so.1.0.0": {
+      "sha256": "d6a65978b81810cbe62bc6cdf4e5217121777dc79a39e7289ba387208c5de740",
+      "bytes": 14328
+    },
+    "/usr/lib/libXrandr.so.2.2.0": {
+      "sha256": "9c3b3251c2566f5f07dda940e6c1739cb6ef46776f8ff78a03b265c487ff7b6b",
+      "bytes": 55280
+    },
+    "/usr/lib/libXrender.so.1.3.0": {
+      "sha256": "23b2324cc32d596a06ab1f0fe0d0357acd1ac938203f04093370918a8f3238c4",
+      "bytes": 55440
+    },
+    "/usr/lib/libaom.so.3.15.3": {
+      "sha256": "d4d1fbb085006d06aa3dc63d6109481f234883ae4e9071cc04838d3f68138de2",
+      "bytes": 8478560
+    },
+    "/usr/lib/libatk-1.0.so.0.26211.1": {
+      "sha256": "fe24d133d99d21fab6d41c7d7ac35abae06b1f41b741ed0550ab84be99b722c2",
+      "bytes": 161752
+    },
+    "/usr/lib/libatk-bridge-2.0.so.0.0.0": {
+      "sha256": "97ae7baa766c4ae91f78148791d00e47eb68bfcb7f5ce64f3f17f70a2119543f",
+      "bytes": 265032
+    },
+    "/usr/lib/libatomic.so.1.2.0": {
+      "sha256": "0162045b7557d9f513ed50e38ac2a1de46e8536c1217f13026d69051bd1242be",
+      "bytes": 34768
+    },
+    "/usr/lib/libatspi.so.0.0.1": {
+      "sha256": "aaa4caaf9e53856c84e42d98a7da3f41e299a07859cc1b32cf3f604830452f56",
+      "bytes": 280928
+    },
+    "/usr/lib/libavif.so.16.4.2": {
+      "sha256": "a942a6fe33a6806718dd22ae6ac247bc0af4c31b6fa2a35cfe383e4320229770",
+      "bytes": 350472
+    },
+    "/usr/lib/libblkid.so.1.1.0": {
+      "sha256": "4ec9fa3c66eef4c7aa424716eee06cdb4b33b51d4284b24761f4595c604d94cd",
+      "bytes": 301952
+    },
+    "/usr/lib/libbrotlicommon.so.1.2.1": {
+      "sha256": "55d0cda6a6c42b2664e8113528a932b508d498d295399bf6a92939be49a24338",
+      "bytes": 141264
+    },
+    "/usr/lib/libbrotlidec.so.1.2.1": {
+      "sha256": "869af0347030c2263fdb5bfb44eee76ae22879f8c17abfec2a4c3d24be269ea2",
+      "bytes": 59264
+    },
+    "/usr/lib/libbrotlienc.so.1.2.1": {
+      "sha256": "6142a5ebf3089d486eb2c7417538967be92843df82df0ca73a520ad49ff858ee",
+      "bytes": 1047008
+    },
+    "/usr/lib/libbz2.so.1.0.8": {
+      "sha256": "d40e715b956543b3ad4fb06a788e511d6584c360bc33a4686002a3f62659b06d",
+      "bytes": 78816
+    },
+    "/usr/lib/libc.so.6": {
+      "sha256": "3abc8bc78550f26f059c6f0f581bf675e619a841f8ddcc358e841134fede70ef",
+      "bytes": 2375072
+    },
+    "/usr/lib/libcairo-gobject.so.2.11806.6": {
+      "sha256": "273f3481334ad46200e29744bc4b1253c5ece2d25e4a373a12c9b495034e8208",
+      "bytes": 34616
+    },
+    "/usr/lib/libcairo.so.2.11806.6": {
+      "sha256": "1bcf7cf73983de0f95907c5d0be7bd150c66c46c93643300499d6500e6eb88e4",
+      "bytes": 1784552
+    },
+    "/usr/lib/libcap.so.2.78": {
+      "sha256": "b52bd8780e77cca0adc97df56c921f59d0d070f7b46a9511807bf4b55ed895a4",
+      "bytes": 55352
+    },
+    "/usr/lib/libcloudproviders.so.0.4.2": {
+      "sha256": "ca9d9d4ddaae5df0c852ee147c7c124e693313b8a50a3de01fd6a3bfc69192a9",
+      "bytes": 96304
+    },
+    "/usr/lib/libcom_err.so.2.1": {
+      "sha256": "5a128f72ac306383408d3eed8cb13f013f3b2ea62552f230500ef2682a90de14",
+      "bytes": 18376
+    },
+    "/usr/lib/libcrypto.so.4": {
+      "sha256": "545e17a65b4193e24836efd5c091dff000a7be99d66b91f3f2c1151af56121ec",
+      "bytes": 6965392
+    },
+    "/usr/lib/libdatrie.so.1.4.1": {
+      "sha256": "30f1793741d419385ea8c9fbedf84c0577d4dda65450279773a7cb0b6228f517",
+      "bytes": 30672
+    },
+    "/usr/lib/libdav1d.so.7.0.0": {
+      "sha256": "0196195bc4677753925b3b8e001b9f4d3c455ad9e7e0d8c042dc11993b9a31c9",
+      "bytes": 2127816
+    },
+    "/usr/lib/libdbus-1.so.3.38.5": {
+      "sha256": "7344e145d7567c806eaf846bc6f2802b2ea2c7dfdab6a255455f77876e6b857a",
+      "bytes": 387256
+    },
+    "/usr/lib/libdrm.so.2.134.0": {
+      "sha256": "8d3b9dae427c5ec5d05d40934191243186c05e2e0725b29ddba88245da232a19",
+      "bytes": 100296
+    },
+    "/usr/lib/libdw-0.197.so": {
+      "sha256": "a89708a8f51ac2969c33cbb2f56a9209f18447a652b6f14ba84453476fa63c3e",
+      "bytes": 662568
+    },
+    "/usr/lib/libelf-0.197.so": {
+      "sha256": "1cff588f1129943c7391fab3e16d95eaa6586cf3c0483e7f95e50784f1389d94",
+      "bytes": 120920
+    },
+    "/usr/lib/libenchant-2.so.2.8.21": {
+      "sha256": "e27fd28580b661b5f8ead4b781e2a6b5b5a9e3853bd9c8a9d9acc007d73cea8a",
+      "bytes": 71632
+    },
+    "/usr/lib/libepoxy.so.0.0.0": {
+      "sha256": "23890ead1b5be3dddc7b7530f18c8baaf80383a0a126b277ff7aa2c59c5f22de",
+      "bytes": 1185392
+    },
+    "/usr/lib/libevdev.so.2.3.0": {
+      "sha256": "06b03cca7c08a47635f32ff9252506b3b29a9b55c51db964adfb3b669f4197c8",
+      "bytes": 88144
+    },
+    "/usr/lib/libexpat.so.1.13.1": {
+      "sha256": "664ded53832486dc3028a21f2d08766d04a23579c9a60c61869665d1e2376bf7",
+      "bytes": 227272
+    },
+    "/usr/lib/libffi.so.8.5.1": {
+      "sha256": "1e0ba103bd6d006f486df41ac2a06cc9216f28af361ce1eb431583432daad407",
+      "bytes": 55528
+    },
+    "/usr/lib/libfontconfig.so.1.17.0": {
+      "sha256": "bdddf407e702bf4d59b2cc48ed375ab762d6a2c4cf2a8d78bfc7c20ba9624802",
+      "bytes": 567256
+    },
+    "/usr/lib/libfreetype.so.6.20.7": {
+      "sha256": "17adb335bd909c15429bceb555e57655625f18acae2d909a5b4cea350923f2a8",
+      "bytes": 1288136
+    },
+    "/usr/lib/libfribidi.so.0.4.0": {
+      "sha256": "5f7fb2fa19991cb4ce10b18c44ba4770c4c634f7ff2a261426e6a8695028f7f2",
+      "bytes": 149560
+    },
+    "/usr/lib/libgbm.so.1.0.0": {
+      "sha256": "b1b0be61fa5c286cc349644046b65d0bb2805d743e0ddc68f50fb219ffb10501",
+      "bytes": 18312
+    },
+    "/usr/lib/libgcc_s.so.1": {
+      "sha256": "f0cb09ad25ba16848370f16086d1b5671962431ae2ea878e8eeb4c7bb35a56ed",
+      "bytes": 219376
+    },
+    "/usr/lib/libgcrypt.so.20.8.9": {
+      "sha256": "4193715ef2029ba616d19550ecd6ff146234ded68275c164ce28605ee790192c",
+      "bytes": 2406776
+    },
+    "/usr/lib/libgdk-3.so.0.2420.32": {
+      "sha256": "423036f1be23ea30c417d4f4e0bc0b93d3f04a93cf8907de9406b414441ea838",
+      "bytes": 1108264
+    },
+    "/usr/lib/libgdk_pixbuf-2.0.so.0.4400.8": {
+      "sha256": "433c4466122b7c7f1070518385cb7a961785929235b263634ebf0bc14053e51a",
+      "bytes": 351416
+    },
+    "/usr/lib/libgio-2.0.so.0.9000.1": {
+      "sha256": "2d564447264cfa86018f1091efedbc4a8c00f64761216c636fb57a43a86275f4",
+      "bytes": 2096096
+    },
+    "/usr/lib/libglib-2.0.so.0.9000.1": {
+      "sha256": "e3fbfd24c2b195b58b276a44b424011ef14ae76edd6dda36a288c4d552bf974c",
+      "bytes": 1605064
+    },
+    "/usr/lib/libglycin-2.so.0": {
+      "sha256": "0251211950a6d83f481bb6bab95bd359d5ec93c476218a2625b3fc47f6836ad3",
+      "bytes": 4787944
+    },
+    "/usr/lib/libgmodule-2.0.so.0.9000.1": {
+      "sha256": "c01375857bf77f69d79c13a3dfe806fcaf2ddce8bf273d7a3a9b827a61e75cb2",
+      "bytes": 22464
+    },
+    "/usr/lib/libgobject-2.0.so.0.9000.1": {
+      "sha256": "0fa29e4191508afdee780d86afa42b0f8998b195ca4221c87adde032c737005a",
+      "bytes": 469088
+    },
+    "/usr/lib/libgpg-error.so.0.42.1": {
+      "sha256": "9eee334f0acb76e597813059562d49eae102770e9b2f93ed1e74e178649e8a37",
+      "bytes": 219320
+    },
+    "/usr/lib/libgraphite2.so.3.3.1": {
+      "sha256": "70eebd2fda11b867ebff5a8e3bdf272875acdde0851d258c98b3b046b01b4fc7",
+      "bytes": 137160
+    },
+    "/usr/lib/libgssapi_krb5.so.2.2": {
+      "sha256": "00a4561aeed2aaec0d32561782f5dc3c4592e36c023bd8c5e580a284137bf007",
+      "bytes": 426272
+    },
+    "/usr/lib/libgstallocators-1.0.so.0.2809.0": {
+      "sha256": "fc2f3dc46940996c5daad7c0367f8fd21a79db4e8a0904beb1a217b22f836f8e",
+      "bytes": 34776
+    },
+    "/usr/lib/libgstapp-1.0.so.0.2809.0": {
+      "sha256": "87e6a09052acb39b47d0d5f45ad67dc321e8aa4aae604fb57523eda383b16cdb",
+      "bytes": 100520
+    },
+    "/usr/lib/libgstaudio-1.0.so.0.2809.0": {
+      "sha256": "c76b7d0b2ba102b49a48dedc9f1f9eb13c5dc52bd5c419c5646a9cf592235bea",
+      "bytes": 563584
+    },
+    "/usr/lib/libgstbase-1.0.so.0.2809.0": {
+      "sha256": "7b82c4c33d971cdee5a4c3234c5d4696821f8fedaa8efe9db2efc0ae3d6d023c",
+      "bytes": 550864
+    },
+    "/usr/lib/libgstfft-1.0.so.0.2809.0": {
+      "sha256": "5ad783d90efc11ff0353995e93a01048386eaa1253a6d04a38fdc2dc4dd610de",
+      "bytes": 42880
+    },
+    "/usr/lib/libgstgl-1.0.so.0.2809.0": {
+      "sha256": "dead750bb8720ade279b08976603822a3546ed500229c90e2365d6c32bc7b598",
+      "bytes": 614104
+    },
+    "/usr/lib/libgstpbutils-1.0.so.0.2809.0": {
+      "sha256": "8f709c5999f528341b5d6d9c2e58d4a5a59e3759e94f7eb07c16df91d5bbb9d5",
+      "bytes": 276600
+    },
+    "/usr/lib/libgstreamer-1.0.so.0.2809.0": {
+      "sha256": "cfd4492101326e2ace482d9623d743e7322e131e83f3f22d6f89cc98822da989",
+      "bytes": 1514032
+    },
+    "/usr/lib/libgsttag-1.0.so.0.2809.0": {
+      "sha256": "11ccbe4a757f697272a02f463ac809682f7ee93b0c2a242db1bb00932b1099ff",
+      "bytes": 256104
+    },
+    "/usr/lib/libgstvideo-1.0.so.0.2809.0": {
+      "sha256": "286a8be97a1f9bf35de906c154ed5c3ecca402fac9370f5dc1362c35943b51ab",
+      "bytes": 903768
+    },
+    "/usr/lib/libgtk-3.so.0.2420.32": {
+      "sha256": "6c0530895ebb7eb6142bf705b7e7ac6f40e4d1435889144d2387c63fc7a0c61a",
+      "bytes": 8159832
+    },
+    "/usr/lib/libgudev-1.0.so.0.3.0": {
+      "sha256": "8aaba655dbd993d54bec163ca17a0e3eff23d3a1f7dca87a3407747722c5bcd5",
+      "bytes": 51240
+    },
+    "/usr/lib/libharfbuzz-icu.so.0.61520.0": {
+      "sha256": "261a1adf7aae10feb99b21bf2d1ee2f73255116d0824655f76ee0977c60fde5f",
+      "bytes": 14288
+    },
+    "/usr/lib/libharfbuzz.so.0.61520.0": {
+      "sha256": "dac8ddba49c914218c0d3bb8c0410f3124a830876704868eeea862fa0e6b7f4f",
+      "bytes": 1851536
+    },
+    "/usr/lib/libhidapi-hidraw.so.0.15.0": {
+      "sha256": "a96a1295c28845a2730231162c01d5bf80a6779190232d6178c3c45cbb8ecbeb",
+      "bytes": 26512
+    },
+    "/usr/lib/libhwy.so.1.4.0": {
+      "sha256": "adbb770a30102ba571c1d84d11d3de314af53d845cfab76268886117c78a8be8",
+      "bytes": 59432
+    },
+    "/usr/lib/libhyphen.so.0.4.1": {
+      "sha256": "dafe8fe5f1069906eae24a12e30adfd792003ae373c2423fbbc7b88aba17c4da",
+      "bytes": 38784
+    },
+    "/usr/lib/libicudata.so.78.3": {
+      "sha256": "d72003b08760852bee4c80cff32c1e6248ae6b1fda5bd313482733a4d5e70dc9",
+      "bytes": 33112920
+    },
+    "/usr/lib/libicui18n.so.78.3": {
+      "sha256": "d8ce240a923ed64ff5ce417d7d1012dfe83989036a43e7dd8f1b48566bb05169",
+      "bytes": 3992112
+    },
+    "/usr/lib/libicuuc.so.78.3": {
+      "sha256": "b231795a2d77d25a32937ca74d1f3ae92d8e417193130ff635efbcdca0cc0657",
+      "bytes": 2422832
+    },
+    "/usr/lib/libidn2.so.0.4.0": {
+      "sha256": "b4791d0658aabc7b586a2cb000b30af81bc85a15a65514b0cb0e47e2f36ffe03",
+      "bytes": 137160
+    },
+    "/usr/lib/libjavascriptcoregtk-4.1.so.0.11.10": {
+      "sha256": "c72dac07c81ec4c36a872e7b14084f6a19a1121a39b87ebdd8a52891d418cfd6",
+      "bytes": 39897608
+    },
+    "/usr/lib/libjpeg.so.8.3.2": {
+      "sha256": "48fc7b690f980fc7c3401d6e532b8c80f25f6b7cf688997ab471e110a09f49ef",
+      "bytes": 686104
+    },
+    "/usr/lib/libjson-glib-1.0.so.0.1000.8": {
+      "sha256": "0ab2cb4b2478218d4f1c75ddc41a4f82fa6bf656a10a41a8df812b5d955f4cd0",
+      "bytes": 182304
+    },
+    "/usr/lib/libjxl.so.0.13.0": {
+      "sha256": "f04fe83a5ee5fa914b5645b8dd05d7d72261c8e68b7e678190890497835835b5",
+      "bytes": 5851160
+    },
+    "/usr/lib/libjxl_cms.so.0.13.0": {
+      "sha256": "6e1f2ebb02933e07bceffe1ba10c1018f385961b63928b06d40b001ffd438867",
+      "bytes": 206792
+    },
+    "/usr/lib/libk5crypto.so.3.1": {
+      "sha256": "b25bbb7e232dcaaba202e30af57b79a63a669852dc1159fef4e24bee877ee3b6",
+      "bytes": 206896
+    },
+    "/usr/lib/libkeyutils.so.1.10": {
+      "sha256": "fdb5847174365e9330e7a117cdbcc8272da2824ff39a8d083893a8678865d2d9",
+      "bytes": 22480
+    },
+    "/usr/lib/libkrb5.so.3.3": {
+      "sha256": "ea3428e09faabe0e6891d9e5565bd45113b78c135bb285364387f608551b31ac",
+      "bytes": 1067128
+    },
+    "/usr/lib/libkrb5support.so.0.1": {
+      "sha256": "4f2ed01ebfe7ca7e8042db4784746a56885d0e4b13c81830f77f6aea8832940c",
+      "bytes": 59640
+    },
+    "/usr/lib/liblcms2.so.2.0.20": {
+      "sha256": "73bd656a5dfe51d18ff06e7afb04fdc7bf154145939c96031234b504c0b92e3b",
+      "bytes": 599136
+    },
+    "/usr/lib/liblzma.so.5.8.4": {
+      "sha256": "d573e6e8861680ec927303a2e632b94b93cdc3402ab8ac37279224ba18fa99d3",
+      "bytes": 219344
+    },
+    "/usr/lib/libm.so.6": {
+      "sha256": "372ecb221bb63cc25f67e0b04ea59ffcd1807f7fb3539d4eefa2ab2656700790",
+      "bytes": 1075616
+    },
+    "/usr/lib/libmanette-0.2.so.0": {
+      "sha256": "83e5b219dd07ff77d842c809bbac7e414be276deb5162d377e859d6bfb70ed4c",
+      "bytes": 334008
+    },
+    "/usr/lib/libmount.so.1.1.0": {
+      "sha256": "bf81b6268827320f1b0fcd8fb5b74bb11f85e4e4252aca4f5c1933ff27f792ac",
+      "bytes": 428656
+    },
+    "/usr/lib/libnghttp2.so.14.30.0": {
+      "sha256": "b79d1c975b617279b3b58f6fc88e55efbeb219f635bfbc983178449c1221c26c",
+      "bytes": 186408
+    },
+    "/usr/lib/liborc-0.4.so.0.44.0": {
+      "sha256": "5e77dfec77e46a992784c3210d2b5cbc72108ab30be0b6f28655dea1370114d4",
+      "bytes": 1474040
+    },
+    "/usr/lib/libpango-1.0.so.0.5800.2": {
+      "sha256": "86d421bba6a1ad6160d723471a25928e0315b41b4cfd2b83eb51fd334ddeafbc",
+      "bytes": 511752
+    },
+    "/usr/lib/libpangocairo-1.0.so.0.5800.2": {
+      "sha256": "7886b6caf5cd7280d7b6bf672394dc47dd1a82711c93905fb61cc24499d3f8de",
+      "bytes": 71688
+    },
+    "/usr/lib/libpangoft2-1.0.so.0.5800.2": {
+      "sha256": "37911ce26273a9ba55b5bd7a231fa878186f7b0479725d2ddf5f4d48f4b58457",
+      "bytes": 128984
+    },
+    "/usr/lib/libpcre2-8.so.0.16.1": {
+      "sha256": "0b934560fd866dd480672cc37f4ffeea4769d142faab7bce63aab76b63a2628b",
+      "bytes": 846128
+    },
+    "/usr/lib/libpixman-1.so.0.46.4": {
+      "sha256": "3bb23a4fcb60907c718db8fa9b812fe1683db567e8bb55f37056935a825380a8",
+      "bytes": 1337392
+    },
+    "/usr/lib/libpng16.so.16.59.0": {
+      "sha256": "2d5704a16c9a6ed379076f1aee8478af4fce802bd1bcc48d633ff57f9f209c55",
+      "bytes": 354328
+    },
+    "/usr/lib/libpsl.so.5.3.5": {
+      "sha256": "b5189c9a4b32b15f0bb1bab989069acd2d0dc89723b990266ad5566cd16f1924",
+      "bytes": 75640
+    },
+    "/usr/lib/librav1e.so.0.8.1": {
+      "sha256": "7d1be8a0e4e045ca06c60bd7ed8693fc7a6d77220af301177da11fd5d460b9f3",
+      "bytes": 3235608
+    },
+    "/usr/lib/libresolv.so.2": {
+      "sha256": "bc792d2b3210ff56306a94a2dbb8cad80e8b8fd8da48023d49209ab3c7e8b8af",
+      "bytes": 76096
+    },
+    "/usr/lib/libseccomp.so.2.6.2": {
+      "sha256": "f179073225617a710e3066c2716c82b9143087c5bd9d33fade60bdf96fd65527",
+      "bytes": 178192
+    },
+    "/usr/lib/libsecret-1.so.0.0.0": {
+      "sha256": "99a715888715fa5676c1454aeebe3dfff7fd67c8076dc6007e5f40557d4157c3",
+      "bytes": 317472
+    },
+    "/usr/lib/libsharpyuv.so.0.1.2": {
+      "sha256": "4a571cfcf0ba1c922a6b9560da9dc1eb08bc39926871655eeca11d1be4896c11",
+      "bytes": 38800
+    },
+    "/usr/lib/libsoup-3.0.so.0.8.1": {
+      "sha256": "85ccf29ebc4ced52ca5b5741465f2fa1fdc1e36f476c970cf6a2253b1ec1dba8",
+      "bytes": 748120
+    },
+    "/usr/lib/libsqlite3.so.3.54.1": {
+      "sha256": "c4878edbd659d520b383767db52fabb3f572adbcbb5c980d599cd8ada8b0632f",
+      "bytes": 1689272
+    },
+    "/usr/lib/libstdc++.so.6.0.36": {
+      "sha256": "8fa09826e4c4d357a956eb7268e5af77750280f777d57eeea6789e87ec4b8842",
+      "bytes": 3312664
+    },
+    "/usr/lib/libsystemd.so.0.45.0": {
+      "sha256": "c003be7361666431b78a72c73d00a43794a0921326151b6dff20bbb688a3e892",
+      "bytes": 1345056
+    },
+    "/usr/lib/libtasn1.so.6.6.5": {
+      "sha256": "6c7f67f1efa236c31a8c3f52870032da60394a4c9e71d5db65e896c852bbad1c",
+      "bytes": 104472
+    },
+    "/usr/lib/libthai.so.0.3.2": {
+      "sha256": "342b5fc194cea5e0bb94fcb9418b6cd546d7e8a1cc828b8736e096d3d164c918",
+      "bytes": 48192
+    },
+    "/usr/lib/libtinysparql-3.0.so.0.1200.0": {
+      "sha256": "b61583dcc2306fd29b3e40ccfe9414d09e69b977b767f21480d9f13b45e02452",
+      "bytes": 875792
+    },
+    "/usr/lib/libtss2-esys.so.0.0.1": {
+      "sha256": "193761e93d36483fb5d12fc5bb50996a3bff15946da6f9abd4ddb0384ec597ae",
+      "bytes": 682640
+    },
+    "/usr/lib/libtss2-mu.so.0.0.1": {
+      "sha256": "c5ee1df90bee556bbfb327ce871319ebf00a70fdc2b53443735e20774dd7c305",
+      "bytes": 333800
+    },
+    "/usr/lib/libtss2-rc.so.0.0.0": {
+      "sha256": "bdb2fa90049d2fdc67959a768dc7b12d420bf1f9093e9a66f245f90dd767f8eb",
+      "bytes": 31752
+    },
+    "/usr/lib/libtss2-sys.so.1.0.1": {
+      "sha256": "54a6ef7b423ddde8d9e4992ca5cd8d58cdfbfec56938f5ca5043f14a779b6beb",
+      "bytes": 141264
+    },
+    "/usr/lib/libtss2-tctildr.so.0.0.0": {
+      "sha256": "c408fa6c19ec4ce785c8a8587aff9c497d7f726337c39fc6e5b72947361fbc7f",
+      "bytes": 30864
+    },
+    "/usr/lib/libudev.so.1.7.15": {
+      "sha256": "d48847d3f84674e7ee57c44b9a8e02c781b5160bb1e906003405a2e1a26fc09f",
+      "bytes": 326752
+    },
+    "/usr/lib/libunistring.so.5.2.1": {
+      "sha256": "bee1a3d3f2af54de2c2178d91aa95b65fe4c4cce09553efc7da4ac267697016f",
+      "bytes": 2062384
+    },
+    "/usr/lib/libunwind.so.8.2.0": {
+      "sha256": "3299d58655d922144615de443dbd0657cd48fd09fe8f9c7c67d5aea3b53d690f",
+      "bytes": 79768
+    },
+    "/usr/lib/libwayland-client.so.0.26.0": {
+      "sha256": "dead8e45b2e2b0999d5dbc99930e64d12bad9c65cbfd59352bad95c0f3c7543f",
+      "bytes": 64264
+    },
+    "/usr/lib/libwayland-cursor.so.0.26.0": {
+      "sha256": "b4f838c0db4c4a3d93915e68b1ea80704e92bb57851c172afef8164095de91c4",
+      "bytes": 31200
+    },
+    "/usr/lib/libwayland-egl.so.1.26.0": {
+      "sha256": "2fe12fb7c0442ecef124c82efe3a6d93184769275995780a70d85816f4a1e164",
+      "bytes": 14136
+    },
+    "/usr/lib/libwayland-server.so.0.26.0": {
+      "sha256": "3e4f161283e73f6ab7e39ed1bfc947c063af085f7cff08ba2ced9d68d9a1398e",
+      "bytes": 92968
+    },
+    "/usr/lib/libwebkit2gtk-4.1.so.0.24.6": {
+      "sha256": "0f7f414eefac0516c937e68e3de2640f520c1c1bd5f0ff82e753c40f0bf75aaa",
+      "bytes": 94945760
+    },
+    "/usr/lib/libwebp.so.7.2.0": {
+      "sha256": "17bd6ebbb971044ca7c0c4fc3f2429a8439f4270a1d6844644706b335617face",
+      "bytes": 845968
+    },
+    "/usr/lib/libwebpdemux.so.2.0.17": {
+      "sha256": "1501884d122f3b18792092bf2728d4c9160d32f2d0108094f6bd549d5c9cf9ea",
+      "bytes": 22480
+    },
+    "/usr/lib/libwebpmux.so.3.1.2": {
+      "sha256": "e10afee171caf2040544b6aa8ea329490d12d7f5acd9d4cb632334254f9f3245",
+      "bytes": 51072
+    },
+    "/usr/lib/libxcb-render.so.0.0.0": {
+      "sha256": "78f07d67ced87e0a111540fad300c04157bccf9d658329145d611b981a86943e",
+      "bytes": 63464
+    },
+    "/usr/lib/libxcb-shm.so.0.0.0": {
+      "sha256": "1307d234f395bfb54a18aade9478dace36a7e7f4e73353b77ce72af82875b763",
+      "bytes": 14304
+    },
+    "/usr/lib/libxcb.so.1.1.0": {
+      "sha256": "0590133244ae0c33b099290c3e47c9001b5f126ab7dc92160ef8f839172f09ab",
+      "bytes": 178176
+    },
+    "/usr/lib/libxkbcommon.so.0.13.2": {
+      "sha256": "58ab112982c56fa07abc22b4911298f53d1de95da8f9914487c88aa8bd3b7b93",
+      "bytes": 444584
+    },
+    "/usr/lib/libxml2.so.16.1.4": {
+      "sha256": "ca087e3074425b3e1337d1b8d34850e069988a6a4a2c5ff59d5da4be1521cd3c",
+      "bytes": 1579976
+    },
+    "/usr/lib/libxslt.so.1.1.45": {
+      "sha256": "4c0f35a00390a53da22a4e4a364c8a5c30b44254b4312f7bff95780723ff0098",
+      "bytes": 280672
+    },
+    "/usr/lib/libyuv.so": {
+      "sha256": "4a79ea22a4cf2f9fcd9c059a3210e2faadbe6886145a39ab9f32e8d3b6375d13",
+      "bytes": 1267664
+    },
+    "/usr/lib/libz.so.1.3.1.zlib-ng": {
+      "sha256": "9dccf7a4f50240f899e1072cdbc758ea1ef15afe537385b3807d5774040e25dc",
+      "bytes": 235680
+    },
+    "/usr/lib/libzstd.so.1.5.7": {
+      "sha256": "2cc7cb566ed6d92f698a9aa777ef9510acc5a607593c439d8ee2db93b393b6f9",
+      "bytes": 1566664
+    },
+    "/usr/lib/webkit2gtk-4.1/WebKitGPUProcess": {
+      "sha256": "0e819fbdab97965c99be96b31110638fc1b3f4aa8c28a5dbf202e7013eefb79b",
+      "bytes": 4560
+    },
+    "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess": {
+      "sha256": "576dc1168d924367c26f8d8d613804ce97473ea68d61c47b597d503753b17dde",
+      "bytes": 4552
+    },
+    "/usr/lib/webkit2gtk-4.1/WebKitWebProcess": {
+      "sha256": "75147385615217640da4c05a28f703f6519b91be77fffe69f31a210bdd3ca763",
+      "bytes": 4552
+    },
+    "/usr/lib/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so": {
+      "sha256": "8d41c6f34549d4f42cc1b0a0832757cefae0c6391631a0cfa510c918ea4351e1",
+      "bytes": 4464
+    }
+  },
+  "owning_OS_packages": {
+    "aom": {
+      "version": "3.15.3-1.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause"
+    },
+    "at-spi2-core": {
+      "version": "2.62.2-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "brotli": {
+      "version": "1.2.1-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "bubblewrap": {
+      "version": "0.13.1-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "bzip2": {
+      "version": "1.0.8-6.1",
+      "licenses_as_reported_by_OS": "BSD"
+    },
+    "cairo": {
+      "version": "1.18.6-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-only OR MPL-1.1"
+    },
+    "dav1d": {
+      "version": "1.5.5-1.1",
+      "licenses_as_reported_by_OS": "BSD-2-Clause"
+    },
+    "dbus": {
+      "version": "1.16.4-1.1",
+      "licenses_as_reported_by_OS": "AFL-2.1 OR GPL-2.0-or-later"
+    },
+    "e2fsprogs": {
+      "version": "1.47.4-1.1",
+      "licenses_as_reported_by_OS": "GPL  LGPL  MIT"
+    },
+    "enchant": {
+      "version": "2.8.21-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "expat": {
+      "version": "2.10.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "fontconfig": {
+      "version": "2:2.18.4-1.1",
+      "licenses_as_reported_by_OS": "HPND AND Unicode-DFS-2016"
+    },
+    "freetype2": {
+      "version": "2.15.0-1.1",
+      "licenses_as_reported_by_OS": "FTL OR GPL-2.0-or-later"
+    },
+    "fribidi": {
+      "version": "1.0.18-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "gdk-pixbuf2": {
+      "version": "2.44.8-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.0-or-later"
+    },
+    "glib2": {
+      "version": "2.90.1-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "glibc": {
+      "version": "2.44+r78+gfcfb867c58ab-1",
+      "licenses_as_reported_by_OS": "GPL-2.0-or-later  LGPL-2.1-or-later"
+    },
+    "glycin": {
+      "version": "2.2.6-2.1",
+      "licenses_as_reported_by_OS": "MPL-2.0 OR LGPL-2.1-or-later"
+    },
+    "graphite": {
+      "version": "1:1.3.15-1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later"
+    },
+    "gst-plugins-base-libs": {
+      "version": "1.28.9-3",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "gstreamer": {
+      "version": "1.28.9-3",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "gtk3": {
+      "version": "1:3.24.52-2.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "harfbuzz": {
+      "version": "15.2.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "harfbuzz-icu": {
+      "version": "15.2.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "hidapi": {
+      "version": "0.15.0-1.1",
+      "licenses_as_reported_by_OS": "GPL3  BSD  custom"
+    },
+    "highway": {
+      "version": "1.4.0-1.1",
+      "licenses_as_reported_by_OS": "Apache-2.0 OR BSD-3-Clause"
+    },
+    "hyphen": {
+      "version": "2.8.10-1.1",
+      "licenses_as_reported_by_OS": "GPL-2.0-only OR LGPL-2.1-or-later OR MPL-1.1"
+    },
+    "icu": {
+      "version": "78.3-1.1",
+      "licenses_as_reported_by_OS": "LicenseRef-Unicode-3.0  BSD-2-Clause  BSD-3-Clause  NAIST-2003"
+    },
+    "json-glib": {
+      "version": "1.10.8-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "keyutils": {
+      "version": "1.6.3-4.1",
+      "licenses_as_reported_by_OS": "GPL-2.0-or-later  LGPL-2.1-or-later"
+    },
+    "krb5": {
+      "version": "1.22.2-2.1",
+      "licenses_as_reported_by_OS": "custom"
+    },
+    "lcms2": {
+      "version": "2.20-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libatomic": {
+      "version": "16.2.1+r23+gd564253eb6c8-3",
+      "licenses_as_reported_by_OS": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later"
+    },
+    "libavif": {
+      "version": "1.4.2-1.1",
+      "licenses_as_reported_by_OS": "LicenseRef-libavif"
+    },
+    "libcap": {
+      "version": "2.78-1.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause OR GPL-2.0-only"
+    },
+    "libcloudproviders": {
+      "version": "0.4.2-1.1",
+      "licenses_as_reported_by_OS": "LGPL-3.0-or-later"
+    },
+    "libdatrie": {
+      "version": "0.2.14-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "libdrm": {
+      "version": "2.4.134-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libelf": {
+      "version": "0.197-1",
+      "licenses_as_reported_by_OS": "GPL-2.0-or-later OR LGPL-3.0-or-later"
+    },
+    "libepoxy": {
+      "version": "1.5.10-3.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libevdev": {
+      "version": "1.14.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libffi": {
+      "version": "3.8.1-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libgcc": {
+      "version": "16.2.1+r23+gd564253eb6c8-3",
+      "licenses_as_reported_by_OS": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later"
+    },
+    "libgcrypt": {
+      "version": "1.12.4-1.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause  BSD-3-Clause OR GPL-2.0-only  GPL-2.0-or-later  LGPL-2.0-or-later  LGPL-2.1-or-later  X11  LicenseRef-scancode-public-domain  LicenseRef-OCB1"
+    },
+    "libglvnd": {
+      "version": "1.7.0-3.1",
+      "licenses_as_reported_by_OS": "custom:BSD-like"
+    },
+    "libgpg-error": {
+      "version": "1.61-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later  BSD-3-Clause OR LGPL-2.1-or-later  FSFULLR  GPL-2.0-or-later"
+    },
+    "libgudev": {
+      "version": "238-4.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "libidn2": {
+      "version": "2.3.8-1.1",
+      "licenses_as_reported_by_OS": "GPL2  LGPL3"
+    },
+    "libjpeg-turbo": {
+      "version": "3.2.1-1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause  IJG"
+    },
+    "libjxl": {
+      "version": "0.13.0-1.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause"
+    },
+    "libmanette": {
+      "version": "0.2.13-2.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "libnghttp2": {
+      "version": "1.71.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libpng": {
+      "version": "1.6.59-1.1",
+      "licenses_as_reported_by_OS": "libpng-2.0"
+    },
+    "libpsl": {
+      "version": "0.21.5-2",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libseccomp": {
+      "version": "2.6.2-1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-only"
+    },
+    "libsecret": {
+      "version": "0.21.8.2-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "libsoup3": {
+      "version": "3.8.1-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.0-or-later"
+    },
+    "libstdc++": {
+      "version": "16.2.1+r23+gd564253eb6c8-3",
+      "licenses_as_reported_by_OS": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later"
+    },
+    "libtasn1": {
+      "version": "4.21.0-1.1",
+      "licenses_as_reported_by_OS": "GPL-3.0-or-later  LGPL-2.1-or-later  GFDL-1.3-or-later"
+    },
+    "libthai": {
+      "version": "0.1.30-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "libunistring": {
+      "version": "1.4.2-1.1",
+      "licenses_as_reported_by_OS": "GPL-2.0-or-later  LGPL-3.0-or-later"
+    },
+    "libunwind": {
+      "version": "1.8.3-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libwebp": {
+      "version": "1.6.0-2.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause"
+    },
+    "libx11": {
+      "version": "1.8.14-1.1",
+      "licenses_as_reported_by_OS": "MIT AND X11"
+    },
+    "libxau": {
+      "version": "1.0.12-1.1",
+      "licenses_as_reported_by_OS": "MIT-open-group"
+    },
+    "libxcb": {
+      "version": "1.17.0-1.2",
+      "licenses_as_reported_by_OS": "X11"
+    },
+    "libxcomposite": {
+      "version": "0.4.7-1.1",
+      "licenses_as_reported_by_OS": "MIT  HPND-sell-variant"
+    },
+    "libxcursor": {
+      "version": "1.2.3-1.1",
+      "licenses_as_reported_by_OS": "HPND-sell-variant"
+    },
+    "libxdamage": {
+      "version": "1.1.7-1.1",
+      "licenses_as_reported_by_OS": "HPND-sell-variant"
+    },
+    "libxdmcp": {
+      "version": "1.1.5-2.1",
+      "licenses_as_reported_by_OS": "MIT-open-group"
+    },
+    "libxext": {
+      "version": "1.3.7-1.1",
+      "licenses_as_reported_by_OS": "LicenseRef-libxext"
+    },
+    "libxfixes": {
+      "version": "6.0.2-1.1",
+      "licenses_as_reported_by_OS": "MIT  HPND-sell-variant"
+    },
+    "libxi": {
+      "version": "1.8.4-1.1",
+      "licenses_as_reported_by_OS": "MIT-open-group  SMLNJ  MIT"
+    },
+    "libxinerama": {
+      "version": "1.1.6-1.1",
+      "licenses_as_reported_by_OS": "MIT  MIT-open-group  X11"
+    },
+    "libxkbcommon": {
+      "version": "1.13.2-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libxml2": {
+      "version": "2.15.4-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libxrandr": {
+      "version": "1.5.5-1.1",
+      "licenses_as_reported_by_OS": "HPND-sell-variant"
+    },
+    "libxrender": {
+      "version": "0.9.13-1.1",
+      "licenses_as_reported_by_OS": "HPND-sell-variant"
+    },
+    "libxslt": {
+      "version": "1.1.45-3.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "libyuv": {
+      "version": "r2921+644251f25-1.1",
+      "licenses_as_reported_by_OS": "custom"
+    },
+    "mesa": {
+      "version": "3:26.3.1-5",
+      "licenses_as_reported_by_OS": "MIT AND BSD-3-Clause AND SGI-B-2.0"
+    },
+    "openssl": {
+      "version": "4.1.0-1.1",
+      "licenses_as_reported_by_OS": "Apache-2.0"
+    },
+    "orc": {
+      "version": "0.4.44-1.1",
+      "licenses_as_reported_by_OS": "BSD-3-Clause"
+    },
+    "pango": {
+      "version": "1:1.58.2-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.0-or-later"
+    },
+    "pcre2": {
+      "version": "10.49-1.1",
+      "licenses_as_reported_by_OS": "BSD-2-Clause  BSD-3-Clause WITH PCRE2-exception"
+    },
+    "pixman": {
+      "version": "0.46.4-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "rav1e": {
+      "version": "0.8.1-3.1",
+      "licenses_as_reported_by_OS": "BSD-2-Clause"
+    },
+    "sqlite": {
+      "version": "3.54.1-1",
+      "licenses_as_reported_by_OS": "LicenseRef-Sqlite"
+    },
+    "svt-av1": {
+      "version": "4.2.0-1",
+      "licenses_as_reported_by_OS": "BSD  custom: Alliance for Open Media Patent License 1.0"
+    },
+    "systemd-libs": {
+      "version": "262.2-1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later  CC0-1.0  GPL-2.0-or-later WITH Linux-syscall-note"
+    },
+    "tinysparql": {
+      "version": "3.12.0-1",
+      "licenses_as_reported_by_OS": "GPL-2.0-or-later"
+    },
+    "tpm2-tss": {
+      "version": "4.2.2s-1.1",
+      "licenses_as_reported_by_OS": "BSD-2-Clause"
+    },
+    "util-linux-libs": {
+      "version": "2.42.4-1.1",
+      "licenses_as_reported_by_OS": "BSD-2-Clause  BSD-3-Clause  BSD-4-Clause-UC  GPL-2.0-only  GPL-2.0-or-later  GPL-3.0-or-later  ISC  LGPL-2.1-or-later  LicenseRef-PublicDomain"
+    },
+    "wayland": {
+      "version": "1.26.0-1.1",
+      "licenses_as_reported_by_OS": "MIT"
+    },
+    "webkit2gtk-4.1": {
+      "version": "2.54.3-1",
+      "licenses_as_reported_by_OS": "AFL-2.0 OR GPL-2.0-or-later  Apache-2.0  Apache-2.0 WITH LLVM-exception  BSD-2-Clause  BSD-2-Clause-Views  BSD-3-Clause  BSD-Source-Code  BSL-1.0  bzip2-1.0.6  GPL-2.0-only  GPL-3.0-only WITH Autoconf-exception-3.0  GPL-3.0-or-later WITH Bison-exception-2.2  ICU  ISC  LGPL-2.1-only  LGPL-2.1-or-later  MIT  MPL-1.1  MPL-2.0  NCSA  NCSA OR MIT  OFL-1.1  SunPro  Unicode-TOU"
+    },
+    "xdg-dbus-proxy": {
+      "version": "0.1.9-1.1",
+      "licenses_as_reported_by_OS": "LGPL-2.1-or-later"
+    },
+    "xz": {
+      "version": "5.8.4-2",
+      "licenses_as_reported_by_OS": "GPL  LGPL  custom"
+    },
+    "zlib-ng-compat": {
+      "version": "2.3.3-2",
+      "licenses_as_reported_by_OS": "Zlib"
+    },
+    "zstd": {
+      "version": "1.5.7-4",
+      "licenses_as_reported_by_OS": "BSD-3-Clause  GPL-2.0-only"
+    }
+  },
+  "ownership_evidence": [
+    "/usr/bin/bwrap is owned by bubblewrap 0.13.1-1.1",
+    "/usr/bin/xdg-dbus-proxy is owned by xdg-dbus-proxy 0.1.9-1.1",
+    "/usr/lib/ld-linux-x86-64.so.2 is owned by glibc 2.44+r78+gfcfb867c58ab-1",
+    "/usr/lib/libEGL.so.1.1.0 is owned by libglvnd 1.7.0-3.1",
+    "/usr/lib/libGLX.so.0.0.0 is owned by libglvnd 1.7.0-3.1",
+    "/usr/lib/libGLdispatch.so.0.0.0 is owned by libglvnd 1.7.0-3.1",
+    "/usr/lib/libSvtAv1Enc.so.4.2.0 is owned by svt-av1 4.2.0-1",
+    "/usr/lib/libX11-xcb.so.1.0.0 is owned by libx11 1.8.14-1.1",
+    "/usr/lib/libX11.so.6.4.0 is owned by libx11 1.8.14-1.1",
+    "/usr/lib/libXau.so.6.0.0 is owned by libxau 1.0.12-1.1",
+    "/usr/lib/libXcomposite.so.1.0.0 is owned by libxcomposite 0.4.7-1.1",
+    "/usr/lib/libXcursor.so.1.0.2 is owned by libxcursor 1.2.3-1.1",
+    "/usr/lib/libXdamage.so.1.1.0 is owned by libxdamage 1.1.7-1.1",
+    "/usr/lib/libXdmcp.so.6.0.0 is owned by libxdmcp 1.1.5-2.1",
+    "/usr/lib/libXext.so.6.4.0 is owned by libxext 1.3.7-1.1",
+    "/usr/lib/libXfixes.so.3.1.0 is owned by libxfixes 6.0.2-1.1",
+    "/usr/lib/libXi.so.6.1.0 is owned by libxi 1.8.4-1.1",
+    "/usr/lib/libXinerama.so.1.0.0 is owned by libxinerama 1.1.6-1.1",
+    "/usr/lib/libXrandr.so.2.2.0 is owned by libxrandr 1.5.5-1.1",
+    "/usr/lib/libXrender.so.1.3.0 is owned by libxrender 0.9.13-1.1",
+    "/usr/lib/libaom.so.3.15.3 is owned by aom 3.15.3-1.1",
+    "/usr/lib/libatk-1.0.so.0.26211.1 is owned by at-spi2-core 2.62.2-1.1",
+    "/usr/lib/libatk-bridge-2.0.so.0.0.0 is owned by at-spi2-core 2.62.2-1.1",
+    "/usr/lib/libatomic.so.1.2.0 is owned by libatomic 16.2.1+r23+gd564253eb6c8-3",
+    "/usr/lib/libatspi.so.0.0.1 is owned by at-spi2-core 2.62.2-1.1",
+    "/usr/lib/libavif.so.16.4.2 is owned by libavif 1.4.2-1.1",
+    "/usr/lib/libblkid.so.1.1.0 is owned by util-linux-libs 2.42.4-1.1",
+    "/usr/lib/libbrotlicommon.so.1.2.1 is owned by brotli 1.2.1-1.1",
+    "/usr/lib/libbrotlidec.so.1.2.1 is owned by brotli 1.2.1-1.1",
+    "/usr/lib/libbrotlienc.so.1.2.1 is owned by brotli 1.2.1-1.1",
+    "/usr/lib/libbz2.so.1.0.8 is owned by bzip2 1.0.8-6.1",
+    "/usr/lib/libc.so.6 is owned by glibc 2.44+r78+gfcfb867c58ab-1",
+    "/usr/lib/libcairo-gobject.so.2.11806.6 is owned by cairo 1.18.6-1.1",
+    "/usr/lib/libcairo.so.2.11806.6 is owned by cairo 1.18.6-1.1",
+    "/usr/lib/libcap.so.2.78 is owned by libcap 2.78-1.1",
+    "/usr/lib/libcloudproviders.so.0.4.2 is owned by libcloudproviders 0.4.2-1.1",
+    "/usr/lib/libcom_err.so.2.1 is owned by e2fsprogs 1.47.4-1.1",
+    "/usr/lib/libcrypto.so.4 is owned by openssl 4.1.0-1.1",
+    "/usr/lib/libdatrie.so.1.4.1 is owned by libdatrie 0.2.14-1.1",
+    "/usr/lib/libdav1d.so.7.0.0 is owned by dav1d 1.5.5-1.1",
+    "/usr/lib/libdbus-1.so.3.38.5 is owned by dbus 1.16.4-1.1",
+    "/usr/lib/libdrm.so.2.134.0 is owned by libdrm 2.4.134-1.1",
+    "/usr/lib/libdw-0.197.so is owned by libelf 0.197-1",
+    "/usr/lib/libelf-0.197.so is owned by libelf 0.197-1",
+    "/usr/lib/libenchant-2.so.2.8.21 is owned by enchant 2.8.21-1.1",
+    "/usr/lib/libepoxy.so.0.0.0 is owned by libepoxy 1.5.10-3.1",
+    "/usr/lib/libevdev.so.2.3.0 is owned by libevdev 1.14.0-1.1",
+    "/usr/lib/libexpat.so.1.13.1 is owned by expat 2.10.0-1.1",
+    "/usr/lib/libffi.so.8.5.1 is owned by libffi 3.8.1-1.1",
+    "/usr/lib/libfontconfig.so.1.17.0 is owned by fontconfig 2:2.18.4-1.1",
+    "/usr/lib/libfreetype.so.6.20.7 is owned by freetype2 2.15.0-1.1",
+    "/usr/lib/libfribidi.so.0.4.0 is owned by fribidi 1.0.18-1.1",
+    "/usr/lib/libgbm.so.1.0.0 is owned by mesa 3:26.3.1-5",
+    "/usr/lib/libgcc_s.so.1 is owned by libgcc 16.2.1+r23+gd564253eb6c8-3",
+    "/usr/lib/libgcrypt.so.20.8.9 is owned by libgcrypt 1.12.4-1.1",
+    "/usr/lib/libgdk-3.so.0.2420.32 is owned by gtk3 1:3.24.52-2.1",
+    "/usr/lib/libgdk_pixbuf-2.0.so.0.4400.8 is owned by gdk-pixbuf2 2.44.8-1.1",
+    "/usr/lib/libgio-2.0.so.0.9000.1 is owned by glib2 2.90.1-1.1",
+    "/usr/lib/libglib-2.0.so.0.9000.1 is owned by glib2 2.90.1-1.1",
+    "/usr/lib/libglycin-2.so.0 is owned by glycin 2.2.6-2.1",
+    "/usr/lib/libgmodule-2.0.so.0.9000.1 is owned by glib2 2.90.1-1.1",
+    "/usr/lib/libgobject-2.0.so.0.9000.1 is owned by glib2 2.90.1-1.1",
+    "/usr/lib/libgpg-error.so.0.42.1 is owned by libgpg-error 1.61-1.1",
+    "/usr/lib/libgraphite2.so.3.3.1 is owned by graphite 1:1.3.15-1",
+    "/usr/lib/libgssapi_krb5.so.2.2 is owned by krb5 1.22.2-2.1",
+    "/usr/lib/libgstallocators-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstapp-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstaudio-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstbase-1.0.so.0.2809.0 is owned by gstreamer 1.28.9-3",
+    "/usr/lib/libgstfft-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstgl-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstpbutils-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstreamer-1.0.so.0.2809.0 is owned by gstreamer 1.28.9-3",
+    "/usr/lib/libgsttag-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgstvideo-1.0.so.0.2809.0 is owned by gst-plugins-base-libs 1.28.9-3",
+    "/usr/lib/libgtk-3.so.0.2420.32 is owned by gtk3 1:3.24.52-2.1",
+    "/usr/lib/libgudev-1.0.so.0.3.0 is owned by libgudev 238-4.1",
+    "/usr/lib/libharfbuzz-icu.so.0.61520.0 is owned by harfbuzz-icu 15.2.0-1.1",
+    "/usr/lib/libharfbuzz.so.0.61520.0 is owned by harfbuzz 15.2.0-1.1",
+    "/usr/lib/libhidapi-hidraw.so.0.15.0 is owned by hidapi 0.15.0-1.1",
+    "/usr/lib/libhwy.so.1.4.0 is owned by highway 1.4.0-1.1",
+    "/usr/lib/libhyphen.so.0.4.1 is owned by hyphen 2.8.10-1.1",
+    "/usr/lib/libicudata.so.78.3 is owned by icu 78.3-1.1",
+    "/usr/lib/libicui18n.so.78.3 is owned by icu 78.3-1.1",
+    "/usr/lib/libicuuc.so.78.3 is owned by icu 78.3-1.1",
+    "/usr/lib/libidn2.so.0.4.0 is owned by libidn2 2.3.8-1.1",
+    "/usr/lib/libjavascriptcoregtk-4.1.so.0.11.10 is owned by webkit2gtk-4.1 2.54.3-1",
+    "/usr/lib/libjpeg.so.8.3.2 is owned by libjpeg-turbo 3.2.1-1",
+    "/usr/lib/libjson-glib-1.0.so.0.1000.8 is owned by json-glib 1.10.8-1.1",
+    "/usr/lib/libjxl.so.0.13.0 is owned by libjxl 0.13.0-1.1",
+    "/usr/lib/libjxl_cms.so.0.13.0 is owned by libjxl 0.13.0-1.1",
+    "/usr/lib/libk5crypto.so.3.1 is owned by krb5 1.22.2-2.1",
+    "/usr/lib/libkeyutils.so.1.10 is owned by keyutils 1.6.3-4.1",
+    "/usr/lib/libkrb5.so.3.3 is owned by krb5 1.22.2-2.1",
+    "/usr/lib/libkrb5support.so.0.1 is owned by krb5 1.22.2-2.1",
+    "/usr/lib/liblcms2.so.2.0.20 is owned by lcms2 2.20-1.1",
+    "/usr/lib/liblzma.so.5.8.4 is owned by xz 5.8.4-2",
+    "/usr/lib/libm.so.6 is owned by glibc 2.44+r78+gfcfb867c58ab-1",
+    "/usr/lib/libmanette-0.2.so.0 is owned by libmanette 0.2.13-2.1",
+    "/usr/lib/libmount.so.1.1.0 is owned by util-linux-libs 2.42.4-1.1",
+    "/usr/lib/libnghttp2.so.14.30.0 is owned by libnghttp2 1.71.0-1.1",
+    "/usr/lib/liborc-0.4.so.0.44.0 is owned by orc 0.4.44-1.1",
+    "/usr/lib/libpango-1.0.so.0.5800.2 is owned by pango 1:1.58.2-1.1",
+    "/usr/lib/libpangocairo-1.0.so.0.5800.2 is owned by pango 1:1.58.2-1.1",
+    "/usr/lib/libpangoft2-1.0.so.0.5800.2 is owned by pango 1:1.58.2-1.1",
+    "/usr/lib/libpcre2-8.so.0.16.1 is owned by pcre2 10.49-1.1",
+    "/usr/lib/libpixman-1.so.0.46.4 is owned by pixman 0.46.4-1.1",
+    "/usr/lib/libpng16.so.16.59.0 is owned by libpng 1.6.59-1.1",
+    "/usr/lib/libpsl.so.5.3.5 is owned by libpsl 0.21.5-2",
+    "/usr/lib/librav1e.so.0.8.1 is owned by rav1e 0.8.1-3.1",
+    "/usr/lib/libresolv.so.2 is owned by glibc 2.44+r78+gfcfb867c58ab-1",
+    "/usr/lib/libseccomp.so.2.6.2 is owned by libseccomp 2.6.2-1",
+    "/usr/lib/libsecret-1.so.0.0.0 is owned by libsecret 0.21.8.2-1.1",
+    "/usr/lib/libsharpyuv.so.0.1.2 is owned by libwebp 1.6.0-2.1",
+    "/usr/lib/libsoup-3.0.so.0.8.1 is owned by libsoup3 3.8.1-1.1",
+    "/usr/lib/libsqlite3.so.3.54.1 is owned by sqlite 3.54.1-1",
+    "/usr/lib/libstdc++.so.6.0.36 is owned by libstdc++ 16.2.1+r23+gd564253eb6c8-3",
+    "/usr/lib/libsystemd.so.0.45.0 is owned by systemd-libs 262.2-1",
+    "/usr/lib/libtasn1.so.6.6.5 is owned by libtasn1 4.21.0-1.1",
+    "/usr/lib/libthai.so.0.3.2 is owned by libthai 0.1.30-1.1",
+    "/usr/lib/libtinysparql-3.0.so.0.1200.0 is owned by tinysparql 3.12.0-1",
+    "/usr/lib/libtss2-esys.so.0.0.1 is owned by tpm2-tss 4.2.2s-1.1",
+    "/usr/lib/libtss2-mu.so.0.0.1 is owned by tpm2-tss 4.2.2s-1.1",
+    "/usr/lib/libtss2-rc.so.0.0.0 is owned by tpm2-tss 4.2.2s-1.1",
+    "/usr/lib/libtss2-sys.so.1.0.1 is owned by tpm2-tss 4.2.2s-1.1",
+    "/usr/lib/libtss2-tctildr.so.0.0.0 is owned by tpm2-tss 4.2.2s-1.1",
+    "/usr/lib/libudev.so.1.7.15 is owned by systemd-libs 262.2-1",
+    "/usr/lib/libunistring.so.5.2.1 is owned by libunistring 1.4.2-1.1",
+    "/usr/lib/libunwind.so.8.2.0 is owned by libunwind 1.8.3-1.1",
+    "/usr/lib/libwayland-client.so.0.26.0 is owned by wayland 1.26.0-1.1",
+    "/usr/lib/libwayland-cursor.so.0.26.0 is owned by wayland 1.26.0-1.1",
+    "/usr/lib/libwayland-egl.so.1.26.0 is owned by wayland 1.26.0-1.1",
+    "/usr/lib/libwayland-server.so.0.26.0 is owned by wayland 1.26.0-1.1",
+    "/usr/lib/libwebkit2gtk-4.1.so.0.24.6 is owned by webkit2gtk-4.1 2.54.3-1",
+    "/usr/lib/libwebp.so.7.2.0 is owned by libwebp 1.6.0-2.1",
+    "/usr/lib/libwebpdemux.so.2.0.17 is owned by libwebp 1.6.0-2.1",
+    "/usr/lib/libwebpmux.so.3.1.2 is owned by libwebp 1.6.0-2.1",
+    "/usr/lib/libxcb-render.so.0.0.0 is owned by libxcb 1.17.0-1.2",
+    "/usr/lib/libxcb-shm.so.0.0.0 is owned by libxcb 1.17.0-1.2",
+    "/usr/lib/libxcb.so.1.1.0 is owned by libxcb 1.17.0-1.2",
+    "/usr/lib/libxkbcommon.so.0.13.2 is owned by libxkbcommon 1.13.2-1.1",
+    "/usr/lib/libxml2.so.16.1.4 is owned by libxml2 2.15.4-1.1",
+    "/usr/lib/libxslt.so.1.1.45 is owned by libxslt 1.1.45-3.1",
+    "/usr/lib/libyuv.so is owned by libyuv r2921+644251f25-1.1",
+    "/usr/lib/libz.so.1.3.1.zlib-ng is owned by zlib-ng-compat 2.3.3-2",
+    "/usr/lib/libzstd.so.1.5.7 is owned by zstd 1.5.7-4",
+    "/usr/lib/webkit2gtk-4.1/WebKitGPUProcess is owned by webkit2gtk-4.1 2.54.3-1",
+    "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess is owned by webkit2gtk-4.1 2.54.3-1",
+    "/usr/lib/webkit2gtk-4.1/WebKitWebProcess is owned by webkit2gtk-4.1 2.54.3-1",
+    "/usr/lib/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so is owned by webkit2gtk-4.1 2.54.3-1"
+  ],
+  "binary_dynamic_section": [
+    "",
+    "Dynamic section at offset 0xfec060 contains 41 entries:",
+    "  Tag        Type                         Name/Value",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgdk-3.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgdk_pixbuf-2.0.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libcairo.so.2]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgobject-2.0.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libglib-2.0.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libdbus-1.so.3]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libwebkit2gtk-4.1.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgtk-3.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libsoup-3.0.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgio-2.0.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libjavascriptcoregtk-4.1.so.0]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]",
+    " 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]",
+    " 0x000000000000001e (FLAGS)              BIND_NOW",
+    " 0x000000006ffffffb (FLAGS_1)            Flags: NOW PIE",
+    " 0x0000000000000015 (DEBUG)              0x0",
+    " 0x0000000000000007 (RELA)               0x87f8",
+    " 0x0000000000000008 (RELASZ)             626280 (bytes)",
+    " 0x0000000000000009 (RELAENT)            24 (bytes)",
+    " 0x000000006ffffff9 (RELACOUNT)          25484",
+    " 0x0000000000000017 (JMPREL)             0xa1660",
+    " 0x0000000000000002 (PLTRELSZ)           1056 (bytes)",
+    " 0x0000000000000003 (PLTGOT)             0xff3f60",
+    " 0x0000000000000014 (PLTREL)             RELA",
+    " 0x0000000000000006 (SYMTAB)             0x340",
+    " 0x000000000000000b (SYMENT)             24 (bytes)",
+    " 0x0000000000000005 (STRTAB)             0x4b2c",
+    " 0x000000000000000a (STRSZ)              15564 (bytes)",
+    " 0x000000006ffffef5 (GNU_HASH)           0x49a0",
+    " 0x0000000000000019 (INIT_ARRAY)         0xf842e0",
+    " 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)",
+    " 0x000000000000001a (FINI_ARRAY)         0xf842d8",
+    " 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)",
+    " 0x000000000000000c (INIT)               0xf82f38",
+    " 0x000000000000000d (FINI)               0xf82f54",
+    " 0x000000006ffffff0 (VERSYM)             0x4288",
+    " 0x000000006ffffffe (VERNEED)            0x47d0",
+    " 0x000000006fffffff (VERNEEDNUM)         5",
+    " 0x0000000000000000 (NULL)               0x0"
+  ],
+  "missing_libraries": [],
+  "RPATH_RUNPATH": "absent",
+  "deployment_contract": "Keep the complete recorded OS packages installed, including WebKit/GTK resources; rebuild and rerun the native smoke after host ABI/runtime changes.",
+  "limits": "ELF closure includes WebKit auxiliaries and sandbox helpers. Late-loaded driver/media/accessibility plugins depend on the installed desktop; this does not certify a hand-extracted library bundle or another host."
+}

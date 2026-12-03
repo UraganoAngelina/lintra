@@ -67,3 +67,28 @@ validatore, root dati privata Tauri, Full/CAD, release o distribuzione colleghi.
 CSP/rete negative complete e profilo WebView/font/DPI restano P1-04/05 su entrambe
 le piattaforme; G-MIG-1 è bloccato dalla prova Win11 indisponibile. Nessun
 ambiente Windows è simulato per superare il gate.
+
+## App di prodotto (T-MIG-P8-05, 3 dicembre 2026)
+
+Il profilo sopra riguarda lo spike. T-MIG-P8-05 ripete la qualifica
+sull'eseguibile reale `lintra-desktop`, costruito con la ricetta Linux di
+`desktop.yml`: release, `tauri/custom-protocol`, path dell'host rimappati
+(`--remap-path-prefix`), verifier desktop di xtask. Host: CachyOS / Hyprland
+0.57.2 / Wayland, WebKitGTK 2.54.3, GTK 3.24.52, libsoup 3.8.1, GLib 2.90.1,
+Rust 1.99.1, Node 26.13.1. Gli stessi tre script valgono per l'app (lo smoke
+relocated riceve l'harness del prodotto come secondo argomento):
+
+```sh
+B=apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop
+python3 apps/lintra-desktop/tests/native_smoke.py "$B"
+python3 scripts/tauri_runtime_relocated_smoke.py "$B" apps/lintra-desktop/tests/native_smoke.py
+python3 scripts/tauri_runtime_missing_library.py "$B"
+python3 scripts/tauri_runtime_inventory.py "$B" <nuovo file>.json
+```
+
+Il [manifest dell'app](../verification/unified-post-m9/T-MIG-P8-05-cachyos-20261203/runtime-profile.json)
+registra 151 ELF e 99 pacchetti OS, nessuna libreria mancante, nessun
+RPATH/RUNPATH. Valgono gli stessi limiti: build e smoke personali su questo
+host, nessuna release Linux GUI, profilo da rifare dopo aggiornamenti di
+WebKitGTK/GTK/driver. Esiti e prove nel
+[dossier P8-05](../verification/unified-post-m9/T-MIG-P8-05.md).
