@@ -1,7 +1,9 @@
 # G-MIG-8 — Gate CI, packaging e installazione (MIG-P8)
 
-Data 3 dicembre 2026. Esito proposto: **PASS** con i limiti dichiarati sotto,
-in attesa della review Codex di T-MIG-P8-08 (nessun DONE prima della review).
+Data 3 dicembre 2026. Esito: **PASS** con i limiti dichiarati sotto. Review
+Codex di T-MIG-P8-08 round 1 APPROVED su `1d4ad8a`
+(`lintra-review-handoffs/T-MIG-P8-08-CODEX-REVIEW.md`); integrazione per
+fast-forward di `integration`, senza push.
 
 **Codice qualificato:** `2edfe801ff42b017576cebf57bcffb06daf0bdb5`
 (`work/T-MIG-P8-08`, pushato con l'autorizzazione dell'autore). È `integration`

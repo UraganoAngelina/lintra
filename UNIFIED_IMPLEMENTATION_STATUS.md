@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **101/128 DONE;27 rimanenti** (18U-* e9T-MIG).
+Conteggio unificato: **102/128 DONE;26 rimanenti** (18U-* e8T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -21,7 +21,8 @@ G-MIG-4 PASS: [checkpoint P4](docs/verification/unified-post-m9/G-MIG-4.md), CI4
 G-MIG-5 PASS: [gate P5-08](docs/verification/unified-post-m9/T-MIG-P5-08.md), galleria UX approvata dall'autore, CI45394234948 e desktop45394240320 su 3057a02.
 G-MIG-6 PASS: [checkpoint P6](docs/verification/unified-post-m9/G-MIG-6.md), CI45981634381 e desktop45981639165 su 3b21cce; Windows 11 VM MSVC e catture P6 10/10; evidenze 002cba6.
 G-MIG-7 PASS per decisione dell'autore del 1/12: [gate P7-08](docs/verification/unified-post-m9/T-MIG-P7-08.md), CI46632946691 e desktop46632953655 su 51d56d9; Windows 11 VM MSVC/WebView2 e Linux; intervalli di frame Windows esclusi dall'autore (NOT_MEASURED, VM senza GPU).
-G-OPS0/1/2, G-SIOC1, G-MIG-8..9, G-CADUI0..3, G-PERF e G-REL:
+G-MIG-8 PASS: [gate P8-08](docs/verification/unified-post-m9/G-MIG-8.md), CI47133309429 e desktop47133317441 (installer) su 2edfe80; Windows 11 VM (installer, due account) su eseguibile precedente per decisione dell'autore; backup pre-upgrade non applicabile per decisione dell'autore.
+G-OPS0/1/2, G-SIOC1, G-MIG-9, G-CADUI0..3, G-PERF e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -148,7 +149,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P8-05 | T-MIG-P8-01, T-MIG-P8-03 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-05.md) | eseguibile di prodotto costruito su CachyOS/Hyprland/Wayland con la ricetta Linux di desktop.yml (release, custom-protocol, path rimappati) sul sorgente 9afbb6f, binario 5ee96d3a: lint, 207 test frontend, 99 test Rust PASS 4 ignored, clippy, verifier desktop 15 librerie e openssl_sys assente, supply chain check; smoke React/IPC su Wayland, relocated fuori dal checkout, negativa con WebKit mascherata (loader 127, host invariato), inventario 151 ELF/99 pacchetti senza mancanti né RPATH, analisi reale dalla GUI su 250M record sintetici in 67,0 s con tastiera reattiva e memoria limitata; scripts/tauri_runtime_relocated_smoke.py e _missing_library.py estesi al prodotto, sezione app in CACHYOS_GUI_RUNTIME_PROFILE.md; nessun file di prodotto; 512a702+59aedc5+7baf863; review Codex round 1 CHANGES (R1 MAJOR, log esclusi da .gitignore), round 2 APPROVED; CI remota e advisories NOT_RUN, qualifica valida solo per questo host | Acceptance build personale e smoke sulla macchina CachyOS reale PASS, nessuna release GUI Linux; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-06 | T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-06.md) | gate di riproducibilità dell'eseguibile desktop in entrambi i job di desktop.yml (decisione dell'autore): scripts/desktop_reproducible.py ricompila frontend ed eseguibile da una cartella target vuota e richiede byte identici, poi l'artefatto contiene solo l'eseguibile confrontato con BUILD.json (SHA, run, immagine del runner, toolchain) e SHA256SUMS; cartella target su alias fisso, Windows con remap dei path, +crt-static ribadito e /Brepro; policy in RUNBOOK_RELEASE.md (solo eseguibile, stesso SHA/toolchain/runner/flag; installer NSIS e WebView2 esclusi); test_desktop_reproducible.py (6 test) e test_ci_gates.py (8 mutazioni nuove); locale: tre build Linux identiche, negativa con byte alterato rifiutata a 0x1000; Desktop47086727225 e CI47086733939 success su 5021446 (Windows reproducible=true 061cf705, Linux 66276a43, script 49/49, gate CLI verde); 791f6d6…17c86e2; review Codex round 1 CHANGES (R1 MAJOR +crt-static perso), round 2 APPROVED con rettifica sugli import UCRT (dinamica per tauri-build come nella baseline); negativa solo Linux, installer non riproducibile, artefatti 7 giorni | Acceptance policy di riproducibilità SHA testata, nessun claim byte-identico non provato sul packaging WebView PASS; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-07 | T-MIG-P8-04, T-MIG-P8-05, T-MIG-P8-06 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-07.md) | zip originali dell'artefatto desktop P8-06 (Desktop47086727225 su 5021446) estratti in una cartella con spazi e lettere accentate, digest Actions verificato prima di estrarre, inventario, SHA256SUMS e BUILD.json, smoke, versione WebView e due negativi per OS: apps/lintra-desktop/tests/extracted_smoke.py (CachyOS) e extracted_smoke.ps1 (Windows 11, account standard, sessione console); CachyOS Wayland/Hyprland WebKitGTK 2.54.3-1 PASS (byte alterato rifiutato, WebKit mascherato exit 127); Windows 11 build 26300.9457 WebView2 158.0.4370.45 PASS (byte alterato rifiutato, WebView2 simulato assente: dialogo e poi panic Tauri exit 101, nessun EdgeUpdate); digest sbagliato rifiutato prima dell'estrazione e fault injection Windows senza processi o cartelle residui; test script 50/50; 5592d3e…a0b0232; review Codex round 1 CHANGES (R1 digest tardivo, R2 processo non chiuso), round 2 APPROVED; panic senza WebView2 da decidere nel prodotto, VM online, CI remota non eseguita | Acceptance risultato per OS con versioni WebView e limiti PASS; G-MIG-8 NOT_VERIFIED |
-| T-MIG-P8-08 | T-MIG-P8-01, T-MIG-P8-02, T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05, T-MIG-P8-06, T-MIG-P8-07 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P8-08.md) | —; Non eseguite | G-MIG-8 NOT_VERIFIED |
+| T-MIG-P8-08 | T-MIG-P8-01, T-MIG-P8-02, T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05, T-MIG-P8-06, T-MIG-P8-07 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-08.md), [G-MIG-8](docs/verification/unified-post-m9/G-MIG-8.md) | gate G-MIG-8 su 2edfe80: push di integration c2e52ef e dispatch autorizzati; Desktop47114142288 su c2e52ef rossa solo per RUSTSEC-2026-0628 (calamine 0.38.0), quindi calamine 0.39.0 e zip 9.1.3 (core dev, xtask, desktop) per decisione dell'autore, errore XLSX in Box per result_large_err; import del workbook normativo identico byte per byte, export XLSX identico salvo valori di esecuzione; replica locale 19/19; CI47133309429 e Desktop47133317441 (installer=true) success su 2edfe80; 2edfe80…1d4ad8a; review Codex round 1 APPROVED | G-MIG-8 PASS con limiti: prove Windows 11 (P8-04/P8-07) sull'eseguibile precedente per decisione dell'autore, backup pre-upgrade non applicabile (decisione dell'autore, non PASS), calamine/zip aggiornati anche in core e CLI |
 | T-MIG-P9-01 | T-MIG-P8-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-01.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-02 | T-MIG-P9-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-02.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-03 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-03.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
@@ -1021,3 +1022,16 @@ Review Codex round 1 CHANGES_REQUESTED (R1, R2), round 2 APPROVED
 dell'autore, nessun admin né snapshot. Integrazione autorizzata: fast-forward
 di integration, nessun push. G-MIG-8 e G-REL aperti. Prossima tecnicamente
 disponibile T-MIG-P8-08.
+
+Chiusura T-MIG-P8-08 e gate G-MIG-8, 3 dicembre 2026: **DONE**, **102/128
+(79,7%)**, 26 rimanenti. Autore Claude Code, commit 2edfe80…1d4ad8a su base
+c2e52ef. G-MIG-8 PASS con limiti su 2edfe80 (CI47133309429, Desktop47133317441
+con installer): la Desktop su c2e52ef era rossa solo per RUSTSEC-2026-0628,
+risolto aggiornando calamine a 0.39.0 e zip a 9.1.3 per decisione
+dell'autore. Limiti: prove Windows 11 sull'eseguibile precedente, backup
+pre-upgrade non applicabile (alla prima distribuzione non ci sarà backup,
+decisione dell'autore), calamine nuovo provato sul solo workbook normativo.
+Review Codex round 1 APPROVED (`lintra-review-handoffs/T-MIG-P8-08-CODEX-REVIEW.md`).
+Push di integration a c2e52ef e del solo work/T-MIG-P8-08 autorizzati;
+integrazione autorizzata: fast-forward di integration, nessun push. G-REL
+aperto. Prossima tecnicamente disponibile T-MIG-P9-01.

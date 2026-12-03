@@ -1,6 +1,12 @@
 # T-MIG-P8-08 — Gate CI/release/artifact e policy CLI intatta
 
-Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 3 dicembre 2026. Stato: **DONE** (3 dicembre): review Codex round 1
+**APPROVED** su `1d4ad8a` senza rilievi (`lintra-review-handoffs/T-MIG-P8-08-CODEX-REVIEW.md`):
+G-MIG-8 verificato nel perimetro e con le decisioni e i limiti dichiarati;
+nessuna nuova qualifica Windows 11 su `2edfe80`, BACKUP-B non applicabile e non
+PASS, compatibilità di calamine 0.39.0 provata sul solo workbook normativo.
+Integrazione per fast-forward di `integration` a `1d4ad8a`, senza push.
+Prerequisiti
 T-MIG-P8-01…P8-07 DONE (integrati in `c2e52ef`). Branch `work/T-MIG-P8-08` da
 `integration` `c2e52ef`, worktree `/home/alberto/Desktop/LINTRA/lintra-p8-08`.
 Commit funzionale `2edfe80` (calamine e zip); gate, dossier ed evidenze nel
