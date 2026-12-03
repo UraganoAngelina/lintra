@@ -1,0 +1,4 @@
+/home/alberto/Desktop/LINTRA/lintra-p8-05/apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file: Permission denied
+isolated_loader_exit 127
+MISSING_WEBKIT_NEGATIVE_PASS host_library_unchanged 0f7f414eefac0516c937e68e3de2640f520c1c1bd5f0ff82e753c40f0bf75aaa
+exit=0

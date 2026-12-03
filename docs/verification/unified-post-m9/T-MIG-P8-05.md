@@ -4,7 +4,7 @@ Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
 T-MIG-P8-01 e T-MIG-P8-03 DONE (integrati in `9afbb6f`, con P8-04). Branch
 `work/T-MIG-P8-05` da `integration` `9afbb6f`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-05`. Commit `512a702` (script ed
-evidenze) più il commit di questo dossier.
+evidenze), `59aedc5` (dossier) e il rework 1 (sotto).
 
 Fonti: prompt atomico `MIGRAZIONE_89/T-MIG-P8-05.md` («Build personale e
 smoke sulla macchina CachyOS reale, non release GUI Linux ufficiale»);
@@ -103,6 +103,17 @@ Nelle catture la barra di Hyprland copre il bordo sinistro della finestra:
   il job Linux di `desktop.yml` è un build X11 in Xvfb su Ubuntu e non
   sostituisce questa qualifica.
 - Windows: non pertinente (task solo Linux).
+
+## Rework 1 (review Codex round 1: CHANGES_REQUESTED, R1 MAJOR)
+
+R1 accettato: i quattro log `01-wayland-smoke.txt`, `02-relocated-smoke.txt`,
+`03-missing-webkit.txt` e `04-inventory.txt` erano elencati in `SHA256SUMS`
+ma esclusi dal commit dalla regola globale `.gitignore:16:*.txt`, quindi
+`sha256sum --check` falliva in un checkout pulito. Aggiunti con `git add -f`,
+come le altre evidenze `.txt` già versionate; byte, nomi e digest originali
+invariati, `.gitignore` non toccato, nessuna prova rieseguita. Verifica: in un
+checkout pulito del nuovo SHA tutti i 12 file del manifest sono presenti e
+`sha256sum --check SHA256SUMS` termina con exit 0.
 
 ## Rischi residui
 
