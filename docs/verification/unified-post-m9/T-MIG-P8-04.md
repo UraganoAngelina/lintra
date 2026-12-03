@@ -1,6 +1,14 @@
 # T-MIG-P8-04 — Windows NSIS offline e installazione WebView2
 
-Data 2 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 2 dicembre 2026. Stato: **DONE** (3 dicembre): review Codex round 1
+**APPROVED** su `e0e9394` con un rilievo MINOR non bloccante (M1, sotto)
+(`lintra-review-handoffs/T-MIG-P8-04-CODEX-REVIEW.md`); integrazione per
+fast-forward di `integration` a `e0e9394`, senza push. Rischi residui del
+rapporto (§8): runtime assente ottenuto per rimozione nella VM e non su un OS
+nuovo; negativi dinamici della ricevuta e disinstallazione interattiva con
+eliminazione dati NOT_RUN; WebView2 non fissato; installer non firmato, rc.4
+solo di prova; verifier Windows, riproducibilità e gate aggregati alle task
+successive. Prerequisiti
 T-MIG-P8-01 e T-MIG-P8-02 DONE (integrati in `df794a4`, con P8-03). Branch
 `work/T-MIG-P8-04` da `integration` `df794a4`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-04`. Commit funzionali `518aaad` e
@@ -136,8 +144,17 @@ lettura/esecuzione. [Manifest e log](T-MIG-P8-04-win11-20261202/manifest.json).
 | Ripristino | spegnimento, revert dello snapshot, verifica: niente Lintra, account `lintra-test2`, banco, regola, task, autologon o policy; WebView2 di nuovo 157.0.4341.60; alias `lintra-win` e `lintra-win-admin` funzionanti |
 
 I dati sintetici per account (scritti dal probe allo stage install, mai
-riscritti): un `resource-budget.json` valido in `Lintra\config`, cioè un vero
-file di configurazione letto dall'app, e una sentinella in `Lintra`. ACL della
+riscritti): un `resource-budget.json` in `Lintra\config` e una sentinella in
+`Lintra`.
+
+**Rettifica dopo la review (M1, 3 dicembre).** Il probe gira in Windows
+PowerShell e `Set-Content -Encoding utf8` scrive il BOM: il parser del budget
+rifiuta entrambi i file (`InvalidConfiguration`), come ricostruito da Codex
+dagli hash registrati `f93800cd…` e `971555b9…`. Queste evidenze provano la
+conservazione byte per byte di un file sintetico per account e l'isolamento,
+non il caricamento di un budget valido dal nuovo percorso; i risultati
+registrati restano quelli originali. La correzione del probe (JSON senza BOM e
+verifica dello stato budget `configured`) non è stata eseguita in VM. ACL della
 cartella `Lintra`: SYSTEM, Administrators e il solo account proprietario.
 
 Catture ispezionate: `lintra-agent` install e reinstall, `lintra-test2`
