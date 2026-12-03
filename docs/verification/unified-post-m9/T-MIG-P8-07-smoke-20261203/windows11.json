@@ -1,0 +1,60 @@
+{
+    "artifact":  "lintra-desktop-windows-50214469ed79e51c8e58acc8e658be96685165bc.zip",
+    "os":  {
+               "system":  "Windows",
+               "windows_11":  true,
+               "registry_product_name":  "Windows 10 Enterprise Evaluation",
+               "display_version":  "26H2",
+               "build":  "26300.9457",
+               "machine":  "AMD64"
+           },
+    "webview":  {
+                    "runtime":  "WebView2",
+                    "version":  "158.0.4370.45",
+                    "registry":  "HKLM"
+                },
+    "user":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "zip_sha256":  "4f0df3867dd3db18430d6f23df89bbb8a9e8539ffae6a453059f8a019e686e51",
+    "zip_digest_matches_actions":  true,
+    "extraction_path":  "C:\\Users\\lintra-agent\\AppData\\Local\\Temp\\Lintra prova àè c37e4d56\\artifact",
+    "binary_sha256":  "061cf705a64425c2a63efebd8167941d078505ca75c604af418655fa7a7be88e",
+    "source_sha":  "50214469ed79e51c8e58acc8e658be96685165bc",
+    "ci_run":  "47086727225",
+    "smoke":  {
+                  "stdout":  "LINTRA_DESKTOP_READY\n",
+                  "passed":  true,
+                  "hung":  false,
+                  "stderr":  "[1203/135018.735:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412\r\n",
+                  "session":  1,
+                  "exit_code":  0
+              },
+    "tampered":  {
+                     "error":  "digest mismatch: lintra-desktop.exe",
+                     "rejected":  true,
+                     "passed":  true
+                 },
+    "missing_runtime":  {
+                            "dialog_closed":  true,
+                            "stdout":  "",
+                            "method":  "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER set to an empty folder",
+                            "dialog_texts":  [
+                                                 "MainInstructionIcon",
+                                                 "Could not find the WebView2 Runtime.\n\nMake sure it is installed or download it from https://developer.microsoft.com/en-us/microsoft-edge/webview2\n\nYou may have it installed on another user account, but it is not available for this one.\n",
+                                                 "OK"
+                                             ],
+                            "dialog_title":  "Error",
+                            "hung":  false,
+                            "stderr":  "\nthread \u0027main\u0027 (7892) panicked at /cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\tauri-2.12.5\\src\\app.rs:1444:11:\nFailed to setup app: error encountered during setup hook: runtime error: Could not find the webview runtime, make sure it is installed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+                            "new_edgeupdate_processes":  [
+
+                                                         ],
+                            "passed":  true,
+                            "session":  1,
+                            "exit_code":  101
+                        },
+    "extraction_folder_removed":  true,
+    "passed":  true
+}

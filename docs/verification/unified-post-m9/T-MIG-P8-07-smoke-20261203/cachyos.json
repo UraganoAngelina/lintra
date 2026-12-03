@@ -1,0 +1,39 @@
+{
+  "artifact": "lintra-desktop-linux-50214469ed79e51c8e58acc8e658be96685165bc.zip",
+  "os": {
+    "system": "Linux",
+    "distribution": "CachyOS",
+    "kernel": "7.3.5-2-cachyos",
+    "machine": "x86_64",
+    "session": "wayland",
+    "desktop": "Hyprland"
+  },
+  "webview": {
+    "runtime": "WebKitGTK",
+    "version": "webkit2gtk-4.1 2.54.3-1"
+  },
+  "zip_sha256": "95d1649f376bb32495dc511063d38b34b01f9e6e105d5c69303debc2fc5e54ac",
+  "zip_digest_matches_actions": true,
+  "extraction_path": "/tmp/Lintra prova àè jhrkb9nu/artifact",
+  "binary_sha256": "66276a436f04864c8377414e24a26e8fbe202f0d48d0e68740fd267a0944b6ac",
+  "source_sha": "50214469ed79e51c8e58acc8e658be96685165bc",
+  "ci_run": "47086727225",
+  "smoke": {
+    "exit_code": 0,
+    "output": "{\"binary_sha256\": \"66276a436f04864c8377414e24a26e8fbe202f0d48d0e68740fd267a0944b6ac\", \"exit_code\": 0, \"stdout\": \"LINTRA_DESKTOP_READY\\n\", \"stderr\": \"\"}\nNATIVE_DESKTOP_SMOKE_PASS\n",
+    "passed": true
+  },
+  "tampered": {
+    "rejected": true,
+    "error": "digest mismatch: lintra-desktop",
+    "passed": true
+  },
+  "missing_runtime": {
+    "method": "WebKit masked in a private mount namespace",
+    "exit_code": 0,
+    "output": "/tmp/Lintra prova àè jhrkb9nu/artifact/lintra-desktop: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file: Permission denied\nisolated_loader_exit 127\nMISSING_WEBKIT_NEGATIVE_PASS host_library_unchanged 0f7f414eefac0516c937e68e3de2640f520c1c1bd5f0ff82e753c40f0bf75aaa\n",
+    "passed": true
+  },
+  "extraction_folder_removed": true,
+  "passed": true
+}
