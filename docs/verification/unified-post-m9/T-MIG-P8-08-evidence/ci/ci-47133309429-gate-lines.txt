@@ -1,0 +1,14 @@
+Verify (x86_64-pc-windows-msvc) | artifact_verified=true target=x86_64-pc-windows-msvc libraries=["KERNEL32.dll", "advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "bcryptprimitives.dll", "kernel32.dll", "ntdll.dll"] openssl_sys=absent
+Verify (x86_64-pc-windows-msvc) | OK
+Verify (x86_64-pc-windows-msvc) | Ran 50 tests in 1.133s
+Verify (x86_64-pc-windows-msvc) | reproducible=true target=x86_64-pc-windows-msvc
+Verify (x86_64-pc-windows-msvc) | test result: ok. 162 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.51s
+Verify (x86_64-pc-windows-msvc) | test result: ok. 162 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.69s
+Verify (x86_64-pc-windows-msvc) | test result: ok. 162 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 6.54s
+Verify (x86_64-unknown-linux-gnu) | artifact_verified=true target=x86_64-unknown-linux-gnu libraries=["ld-linux-x86-64.so.2", "libc.so.6", "libgcc_s.so.1", "libm.so.6"] openssl_sys=absent
+Verify (x86_64-unknown-linux-gnu) | OK
+Verify (x86_64-unknown-linux-gnu) | Ran 50 tests in 0.208s
+Verify (x86_64-unknown-linux-gnu) | reproducible=true target=x86_64-unknown-linux-gnu
+Verify (x86_64-unknown-linux-gnu) | test result: ok. 160 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.84s
+Verify (x86_64-unknown-linux-gnu) | test result: ok. 160 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.95s
+Verify (x86_64-unknown-linux-gnu) | test result: ok. 160 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 8.42s

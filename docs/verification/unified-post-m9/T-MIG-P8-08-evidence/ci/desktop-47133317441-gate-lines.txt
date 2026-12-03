@@ -1,0 +1,19 @@
+Linux desktop build and X11 smoke (not CachyOS qualification) | artifact_verified=true target=x86_64-unknown-linux-gnu libraries=["ld-linux-x86-64.so.2", "libc.so.6", "libcairo.so.2", "libdbus-1.so.3", "libgcc_s.so.1", "libgdk-3.so.0", "lib
+Linux desktop build and X11 smoke (not CachyOS qualification) | frontend_reproducible=true dist_sha256=d6a8ef77df4af924081e1c4685dc3d0e7ea284a166af777c68d371a064f3538f
+Linux desktop build and X11 smoke (not CachyOS qualification) | NATIVE_DESKTOP_SMOKE_PASS
+Linux desktop build and X11 smoke (not CachyOS qualification) | osv.dev: 480 package versions, 4 advisories
+Linux desktop build and X11 smoke (not CachyOS qualification) | reproducible=true target=x86_64-unknown-linux-gnu binary_sha256=126e9bc836f7fff95848e73f7eff84f22ac0399306509991501ad793f7991385
+Linux desktop build and X11 smoke (not CachyOS qualification) | SUPPLY_CHAIN_ADVISORIES_PASS
+Linux desktop build and X11 smoke (not CachyOS qualification) | SUPPLY_CHAIN_CHECK_PASS
+Windows desktop build (not Windows 11 qualification) | frontend_reproducible=true dist_sha256=499b68818d2637485d93e2181ed7b5372dddcd0f70d501935c7031546888a2ca
+Windows desktop build (not Windows 11 qualification) | NATIVE_DESKTOP_SMOKE_PASS
+Windows desktop build (not Windows 11 qualification) | reproducible=true target=x86_64-pc-windows-msvc binary_sha256=15507f3b475896fa6c2163547b984504c14e97bbc5324c6f1b4600be3d0c58aa
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |         D:\a\lintra\lintra\apps\lintra-desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\Lintra_0.1.1-rc.3_x64-setup.exe (289.11 MiB)
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |         D:\a\lintra\lintra\apps\lintra-desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\Lintra_0.1.1-rc.4_x64-setup.exe (289.10 MiB)
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) | if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.3_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) | if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.4_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |       "installer": "Lintra_0.1.1-rc.3_x64-setup.exe",
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |       "installer": "Lintra_0.1.1-rc.4_x64-setup.exe",
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |     "nsis": "perMachine",
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) | ./tests/windows_installer_receipt.ps1 -Installers (Join-Path $out 'Lintra_0.1.1-rc.3_x64-setup.exe'), (Join-Path $out 'Lintra_0.1.1-rc.4_x64-setup.exe') -Outpu
+Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) |     "webview": "offlineInstaller",

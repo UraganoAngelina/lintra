@@ -1,0 +1,4 @@
+Linux desktop build and X11 smoke (not CachyOS qualification) | SUPPLY_CHAIN_CHECK_PASS
+Linux desktop build and X11 smoke (not CachyOS qualification) | FAIL crates.io calamine 0.38.0: advisory RUSTSEC-2026-0628 without exception
+Linux desktop build and X11 smoke (not CachyOS qualification) | osv.dev: 479 package versions, 5 advisories
+Linux desktop build and X11 smoke (not CachyOS qualification) | SUPPLY_CHAIN_ADVISORIES_FAIL
