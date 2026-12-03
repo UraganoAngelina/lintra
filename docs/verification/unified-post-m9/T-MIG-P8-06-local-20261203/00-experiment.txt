@@ -1,0 +1,21 @@
+dist1 exit=0
+build1 exit=0
+84fe58c514e58d64fa2f4af27914747882102d0b0ea269fd5a512bf09bfea7ab  /home/alberto/.cache/lintra-p8-06-tmp/tgt1/x86_64-unknown-linux-gnu/release/lintra-desktop
+dist2 exit=0
+build2 exit=0
+84fe58c514e58d64fa2f4af27914747882102d0b0ea269fd5a512bf09bfea7ab  /home/alberto/.cache/lintra-p8-06-tmp/tgt2/x86_64-unknown-linux-gnu/release/lintra-desktop
+DIST_IDENTICAL
+EXE_IDENTICAL
+REPRO_DONE
+--- dist trees
+075a1643388069be372b5ff9e92a52fa84a3d7a5e13c61533a1b91de471cfa51  ./assets/index-DbGvbEbg.css
+0edb54ecb3359d578e5854186bf47cf323a7c7d217dda5a7156b95740d939800  ./assets/index-DF82jBbm.js
+59a657632bf4a771465bc82604707ef515e8836af6fe2778b7f4a4f830d0c244  ./brand/lintra-logo-dark.png
+5c75afbe92fabb7419f4fff3ef0531f57851dd2acd01cf1d1187dbc00ee00a3d  ./brand/lintra-logo-light.png
+c864ebe467225fb6271bf7f88f7bc48ff5dd72aa3d7f9526d5a1a16d2533c8ce  ./brand/lintra-mark.png
+fe11304a5fe956d5744e9b6a246cc83d90425245e75a62230044966ca96a7f50  ./fonts/IBMPlexMono-Regular.ttf
+975dcda37d80f038dcd143c22e33ca2d97a0cc5a929aace1c749153b0fe1afa5  ./fonts/IBMPlexSans-Regular.ttf
+a20caf8286023a6a7a85e40b1d2a4ae9fc3e3b1f9eda8f4c542dd4986af67bb1  ./fonts/IBMPlexSans-SemiBold.ttf
+37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d  ./fonts/OFL.md
+282e84c888b46d1c81e4b2d13778013e1c178eb5126b9c90a9187c1bcc992405  ./index.html
+267b74bd7c104ff812cb2dbadedced812d38868828d2b8be41b91eaa590ba107  ./THIRD_PARTY_NOTICES

@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "84fe58c514e58d64fa2f4af27914747882102d0b0ea269fd5a512bf09bfea7ab",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "ci_run": {
+    "GITHUB_REF": null,
+    "GITHUB_REPOSITORY": null,
+    "GITHUB_RUN_ATTEMPT": null,
+    "GITHUB_RUN_ID": null,
+    "GITHUB_WORKFLOW": null,
+    "ImageOS": null,
+    "ImageVersion": null,
+    "RUNNER_OS": null
+  },
+  "claim": "executable only: a clean rebuild of the same source SHA with the same toolchain, runner image and flags is byte-identical; installers and the WebView2 redistributable are not claimed byte-identical",
+  "dist_sha256": "d6a8ef77df4af924081e1c4685dc3d0e7ea284a166af777c68d371a064f3538f",
+  "native_os": "linux",
+  "node": "v26.13.1",
+  "product": "desktop",
+  "python": "3.14.10",
+  "reproducible": true,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "source_sha": "cc2d837c891d566a5c511a6990f11bb9b09ddb2d",
+  "target": "x86_64-unknown-linux-gnu"
+}

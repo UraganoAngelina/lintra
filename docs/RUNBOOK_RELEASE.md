@@ -151,6 +151,34 @@ inventario/digest/dimensioni, audit degli archivi e output di --version. Non
 versionare gli archivi. DONE richiede questi esiti effettivi, non solo test con
 API simulate. La prova non chiude policy reali, normative CAD o milestone M9.
 
+## App desktop: riproducibilità, checksum e provenienza (T-MIG-P8-06)
+
+Il workflow sopra pubblica solo la CLI. L'app desktop React/Tauri non ha
+ancora una release (G-REL); fino ad allora i suoi eseguibili esistono solo come
+artefatti di `desktop.yml`, con questa policy:
+
+- **Cosa si afferma.** Per lo stesso SHA, la stessa toolchain e la stessa
+  immagine del runner, una build pulita dell'eseguibile (`lintra-desktop` su
+  Linux GNU, `lintra-desktop.exe` su Windows MSVC) è identica byte per byte a
+  quella del job. Lo prova a ogni run `scripts/desktop_reproducible.py`:
+  ricompila il frontend (stesso `dist/`) e l'eseguibile da una cartella target
+  vuota e confronta i byte. Una differenza fa fallire il job con lunghezze e
+  primo offset; non si normalizza nulla.
+- **Come.** Checkout, cargo, rustup e cartella target sono rimappati su alias
+  fissi (`/lintra`, `/cargo`, `/rustup`, `/lintra-build`); su Windows il link
+  usa `/Brepro` al posto della data nel PE. Il verifier di P8-03 resta il gate
+  dei path host su Linux.
+- **Checksum e provenienza.** L'artefatto `lintra-desktop-<os>-<sha>` contiene
+  solo l'eseguibile confrontato, `BUILD.json` (SHA sorgente, target, digest
+  dell'eseguibile e di `dist/`, rustc/cargo/node, run e immagine del runner) e
+  `SHA256SUMS`. Gli artefatti di Actions scadono in 7 giorni e non sono una
+  release immutabile.
+- **Cosa non si afferma.** Riproducibilità fra runner, toolchain o host
+  diversi; installer NSIS e redistributable WebView2 identici byte per byte
+  (sono identificati dai digest nella ricevuta di T-MIG-P8-04, e l'installer
+  ricompila l'eseguibile senza questi flag); build personali CachyOS uguali a
+  quelle della CI.
+
 ## Collaudo
 
 Prima prova della catena: [T-P15-05](verification/T-P15-05-executable-release.md),

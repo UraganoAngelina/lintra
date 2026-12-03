@@ -26,7 +26,8 @@ jobs:
   windows:
     name: Windows desktop build (not Windows 11 qualification)
     runs-on: windows-2025
-    timeout-minutes: 45
+    # T-MIG-P8-06: one more clean release build for the reproducibility gate.
+    timeout-minutes: 90
     defaults:
       run:
         shell: pwsh
@@ -46,8 +47,9 @@ jobs:
           path: |
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
-          key: Windows-desktop-rust1991-msvc-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Windows-desktop-rust1991-msvc-
+          # repro: built with the flags below; older caches are not reused.
+          key: Windows-desktop-rust1991-msvc-repro-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Windows-desktop-rust1991-msvc-repro-
       - name: Install locked frontend, lint, test and build
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -58,6 +60,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Frontend contract tests failed' }
           npm run build
           if ($LASTEXITCODE -ne 0) { throw 'Strict frontend build failed' }
+      # T-MIG-P8-06: no build-host path and no link time in the executable, so
+      # a clean rebuild of the same SHA is byte-identical. The target directory
+      # gets its own alias (last, it wins over the checkout's) that the clean
+      # rebuild shares; /Brepro replaces the PE timestamp with a content hash.
+      # Test, Clippy and build share the flags, so one set of dependencies serves all.
+      - name: Map build-host paths and the link time out of the Windows executable
+        run: |
+          $cargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+          $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $HOME '.rustup' }
+          $target = Join-Path $env:GITHUB_WORKSPACE 'apps\lintra-desktop\src-tauri\target'
+          "RUSTFLAGS=--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra --remap-path-prefix=$cargo=/cargo --remap-path-prefix=$rustup=/rustup --remap-path-prefix=$target=/lintra-build -C link-arg=/Brepro" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Check native Rust boundaries
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
@@ -74,17 +87,26 @@ jobs:
         run: |
           python tests/native_smoke.py src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe
           if ($LASTEXITCODE -ne 0) { throw 'Native React and IPC smoke failed' }
+      # T-MIG-P8-06: rebuild frontend and executable from an empty target
+      # directory, require identical bytes, and upload only the compared
+      # executable with BUILD.json (source SHA, toolchain, runner) and SHA256SUMS.
+      - name: Rebuild cleanly, compare bytes and record provenance
+        working-directory: ${{ github.workspace }}
+        run: |
+          python scripts/desktop_reproducible.py --target x86_64-pc-windows-msvc --artifact apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe --clean-dir (Join-Path $env:RUNNER_TEMP 'desktop-clean') --output (Join-Path $env:RUNNER_TEMP 'desktop-windows')
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop reproducibility gate failed' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lintra-desktop-windows-${{ github.sha }}
-          path: apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe
+          path: ${{ runner.temp }}/desktop-windows/
           if-no-files-found: error
           retention-days: 7
 
   linux:
     name: Linux desktop build and X11 smoke (not CachyOS qualification)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # T-MIG-P8-06: one more clean release build for the reproducibility gate.
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
@@ -103,9 +125,9 @@ jobs:
           path: |
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
-          # hostpaths: built with the remapping below; older caches are not reused.
-          key: Linux-desktop-rust1991-hostpaths-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Linux-desktop-rust1991-hostpaths-
+          # repro: built with the remapping below; older caches are not reused.
+          key: Linux-desktop-rust1991-repro-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Linux-desktop-rust1991-repro-
       - name: Install native WebView and virtual display prerequisites
         run: |
           sudo apt-get update
@@ -118,9 +140,11 @@ jobs:
           npm run build
       # T-MIG-P8-03: no build-host path may end up in the executable
       # (ADR-MIG-002). Test, Clippy and build share the flags, so one set of
-      # compiled dependencies serves all three.
+      # compiled dependencies serves all three. T-MIG-P8-06: the target
+      # directory gets its own alias (last, it wins over the checkout's) that
+      # the clean rebuild below shares.
       - name: Map build-host paths out of the Linux executable
-        run: echo "RUSTFLAGS=--remap-path-prefix=$GITHUB_WORKSPACE=/lintra --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup" >> "$GITHUB_ENV"
+        run: echo "RUSTFLAGS=--remap-path-prefix=$GITHUB_WORKSPACE=/lintra --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=$GITHUB_WORKSPACE/apps/lintra-desktop/src-tauri/target=/lintra-build" >> "$GITHUB_ENV"
       - name: Check and build isolated native adapter
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
@@ -137,6 +161,12 @@ jobs:
           GDK_BACKEND: x11
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a python3 tests/native_smoke.py src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop
+      # T-MIG-P8-06: rebuild frontend and executable from an empty target
+      # directory, require identical bytes, and upload only the compared
+      # executable with BUILD.json (source SHA, toolchain, runner) and SHA256SUMS.
+      - name: Rebuild cleanly, compare bytes and record provenance
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/desktop_reproducible.py --target x86_64-unknown-linux-gnu --artifact apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop --clean-dir "$RUNNER_TEMP/desktop-clean" --output "$RUNNER_TEMP/desktop-linux"
       # T-MIG-P8-02: SBOM bound to both locks, license policy of the shipped
       # components (both targets, from Cargo's graph), and no osv.dev advisory
       # without a valid exception. The advisory step needs the network and may
@@ -148,7 +178,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lintra-desktop-linux-${{ github.sha }}
-          path: apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop
+          path: ${{ runner.temp }}/desktop-linux/
           if-no-files-found: error
           retention-days: 7
 

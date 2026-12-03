@@ -11,7 +11,11 @@ Reads the two workflow files as text (no YAML dependency on the runner):
   native smoke; the Linux job also runs the supply-chain gate of T-MIG-P8-02
   (SBOM and license check, osv.dev advisories) and, since T-MIG-P8-03, builds
   without build-host paths and verifies the executable with the desktop
-  policy of xtask.
+  policy of xtask;
+- since T-MIG-P8-06 both desktop jobs map the target directory to a fixed
+  alias (Windows also maps the build-host paths and links with /Brepro),
+  rebuild the executable cleanly with scripts/desktop_reproducible.py and
+  upload only its verified output (executable, BUILD.json, SHA256SUMS).
 A removed step or event fails this test, which ci.yml runs with the other
 script tests.
 """
@@ -29,6 +33,19 @@ DESKTOP_ARTIFACT = (
     "cargo xtask verify-artifact --product desktop --target x86_64-unknown-linux-gnu"
     " --artifact apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop",
 )
+REPRODUCIBLE = {
+    "linux": (
+        "--remap-path-prefix=$GITHUB_WORKSPACE/apps/lintra-desktop/src-tauri/target=/lintra-build",
+        "scripts/desktop_reproducible.py --target x86_64-unknown-linux-gnu",
+        "path: ${{ runner.temp }}/desktop-linux/",
+    ),
+    "windows": (
+        "--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra",
+        "--remap-path-prefix=$target=/lintra-build -C link-arg=/Brepro",
+        "scripts/desktop_reproducible.py --target x86_64-pc-windows-msvc",
+        "path: ${{ runner.temp }}/desktop-windows/",
+    ),
+}
 
 
 def triggers(text):
@@ -82,6 +99,7 @@ def check(core, desktop):
         problems += [f"desktop.yml {name}: missing {gate}" for gate in gates(body, target)]
         if name == "linux":
             problems += [f"desktop.yml linux: missing {gate}" for gate in SUPPLY_CHAIN + DESKTOP_ARTIFACT if gate not in body]
+        problems += [f"desktop.yml {name}: missing {gate}" for gate in REPRODUCIBLE[name] if gate not in body]
         if "continue-on-error: true" in body:
             problems.append(f"desktop.yml {name}: continue-on-error")
     return problems
@@ -109,6 +127,13 @@ class CiGateTests(unittest.TestCase):
             "desktop verified with the CLI policy": (self.core, self.desktop.replace("--product desktop", "--product cli", 1)),
             "host paths kept": (self.core, self.desktop.replace("--remap-path-prefix=$GITHUB_WORKSPACE=/lintra ", "", 1)),
             "linux smoke removed": (self.core, self.desktop.replace("xvfb-run -a python3 tests/native_smoke.py", "true", 1)),
+            "linux reproducibility gate removed": (self.core, self.desktop.replace("python3 scripts/desktop_reproducible.py", "true", 1)),
+            "windows reproducibility gate removed": (self.core, self.desktop.replace("python scripts/desktop_reproducible.py", "echo skipped", 1)),
+            "linux target directory not aliased": (self.core, self.desktop.replace(" --remap-path-prefix=$GITHUB_WORKSPACE/apps/lintra-desktop/src-tauri/target=/lintra-build", "", 1)),
+            "windows link time kept": (self.core, self.desktop.replace(" -C link-arg=/Brepro", "", 1)),
+            "windows host paths kept": (self.core, self.desktop.replace("--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra ", "", 1)),
+            "linux uploads the unverified build": (self.core, self.desktop.replace("path: ${{ runner.temp }}/desktop-linux/", "path: apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop", 1)),
+            "windows uploads the unverified build": (self.core, self.desktop.replace("path: ${{ runner.temp }}/desktop-windows/", "path: apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe", 1)),
             "failures tolerated": (self.core, self.desktop.replace("    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    continue-on-error: true\n", 1)),
         }
         for name, (core, desktop) in lowered.items():
