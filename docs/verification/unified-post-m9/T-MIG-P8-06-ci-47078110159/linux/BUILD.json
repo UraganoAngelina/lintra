@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "66276a436f04864c8377414e24a26e8fbe202f0d48d0e68740fd267a0944b6ac",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "ci_run": {
+    "GITHUB_REF": "refs/heads/work/T-MIG-P8-06",
+    "GITHUB_REPOSITORY": "UraganoAngelina/lintra",
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "47078110159",
+    "GITHUB_WORKFLOW": "Desktop adapter",
+    "ImageOS": "ubuntu24",
+    "ImageVersion": "20261122.23.1",
+    "RUNNER_OS": "Linux"
+  },
+  "claim": "executable only: a clean rebuild of the same source SHA with the same toolchain, runner image and flags is byte-identical; installers and the WebView2 redistributable are not claimed byte-identical",
+  "dist_sha256": "d6a8ef77df4af924081e1c4685dc3d0e7ea284a166af777c68d371a064f3538f",
+  "native_os": "linux",
+  "node": "v26.13.0",
+  "product": "desktop",
+  "python": "3.12.3",
+  "reproducible": true,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "source_sha": "791f6d66991581b2003c08563b4216e95325f03e",
+  "target": "x86_64-unknown-linux-gnu"
+}

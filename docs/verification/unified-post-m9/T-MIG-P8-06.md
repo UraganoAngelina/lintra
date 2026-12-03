@@ -1,10 +1,12 @@
 # T-MIG-P8-06 — Immutabilità, checksum e provenienza CI
 
-Data 3 dicembre 2026. Stato: **IN_PROGRESS** (non DONE): prove locali Linux
-complete, CI remota (unica prova Windows) non ancora eseguita. Prerequisiti
+Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
 T-MIG-P8-03, T-MIG-P8-04 e T-MIG-P8-05 DONE (integrati in `cc2d837`). Branch
 `work/T-MIG-P8-06` da `integration` `cc2d837`, worktree
-`/home/alberto/Desktop/LINTRA/lintra-p8-06`.
+`/home/alberto/Desktop/LINTRA/lintra-p8-06`. Commit funzionale `791f6d6`
+(gate, test, policy, evidenze locali), più il commit di questo aggiornamento con
+le evidenze CI. Push del solo branch e dispatch di Desktop e CI autorizzati
+dall'autore il 3 dicembre.
 
 Fonti: prompt atomico `MIGRAZIONE_89/T-MIG-P8-06.md` («SHA reproducibility
 policy effettivamente testata, no claim byte-identical unproven WebView
@@ -109,17 +111,49 @@ P8-05 a lock identico; `-j 4`; `source_sha` in `02-BUILD.json` è HEAD
 Nessun parser YAML locale: il workflow è verificato da `test_ci_gates.py` e
 dalla lettura del diff, la sintassi dalla CI remota.
 
-## CI remota
+## CI remota su `791f6d6`
 
-NOT_RUN: richiede push autorizzato. È l'unica prova del gate Windows (`/Brepro`
-e rimappatura su MSVC non sono stati provati); senza di essa la task non può
-essere dichiarata pronta.
+Evidenze in `T-MIG-P8-06-ci-47078110159/`.
+
+- Desktop [47078110159](https://github.com/UraganoAngelina/lintra/actions/runs/47078110159):
+  **success**, Linux e Windows MSVC (installer skipped, input non richiesto).
+  - Windows (`win25-vs2026 20261123.321.1`): `frontend_reproducible=true`,
+    **`reproducible=true`** con `/Brepro` e la rimappatura, eseguibile
+    `1ded47a2dfa235793aa948b86e777d8c58a70be866d0b884d90d43f626377b32`; smoke
+    PASS. Build pulita 5 min 49 s; job 19 min 16 s a cache fredda (nuova
+    chiave), contro i 6 min 50 s del run di P8-03.
+  - Linux (`ubuntu24 20261122.23.1`): `artifact_verified=true`, smoke PASS,
+    `frontend_reproducible=true`, `reproducible=true`, eseguibile
+    `66276a436f04864c8377414e24a26e8fbe202f0d48d0e68740fd267a0944b6ac`, supply
+    chain check e advisories PASS; job 13 min 40 s.
+  - Artefatti scaricati: in entrambi esattamente eseguibile, `BUILD.json` e
+    `SHA256SUMS`; `sha256sum --check` OK; `BUILD.json` con SHA `791f6d6`, run
+    47078110159, immagine del runner, rustc 1.99.1, node 26.13.0. Nessun path
+    del runner (`D:\a\`, `/home/runner`, `runneradmin`, registry cargo) nei
+    due eseguibili. Copie di `BUILD.json`/`SHA256SUMS` in `linux/` e
+    `windows/`, righe del gate in `gate-lines.log`, log completo
+    `desktop-run.log.gz`.
+- CI [47078116121](https://github.com/UraganoAngelina/lintra/actions/runs/47078116121):
+  **success** in tutti i job (Verify Linux e Windows MSVC, riapertura snapshot
+  nei due versi, JSONL, pixel; `Qualify UI archives` skipped). Test degli
+  script 48/48 su entrambi, compresi i 5 nuovi e `test_ci_gates`; gate CLI
+  invariato e verde (`reproducible=true`, `artifact_verified=true` su Linux e
+  Windows). Righe in `ci-47078116121-lines.log`.
+
+L'eseguibile Linux della CI (`66276a43…`) differisce da quello locale
+(`84fe58c5…`): host, toolchain e librerie diverse, come prevede la policy.
 
 ## Rischi residui
 
-- Windows non ancora provato: se la build MSVC non risulta identica, il gate
-  fallisce e la differenza (offset) va analizzata, non normalizzata.
+- Prova negativa del gate solo locale su Linux; su Windows il gate è provato
+  nel verso positivo (stesso codice di confronto, coperto dai test unitari).
 - La riproducibilità vale per lo stesso runner/toolchain; un aggiornamento
   dell'immagine del runner può cambiare i byte senza cambiare il sorgente.
 - Installer e WebView2 restano identificati dai digest, non riproducibili.
-- Costo CI: una build release pulita in più per job a ogni run.
+- Costo CI: una build release pulita in più per job a ogni run (circa 6 min
+  su Windows, 4 su Linux).
+- L'installer di `desktop-installer.yml` ricompila l'eseguibile senza questi
+  flag: il suo eseguibile non coincide con quello dell'artefatto verificato.
+
+Prossima tecnicamente disponibile dopo l'integrazione: T-MIG-P8-07 (dipende da
+P8-04, P8-05, P8-06).
