@@ -1,6 +1,14 @@
 # T-MIG-P8-07 — Smoke multi-OS estrazione e casi negativi
 
-Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 3 dicembre 2026. Stato: **DONE** (3 dicembre): review Codex round 1
+CHANGES_REQUESTED (R1 MAJOR digest dello zip verificato dopo l'avvio, R2 MAJOR
+app Windows non chiusa su errore dello script), round 2 **APPROVED** su
+`a0b0232` senza nuovi rilievi (`lintra-review-handoffs/T-MIG-P8-07-CODEX-REVIEW.md`);
+integrazione per fast-forward di `integration` a `a0b0232`, senza push. Rischi
+residui del rapporto (§8): senza WebView2 dialogo modale e poi panic Tauri
+exit 101, non un'uscita controllata; negativa senza isolamento di rete;
+risultati limitati alle versioni registrate; artefatti Actions temporanei.
+Prerequisiti
 T-MIG-P8-04, T-MIG-P8-05 e T-MIG-P8-06 DONE (integrati in `735ddb3`). Branch
 `work/T-MIG-P8-07` da `integration` `735ddb3`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-07`.
