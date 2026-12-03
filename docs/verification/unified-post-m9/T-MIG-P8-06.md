@@ -1,6 +1,14 @@
 # T-MIG-P8-06 — Immutabilità, checksum e provenienza CI
 
-Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 3 dicembre 2026. Stato: **DONE** (3 dicembre): review Codex round 1
+CHANGES_REQUESTED (R1 MAJOR, `+crt-static` perso nei flag Windows), round 2
+**APPROVED** su `17c86e2` senza nuovi rilievi, con rettifica della lettura
+degli import UCRT del round 1 (`lintra-review-handoffs/T-MIG-P8-06-CODEX-REVIEW.md`);
+integrazione per fast-forward di `integration` a `17c86e2`, senza push. Rischi
+residui del rapporto (§8): riproducibilità limitata a stessa sorgente,
+toolchain, runner e flag; nessun claim su installer NSIS/WebView2 o fra host;
+artefatti Actions a 7 giorni, non release immutabile; UCRT dinamica come nella
+baseline Tauri. Prerequisiti
 T-MIG-P8-03, T-MIG-P8-04 e T-MIG-P8-05 DONE (integrati in `cc2d837`). Branch
 `work/T-MIG-P8-06` da `integration` `cc2d837`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-06`. Commit funzionale `791f6d6`
