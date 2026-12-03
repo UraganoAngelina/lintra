@@ -4,8 +4,8 @@ Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
 T-MIG-P8-03, T-MIG-P8-04 e T-MIG-P8-05 DONE (integrati in `cc2d837`). Branch
 `work/T-MIG-P8-06` da `integration` `cc2d837`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-06`. Commit funzionale `791f6d6`
-(gate, test, policy, evidenze locali), più il commit di questo aggiornamento con
-le evidenze CI. Push del solo branch e dispatch di Desktop e CI autorizzati
+(gate, test, policy, evidenze locali), evidenze CI `f2b22de` e `1f120a7`,
+rework 1 `5021446` (correzione R1) e il commit delle sue evidenze. Push del solo branch e dispatch di Desktop e CI autorizzati
 dall'autore il 3 dicembre.
 
 Fonti: prompt atomico `MIGRAZIONE_89/T-MIG-P8-06.md` («SHA reproducibility
@@ -142,6 +142,56 @@ Evidenze in `T-MIG-P8-06-ci-47078110159/`.
 
 L'eseguibile Linux della CI (`66276a43…`) differisce da quello locale
 (`84fe58c5…`): host, toolchain e librerie diverse, come prevede la policy.
+
+## Rework 1 (review Codex round 1: CHANGES_REQUESTED, R1 MAJOR)
+
+Evidenze in `T-MIG-P8-06-rework1/`.
+
+**R1 accettato.** In Cargo `RUSTFLAGS` sostituisce `target.x86_64-pc-windows-msvc.rustflags`
+di `.cargo/config.toml`: il passo Windows di `791f6d6` toglieva
+`-C target-feature=+crt-static` a test, Clippy e alle due build confrontate,
+che risultavano comunque identiche fra loro. Prova dei flag
+(`crt-static-flags-probe.txt`, `cargo rustc … --print cfg` per il target
+MSVC): `crt-static` presente con la sola configurazione del repository,
+assente con i flag di `791f6d6`, presente con quelli del rework.
+
+Correzione (`5021446`):
+- il passo Windows ribadisce `-C target-feature=+crt-static`, con il motivo
+  in commento;
+- `desktop_reproducible.py` rifiuta flag MSVC senza `+crt-static` prima di
+  qualunque build (`require_static_crt`, nuovo test);
+- `test_ci_gates.py` rileva la rimozione del flag (nuova mutazione);
+- nuova chiave di cache Windows: quella di `791f6d6` contiene dipendenze
+  compilate senza `crt-static`.
+
+CI su `5021446`:
+- Desktop [47086727225](https://github.com/UraganoAngelina/lintra/actions/runs/47086727225):
+  **success**. Windows `frontend_reproducible=true`, **`reproducible=true`**,
+  eseguibile `061cf705a64425c2a63efebd8167941d078505ca75c604af418655fa7a7be88e`
+  (diverso da `1ded47a2…`: 752.290 byte cambiano), smoke PASS, job 18 min 56 s.
+  Linux invariato (`66276a43…`, come in `791f6d6`), verifier, smoke, gate,
+  supply chain check e advisories PASS. Artefatti scaricati: tre file
+  ciascuno, `SHA256SUMS` OK, `BUILD.json` con SHA `5021446` e run 47086727225;
+  nessun path del runner nell'eseguibile Windows.
+- CI [47086733939](https://github.com/UraganoAngelina/lintra/actions/runs/47086733939):
+  **success** in tutti i job; test degli script 49/49 su Linux e Windows,
+  compreso il nuovo; gate CLI `reproducible=true` e `artifact_verified=true`
+  sui due sistemi.
+
+**Import della UCRT** (`windows-imports.txt`). L'eseguibile corretto importa
+ancora 54 funzioni `api-ms-win-crt-*`, le stesse, funzione per funzione,
+dell'eseguibile Windows di prima di P8-06 (Desktop 46906692787 di P8-03, con
+`crt-static` dalla configurazione) e di quello di `791f6d6`; nessuno importa
+`VCRUNTIME140.dll`. La causa è `tauri-build` 2.7.4: per MSVC chiama per
+default `static_vcruntime::metabuild()` (`src/lib.rs:913-914`), che collega
+in statico avvio C e VC runtime e in dinamico la UCRT
+(`/NODEFAULTLIB:libucrt.lib`, `/DEFAULTLIB:ucrt.lib`). Per questo eseguibile
+gli import della UCRT non distinguono la presenza di `+crt-static`; lo fanno i
+flag effettivi. Il rework ripristina i flag della baseline e il profilo di
+import della baseline; non cambia il comportamento di `tauri-build`, che resta
+quello di prima di P8-06. La differenza di dimensione con la baseline
+(18.243.584 contro 18.588.672 byte) viene dal sorgente diverso: `d47a74a`
+precede le icone di P8-04.
 
 ## Rischi residui
 

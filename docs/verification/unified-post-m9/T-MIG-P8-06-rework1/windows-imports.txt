@@ -1,0 +1,74 @@
+T-MIG-P8-06 rework 1: import tables of three Windows desktop executables
+(llvm-readobj --coff-imports, DLL and symbol pairs, sorted, unique).
+
+| build | source | crt-static | sha256 | size | DLL+symbol imports | api-ms-win-crt-* symbols | VCRUNTIME140 |
+|---|---|---|---|---|---|---|---|
+| Desktop 46906692787 (P8-03, before P8-06) | d47a74a | yes (.cargo/config.toml) | 3a0b619d217856e9… | 18243584 | 375 | 54 | none |
+| Desktop 47078110159 (round 1) | 791f6d6 | no (RUSTFLAGS dropped it, R1) | 1ded47a2dfa23579… | 18588672 | 375 | 54 | none |
+| Desktop 47086727225 (rework) | 5021446 | yes (restated in RUSTFLAGS) | 061cf705a64425c2… | 18588672 | 375 | 54 | none |
+
+api-ms-win-crt-* symbol lists: before P8-06 vs rework identical; before P8-06 vs 791f6d6 identical.
+791f6d6 vs rework: same size, 752290 differing bytes.
+
+Why the UCRT is imported with +crt-static: tauri-build 2.7.4 (src/lib.rs:913-914)
+calls static_vcruntime::metabuild() for MSVC by default, which emits
+/NODEFAULTLIB:libucrt.lib and /DEFAULTLIB:ucrt.lib with libcmt.lib and
+libvcruntime.lib: C startup and VC runtime static, UCRT dynamic (part of
+Windows). So UCRT imports do not tell +crt-static from its absence for this
+executable; the effective flags do (crt-static-flags-probe.txt).
+
+Imported api-ms-win-crt-* symbols (all three builds):
+api-ms-win-crt-convert-l1-1-0.dll _ultow_s
+api-ms-win-crt-convert-l1-1-0.dll wcstol
+api-ms-win-crt-convert-l1-1-0.dll _wtoi
+api-ms-win-crt-heap-l1-1-0.dll _callnewh
+api-ms-win-crt-heap-l1-1-0.dll calloc
+api-ms-win-crt-heap-l1-1-0.dll free
+api-ms-win-crt-heap-l1-1-0.dll malloc
+api-ms-win-crt-heap-l1-1-0.dll _msize
+api-ms-win-crt-heap-l1-1-0.dll realloc
+api-ms-win-crt-heap-l1-1-0.dll _set_new_mode
+api-ms-win-crt-locale-l1-1-0.dll _configthreadlocale
+api-ms-win-crt-math-l1-1-0.dll ceil
+api-ms-win-crt-math-l1-1-0.dll floor
+api-ms-win-crt-math-l1-1-0.dll log
+api-ms-win-crt-math-l1-1-0.dll log2
+api-ms-win-crt-math-l1-1-0.dll pow
+api-ms-win-crt-math-l1-1-0.dll round
+api-ms-win-crt-math-l1-1-0.dll roundf
+api-ms-win-crt-math-l1-1-0.dll __setusermatherr
+api-ms-win-crt-math-l1-1-0.dll trunc
+api-ms-win-crt-runtime-l1-1-0.dll abort
+api-ms-win-crt-runtime-l1-1-0.dll _beginthreadex
+api-ms-win-crt-runtime-l1-1-0.dll _c_exit
+api-ms-win-crt-runtime-l1-1-0.dll _cexit
+api-ms-win-crt-runtime-l1-1-0.dll _configure_narrow_argv
+api-ms-win-crt-runtime-l1-1-0.dll _crt_atexit
+api-ms-win-crt-runtime-l1-1-0.dll _endthreadex
+api-ms-win-crt-runtime-l1-1-0.dll _exit
+api-ms-win-crt-runtime-l1-1-0.dll exit
+api-ms-win-crt-runtime-l1-1-0.dll _get_initial_narrow_environment
+api-ms-win-crt-runtime-l1-1-0.dll _initialize_narrow_environment
+api-ms-win-crt-runtime-l1-1-0.dll _initialize_onexit_table
+api-ms-win-crt-runtime-l1-1-0.dll _initterm
+api-ms-win-crt-runtime-l1-1-0.dll _initterm_e
+api-ms-win-crt-runtime-l1-1-0.dll __p___argc
+api-ms-win-crt-runtime-l1-1-0.dll __p___argv
+api-ms-win-crt-runtime-l1-1-0.dll _register_onexit_function
+api-ms-win-crt-runtime-l1-1-0.dll _register_thread_local_exe_atexit_callback
+api-ms-win-crt-runtime-l1-1-0.dll _seh_filter_exe
+api-ms-win-crt-runtime-l1-1-0.dll _set_app_type
+api-ms-win-crt-runtime-l1-1-0.dll terminate
+api-ms-win-crt-stdio-l1-1-0.dll __p__commode
+api-ms-win-crt-stdio-l1-1-0.dll _set_fmode
+api-ms-win-crt-string-l1-1-0.dll strcmp
+api-ms-win-crt-string-l1-1-0.dll strcpy_s
+api-ms-win-crt-string-l1-1-0.dll strcspn
+api-ms-win-crt-string-l1-1-0.dll strlen
+api-ms-win-crt-string-l1-1-0.dll strncmp
+api-ms-win-crt-string-l1-1-0.dll strspn
+api-ms-win-crt-string-l1-1-0.dll wcscmp
+api-ms-win-crt-string-l1-1-0.dll _wcsicmp
+api-ms-win-crt-string-l1-1-0.dll wcslen
+api-ms-win-crt-time-l1-1-0.dll _localtime64_s
+api-ms-win-crt-utility-l1-1-0.dll qsort

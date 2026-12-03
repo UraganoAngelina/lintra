@@ -1,0 +1,8 @@
+T-MIG-P8-06 rework 1 (review R1): effective cfg for x86_64-pc-windows-msvc,
+empty synthetic crate, from the checkout, `cargo rustc --offline --lib
+--target x86_64-pc-windows-msvc -- --print cfg`, counting
+target_feature="crt-static" lines (Cargo 1.99.1, CachyOS, 3 December 2026).
+
+repo config only (RUSTFLAGS unset, .cargo/config.toml):        1
+791f6d6 Windows RUSTFLAGS (remaps + /Brepro):                    0
+rework RUSTFLAGS (remaps + -C target-feature=+crt-static + /Brepro): 1

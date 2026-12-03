@@ -1,0 +1,10 @@
+Verify (x86_64-pc-windows-msvc)	Test release tooling without credentials	2026-12-03T10:31:14.0567652Z test_each_lowering_is_caught (test_ci_gates.CiGateTests.test_each_lowering_is_caught) ... ok
+Verify (x86_64-pc-windows-msvc)	Test release tooling without credentials	2026-12-03T10:31:14.0783148Z test_msvc_flags_must_keep_the_static_crt (test_desktop_reproducible.DesktopReproducibleTests.test_msvc_flags_must_keep_the_static_crt) ... ok
+Verify (x86_64-pc-windows-msvc)	Test release tooling without credentials	2026-12-03T10:31:14.5137915Z Ran 49 tests in 0.534s
+Verify (x86_64-pc-windows-msvc)	Build reproducible release and verify artifact	2026-12-03T10:54:23.1837802Z reproducible=true target=x86_64-pc-windows-msvc
+Verify (x86_64-pc-windows-msvc)	Build reproducible release and verify artifact	2026-12-03T10:54:28.5880682Z artifact_verified=true target=x86_64-pc-windows-msvc libraries=["KERNEL32.dll", "advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "bcryptprimitives.dll", "kernel32.dll", "ntdll.dll"] openssl
+Verify (x86_64-unknown-linux-gnu)	Test release tooling without credentials	2026-12-03T10:30:53.8168250Z test_each_lowering_is_caught (test_ci_gates.CiGateTests.test_each_lowering_is_caught) ... ok
+Verify (x86_64-unknown-linux-gnu)	Test release tooling without credentials	2026-12-03T10:30:53.8190257Z test_msvc_flags_must_keep_the_static_crt (test_desktop_reproducible.DesktopReproducibleTests.test_msvc_flags_must_keep_the_static_crt) ... ok
+Verify (x86_64-unknown-linux-gnu)	Test release tooling without credentials	2026-12-03T10:30:53.9469696Z Ran 49 tests in 0.199s
+Verify (x86_64-unknown-linux-gnu)	Build reproducible release and verify artifact	2026-12-03T10:47:08.9748516Z reproducible=true target=x86_64-unknown-linux-gnu
+Verify (x86_64-unknown-linux-gnu)	Build reproducible release and verify artifact	2026-12-03T10:47:13.8144693Z artifact_verified=true target=x86_64-unknown-linux-gnu libraries=["ld-linux-x86-64.so.2", "libc.so.6", "libgcc_s.so.1", "libm.so.6"] openssl_sys=absent
