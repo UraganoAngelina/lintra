@@ -27,6 +27,25 @@ class DesktopReproducibleTests(unittest.TestCase):
             self.assertTrue(all(f.endswith("=/lintra-build") for f in flags[3:]))
             self.assertEqual(r.rustflags("", clean)[0], f"--remap-path-prefix={clean}=/lintra-build")
 
+    def test_msvc_flags_must_keep_the_static_crt(self):
+        # RUSTFLAGS replaces .cargo/config.toml's MSVC rustflags (review R1).
+        r.require_static_crt("x86_64-pc-windows-msvc", ["-C", "target-feature=+crt-static", "-C", "link-arg=/Brepro"])
+        r.require_static_crt("x86_64-unknown-linux-gnu", [])
+        for flags in ([], ["-C", "link-arg=/Brepro"], ["-C", "target-feature=-crt-static"]):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                r.require_static_crt("x86_64-pc-windows-msvc", flags)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            exe = root / "lintra-desktop.exe"
+            exe.write_bytes(b"MZ")
+            argv = ["--target", "x86_64-pc-windows-msvc", "--artifact", str(exe),
+                    "--clean-dir", str(root / "c"), "--output", str(root / "o")]
+            with patch.dict(r.os.environ, {"RUSTFLAGS": "-C link-arg=/Brepro"}), \
+                    patch.object(r.subprocess, "run") as build, self.assertRaises(ValueError):
+                r.main(argv)
+            build.assert_not_called()
+            self.assertFalse((root / "c").exists() or (root / "o").exists())
+
     def test_comparison_reports_lengths_and_first_offset(self):
         self.assertIsNone(r.first_difference(b"abc", b"abc"))
         self.assertEqual(r.first_difference(b"abcd", b"abXd"), (4, 4, 2))

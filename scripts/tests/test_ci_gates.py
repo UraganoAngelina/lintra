@@ -13,7 +13,8 @@ Reads the two workflow files as text (no YAML dependency on the runner):
   without build-host paths and verifies the executable with the desktop
   policy of xtask;
 - since T-MIG-P8-06 both desktop jobs map the target directory to a fixed
-  alias (Windows also maps the build-host paths and links with /Brepro),
+  alias (Windows also maps the build-host paths, restates the static CRT of
+  .cargo/config.toml that RUSTFLAGS would drop, and links with /Brepro),
   rebuild the executable cleanly with scripts/desktop_reproducible.py and
   upload only its verified output (executable, BUILD.json, SHA256SUMS).
 A removed step or event fails this test, which ci.yml runs with the other
@@ -41,7 +42,7 @@ REPRODUCIBLE = {
     ),
     "windows": (
         "--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra",
-        "--remap-path-prefix=$target=/lintra-build -C link-arg=/Brepro",
+        "--remap-path-prefix=$target=/lintra-build -C target-feature=+crt-static -C link-arg=/Brepro",
         "scripts/desktop_reproducible.py --target x86_64-pc-windows-msvc",
         "path: ${{ runner.temp }}/desktop-windows/",
     ),
@@ -131,6 +132,7 @@ class CiGateTests(unittest.TestCase):
             "windows reproducibility gate removed": (self.core, self.desktop.replace("python scripts/desktop_reproducible.py", "echo skipped", 1)),
             "linux target directory not aliased": (self.core, self.desktop.replace(" --remap-path-prefix=$GITHUB_WORKSPACE/apps/lintra-desktop/src-tauri/target=/lintra-build", "", 1)),
             "windows link time kept": (self.core, self.desktop.replace(" -C link-arg=/Brepro", "", 1)),
+            "windows CRT linked dynamically": (self.core, self.desktop.replace(" -C target-feature=+crt-static", "", 1)),
             "windows host paths kept": (self.core, self.desktop.replace("--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra ", "", 1)),
             "linux uploads the unverified build": (self.core, self.desktop.replace("path: ${{ runner.temp }}/desktop-linux/", "path: apps/lintra-desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/lintra-desktop", 1)),
             "windows uploads the unverified build": (self.core, self.desktop.replace("path: ${{ runner.temp }}/desktop-windows/", "path: apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe", 1)),

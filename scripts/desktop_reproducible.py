@@ -65,6 +65,16 @@ def rustflags(inherited, clean_dir):
     return [flag for flag in inherited.split() if flag] + alias_flags(clean_dir)
 
 
+def require_static_crt(target, flags):
+    """RUSTFLAGS replaces .cargo/config.toml's MSVC rustflags, so the job must restate +crt-static.
+
+    Without it both compared builds would link the CRT dynamically and still
+    match (T-MIG-P8-06 review R1); fail before any build instead.
+    """
+    if target.endswith("msvc") and "target-feature=+crt-static" not in flags:
+        raise ValueError("MSVC RUSTFLAGS must keep -C target-feature=+crt-static (.cargo/config.toml)")
+
+
 def first_difference(left, right):
     """None when equal, else (len left, len right, first differing offset)."""
     if left == right:
@@ -105,6 +115,7 @@ def main(argv=None):
         raise ValueError("artifact name does not match the target")
     if args.clean_dir.exists() or args.output.exists():
         raise ValueError("clean build directory and output must not exist")
+    require_static_crt(args.target, os.environ.get("RUSTFLAGS", "").split())
     shipped = artifact.read_bytes()
 
     dist = DESKTOP / "dist"

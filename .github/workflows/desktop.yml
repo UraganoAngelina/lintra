@@ -47,9 +47,9 @@ jobs:
           path: |
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
-          # repro: built with the flags below; older caches are not reused.
-          key: Windows-desktop-rust1991-msvc-repro-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Windows-desktop-rust1991-msvc-repro-
+          # crtstatic-repro: built with the flags below; older caches are not reused.
+          key: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Windows-desktop-rust1991-msvc-crtstatic-repro-
       - name: Install locked frontend, lint, test and build
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -64,13 +64,15 @@ jobs:
       # a clean rebuild of the same SHA is byte-identical. The target directory
       # gets its own alias (last, it wins over the checkout's) that the clean
       # rebuild shares; /Brepro replaces the PE timestamp with a content hash.
+      # RUSTFLAGS replaces the MSVC rustflags of .cargo/config.toml, so the
+      # static CRT (+crt-static) is restated here (T-MIG-P8-06 review R1).
       # Test, Clippy and build share the flags, so one set of dependencies serves all.
       - name: Map build-host paths and the link time out of the Windows executable
         run: |
           $cargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
           $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $HOME '.rustup' }
           $target = Join-Path $env:GITHUB_WORKSPACE 'apps\lintra-desktop\src-tauri\target'
-          "RUSTFLAGS=--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra --remap-path-prefix=$cargo=/cargo --remap-path-prefix=$rustup=/rustup --remap-path-prefix=$target=/lintra-build -C link-arg=/Brepro" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RUSTFLAGS=--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra --remap-path-prefix=$cargo=/cargo --remap-path-prefix=$rustup=/rustup --remap-path-prefix=$target=/lintra-build -C target-feature=+crt-static -C link-arg=/Brepro" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Check native Rust boundaries
         run: |
           cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
