@@ -100,7 +100,7 @@ Replica del job Linux con il nuovo gate (`01-linux-job-replica.sh`, log
 Lo stesso eseguibile `84fe58c5…` è uscito da tre cartelle target diverse
 (esperimento, target del job, cartella pulita del gate).
 
-Negativa (`03-negative-tampered.txt`): copia dell'eseguibile con il byte
+Negativa (`03-negative-tampered.log.gz`, output grezzo in gzip): copia dell'eseguibile con il byte
 `0x1000` invertito passata come artefatto → il gate ricompila e fallisce con
 `lengths 16741936/16741936, first difference at 0x1000`, exit 1, nessuna
 cartella di output.
