@@ -1,0 +1,23 @@
+[
+    {
+        "run":  "digest-mismatch",
+        "exit_code":  1,
+        "output":  "EXTRACTED_SMOKE_FAIL zip digest differs from Actions",
+        "lintra_desktop_processes":  0,
+        "lintra_prova_folders":  0
+    },
+    {
+        "run":  "inject-dialog-failure",
+        "exit_code":  1,
+        "output":  "powershell.exe : injected failure after the launch, before the dialog is handled\r\nIn C:\\Users\\lintra-agent\\LintraP807\\rework.ps1:13 car:8\r\n+ $out = \u0026 powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Joi ...\r\n+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : NotSpecified: (injected failur...alog is handled:String) [], RemoteException\r\n    + FullyQualifiedErrorId : NativeCommandError\r\n \r\nIn C:\\Users\\lintra-agent\\LintraP807\\extracted_smoke.ps1:188 car:37\r\n+ ... gFailure) { throw \u0027injected failure after the launch, before the dial ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (injected failur...alog is handled:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : injected failure after the launch, before the dialog is handled",
+        "lintra_desktop_processes":  0,
+        "lintra_prova_folders":  0
+    },
+    {
+        "run":  "nominal",
+        "exit_code":  0,
+        "output":  "EXTRACTED_SMOKE_PASS",
+        "lintra_desktop_processes":  0,
+        "lintra_prova_folders":  0
+    }
+]

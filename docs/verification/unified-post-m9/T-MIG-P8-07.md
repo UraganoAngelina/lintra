@@ -165,3 +165,60 @@ privilegio amministrativo usato, nessuno snapshot.
   WebView2 o di WebKitGTK richiede una nuova prova.
 - Gli artefatti provati scadono il 10 dicembre e non sono una release (G-REL).
 - G-MIG-8 resta aperto fino a T-MIG-P8-08.
+
+## Rework 1 (review Codex round 1)
+
+Rapporto: `lintra-review-handoffs/T-MIG-P8-07-CODEX-REVIEW.md`,
+CHANGES_REQUESTED su `5592d3e`, due rilievi MAJOR, entrambi accolti.
+
+**R1, digest esterno verificato troppo tardi.** I due harness segnavano il
+digest dello zip diverso da quello di Actions, ma proseguivano lo stesso con
+estrazione e avvio, e fallivano solo alla fine. `SHA256SUMS` dentro lo zip non
+può garantire lo zip stesso. Ora entrambi si fermano subito: scrivono un esito
+con `rejected_before_extraction=true` ed escono con 1, senza creare cartelle né
+avviare processi. In Python OS e WebView si leggono dopo questo controllo. Il
+self-test (eseguito da `scripts/tests/test_extracted_smoke.py`) prova uno zip
+coerente con digest esterno sbagliato, con `tempfile.mkdtemp` e
+`subprocess.Popen` sostituiti da funzioni che falliscono. Una mutazione che
+salta il controllo anticipato fa fallire il self-test.
+
+**R2, app Windows non chiusa su errore.** Fra l'avvio della negativa e
+`Stop-App` un errore o un'interruzione lasciava l'app ferma sul dialogo. Ora
+ogni app avviata dallo script (smoke e negativa) è dentro un `try/finally` con
+`Close-App`: se è ancora viva la termina, attende e rilascia il processo,
+prima che il `finally` esterno rimuova la cartella. Tocca solo il processo
+avviato dallo script, mai processi per nome. Lo switch `-InjectDialogFailure`
+lancia un errore subito dopo l'avvio della negativa, come prova del percorso.
+
+Prove nella VM, sessione console di `lintra-agent` (login dell'autore, nessun
+admin né snapshot), eseguite da un task `/IT` con lo script corretto e lo stesso
+zip ([esiti](T-MIG-P8-07-rework1/rework1-runs.json)). Dopo ogni prova sono stati
+contati i processi `lintra-desktop` e le cartelle `Lintra prova*` in `%TEMP%`:
+
+| Prova | Esito | Processi / cartelle dopo |
+|---|---|---|
+| Digest atteso tutto zero | exit 1, `zip digest differs from Actions`, [esito](T-MIG-P8-07-rework1/windows11-digest-mismatch.json) senza estrazione né smoke | 0 / 0 |
+| `-InjectDialogFailure` | exit 1 con l'errore iniettato, nessun esito scritto | 0 / 0 |
+| Percorso nominale | `EXTRACTED_SMOKE_PASS`, exit 0, [esito](T-MIG-P8-07-rework1/windows11.json) | 0 / 0 |
+
+Su CachyOS, con lo script corretto: digest sbagliato rifiutato con exit 1 e
+nessuna cartella `Lintra prova*` in `/tmp`
+([esito](T-MIG-P8-07-rework1/cachyos-digest-mismatch.json)); percorso nominale
+PASS ([esito](T-MIG-P8-07-rework1/cachyos.json)). Risultati per OS invariati
+rispetto alla tabella sopra: stessi eseguibili (`66276a43…`, `061cf705…`),
+stesse versioni WebView, stessi esiti dei negativi (Windows exit 101 dopo il
+dialogo). Le evidenze di `T-MIG-P8-07-smoke-20261203/` restano come storia del
+round 1. Gli esiti Windows sono stati normalizzati a LF come il round 1.
+[Manifest](T-MIG-P8-07-rework1/MANIFEST.sha256).
+
+| Comando | Esito |
+|---|---|
+| `python3 apps/lintra-desktop/tests/extracted_smoke.py --self-test` | PASS, exit 0 |
+| Self-test su una copia senza il controllo anticipato | FAIL atteso (`extraction or launch after a digest mismatch`) |
+| `python3 -B -m unittest discover -s scripts/tests` | PASS, 50 test, exit 0 |
+| VM: le tre prove della tabella | come in tabella |
+| `git diff --check integration HEAD` | PASS |
+
+Stato VM dopo il rework: task `LintraP807Rework` e cartella
+`C:\Users\lintra-agent\LintraP807` rimossi, nessun processo `lintra-desktop`.
+Non eseguiti: CI remota (nessun push), PowerShell locale.

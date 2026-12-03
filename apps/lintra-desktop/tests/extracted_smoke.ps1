@@ -1,7 +1,8 @@
 # T-MIG-P8-07: Windows counterpart of extracted_smoke.py (the Windows 11 VM
 # has no Python). Same steps and the same result fields, for the zip Actions
 # serves for the Windows desktop artifact of T-MIG-P8-06:
-# 1. zip digest = the one Actions reported;
+# 1. zip digest = the one Actions reported; otherwise the zip is refused before
+#    anything is extracted or started;
 # 2. extraction into a new folder whose name has spaces and accented letters;
 #    exactly the executable, BUILD.json and SHA256SUMS, no folders;
 # 3. SHA256SUMS covers exactly the other two files, BUILD.json names the same
@@ -16,6 +17,10 @@
 #    READY; after the dialog is closed (WM_CLOSE, the dialog's X button; with
 #    a single OK button a message box treats it as OK) the app must end
 #    non-zero, and no EdgeUpdate process may appear (no online repair).
+# Every started app is owned by a try/finally that kills (if still running),
+# waits for and releases it before the extraction folder is removed, also
+# when the script fails midway. -InjectDialogFailure throws right after the
+# negative's launch: the fault-injection check of that cleanup.
 # Must run in the real console session of a standard user (scheduled task,
 # Interactive/Limited): WebView2 needs a desktop, SSH's session 0 has none.
 # Written for Windows PowerShell 5.1: no BOM in the output, the accented folder
@@ -23,7 +28,8 @@
 param(
     [Parameter(Mandatory)] [string] $Zip,
     [Parameter(Mandatory)] [string] $ExpectedSha256,
-    [Parameter(Mandatory)] [string] $Output
+    [Parameter(Mandatory)] [string] $Output,
+    [switch] $InjectDialogFailure
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -83,10 +89,15 @@ function Stop-App($started, [int] $TimeoutMs) {
     $process = $started.process
     $hung = -not $process.WaitForExit($TimeoutMs)
     if ($hung) { $process.Kill(); $process.WaitForExit(10000) | Out-Null }
-    $result = @{ exit_code = $(if ($hung) { $null } else { $process.ExitCode }); hung = $hung
-                 stdout = $started.stdout.Result; stderr = $started.stderr.Result; session = $started.session }
-    $process.Dispose()
-    return $result
+    return @{ exit_code = $(if ($hung) { $null } else { $process.ExitCode }); hung = $hung
+              stdout = $started.stdout.Result; stderr = $started.stderr.Result; session = $started.session }
+}
+
+function Close-App($started) {
+    # Only the process this script started: kill if still running, wait, release.
+    $process = $started.process
+    try { if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit(10000) | Out-Null } }
+    finally { $process.Dispose() }
 }
 
 function Find-ErrorDialog($process, [int] $TimeoutMs) {
@@ -127,6 +138,13 @@ if ($record.elevated -or $session -eq 0 -or $session -ne $record.console_session
 
 $record.zip_sha256 = Get-Sha256 ([IO.File]::ReadAllBytes($Zip))
 $record.zip_digest_matches_actions = $record.zip_sha256 -eq ($ExpectedSha256 -replace '^sha256:', '')
+if (-not $record.zip_digest_matches_actions) {
+    $record.rejected_before_extraction = $true
+    $record.passed = $false
+    [IO.File]::WriteAllText($Output, ($record | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    'EXTRACTED_SMOKE_FAIL zip digest differs from Actions'
+    exit 1
+}
 $folderName = 'Lintra prova ' + [char]0xE0 + [char]0xE8 + ' ' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 $scratch = Join-Path ([IO.Path]::GetTempPath()) $folderName
 New-Item -ItemType Directory -Path $scratch | Out-Null
@@ -147,7 +165,8 @@ try {
     $record.source_sha = $build.source_sha
     $record.ci_run = $build.ci_run.GITHUB_RUN_ID
 
-    $smoke = Stop-App (Start-App $exe $scratch @{}) 60000
+    $started = Start-App $exe $scratch @{}
+    try { $smoke = Stop-App $started 60000 } finally { Close-App $started }
     $ready = @(($smoke.stdout -split "`r?`n") | Where-Object { $_ -eq 'LINTRA_DESKTOP_READY' }).Count
     $smoke.passed = (-not $smoke.hung) -and $smoke.exit_code -eq 0 -and $ready -eq 1 -and $smoke.session -eq $session
     $record.smoke = $smoke
@@ -165,9 +184,12 @@ try {
     New-Item -ItemType Directory -Path $empty | Out-Null
     $before = Get-EdgeUpdatePids
     $started = Start-App $exe $scratch @{ WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = $empty }
-    $dialog = Find-ErrorDialog $started.process 30000
-    $closed = [bool]$dialog -and [LintraExtractedSmoke]::PostMessage($dialog.handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-    $missing = Stop-App $started 30000
+    try {
+        if ($InjectDialogFailure) { throw 'injected failure after the launch, before the dialog is handled' }
+        $dialog = Find-ErrorDialog $started.process 30000
+        $closed = [bool]$dialog -and [LintraExtractedSmoke]::PostMessage($dialog.handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        $missing = Stop-App $started 30000
+    } finally { Close-App $started }
     $missing.dialog_title = $dialog.title
     $missing.dialog_texts = $dialog.texts
     $missing.dialog_closed = $closed

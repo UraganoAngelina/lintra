@@ -1,0 +1,7 @@
+{
+  "artifact": "lintra-desktop-linux-50214469ed79e51c8e58acc8e658be96685165bc.zip",
+  "zip_sha256": "95d1649f376bb32495dc511063d38b34b01f9e6e105d5c69303debc2fc5e54ac",
+  "zip_digest_matches_actions": false,
+  "rejected_before_extraction": true,
+  "passed": false
+}

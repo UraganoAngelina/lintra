@@ -7,7 +7,9 @@ Personal evidence on CachyOS and on the Windows 11 VM (standard account, no
 admin), not a CI gate. The artifact is the zip Actions serves for the
 desktop.yml upload of T-MIG-P8-06: exactly the executable, BUILD.json and
 SHA256SUMS. Steps, each recorded in result.json:
-1. the zip's digest equals the one Actions reported;
+1. the zip's digest equals the one Actions reported; otherwise the zip is
+   refused before anything is extracted or started (the SHA256SUMS inside the
+   zip cannot vouch for the zip itself);
 2. it is extracted into a new folder whose name has spaces and accented
    letters; only those three regular files are accepted (no folders, no
    other names, no path traversal);
@@ -146,10 +148,16 @@ def missing_runtime(executable, scratch):
 
 
 def run(archive, expected, output):
-    record = {"artifact": archive.name, "os": os_description(), "webview": webview_version()}
+    record = {"artifact": archive.name}
     data = archive.read_bytes()
     record["zip_sha256"] = digest(data)
     record["zip_digest_matches_actions"] = record["zip_sha256"] == expected.removeprefix("sha256:")
+    if not record["zip_digest_matches_actions"]:
+        record.update(rejected_before_extraction=True, passed=False)
+        output.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print("EXTRACTED_SMOKE_FAIL zip digest differs from Actions", flush=True)
+        return 1
+    record.update(os=os_description(), webview=webview_version())
     scratch = Path(tempfile.mkdtemp(prefix=FOLDER_PREFIX))
     try:
         folder = scratch / "artifact"
@@ -246,6 +254,17 @@ def self_test():
         target = root / "out-good"
         target.mkdir()
         assert extract(archive, target).name == "lintra-desktop.exe" and verify(target)
+        # A consistent zip with the wrong external digest: nothing extracted, nothing started.
+        def forbidden(*_args, **_kwargs):
+            raise AssertionError("extraction or launch after a digest mismatch")
+        saved = tempfile.mkdtemp, subprocess.Popen  # every subprocess call goes through Popen
+        tempfile.mkdtemp = subprocess.Popen = forbidden
+        try:
+            assert run(archive, "sha256:" + "0" * 64, root / "mismatch.json") == 1
+        finally:
+            tempfile.mkdtemp, subprocess.Popen = saved
+        record = json.loads((root / "mismatch.json").read_text(encoding="utf-8"))
+        assert record["rejected_before_extraction"] and not record["passed"] and "smoke" not in record
     print("EXTRACTED_SMOKE_SELF_TEST_PASS", flush=True)
 
 
