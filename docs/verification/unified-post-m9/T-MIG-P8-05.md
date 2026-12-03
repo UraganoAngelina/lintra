@@ -1,6 +1,13 @@
 # T-MIG-P8-05 — UI CachyOS: build, smoke e runtime locale
 
-Data 3 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 3 dicembre 2026. Stato: **DONE** (3 dicembre): review Codex round 1
+CHANGES_REQUESTED (R1 MAJOR, quattro log esclusi da `.gitignore`), round 2
+**APPROVED** su `7baf863` senza nuovi rilievi
+(`lintra-review-handoffs/T-MIG-P8-05-CODEX-REVIEW.md`); integrazione per
+fast-forward di `integration` a `7baf863`, senza push. Rischi residui del
+rapporto (§8): qualifica limitata a questo host e alle versioni registrate,
+nessuna portabilità Linux o riproducibilità binaria dedotta, la prova non
+dimostra la rilevazione dei duplicati. Prerequisiti
 T-MIG-P8-01 e T-MIG-P8-03 DONE (integrati in `9afbb6f`, con P8-04). Branch
 `work/T-MIG-P8-05` da `integration` `9afbb6f`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p8-05`. Commit `512a702` (script ed
