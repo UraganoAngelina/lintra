@@ -245,9 +245,8 @@ fn malformed_missing_or_mixed_jsonl_is_rejected_before_output_bytes() {
             &summary,
             Vec::new()
         ),
-        Err(XlsxReportError::Backend(
-            rust_xlsxwriter::XlsxError::MaxStringLengthExceeded
-        ))
+        Err(XlsxReportError::Backend(error))
+            if matches!(*error, rust_xlsxwriter::XlsxError::MaxStringLengthExceeded)
     ));
 }
 #[test]

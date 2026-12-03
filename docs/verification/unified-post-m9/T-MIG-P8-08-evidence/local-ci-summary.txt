@@ -1,0 +1,30 @@
+# Local replica of ci.yml/desktop.yml on CachyOS, tree of the calamine 0.39.0 / zip 9.1.3 commit
+fmt exit=0
+clippy exit=0
+test exit=0
+clippy-all exit=0
+test-all exit=0
+test-no-default exit=0
+check-workspace exit=0
+sioc-ignored exit=0
+build-cli exit=0
+xtask-fmt exit=0
+xtask-clippy exit=0
+xtask-test exit=0
+script-tests exit=0
+npm-build exit=0
+desktop-fmt exit=0
+desktop-test exit=0
+desktop-clippy exit=0
+desktop-build exit=0
+desktop-smoke exit=0
+DONE
+test: passed 1116 failed 0 ignored 9
+test-all: passed 1116 failed 0 ignored 9
+test-no-default: passed 1071 failed 0 ignored 8
+sioc-ignored: passed 1 failed 0 ignored 0
+xtask-test: passed 22 failed 0 ignored 0
+desktop-test: passed 99 failed 0 ignored 4
+desktop-smoke: {"binary_sha256": "e280c8a2867d1275f1946dc501246ecbcc596f6307bf4b36757e75019fcd8e8f", "exit_code": 0, "stdout": "LINTRA_DESKTOP_READY
+", "stderr": ""}
+NATIVE_DESKTOP_SMOKE_PASS

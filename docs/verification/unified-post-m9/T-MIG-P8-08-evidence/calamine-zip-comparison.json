@@ -1,0 +1,276 @@
+{
+  "schema_import": {
+    "workbook": "schemas/xlsx/SIOC_tracciato_regionale_20260420-definitivo_v05.xlsx",
+    "workbook_sha256": "6be8ae60a2c236e5a25b731365b42f8e7bca849066d68747abfc78b92ce273e3",
+    "calamine_0_38_0": {
+      "draft.json": "36e34696426d56861898617fb91371d7a435bd6bdbf4bb78ec49f71b2be5d73c",
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "b6f2b09dfde88d2647b418bc2028117d1b66738d135360b53388561409f5faf4"
+    },
+    "calamine_0_39_0": {
+      "draft.json": "36e34696426d56861898617fb91371d7a435bd6bdbf4bb78ec49f71b2be5d73c",
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "b6f2b09dfde88d2647b418bc2028117d1b66738d135360b53388561409f5faf4"
+    },
+    "identical": true
+  },
+  "validate_xlsx": {
+    "command": "lintra validate --flow SYNTHETIC --schema-version v1 --trace T1 --encoding utf8 --input in.txt (3 records, 2 invalid) --errors e.jsonl --summary s.json --xlsx r.xlsx, bundles/embedded as external bundle",
+    "errors_jsonl_sha256": {
+      "xlsx-0.38.0-1": "ed707cd398f6ced7fc0f2a9593f3e131a64d2573eca2853cce1d71bb51da2325",
+      "xlsx-0.38.0-2": "ed707cd398f6ced7fc0f2a9593f3e131a64d2573eca2853cce1d71bb51da2325",
+      "xlsx-0.39.0-1": "ed707cd398f6ced7fc0f2a9593f3e131a64d2573eca2853cce1d71bb51da2325",
+      "xlsx-0.39.0-2": "ed707cd398f6ced7fc0f2a9593f3e131a64d2573eca2853cce1d71bb51da2325"
+    },
+    "note": "r.xlsx and s.json differ between two runs of the same binary (start timestamp, elapsed and one per-run numeric cell); entries below have timestamps replaced before hashing; the per-run numeric cell still differs in sheet1.xml",
+    "xlsx_entries_timestamp_normalised": {
+      "xlsx-0.38.0-1": {
+        "[Content_Types].xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "5bc51505ac2e9ccbaf881beb49f630909fca7771867d59c6e5868c5075bb22cc"
+        ],
+        "_rels/.rels": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "1285b20099c64699001f9d90ea040ca1c177fa99bc3ae8a841128874820f01a4"
+        ],
+        "xl/_rels/workbook.xml.rels": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "835a5b8de8edc54cc25af7a5ac43bd6b8c3b30088a1121963b67d2d398b44830"
+        ],
+        "xl/theme/theme1.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "2ae67d22f62446056cd1529a3c2dbacd366f0983bb6b2ee3960b6ceb5070c5ee"
+        ],
+        "xl/styles.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "b955eec7bf81e3497213a0e029a3d7837f6dd31fc9c30c829ac7358fe294b23c"
+        ],
+        "xl/workbook.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "09ea6fbdf28333f6ed147a41bc3942f71341f554e2d7c0d5bdb79b07723e3437"
+        ],
+        "xl/worksheets/sheet1.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "123c4058286d5290c946aea72b53a065555fe5dae77abc67bc83c0c0f10384d1"
+        ],
+        "xl/worksheets/sheet2.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "b256c55835791dd61025e81990b205f099bc7702c9c799f1eaa8ddc6044bc69c"
+        ],
+        "docProps/core.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "7dc959444c0b978e5218718eb494923378f711a21c4a5b1a6c80675b6391b823"
+        ],
+        "docProps/app.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "893bb3b9a770ac0071f12dcb6c3779c20b7b6364615343788fc4916be009220b"
+        ]
+      },
+      "xlsx-0.39.0-1": {
+        "[Content_Types].xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "5bc51505ac2e9ccbaf881beb49f630909fca7771867d59c6e5868c5075bb22cc"
+        ],
+        "_rels/.rels": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "1285b20099c64699001f9d90ea040ca1c177fa99bc3ae8a841128874820f01a4"
+        ],
+        "xl/_rels/workbook.xml.rels": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "835a5b8de8edc54cc25af7a5ac43bd6b8c3b30088a1121963b67d2d398b44830"
+        ],
+        "xl/theme/theme1.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "2ae67d22f62446056cd1529a3c2dbacd366f0983bb6b2ee3960b6ceb5070c5ee"
+        ],
+        "xl/styles.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "b955eec7bf81e3497213a0e029a3d7837f6dd31fc9c30c829ac7358fe294b23c"
+        ],
+        "xl/workbook.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "09ea6fbdf28333f6ed147a41bc3942f71341f554e2d7c0d5bdb79b07723e3437"
+        ],
+        "xl/worksheets/sheet1.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "b47ac3d0445167c744b90f5d76719852750badb7f6af7f8bfafdd37f0961e8da"
+        ],
+        "xl/worksheets/sheet2.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "b256c55835791dd61025e81990b205f099bc7702c9c799f1eaa8ddc6044bc69c"
+        ],
+        "docProps/core.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "7dc959444c0b978e5218718eb494923378f711a21c4a5b1a6c80675b6391b823"
+        ],
+        "docProps/app.xml": [
+          8,
+          [
+            1980,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "893bb3b9a770ac0071f12dcb6c3779c20b7b6364615343788fc4916be009220b"
+        ]
+      }
+    },
+    "entries_differing_after_normalisation": [
+      "xl/worksheets/sheet1.xml"
+    ]
+  }
+}

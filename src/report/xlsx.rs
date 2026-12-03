@@ -36,7 +36,9 @@ pub enum XlsxReportError {
     },
     SummaryMismatch,
     CounterOverflow,
-    Backend(XlsxError),
+    // Boxed: since zip 9.1 (T-MIG-P8-08) XlsxError alone made every
+    // report/export Result exceed clippy's result_large_err limit.
+    Backend(Box<XlsxError>),
 }
 impl fmt::Display for XlsxReportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -66,14 +68,14 @@ impl Error for XlsxReportError {
             Self::JsonLine { source, .. } => Some(source),
             Self::Diagnostic { source, .. } => Some(source),
             Self::InvalidCode { source, .. } => Some(source),
-            Self::Backend(source) => Some(source),
+            Self::Backend(source) => Some(source.as_ref()),
             _ => None,
         }
     }
 }
 impl From<XlsxError> for XlsxReportError {
     fn from(source: XlsxError) -> Self {
-        Self::Backend(source)
+        Self::Backend(Box::new(source))
     }
 }
 

@@ -55,11 +55,13 @@ tempfile = { version = "=3.27.0", default-features = false }
 
 # Offline schema tooling only (T-P12-05). T-MIG-P8-02: 0.38.0 fixes RUSTSEC-2026-0436
 # (CFB parser panic/OOM) and moves zip from 8.6.0 to the 9.x line (8.6.0 advisories).
-calamine = { version = "=0.38.0", default-features = false }
+# T-MIG-P8-08: 0.39.0 fixes RUSTSEC-2026-0628 (xls/xlsb/ods panics and allocations)
+# and needs zip ^9.1, hence the zip pins at 9.1.3 here and in xtask and the desktop.
+calamine = { version = "=0.39.0", default-features = false }
 
 [dev-dependencies]
 # Read the actual XLSX ZIP/XML in the backend probe; same pure-Rust backend.
-zip = { version = "=9.0.5", default-features = false, features = ["deflate"] }
+zip = { version = "=9.1.3", default-features = false, features = ["deflate"] }
 
 # T-P15-01: controlled release optimization; performance qualification is P17.
 [profile.release]
