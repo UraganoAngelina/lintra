@@ -1,5 +1,5 @@
 {
- "head": "f8a29eb378fabae3fc392513ff608b022dc396f6",
+ "head": "63de35a42fd2b61e88f77de38f9802323d69a6db",
  "full_rows": {
   "contract": 18,
   "bridge": 13,
@@ -92,12 +92,15 @@
   "U-CAD-08": "NOT_STARTED",
   "U-CAD-09": "NOT_STARTED"
  },
+ "cad_bad_citations": [],
+ "validate_snapshot_production_callers": [],
  "checks": {
   "full_scorecard_final_sha": true,
   "localonly_sources_identical": true,
   "installer_digest_consistent": true,
   "product_unchanged_since_final": true,
   "ipc_has_no_historical_operation": true,
-  "not_colleague_ready": true
+  "not_colleague_ready": true,
+  "cad_handoff_map": true
  }
 }

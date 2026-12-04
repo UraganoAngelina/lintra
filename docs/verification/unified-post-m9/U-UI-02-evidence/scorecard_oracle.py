@@ -79,6 +79,56 @@ facts["cad_tasks"] = cad
 checks["not_colleague_ready"] = (bool(open_gates) and re.search(r"^G-MIG-9 PASS:", status, re.M) is not None
     and len(cad) == 9 and all(s == "NOT_STARTED" for s in cad.values()))
 
+# 7. CAD handoff map (R1 of the Codex review): every file:line the dossier cites names the
+# symbol it claims, the CAD preview row starts from validate_snapshot, and the CLI stays audit-only.
+CITES = [
+    ("src/application/snapshot_validation.rs", 8, "pub struct HistoricalSnapshotValidationRequest"),
+    ("src/application/snapshot_validation.rs", 10, "pub proceed_consent: Option<MissingTraceProceedConsent>"),
+    ("src/application/snapshot_validation.rs", 11, "pub origins: Vec<HistoricalOriginAttestation>"),
+    ("src/application/snapshot_validation.rs", 28, "pub fn validate_snapshot("),
+    ("src/application/snapshot_validation.rs", 53, ".resolve_historical_snapshot("),
+    ("src/application/historical_validation.rs", 119, "pub fn confirmation("),
+    ("src/application/historical_validation.rs", 140, "pub fn review("),
+    ("src/application/historical_validation.rs", 152, "pub fn approve_reviewed("),
+    ("src/application/historical_validation.rs", 170, "pub fn history_origins("),
+    ("src/application/historical_validation.rs", 225, "pub fn validate("),
+    ("src/application/historical_validation.rs", 241, "pub fn validate_text("),
+    ("src/application/historical_validation.rs", 288, ".resolve_historical_validation("),
+    ("src/schema/historical.rs", 167, "policy.snapshot.is_some()"),
+    ("src/cli/historical.rs", 85, "fn initialize("),
+    ("src/cli/historical.rs", 98, "fn check("),
+    ("src/cli/historical.rs", 276, "service.validate_text("),
+    ("src/cli/historical.rs", 432, "fn report_approval("),
+    ("tests/cad_history_runtime.rs", 272, ".validate_snapshot("),
+    ("tests/cad_history_runtime.rs", 287, "fn approve("),
+    ("tests/history_existence.rs", 211, ".validate_snapshot("),
+    ("src/application/history_existence.rs", 29, "pub struct HistoricalOriginAttestation"),
+    ("src/application/history_existence.rs", 51, "pub fn from_document("),
+    ("src/domain/persistence/consent.rs", 10, "pub struct MissingTraceProceedConsent"),
+    ("src/application/session.rs", 520, "pub fn absent_traces("),
+    ("src/application/session.rs", 530, "pub fn with_proceed_consent("),
+    ("src/persistence/key_file.rs", 70, "pub fn load("),
+    ("src/persistence/sqlite/mod.rs", 186, "pub fn open("),
+    ("src/application/history_audit.rs", 132, "pub struct HistoricalAuditService"),
+    ("src/persistence/mod.rs", 303, "pub trait PersistentContextRepository"),
+]
+bad_cites = [f"{f}:{n}" for f, n, needle in CITES
+             if needle not in (Path(f).read_text().splitlines()[n - 1:n] or [""])[0]]
+dossier = (V / "U-UI-02.md").read_text()
+preview_row = next((l for l in dossier.splitlines() if l.startswith("| Preview snapshot CAD |")), "")
+# git grep exits 1 when nothing matches, which is the expected case here.
+found = subprocess.run(["git", "grep", "-n", r"\.validate_snapshot(", "--", "src", "apps"],
+                       capture_output=True, text=True)
+assert found.returncode in (0, 1), found.stderr
+producers = [l for l in found.stdout.splitlines()
+             if not l.startswith("src/application/snapshot_validation.rs")]
+cli = Path("src/cli/historical.rs").read_text()
+facts["cad_bad_citations"] = bad_cites
+facts["validate_snapshot_production_callers"] = producers
+checks["cad_handoff_map"] = (bad_cites == [] and "validate_snapshot" in preview_row
+    and "validate_text`" not in preview_row.split("|")[2]
+    and producers == [] and "validate_snapshot" not in cli and "validate_text(" in cli)
+
 facts["checks"] = checks
 Path(sys.argv[1]).write_text(json.dumps(facts, indent=1) + "\n")
 print(json.dumps(checks))

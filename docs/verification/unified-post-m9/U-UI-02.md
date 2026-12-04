@@ -50,6 +50,7 @@ in [scorecard-oracle.json](U-UI-02-evidence/scorecard-oracle.json).
 | `product_unchanged_since_final` | dopo `39c1ffa` solo documentazione |
 | `ipc_has_no_historical_operation` | le 32 operazioni del client (`RequestPayloads` in `ipc.ts`) sono tutte gestite dall'adapter e nessuna, né alcun ramo dell'adapter, riguarda storico, archivio, snapshot, approvazione, namespace, origini, consenso o commit |
 | `not_colleague_ready` | nello stato unificato G-MIG-9 è PASS, i gate CAD/SIOC/OPS/PERF/REL sono NOT_VERIFIED e U-CAD-01..09 sono NOT_STARTED |
+| `cad_handoff_map` | ogni file:riga citato dall'handoff (29) contiene il simbolo indicato; la riga «Preview snapshot CAD» parte da `validate_snapshot` e non da `validate_text`; `validate_snapshot` non ha chiamanti di produzione in `src` e `apps`; la CLI storica chiama `validate_text` e non `validate_snapshot` |
 
 ## Scorecard sul codice finale `39c1ffa`
 
@@ -96,20 +97,38 @@ Limiti che restano veri su questa scorecard (dettaglio in G-MIG-9):
 - L'app non usa chiavi né archivi (`LOCAL_DATA_INVENTORY.md`, riga «Chiave
   comune»). La root target degli archivi per account è
   `%LOCALAPPDATA%/Lintra/archives`, da collegare in U-OPS-03.
-- Il core ha il flusso completo, usato oggi solo dalla CLI
-  (`lintra history init|check|preview`, `docs/HISTORICAL_CLI.md`) e dai test
-  (`tests/cad_*.rs`, `tests/cli_history.rs`, `tests/history_*.rs`,
-  `tests/persistence_*.rs`, `src/schema/cad_golden_tests.rs`).
+- Il core ha due producer storici distinti (R1 della review):
+  - **snapshot CAD**: `HistoricalValidationService::validate_snapshot`
+    (`src/application/snapshot_validation.rs:28`) con
+    `HistoricalSnapshotValidationRequest` (`:8`: `validation`,
+    `proceed_consent`, `origins`). Risolve il profilo con
+    `resolve_historical_snapshot` (`:53`) e lo compila con
+    `compile_historical_snapshot`. Nessun chiamante di produzione: lo usano
+    solo i test (`tests/cad_history_runtime.rs:272`,
+    `tests/history_existence.rs:211`). È l'ingresso richiesto da
+    `MIGRATION_SCOPE_PARITY.md` per i profili snapshot CAD;
+  - **audit/cross-run**: `validate` e `validate_text`
+    (`src/application/historical_validation.rs:225,241`) risolvono con
+    `resolve_historical_validation` (`:288`); il compilatore audit/cross-run
+    rifiuta una policy snapshot (`compile_history_bytes`,
+    `src/schema/historical.rs:167`). Su un profilo CAD danno un errore prima
+    della preview.
+- La CLI `lintra history preview` (`docs/HISTORICAL_CLI.md`) chiama solo
+  `validate_text` (`src/cli/historical.rs:276`): è audit-only e non copre il
+  flusso snapshot CAD. Non va usata come modello del percorso CAD né
+  «promossa» con un flag (`PROMPT_ZERO_AGENT.md` punto 5).
+- Test del flusso CAD: `tests/cad_*.rs`, `tests/history_existence.rs`,
+  `src/schema/cad_golden_tests.rs`; persistenza in `tests/persistence_*.rs`.
 
 ### API del core da riusare
 
 | Bisogno | Dove nel core | Nota per la UI |
 |---|---|---|
 | Aprire archivio e chiave | `FilePersistenceKeyProvider::load` (`src/persistence/key_file.rs:70`), `SQLitePersistenceAdapter::open` (`src/persistence/sqlite/mod.rs:186`); `history init/check` in `src/cli/historical.rs:85,98` | Percorsi scelti dal backend, mai dal JS; custodia e recovery della chiave in U-OPS-05 |
-| Preview storica | `HistoricalValidationService::validate` / `validate_text` (`src/application/historical_validation.rs:225,241`) | Stessa preparazione Full; esito `HistoricalValidationOutcome` |
-| Review esatta | `HistoricalValidationPreview::review` → `HistoricalReview` (`:140`), `confirmation()` (`:119`, forma `APPROVE <revisione> <fingerprint>`), `base_generation`, `candidate_revision` | La conferma lega la decisione al candidato mostrato; il candidato resta un handle nel backend (U-CAD-02) |
-| Approvazione con CAS | `approve_reviewed` (`:152`); esiti `already_committed`, `commit_outcome_unknown` e conflitto CAS come nella CLI (`src/cli/historical.rs:432`) | Nessun retry automatico di una scrittura ambigua, nessun rollback inventato |
-| Origini C1, omissioni, consenso | `history_origins()` (`:170`), `HistoricalOriginClaim`/`HistoricalOriginAttestation` (`src/application/history_existence.rs:19,29`), `absent_traces`, `with_proceed_consent`, `MissingTraceProceedConsent` (`src/application/session.rs:520,530`) | PROCEED non equivale a Complete (U-CAD-04) |
+| Preview snapshot CAD | `HistoricalValidationService::validate_snapshot` con `HistoricalSnapshotValidationRequest` (`src/application/snapshot_validation.rs:28,8`) | Solo Full su flow, `submission_id` esplicito; esito `HistoricalValidationOutcome`, comune agli altri producer. Non `validate`/`validate_text`, che sono audit/cross-run |
+| Review esatta | `HistoricalValidationPreview::review` → `HistoricalReview` (`src/application/historical_validation.rs:140`), `confirmation()` (`:119`, forma `APPROVE <revisione> <fingerprint>`), `base_generation`, `candidate_revision` | La conferma lega la decisione al candidato mostrato; il candidato resta un handle nel backend (U-CAD-02) |
+| Approvazione con CAS | `approve_reviewed` (`src/application/historical_validation.rs:152`; uso CAD in `tests/cad_history_runtime.rs:287`); esiti `already_committed`, `commit_outcome_unknown` e conflitto CAS come li riporta la CLI (`src/cli/historical.rs:432`) | Nessun retry automatico di una scrittura ambigua, nessun rollback inventato |
+| Origini C1, omissioni, consenso | In ingresso: campi `origins` (`HistoricalOriginAttestation`, `src/application/history_existence.rs:29`, da `from_document` `:51`) e `proceed_consent` (`MissingTraceProceedConsent`, `src/domain/persistence/consent.rs:10`) della richiesta snapshot. In review: `history_origins()` (`src/application/historical_validation.rs:170`, `HistoricalOriginReview`). Sessione: `absent_traces`, `with_proceed_consent` (`src/application/session.rs:520,530`) | PROCEED non equivale a Complete (U-CAD-04) |
 | Audit storico | `HistoricalAuditService` (`src/application/history_audit.rs:132`), `HistoricalAuditSummary` | Diff in streaming, niente bulk nel JS |
 | Consultazione storico | `PersistentContextRepository` (`src/persistence/mod.rs:303`): `load_current_snapshot`, `load_snapshot`, `load_submission`, `load_submission_page`, `load_history_facts`, `resolve_commit`, `current_generation` | La CLI non ha un comando di lettura: U-CAD-07 parte da qui, con paging Rust |
 
@@ -117,11 +136,11 @@ Limiti che restano veri su questa scorecard (dettaglio in G-MIG-9):
 
 | Task | Gate | Partenza |
 |---|---|---|
-| U-CAD-01 scope storico Tauri | G-CADUI0 | tabella sopra; decide funzioni library e permessi, senza copiare norme in Rust dell'adapter o nel JS |
+| U-CAD-01 scope storico Tauri | G-CADUI0 | tabella sopra, a partire da `validate_snapshot`; decide funzioni library e permessi, senza copiare norme in Rust dell'adapter o nel JS |
 | U-CAD-02 DTO e preview non forgiabile | G-CADUI1 | handle del candidato nel backend, DTO versionati entro IPC v1 (1 MiB, profondità 32) |
 | U-CAD-03 preflight archivio, chiave, namespace | G-CADUI1 | `key_file.rs`, `SQLitePersistenceAdapter::open`, U-OPS-05; nessun percorso arbitrario dal JS |
-| U-CAD-04 origini C1, omissioni, consenso | G-CADUI1 | `history_existence.rs`, `session.rs` |
-| U-CAD-05 preview e gating Unknown/Partial | G-CADUI2 | `HistoricalValidationOutcome`; un Partial/Unknown non è approvabile |
+| U-CAD-04 origini C1, omissioni, consenso | G-CADUI1 | `origins` e `proceed_consent` di `HistoricalSnapshotValidationRequest`; `history_existence.rs`, `consent.rs` |
+| U-CAD-05 preview e gating Unknown/Partial | G-CADUI2 | `validate_snapshot` → `HistoricalValidationOutcome`; un Partial/Unknown non è approvabile |
 | U-CAD-06 review e commit CAS | G-CADUI2 | `review`, `confirmation`, `approve_reviewed`; export secondo U-OPS-04 |
 | U-CAD-07 lettura storico e isolamento account | G-CADUI2 | `PersistentContextRepository`; root per account di U-OPS-03 |
 | U-CAD-08 end-to-end T1/T2/T3 | G-CADUI3 | `tests/cad_*.rs` come oracoli; due namespace, annullamenti L1, restart |
@@ -138,6 +157,18 @@ Limiti che restano veri su questa scorecard (dettaglio in G-MIG-9):
 - Chiave mai nel JS, nei log o nei report; IPC v1 senza dati massivi.
 - Solo fixture sintetiche.
 
+## Review Codex
+
+Round 1 su `63de35a`: un MAJOR (R1). L'handoff indicava
+`validate`/`validate_text` come preview storica e la CLI come utente del
+flusso completo. Verificato sui sorgenti: quei due ingressi risolvono il
+profilo con `resolve_historical_validation` e il compilatore audit/cross-run
+rifiuta una policy snapshot (`src/schema/historical.rs:167`); il producer CAD
+è `validate_snapshot`, che riceve origini e consenso e oggi è usato solo dai
+test; la CLI chiama solo `validate_text`. Corretti il punto di partenza, la
+tabella delle API (preview, origini e consenso) e le righe U-CAD-01/04/05;
+aggiunto all'oracle il controllo `cad_handoff_map`.
+
 ## Cosa NON dichiara
 
 - Non dichiara l'app pronta per i colleghi: mancano CAD storico, SIOC
@@ -150,8 +181,9 @@ Limiti che restano veri su questa scorecard (dettaglio in G-MIG-9):
 
 | Verifica | Esito |
 |---|---|
-| `python3 docs/verification/unified-post-m9/U-UI-02-evidence/scorecard_oracle.py <out>` | PASS, exit 0, sei controlli veri |
+| `python3 docs/verification/unified-post-m9/U-UI-02-evidence/scorecard_oracle.py <out>` | PASS, exit 0, sette controlli veri |
 | Caso negativo: in un worktree usa e getta, `history_preview` aggiunta a `RequestPayloads` e committata | exit 1: `ipc_has_no_historical_operation` e `product_unchanged_since_final` falsi |
+| Casi negativi di `cad_handoff_map` (worktree usa e getta): riga della preview riportata a `validate`/`validate_text`; una riga inserita in testa a `snapshot_validation.rs` | falso in entrambi; nel secondo le cinque citazioni di quel file risultano errate, exit 1 |
 | `python3 scripts/check_unified_plan.py` | PASS |
 | `git diff --check`, link relativi del dossier | PASS |
 | Suite Rust/Node, CI | NOT_RUN: nessun file di prodotto cambiato; le prove del codice finale sono di P9-06 |
@@ -163,8 +195,8 @@ Già disponibili U-OPS-03 e U-NORM-04 (WAITING_INTEGRATION) e U-PERF-02.
 
 ## Rischi residui
 
-- Le righe di codice citate nell'handoff valgono per `f8a29eb`; U-CAD-01 le
-  deve rileggere sulla propria base.
+- Le righe di codice citate nell'handoff valgono per `f8a29eb` (controllate
+  da `cad_handoff_map`); U-CAD-01 le deve rileggere sulla propria base.
 - L'oracle fotografa lo stato di U-UI-02: quando U-CAD-02 aggiungerà le
   operazioni storiche, `ipc_has_no_historical_operation` diventerà falso per
   costruzione. Riconosce un'operazione storica dal nome: un nome senza
