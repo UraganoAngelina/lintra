@@ -1,6 +1,8 @@
 # T-MIG-P9-05 — Aggiornamento ARCH/DET/PLAN/ADR e status
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 2
+APPROVED su `b324025` (`lintra-review-handoffs/T-MIG-P9-05-CODEX-REVIEW.md`),
+integrazione autorizzata con fast-forward di `integration`. Prerequisiti
 T-MIG-P9-03 e T-MIG-P9-04 DONE (chiusura `73905f9`). Branch
 `work/T-MIG-P9-05` da `integration` `73905f9`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p9-05`.
@@ -34,7 +36,7 @@ la migrazione. G-MIG-9 resta NOT_VERIFIED (P9-06 e P9-07); G-REL aperto.
 |---|---|---|
 | Documenti-to-update vuoto | gate documentale: 52 documenti che nominano Slint, tutti classificati, `documents_to_update: []` ([inventario](T-MIG-P9-05-doc-inventory.json)); rilettura semantica dei documenti aggiornati contro codice e dossier (round 2: R1); sezione «Documenti da aggiornare» di `IMPLEMENTATION_STATUS.md` | PASS. Il gate prova classificazione, link e perimetro, non il senso dei testi: quello lo prova la rilettura |
 | Collegati ad ADR | ARCH §39D, DET Addendum B, N-24 del PLAN, `MIGRATION_DECISIONS_CURRENT` e CNF-03 rinviano ad ADR-MIG-001; ADR-MIG-001 registra l'esito con i link ai dossier; ADR-MIG-002 rinvia a G-MIG-1/8 | PASS |
-| Aggiornamenti revisionati | review Codex: round 1 CHANGES_REQUESTED (R1, R2), round 2 | in attesa |
+| Aggiornamenti revisionati | review Codex: round 1 CHANGES_REQUESTED (R1, R2), round 2 APPROVED su `b324025` | PASS |
 
 ## Rework del round 1
 
@@ -90,6 +92,15 @@ corretta:
 importa con `?raw`). Ora sono documentazione solo `docs/**.md`, i Markdown
 della radice e i due README nominati (`apps/lintra-desktop/README.md`,
 `spikes/tauri-runtime/README.md`), che nessun file di build referenzia.
+
+## Review e chiusura
+
+Round 1 su `1a0a5f2`: CHANGES_REQUESTED (R1 MAJOR, R2 MINOR), corretti in
+`b324025` come descritto sopra. Round 2 **APPROVED** su `b324025`: R1 e R2
+risolti, nessun nuovo rilievo. Codex ha rieseguito gate, inventario, casi
+negativi (compreso `OFL.md`), `check_unified_plan.py` e `git diff --check`,
+e ha riletto i testi contro codice e dossier. Suite Rust/Node e CI remota
+NOT_RUN per il diff solo documentale.
 
 ## Metodo
 

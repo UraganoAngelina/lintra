@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **107/128 DONE;21 rimanenti** (18U-* e3T-MIG).
+Conteggio unificato: **108/128 DONE;20 rimanenti** (18U-* e2T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -154,7 +154,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-02 | T-MIG-P9-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-02.md) | piano in RUNBOOK_RELEASE.md (coesistenza, rollback verso Slint, rollback dell'app Tauri); rollback verso la release Slint qualificata lintra-ui 0.1.1-rc.1 (aa7be4f, CI41036453232, digest T-P16-08) con l'app Tauri aperta: CachyOS (legacy_rollback_smoke.py, più la negativa con digest sbagliato) e Windows 11 VM account standard (windows_legacy_probe.ps1), dati Tauri invariati; rollback Tauri con installer rc.3/rc.4 della ricevuta Desktop47133317441 su 2edfe80: downgrade diretto rifiutato (exit 2), disinstallazione con dati conservati, rc.3 installato e fase rollback PASS con gli stessi hash; snapshot ripristinato; nessuna modifica a prodotto o ui/; bbdfc8b; review Codex round 1 APPROVED | Rollback e coesistenza PASS con limiti: rc.4→rc.3 dello stesso sorgente, Full solo da CLI tornando a Slint, nessuna compatibilità di storage provata; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-03 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-03.md) | cutover approvato dall'autore il 4/12: app desktop 0.1.1-rc.3, source 2edfe80 (CI47133309429 e Desktop47133317441 success), tag annotato desktop-v0.1.1-rc.3 (8455b0fa) pushato da solo su autorizzazione; manifest e SHA256SUMS di 8 artefatti (installer rc.3 7bcead8b, exe Linux e Windows con BUILD.json), digest di SBOM/notice/lock a 2edfe80, supply chain PASS, dist Linux = CI; firma Full valida (regola P9-08 vuota); archivi Slint di rollback conservati fuori dal repository; sezione nel runbook; 1336086; review Codex round 1 APPROVED | Artefatti solo locali senza backup; dist Windows non ricostruito; nessuna distribuzione (G-REL); INTERNAL_USE a P9-05; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-04 | T-MIG-P9-03 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-04.md) | Slint rimosso (ui/, spikes/ui-prototype, workflow UI, prodotto ui di release.py e xtask): workspace a un membro, lock 544→102 pacchetti senza aggiunte, albero di lintra invariato; guard «nessuno Slint» in check_workspace.py anche sul lock desktop; sorgente nei tag ui-v0.1.1-rc.1 (aa7be4f) e slint-legacy-final (1ae43d6) su origin; CI47335283435 e Desktop47335288990 success su 9a95fdd (Linux e Windows MSVC); review Codex R1 APPROVED, R1 MINOR chiuso | G-MIG-9 NOT_VERIFIED; regola firma Full non vuota su questo cleanup (decisione in P9-06/07) |
-| T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-05.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-05.md) | ARCH/DET/PLAN, ADR-MIG-001/002/003, registro MIG, CNF-03, status e guide operative allineati al cutover e al ritiro di Slint; descrizioni correnti collegate ai gate G-MIG-2..8 con i limiti dei dossier; gate documentale T-MIG-P9-05-doc-gate.py: 52 documenti classificati, documents_to_update vuoto, perimetro solo documentale (OFL.md runtime rifiutato); 1a0a5f2+b324025; review Codex round 1 CHANGES (R1 MAJOR, R2 MINOR), round 2 APPROVED | QG-8 PASS per la migrazione; solo documentazione, CI NOT_RUN; regola firma Full non vuota (due README non nel bundle, decisione in P9-06/07); G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-06.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-07.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-08.md) | Full accettato dall'autore il 4/12 su 2baa48d ([report di firma](docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md)); scorecard Full rieseguita su 2baa48d: Linux PASS 44/44 (contratto 18, bridge 13, nativo 12 + XLSX = CLI), riga Windows PENDING per decisione dell'autore con 31/31 test Full MSVC ok nella CI 2edfe80; visibilità capability: security_audit.py 27/27 (mozilla.org ammesso, regressione da P8-02), solo lintra_ipc, operazioni inventate rifiutate, nessuna operazione storica/approvazione/persistenza; regola di cutover sui file di prodotto provata su 8 alberi sintetici; a80e80c; review Codex round 2 APPROVED | Firma valida per P9-03 solo con file di prodotto identici a 2baa48d; Windows 11 nativo non riprovato; G-MIG-9 NOT_VERIFIED |
@@ -1097,3 +1097,15 @@ in P9-06/P9-07. Review Codex round 1 APPROVED
 chiusura. Integrazione autorizzata: fast-forward di integration, nessun push
 di integration. Prossima tecnicamente disponibile T-MIG-P9-05 (aggiornamento
 ARCH/DET/PLAN/ADR e status).
+
+Chiusura T-MIG-P9-05, 4 dicembre 2026: **DONE**, **108/128 (84,4%)**, 20
+rimanenti. Autore Claude Code, commit 1a0a5f2 e b324025 su base 73905f9.
+Documenti di architettura, ADR, registri e guide operative descrivono l'app
+Tauri come GUI corrente e Slint come prodotto legacy nei tag di archivio; le
+descrizioni correnti rinviano ai gate G-MIG-2..8 senza convertire in PASS i
+limiti dichiarati (export su share reale, U-OPS-03, frame Windows
+NOT_MEASURED, eccezioni supply chain al 2/3/2027). Solo documentazione: suite
+e CI non eseguite. Review Codex round 1 CHANGES_REQUESTED, round 2 APPROVED
+(`lintra-review-handoffs/T-MIG-P9-05-CODEX-REVIEW.md`). Integrazione
+autorizzata: fast-forward di integration, nessun push. Prossima tecnicamente
+disponibile T-MIG-P9-06 (release finale e prove cross-OS post cleanup).
