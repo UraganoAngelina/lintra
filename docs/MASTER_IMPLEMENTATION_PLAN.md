@@ -8,6 +8,9 @@
 > N-19/N-20/QG-5/QG-7 si attuano nei gate MIG; DEC-SIOC-HIST-02 supera
 > prospetticamente l'audit-only per nuovi profili. Le task e milestone
 > originali sottostanti restano storicizzate, senza nuovi DONE impliciti.
+> Il cutover all'app React/Tauri (T-MIG-P9-03) e la rimozione di Slint
+> (T-MIG-P9-04, 4 dicembre 2026) chiudono la coesistenza: la fase P16 sotto è
+> storia del prodotto legacy, con sorgente nei tag `ui-v0.1.1-rc.1` e `slint-legacy-final`.
 
 | | |
 |---|---|
@@ -118,7 +121,7 @@ Ogni riga è un vincolo da rispettare. Modificarne uno richiede una nuova decisi
 | N-21 | Modalità ibrida: snapshot incorporato + cartella esterna prioritaria; fallback a livello di bundle, mai misto; cartella incompleta o schema mancante = errore; `schema_format_version` verificato | ARCH §39C.2 |
 | N-22 | JSONL UTF-8 senza BOM, `\n`, **identico byte per byte** tra OS; XLSX formato principale per gli analisti (celle di dato come testo); CSV solo RFC 4180; timestamp UTC | ARCH §39C.3; DET Addendum A.2 |
 | N-23 | Release solo da CI, immutabili, `SHA256SUMS`; Windows `msvc` sul runner Windows; nessuna firma Authenticode; tre ambiti (sorgente, binari, dati) | ARCH §39B.2, §39C.4–5 |
-| N-24 | Nuovo adapter React/TS strict/Tauri2 separato dopo G-MIG-0; Rust possiede norme/dati/job, IPC bounded e una validazione per istanza; parità LocalOnly+Full, redesign e prove per OS. Slint conserva il proprio contratto fino a parità/rollback qualificati | [ADR-MIG-001](adr/ADR-MIG-001.md); ARCH §39D; DET Addendum B legacy |
+| N-24 | Nuovo adapter React/TS strict/Tauri2 separato dopo G-MIG-0; Rust possiede norme/dati/job, IPC bounded e una validazione per istanza; parità LocalOnly+Full, redesign e prove per OS. Slint ha conservato il proprio contratto fino al cutover (T-MIG-P9-03) ed è stato rimosso in T-MIG-P9-04 | [ADR-MIG-001](adr/ADR-MIG-001.md); ARCH §39D; DET Addendum B legacy |
 | N-25 | Auditabilità: versione software, versione e hash schema, versioni reference data, input (nome, dimensione, SHA-256), opzioni, timestamp UTC | ARCH §35, §39C.3 |
 | N-26 | Nessuna dipendenza, framework o database aggiunti «perché potrebbero servire» | Prompt di pianificazione §9 |
 | N-27 | La formalizzazione dei tracciati regionali precede le attività di sviluppo (gate G0), salva autorizzazione P1/P2 anticipata | Prompt di pianificazione §4.4; A-02 |
@@ -445,6 +448,7 @@ Formato di ogni scheda: **Obiettivo** · **Motivazione e priorità** · **Prereq
 - **Passo successivo:** P13/P16.
 
 ### P16 — Interfaccia desktop (Slint)
+- **Stato 4 dicembre 2026:** fase storica; Slint ritirato in T-MIG-P9-04 ([ADR-MIG-001](adr/ADR-MIG-001.md)).
 - **Obiettivo:** UI desktop congruente al mockup (§39D.4), worker thread, tabella virtualizzata che legge dal JSONL, export, attribuzione Slint, test visivi in CI.
 - **Motivazione e priorità:** Media; dopo la stabilizzazione di core e CLI (DET §150 J).
 - **Prerequisiti:** P7, P8, P12; spike: T-P16-00.
@@ -727,6 +731,8 @@ Ogni scheda riporta: **Obiettivo/comportamento · Rif. e prerequisiti · File ·
 **T-P15-07 — Test cross-OS e di bundle.** Obiettivo: JSONL identico byte per byte tra i runner (un job confronta gli output prodotti dai due OS); bundle estratto in cartella con spazi e lanciato da working directory diversa; precedenza esterna su incorporata. Rif.: ARCH §39C.3, §43; DET Addendum A.4. Prereq.: T-P15-03, T-P15-05. File: workflow, `tests/*`. Accettazione: **M5** (con M4).
 
 ### 10.18 Fase P16 — Interfaccia desktop (Slint)
+
+Fase storica: `ui/` e il prototipo sono stati rimossi in T-MIG-P9-04; il sorgente è nei tag `ui-v0.1.1-rc.1` e `slint-legacy-final`.
 
 **T-P16-00 — Collaudo del prototipo.** Obiettivo: verificare i criteri di ARCH §39D.6 sul prototipo esistente: geometria entro tolleranza rispetto al riferimento del mockup; scorrimento con 300.000 e 1.000.000 di righe; output visivo identico tra runner Linux e Windows. Rif.: ARCH §39D.5–6. Prereq.: T-P1-03 (CI), PNG di riferimento esportati dal mockup a 1× e 2×. File: `docs/ui/SPIKE_REPORT.md`. Casi limite: elencare le deviazioni note (scrollbar, interlinea, menu, soglia grezza). Accettazione: esito scritto; se un criterio fallisce, il piano B è `egui` con la stessa definizione di congruenza (DEC-10).
 

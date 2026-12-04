@@ -1,5 +1,11 @@
 # Chiave comune e bundle Slint privato portabile
 
+> **Storico (T-MIG-P9-05, 4 dicembre 2026):** il client Slint e il suo bundle
+> portabile sono stati ritirati in T-MIG-P9-04 (sorgente nei tag
+> `ui-v0.1.1-rc.1` e `slint-legacy-final`). Restano validi il contratto della
+> chiave comune e le regole della CLI (`--key-id` e `--key-file` espliciti).
+> Provisioning e chiave per l'app desktop non sono definiti da questo documento.
+
 Contratto di T-PERSIST-10,4novembre2026. Fonte vincolante:
 [PERSIST-KEY-PROVISIONING-01](verification/PERSIST-KEY-PROVISIONING-01-ratification.md).
 Non è un installer, una rotazione, un restore SQLite o una preparazione di

@@ -83,6 +83,29 @@ La voce N-24 del master originale rinvia qui, con applicabilità esplicita.
 Gli ADR di OS/security e i contratti MIG successivi non possono spostare
 norme nel renderer, indebolire CAS/immutabilità o abbassare i gate.
 
+## Esito: cutover e ritiro di Slint (aggiornamento 4 dicembre2026)
+
+Registrazione, in T-MIG-P9-05, dell'esecuzione delle condizioni fissate qui
+sopra. Non è una nuova decisione e non chiude G-MIG-9.
+
+- Parità LocalOnly: [T-MIG-P9-01](../verification/unified-post-m9/T-MIG-P9-01.md).
+- Signoff Full dell'autore («Accetto», 4/12, su `2baa48d`):
+  [T-MIG-P9-08](../verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md).
+- Rollback verso Slint dimostrato su CachyOS e Windows 11:
+  [T-MIG-P9-02](../verification/unified-post-m9/T-MIG-P9-02.md).
+- Cutover controllato approvato dall'autore: app desktop `0.1.1-rc.3`, source
+  `2edfe80`, tag `desktop-v0.1.1-rc.3`
+  ([T-MIG-P9-03](../verification/unified-post-m9/T-MIG-P9-03.md)).
+- Slint rimosso dal repository e dal grafo dei prodotti; sorgente nei tag
+  `ui-v0.1.1-rc.1` e `slint-legacy-final`, rollback dagli archivi qualificati
+  `lintra-ui 0.1.1-rc.1`
+  ([T-MIG-P9-04](../verification/unified-post-m9/T-MIG-P9-04.md)).
+
+Da qui, «Slint resta operativo e verificato durante la migrazione» descrive un
+periodo concluso: test e contratti Slint non si applicano più a eseguibili del
+repository. Restano aperti T-MIG-P9-06/07 (G-MIG-9) e G-REL; la regola di
+riuso della firma Full di T-MIG-P9-08 vale per lo SHA finale.
+
 ## Testo N-24 precedente conservato come storia
 
 «UI: Slint, eseguibile separato, renderer software di riferimento, font

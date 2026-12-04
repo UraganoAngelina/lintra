@@ -3,7 +3,9 @@
 Verificato sul codice post-M9 con U-FIX-03/04, novembre 2026. Le colonne
 «corrente» descrivono sorgenti effettivi; la root Tauri è un requisito da
 integrare, non una directory già creata o una prova multi-account superata. Le righe del desktop Tauri (spool, XLSX,
-WebView) sono aggiornate con T-MIG-P7-03, 27 novembre 2026.
+WebView) sono aggiornate con T-MIG-P7-03, 27 novembre 2026. Slint è stato rimosso
+in T-MIG-P9-04 (4 dicembre 2026): le voci «Slint» qui sotto descrivono il
+prodotto legacy ritirato, utile solo al rollback, non un percorso del repository.
 
 | Superficie | Percorso corrente / proprietario | Contenuto e durata effettivi | Destinazione Tauri / qualifica residua |
 |---|---|---|---|
@@ -31,7 +33,7 @@ Root target Windows: `%LOCALAPPDATA%/Lintra`; Linux solo personale:
 `$XDG_DATA_HOME/Lintra`, fallback `$HOME/.local/share/Lintra`. App e asset statici
 Windows in Program Files; nessun database mutabile presso l'eseguibile.
 Questi percorsi target richiedono provisioning e ACL nativi: non sono ancora
-il comportamento automaticamente attestato di Slint o della CLI.
+il comportamento automaticamente attestato della CLI.
 
 I report normativi e il riepilogo umano CLI sono output intenzionali: possono
 mostrare diagnostici o basename selezionati dall'operatore. Non sono log tecnici

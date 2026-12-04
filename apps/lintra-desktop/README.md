@@ -1,6 +1,8 @@
 # Lintra desktop
 
-Adapter React/Tauri affiancato a CLI e Slint; P4 in sviluppo, non release utenti.
+App desktop React/Tauri, GUI di riferimento dal cutover `0.1.1-rc.3`
+(T-MIG-P9-03); Slint rimosso in T-MIG-P9-04. Non è una release per utenti:
+la distribuzione richiede G-REL.
 Manifest e lock separati; preparazione e worker LocalOnly collegati alla library.
 Shell P5-01: sezioni Analisi/Risultati/Informazioni e tema Sistema/Chiaro/Scuro
 (solo di sessione). P5-02: selezione flusso, versione esplicita e tracciato
@@ -19,7 +21,7 @@ precedente. P5-07: Informazioni con versione, provenienza
 della selezione e dell'ultimo report (da `report_about`, separate) e testo
 integrale delle licenze distribuite (`public/THIRD_PARTY_NOTICES`, hash in
 `assets-provenance.json`). Nessuna notice Slint: questo eseguibile non contiene
-Slint, che conserva `AboutSlint` nella UI legacy. P5-09: «Tipo di analisi»
+Slint (l'attribuzione `AboutSlint` stava nella UI legacy, ritirata). P5-09: «Tipo di analisi»
 esplicito (Singolo tracciato / Flusso completo); in Full un file nativo per
 ogni tracciato dello schema e i parametri dichiarati con il tipo dichiarato,
 inviati a Rust uno alla volta. Tracciati richiesti e valori ammessi li decide
@@ -67,7 +69,8 @@ aspetta anche l'ack React/IPC dopo il rendering. Entrambi terminano con exit 0
 e un marker fisso soltanto sul percorso riuscito. Un harness deve imporre un
 timeout e isolare le directory dati della WebView. Non sono prove di release.
 
-Font e licenza OFL sono copie byte-identiche dei file già forniti per Slint.
+Font e licenza OFL sono copie byte-identiche dei file forniti per Slint, ora
+nel tag `slint-legacy-final`.
 Provenienza e fonti dei token in `assets-provenance.json`; palette blu/cyan
 ratificata, contrasti di testo mantenuti. La baseline WebView è distinta da
 Slint. Il nome nell'header è una semplice etichetta: gli artwork separati del

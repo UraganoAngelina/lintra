@@ -4,7 +4,8 @@
 > **Delta approvato 2026-11-10:** [ADR-POST-M9-001](unified-post-m9/RATIFICATION_2026-11-10.md)
 > e [master unificato](unified-post-m9/MASTER_PLAN_UNIFICATO.md) integrano il
 > presente documento per UI Tauri/IPC bounded, file per account, export shared
-> con consenso, soft budget e recovery. Addendum B resta contratto Slint legacy;
+> con consenso, soft budget e recovery. Addendum B è il contratto Slint legacy,
+> ritirato dopo il cutover (T-MIG-P9-04);
 > firme IPC nuove si qualificano in MIG-P2. Per §170,
 > [DEC-SIOC-HIST-02](normative/DEC-SIOC-HIST-02.md) ratifica enforcement PK
 > cross-run prospettico; nessuna mutazione retroattiva di codec, HMAC o golden.
@@ -3963,7 +3964,7 @@ Creare:
 
 ## Milestone J — UI
 
-Dopo stabilizzazione CLI/core. Slint resta separato da library/CLI, come da ARCH §39D.
+Dopo stabilizzazione CLI/core. Slint è rimasto separato da library/CLI, come da ARCH §39D, fino al ritiro in T-MIG-P9-04; l'app React/Tauri che lo sostituisce ha workspace e lock propri ([ADR-MIG-001](adr/ADR-MIG-001.md)).
 
 ---
 
@@ -4540,6 +4541,12 @@ Aggiunta alla checklist di code review (§163):
 > validazione per istanza, IPC typed/bounded e risultati paginati; firme e
 > ownership concrete saranno qualificate in MIG-P2. Nessuna norma in TS,
 > nessun Full/approval simulato, nessuna CI legacy trasformata in prova WebView.
+>
+> **Stato 4 dicembre2026 (T-MIG-P9-05):** dopo il cutover (T-MIG-P9-03) Slint è
+> stato rimosso dal repository (T-MIG-P9-04): B.1–B.3 descrivono il prodotto
+> legacy, con sorgente nei tag `ui-v0.1.1-rc.1` e `slint-legacy-final` e rollback
+> dagli archivi qualificati `lintra-ui 0.1.1-rc.1`
+> ([RUNBOOK_RELEASE](RUNBOOK_RELEASE.md)).
 
 Concretizza `ARCHITECTURE.md` §39D.
 

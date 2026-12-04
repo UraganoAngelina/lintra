@@ -40,7 +40,8 @@ per-file. Il flag non ignora input/bundle protetti, errori, cancellazione,
 budget o vincoli del validatore. La pubblicazione storica resta nel callback
 reale che precede l'approvazione CAS, e un errore la impedisce.
 
-Slint usa lo stesso servizio nel worker export: il primo tentativo mostra il
+Storico (Slint, ritirato in T-MIG-P9-04): Slint usava lo stesso servizio nel
+worker export: il primo tentativo mostra il
 verdetto Rust e la checkbox di consenso quando necessario. La scelta riguarda
 il report catturato dalla finestra. Cambio path/formato o riapertura la
 azzera. Overwrite e consenso destinazione sono scelte indipendenti e restano

@@ -123,4 +123,5 @@ per-account senza nuova cifratura/password custom/retention automatica, chiave
 comune invariata e BACKUP-B verificato. Restano da implementare/qualificare i
 delta operativi U-OPS e le prove installer/account. L'autorizzazione aziendale
 per specifici dati personali non viene presunta; G-REAL è circoscritto a quella
-necessità. Slint corrente resta portabile senza wizard fino al cutover Tauri.
+necessità. Slint, portabile e senza wizard, è stato ritirato dopo il cutover
+Tauri (T-MIG-P9-03/04).

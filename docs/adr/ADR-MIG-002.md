@@ -15,7 +15,12 @@ Riferimenti: [ratifica](../unified-post-m9/RATIFICATION_2026-11-10.md),
 | Core/library e CLI | Matrice Linux/Windows x86_64 e contratti N-19/N-20/N-23 originali | CI nativa, release/artifact e golden esistenti preservati |
 | Nuova GUI per colleghi | **Windows11 x86_64**, MSVC nativo, NSIS.exe **perMachine**, offline | Spike Win11 clean-room, installer/run/update/uninstall e gate MIG |
 | Nuova GUI Linux | Solo build/smoke personale **CachyOS/Hyprland/Wayland** | Ambiente/librerie reali e smoke sul PC personale |
-| Vecchia GUI Slint | Resta fino a parità e rollback; propri contratti/gate | Nessun ritiro o decommission anticipato |
+| Vecchia GUI Slint | Rimasta fino a parità e rollback; ritirata dopo il cutover (T-MIG-P9-03/04) | Nessuna: rollback dagli archivi `lintra-ui 0.1.1-rc.1`, sorgente nei tag `ui-v0.1.1-rc.1`/`slint-legacy-final` |
+
+Aggiornamento 4 dicembre2026 (T-MIG-P9-05): le prove delle due righe della
+nuova GUI sono registrate in G-MIG-1 e G-MIG-8 (PASS, con i limiti dei
+rispettivi dossier) nello [stato unificato](../../UNIFIED_IMPLEMENTATION_STATUS.md);
+G-MIG-9 e G-REL restano aperti.
 
 Non si estende il supporto GUI a Windows10, Server, altri OS o distribuzioni
 Linux per analogia. Non si produce una release Linux GUI ufficiale né si

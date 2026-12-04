@@ -3499,6 +3499,12 @@ I doctest verificano importabilità e divieto di importare `engine` e
 
 ## Documenti da aggiornare
 
+**Migrazione — 4 dicembre 2026 (T-MIG-P9-05): nessuno.** Dopo cutover
+(T-MIG-P9-03) e ritiro di Slint (T-MIG-P9-04), ARCH, DET, PLAN, ADR-MIG e i
+documenti operativi sono allineati; inventario e classificazione in
+docs/verification/unified-post-m9/T-MIG-P9-05-doc-inventory.json. Il consuntivo
+vivo della migrazione è UNIFIED_IMPLEMENTATION_STATUS.md.
+
 **Stato corrente — 10 novembre 2026: nessuno nel perimetro del piano ratificato.**
 QG-8 superato; inventario e riferimenti in docs/verification/T-P18-04-doc-gates.json.
 Le note seguenti conservano i consuntivi delle sessioni precedenti.

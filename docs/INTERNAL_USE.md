@@ -3,8 +3,9 @@
 Decisioni D01–D07/D14 ratificate il 10 novembre 2026. Destinatari: autore e
 colleghi autorizzati dall'autore e dall'azienda. L'obiettivo è software pronto
 all'uso interno effettivo con LocalOnly, Full e CAD storico, dopo i gate tecnici
-e il signoff di distribuzione. La GUI corrente Slint non offre ancora tutti
-questi percorsi; la qualifica Tauri è tracciata nello stato unificato.
+e il signoff di distribuzione. Dal cutover del 4 dicembre 2026 (T-MIG-P9-03)
+la GUI di riferimento è l'app React/Tauri; Slint è stato rimosso (T-MIG-P9-04).
+I gate sono tracciati nello stato unificato; la consegna ai colleghi richiede G-REL.
 
 Test, CI, esempi e screenshot usano dati sintetici. Per specifici dati personali
 forniti dall'organizzazione valgono le autorizzazioni aziendali effettive: questa
@@ -23,11 +24,11 @@ sincronizzazione automatica o selezione implicita di database condivisi.
 
 | Superficie | Percorso/modello da consegnare | Stato verificabile attuale |
 |---|---|---|
-| App Windows11 x86_64 | Program Files, NSIS offline/perMachine; installazione elevata, uso ordinario non-admin | Installer Tauri da qualificare in MIG-P1/P8/P9 |
-| Dati Windows per account | `%LOCALAPPDATA%/Lintra`, con sottocartelle per archivi, report, spool, configurazione e cache runtime | Contratto approvato; provisioning/UI in MIG e U-OPS-03, non ancora attestato |
-| Linux personale CachyOS | Root locale per account in `$XDG_DATA_HOME/Lintra`, oppure `$HOME/.local/share/Lintra` se XDG_DATA_HOME non impostata | Solo build/smoke personale futuro Tauri; nessuna release GUI Linux ufficiale |
+| App Windows11 x86_64 | Program Files, NSIS offline/perMachine; installazione elevata, uso ordinario non-admin | Installer NSIS qualificato in G-MIG-8 (Windows 11 VM, due account); cutover `0.1.1-rc.3` in T-MIG-P9-03; nessuna distribuzione prima di G-REL |
+| Dati Windows per account | `%LOCALAPPDATA%/Lintra`, con sottocartelle per archivi, report, spool, configurazione e cache runtime | L'app usa `%LOCALAPPDATA%\Lintra` per configurazione e profilo WebView (T-MIG-P8-04); archivi e report per account e U-OPS-03 non ancora collegati |
+| Linux personale CachyOS | Root locale per account in `$XDG_DATA_HOME/Lintra`, oppure `$HOME/.local/share/Lintra` se XDG_DATA_HOME non impostata | Build personale qualificata su CachyOS (T-MIG-P8-05); nessuna release GUI Linux ufficiale |
 | CLI/library correnti | Percorsi espliciti scelti dall'operatore, verificati dagli adapter pertinenti | Esistenti; nessuna nuova scoperta implicita dell'archivio |
-| Slint corrente | Bundle portabile e spool privato; analisi Trace/LocalOnly | Coesistenza conservata fino a parità e rollback |
+| Slint (ritirato) | Release legacy `lintra-ui 0.1.1-rc.1`, solo per rollback; archivi fuori dal repository | Rimosso in T-MIG-P9-04; sorgente nei tag `ui-v0.1.1-rc.1`/`slint-legacy-final`, procedura nel [runbook](RUNBOOK_RELEASE.md) |
 | Chiave comune | File esterno 32 byte, Key ID stabile, copia di riferimento custodita separatamente | Provider esistente; nessuna chiave operativa in installer pubblico/Git/CI/log |
 
 La root selezionabile deve essere locale, per-account e verificata quanto a

@@ -4,10 +4,14 @@ La fonte30 ottobre resta storica. Questo registro collega le decisioni già
 approvate dall'autore10 novembre, gli ADR recepiti e le prove; non inventa
 nuove approvazioni. Stato runtime/implementazione nello stato unificato.
 
+Aggiornamento 4 dicembre2026 (T-MIG-P9-05): la colonna dei residui riflette i
+gate MIG registrati nello stato unificato; le righe non citate sotto restano
+come all'11 novembre.
+
 | Decisione | Stato corrente | Evidenza / gate residuo |
 | --- | --- | --- |
-| DEC-MIG-01 | USER_APPROVED / RECEIVED | ADR-MIG-001; coesistenza e rollback fino al cutover qualificato |
-| DEC-MIG-02 | USER_APPROVED / RECEIVED | ADR-MIG-002; Win11 NSIS offline/perMachine e CachyOS personale, prove P1/P8 future |
+| DEC-MIG-01 | USER_APPROVED / RECEIVED | ADR-MIG-001; coesistenza conclusa: rollback dimostrato (P9-02), cutover (P9-03) e ritiro di Slint (P9-04) il 4/12; G-MIG-9 aperto |
+| DEC-MIG-02 | USER_APPROVED / RECEIVED | ADR-MIG-002; Win11 NSIS offline/perMachine e CachyOS personale: G-MIG-1 e G-MIG-8 PASS con i limiti dei dossier |
 | DEC-MIG-03 | USER_APPROVED / RECEIVED | ADR-MIG-003; policy offline/privacy, test runtime/CSP/attacchi ancora necessari |
 | DEC-MIG-04 | USER_APPROVED product / TECHNICAL_CONTRACT_P2 | Un job, IPC bounded/typed approvati; firme/limiti/lifecycle concreti al G-MIG-2 |
 | DEC-MIG-05 | USER_APPROVED / RECEIVED | ADR-MIG-001 e brief UX, parità comportamentale/redesign per OS |
@@ -18,8 +22,8 @@ nuove approvazioni. Stato runtime/implementazione nello stato unificato.
 
 | Conflitto storico | Esito per G-MIG-0 | Residuo effettivo |
 | --- | --- | --- |
-| CNF-MIG-01 N-24 | CLOSED: ADR-MIG-001 + ARCH/DET/N-24 | Parità/cutover e rollback da provare |
-| CNF-MIG-02 OS/WebView | POLICY_CLOSED: ADR-MIG-002, eccezioni GUI-only | Native Win11/NSIS/offline/due account e CachyOS inP1/P8 |
+| CNF-MIG-01 N-24 | CLOSED: ADR-MIG-001 + ARCH/DET/N-24 | Parità LocalOnly (P9-01), signoff Full (P9-08), rollback (P9-02), cutover (P9-03) e ritiro (P9-04) DONE; G-MIG-9 aperto |
+| CNF-MIG-02 OS/WebView | POLICY_CLOSED: ADR-MIG-002, eccezioni GUI-only | G-MIG-1 e G-MIG-8 PASS (Win11 NSIS offline, due account, CachyOS) con i limiti dei dossier |
 | CNF-MIG-03 pixel/UX | POLICY_CLOSED: brief/protocollo P0-07 | Screenshot e UX/a11y/performance della nuova WebView inP5/P7 |
 | CNF-MIG-04 stati storici | CLOSED: matrici U-GOV-02 eP0-02 | Nessuna task originale da rieseguire |
 | CNF-MIG-05 package/clap/build Git | CLOSED: confini reali documentati | Nessun refactor implicito; mantenere boundary nei futuri adapter |

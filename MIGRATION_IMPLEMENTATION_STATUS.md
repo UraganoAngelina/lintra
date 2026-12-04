@@ -16,3 +16,7 @@ sempre il registro autorevole per gli avanzamenti successivi.
 Scelte di prodotto MIG e D01–D15 già ratificate il10novembre2026. I gate tecnici
 e gli ADR specifici P0/P2 richiedono le proprie evidenze. Nessuna nuova ratifica
 globale, nessuna falsa GO Tauri derivata dal completamento M9.
+
+Aggiornamento 4 dicembre 2026 (T-MIG-P9-05): cutover (T-MIG-P9-03) e ritiro di
+Slint (T-MIG-P9-04) eseguiti; G-MIG-9 resta aperto. Contatore e gate nel
+registro autorevole.

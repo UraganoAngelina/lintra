@@ -6,6 +6,11 @@ DEC-MIG-07 ricevuti il10 novembre, recepiti in ADR-POST-M9-001 e
 ancora NOT_VERIFIED**. Baseline codicecb70bee, CI42990775714 success;
 Slint resta operativo fino a cutover e rollback qualificati.
 
+Aggiornamento 4 dicembre 2026 (T-MIG-P9-05): parità LocalOnly (T-MIG-P9-01) e
+signoff Full (T-MIG-P9-08) registrati; cutover (T-MIG-P9-03) e ritiro di Slint
+(T-MIG-P9-04) eseguiti. La matrice sotto resta quella usata dalla scorecard di
+P9-01; le colonne «stato reale» descrivono l'11 novembre.
+
 ## Matrice di scope e stato reale
 
 | Capacità | Stato reale alla baseline | Consegna obbligatoria / percorso |

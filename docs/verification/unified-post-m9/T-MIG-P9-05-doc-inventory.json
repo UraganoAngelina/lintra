@@ -1,0 +1,264 @@
+{
+  "task": "T-MIG-P9-05",
+  "base": "73905f9529eb3a1162c6b75ec98b5f0377f7d8c4",
+  "pattern": "slint|lintra-ui|ui-package|ui_packaging|ui-prototype",
+  "excluded_historical_trees": [
+    "docs/verification",
+    "docs/unified-post-m9/history",
+    "docs/unified-post-m9/FONTI",
+    "docs/unified-post-m9/PROMPT_ATOMICI",
+    "graphify-out",
+    "apps/lintra-desktop/graphify-out",
+    ".agents",
+    ".codex",
+    ".claude",
+    "TASK_PROMPTS",
+    "docs/ui-design-documentation",
+    "docs/proposals",
+    "docs/migration/SLINT_TO_TAURI2_PREFLIGHT_REPORT.md"
+  ],
+  "documents_mentioning": 52,
+  "classification": {
+    ".hallmark/preflight.json": {
+      "class": "TOOL_METADATA",
+      "note": "design-tool preflight targets of the old UI"
+    },
+    ".impeccable/design.json": {
+      "class": "TOOL_METADATA",
+      "note": "design-tool source pointer of the old UI"
+    },
+    "AGENTS.md": {
+      "class": "HISTORICAL",
+      "note": "governance and ratification log; the current GUI rule (line «GUI React + TypeScript strict + Tauri 2») is already correct"
+    },
+    "IMPLEMENTATION_STATUS.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "documents-to-update section empty for the migration; the rest is the original 140-task log"
+    },
+    "LINTRA_POST_M9_ENGINEERING_ROADMAP.md": {
+      "class": "HISTORICAL",
+      "note": "dated roadmap"
+    },
+    "LINTRA_RETROSPECTIVE_AUDIT_REPORT.md": {
+      "class": "HISTORICAL",
+      "note": "dated audit"
+    },
+    "MASTER_AGENT_PROMPT.md": {
+      "class": "HISTORICAL",
+      "note": "versioned copy of the kit master prompt"
+    },
+    "MIGRATION_IMPLEMENTATION_STATUS.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "dated pointer"
+    },
+    "README.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "structure, workspace guard, key bundle sentence"
+    },
+    "TASK_DEPENDENCY_MAP.md": {
+      "class": "HISTORICAL",
+      "note": "original 140-task map"
+    },
+    "UNIFIED_IMPLEMENTATION_STATUS.md": {
+      "class": "STATUS_AT_CLOSURE",
+      "note": "authoritative register, updated by the closure commit after review"
+    },
+    "apps/lintra-desktop/README.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "reference GUI, notices, font origin"
+    },
+    "apps/lintra-desktop/assets-provenance.json": {
+      "class": "UPDATED in T-MIG-P9-04",
+      "note": "archived_source entries point to the tag"
+    },
+    "docs/ARCHITECTURE.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "header delta, §39D state, §39 decision marked historical"
+    },
+    "docs/CONFLICT_RESOLUTION_MATRIX.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "CNF-03 superseded by ADR-MIG-001"
+    },
+    "docs/DEPENDENCIES.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "dependency removal recorded; earlier Slint entries are dated history"
+    },
+    "docs/DETAILED_DESIGN.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "header delta, Milestone J, Addendum B state"
+    },
+    "docs/EXPORT_DESTINATIONS.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "Slint paragraph marked historical"
+    },
+    "docs/INTERNAL_USE.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "current GUI and surfaces table"
+    },
+    "docs/KEY_CUSTODY_RECOVERY.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "Slint guide marked historical"
+    },
+    "docs/LOCAL_DATA_INVENTORY.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "dated note: Slint rows describe the retired product"
+    },
+    "docs/MANUAL_DATA_MANAGEMENT.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "CLI paths only; Slint retired"
+    },
+    "docs/MASTER_IMPLEMENTATION_PLAN.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "header, N-24 row, P16 marked historical; DEC/CNF/RSK rows of the original plan are its closed history"
+    },
+    "docs/PERSISTENCE_OPERATIONS.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "Slint retired after cutover"
+    },
+    "docs/PORTABLE_KEY_BUNDLE.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "historical banner; key contract still valid"
+    },
+    "docs/REPORT_FORMATS.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "desktop app exports through Rust writers"
+    },
+    "docs/RUNBOOK_RELEASE.md": {
+      "class": "UPDATED in T-MIG-P9-04",
+      "note": "section «Slint archiviato»; rollback sections kept for the archived release"
+    },
+    "docs/SIOC_CROSS_RUN.md": {
+      "class": "HISTORICAL",
+      "note": "says the profile was not added to the Slint UI; still true"
+    },
+    "docs/adr/ADR-MIG-001.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "outcome section: parity, Full signoff, rollback, cutover, removal"
+    },
+    "docs/adr/ADR-MIG-002.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "Slint row and G-MIG-1/8 note"
+    },
+    "docs/adr/ADR-MIG-003.md": {
+      "class": "HISTORICAL",
+      "note": "states that Slint tests never count as WebView evidence; still true"
+    },
+    "docs/bootstrap/FIRST_TASK_T-P1-01_PROMPT.md": {
+      "class": "HISTORICAL",
+      "note": "bootstrap record"
+    },
+    "docs/bootstrap/T-P1-01.md": {
+      "class": "HISTORICAL",
+      "note": "bootstrap record"
+    },
+    "docs/bootstrap/VERIFICATION.md": {
+      "class": "HISTORICAL",
+      "note": "bootstrap record"
+    },
+    "docs/migration/TAURI_PROCESS_OWNERSHIP.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "P2 design note, Slint references historical"
+    },
+    "docs/migration/ipc-v1/DETAIL.md": {
+      "class": "CONTRACT_CONTEXT",
+      "note": "IPC v1 contract; comparison with the old UI"
+    },
+    "docs/migration/ipc-v1/EXPORT.md": {
+      "class": "CONTRACT_CONTEXT",
+      "note": "IPC v1 contract; comparison with the old UI"
+    },
+    "docs/migration/ipc-v1/FULL.md": {
+      "class": "CONTRACT_CONTEXT",
+      "note": "IPC v1 contract; comparison with the old UI"
+    },
+    "docs/migration/ipc-v1/PAGING.md": {
+      "class": "CONTRACT_CONTEXT",
+      "note": "IPC v1 contract; comparison with the old UI"
+    },
+    "docs/normative/DECISIONS.md": {
+      "class": "HISTORICAL",
+      "note": "dated normative decision on the first private distribution"
+    },
+    "docs/releases/0.1.1-rc.2.md": {
+      "class": "HISTORICAL",
+      "note": "release notes"
+    },
+    "docs/unified-post-m9/DEPENDENCY_GRAPH.json": {
+      "class": "RECEIVED_SOURCE",
+      "note": "task graph; the P9-04 title names Slint"
+    },
+    "docs/unified-post-m9/MASTER_PLAN_UNIFICATO.md": {
+      "class": "RULE_SATISFIED",
+      "note": "authoritative master; its Slint rules (keep until cutover and rollback) were met, not changed"
+    },
+    "docs/unified-post-m9/MIGRATION_BRIDGE.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "Slint retired after cutover"
+    },
+    "docs/unified-post-m9/MIGRATION_DECISIONS_CURRENT.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "residuals of DEC-MIG-01/02 and CNF-MIG-01/02"
+    },
+    "docs/unified-post-m9/MIGRATION_RECONCILIATION_2026-11-11.md": {
+      "class": "HISTORICAL",
+      "note": "dated reconciliation"
+    },
+    "docs/unified-post-m9/MIGRATION_SCOPE_PARITY.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "dated note; matrix kept as used by the P9-01 scorecard"
+    },
+    "docs/unified-post-m9/PROMPT_ZERO_AGENT.md": {
+      "class": "RECEIVED_SOURCE",
+      "note": "hash-pinned in SOURCE_MANIFEST.json"
+    },
+    "docs/unified-post-m9/RATIFICATION_2026-11-10.md": {
+      "class": "HISTORICAL",
+      "note": "ratification record"
+    },
+    "docs/unified-post-m9/SOURCE_MANIFEST.json": {
+      "class": "RECEIVED_SOURCE",
+      "note": "manifest of received sources"
+    },
+    "schemas/cad/components/2024-06.namespace.1/MISSING_TRACES.md": {
+      "class": "HISTORICAL",
+      "note": "dated schema note"
+    },
+    "spikes/tauri-runtime/README.md": {
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "icon geometry and fonts origin"
+    }
+  },
+  "changed_paths": [
+    "IMPLEMENTATION_STATUS.md",
+    "MIGRATION_IMPLEMENTATION_STATUS.md",
+    "README.md",
+    "apps/lintra-desktop/README.md",
+    "docs/ARCHITECTURE.md",
+    "docs/CONFLICT_RESOLUTION_MATRIX.md",
+    "docs/DEPENDENCIES.md",
+    "docs/DETAILED_DESIGN.md",
+    "docs/EXPORT_DESTINATIONS.md",
+    "docs/INTERNAL_USE.md",
+    "docs/KEY_CUSTODY_RECOVERY.md",
+    "docs/LOCAL_DATA_INVENTORY.md",
+    "docs/MANUAL_DATA_MANAGEMENT.md",
+    "docs/MASTER_IMPLEMENTATION_PLAN.md",
+    "docs/PERSISTENCE_OPERATIONS.md",
+    "docs/PORTABLE_KEY_BUNDLE.md",
+    "docs/REPORT_FORMATS.md",
+    "docs/adr/ADR-MIG-001.md",
+    "docs/adr/ADR-MIG-002.md",
+    "docs/migration/TAURI_PROCESS_OWNERSHIP.md",
+    "docs/unified-post-m9/MIGRATION_BRIDGE.md",
+    "docs/unified-post-m9/MIGRATION_DECISIONS_CURRENT.md",
+    "docs/unified-post-m9/MIGRATION_SCOPE_PARITY.md",
+    "docs/verification/unified-post-m9/T-MIG-P9-05-doc-gate.py",
+    "docs/verification/unified-post-m9/T-MIG-P9-05-doc-inventory.json",
+    "docs/verification/unified-post-m9/T-MIG-P9-05.md",
+    "spikes/tauri-runtime/README.md"
+  ],
+  "links_checked_in_changed_markdown": 19,
+  "documents_to_update": [],
+  "problems": [],
+  "result": "PASS"
+}

@@ -3,7 +3,8 @@
 
 > **Delta approvato 2026-11-10:** [ADR-POST-M9-001](unified-post-m9/RATIFICATION_2026-11-10.md)
 > e [master unificato](unified-post-m9/MASTER_PLAN_UNIFICATO.md) prevalgono sulle
-> sole parti discordanti: React/TS/Tauri 2 con coesistenza Slint (§39D), eccezioni
+> sole parti discordanti: React/TS/Tauri 2 (§39D; Slint ritirato dopo il cutover in
+> T-MIG-P9-04), eccezioni
 > GUI-only Windows11 NSIS offline/CachyOS personale (§39A–C), policy locale e
 > export shared con consenso, soft budget e durabilità. Per §45 SIOC,
 > [DEC-SIOC-HIST-02](normative/DEC-SIOC-HIST-02.md) supera prospetticamente
@@ -1515,7 +1516,7 @@ Architettura:
               Validation Engine
 ```
 
-**Decisione (2026-10-09): il framework GUI è Slint.** Vincoli e criteri di accettazione in §39D. Il piano B, se il prototipo di §39D.6 fallisce, è `egui`.
+**Decisione (2026-10-09, storica): il framework GUI era Slint;** sostituita per il nuovo adapter da [ADR-MIG-001](adr/ADR-MIG-001.md), Slint ritirato in T-MIG-P9-04. Vincoli e criteri di accettazione in §39D. Il piano B, se il prototipo di §39D.6 fallisce, è `egui`.
 
 ---
 
@@ -1754,6 +1755,13 @@ Regole:
 > Il nuovo redesign ha parità comportamentale e prove visive per OS;
 > nessun trasferimento implicito del renderer software o dell'identità RGB
 > Slint fra WebView. Gate nativi e G-REL restano necessari.
+>
+> **Stato 4 dicembre2026 (T-MIG-P9-05):** cutover controllato all'app
+> React/Tauri `0.1.1-rc.3` in T-MIG-P9-03 e rimozione di Slint dal repository
+> in T-MIG-P9-04. Le sottosezioni 39D.1–39D.6 restano come storia del prodotto
+> legacy, il cui sorgente è nei tag `ui-v0.1.1-rc.1` e `slint-legacy-final`; non
+> vincolano più alcun eseguibile del repository. Rollback e archivi:
+> [RUNBOOK_RELEASE](RUNBOOK_RELEASE.md). G-MIG-9 e G-REL restano aperti.
 
 ## 39D.1 Decisione e licenza
 

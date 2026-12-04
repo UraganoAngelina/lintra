@@ -28,8 +28,9 @@ precedenti e rimuovendo le parti create dal run interrotto.
 l'archivio locale e producono la preview audit-only, con Key ID/file espliciti e
 conferma separata per il commit. Argomenti, esiti e limiti sono nel
 [contratto CLI storico](docs/HISTORICAL_CLI.md); il
-[bundle Slint privato](docs/PORTABLE_KEY_BUNDLE.md) mantiene la chiave fuori
-dall'artefatto generico e richiede gli accessi ratificati sul file reale.
+[bundle Slint privato](docs/PORTABLE_KEY_BUNDLE.md), ritirato con Slint in
+T-MIG-P9-04, teneva la chiave fuori dall'artefatto generico; il contratto della
+chiave comune (file esterno, Key ID, accessi ratificati) resta valido.
 Conservazione, copie a database chiuso, ripristino isolato e decisioni ancora
 aperte per i dati reali sono descritti nelle [operazioni sullo storico](docs/PERSISTENCE_OPERATIONS.md).
 
@@ -238,9 +239,11 @@ La prova privata successiva è descritta nelle [note rc.2](docs/releases/0.1.1-r
 - `src/lib.rs`: moduli privati `application`, `domain`, `schema`, `input`,
   `engine`, `context`, `persistence`, `reference_data`, `report`, `bundle` e `bundle_resolution`.
 - `src/main.rs` e `src/cli/`: adapter CLI separato dalla libreria.
-- `ui/`: membro workspace `lintra-ui`, adapter desktop distinto; bootstrap
-  grafico, Nuova analisi e worker verificati su Linux/MSVC; risultati ed export
-  proseguono nelle rispettive task. [Stato e comandi](ui/README.md).
+- `apps/lintra-desktop/`: app desktop React/TS strict/Tauri 2 con workspace
+  Cargo e lock propri, GUI di riferimento dal cutover T-MIG-P9-03
+  ([stato e comandi](apps/lintra-desktop/README.md)). L'adapter Slint `ui/` è
+  stato rimosso in T-MIG-P9-04: sorgente nei tag `ui-v0.1.1-rc.1` e
+  `slint-legacy-final`.
 - `schemas/`, `reference-data/`: directory riservate ai bundle versionati;
   nessuno schema o dataset importato nello scaffold.
 - `tests/{integration,golden,fixtures,support}/`: test sintetici e harness
@@ -254,10 +257,10 @@ La prova privata successiva è descritta nelle [note rc.2](docs/releases/0.1.1-r
 `persistence` è il confine distinto della persistenza core generica.
 La persistenza fisica resta da implementare nelle task PERSIST.
 
-Il package `lintra` resta il membro predefinito: `cargo build` conserva la build
-CLI, `--workspace` controlla anche l’adapter UI. `xtask` e il prototipo in
-`spikes/ui-prototype` rimangono workspace indipendenti. Il guard delle dipendenze
-verifica che Slint non sia raggiungibile dal core/CLI su ciascun runner nativo.
+Il package `lintra` è l'unico membro del workspace. `xtask` e l'app desktop
+hanno workspace e lock propri. Il guard delle dipendenze
+(`scripts/check_workspace.py`) verifica su ciascun runner nativo che nessun
+pacchetto Slint compaia nel grafo del core/CLI o nel lock dell'app desktop.
 
 ## Documentazione e ripresa del lavoro
 

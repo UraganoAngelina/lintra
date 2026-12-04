@@ -8,7 +8,8 @@ di conservazione aziendale. La gestione manuale riguarda i dati che l'operatore
 I percorsi correnti e quelli ancora da integrare in Tauri sono distinti
 nell'[inventario](LOCAL_DATA_INVENTORY.md). La root Tauri prevista per Windows
 è `%LOCALAPPDATA%/Lintra`; non spostare un database presso l'eseguibile in
-Program Files. CLI e Slint correnti conservano i propri percorsi documentati.
+Program Files. La CLI conserva i propri percorsi documentati; Slint è stato
+rimosso in T-MIG-P9-04.
 
 ## Archivi e continuità dello storico
 
@@ -57,8 +58,9 @@ consentito; destinazioni shared/UNC/remote con avviso e consenso secondo D07,
 senza denylist generale o nuova conferma privacy locale.
 
 La pulizia dei temporanei posseduti dal job è distinta dal purge dei dati:
-CLI chiude lo spool temporaneo; Slint conserva la directory del risultato
-mentre serve a consultazione/export; il writer atomico gestisce il proprio
+CLI chiude lo spool temporaneo; la GUI Slint, ritirata, conservava la directory
+del risultato mentre serviva a consultazione/export (per l'app desktop vedi
+l'[inventario](LOCAL_DATA_INVENTORY.md)); il writer atomico gestisce il proprio
 `.part` non pubblicato. Un `.part` preesistente non viene troncato o rimosso
 come recupero automatico di una collisione. Dopo un crash non presumere che
 ogni file temporaneo sia stato rimosso: identificare il job, chiudere le istanze

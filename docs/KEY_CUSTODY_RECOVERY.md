@@ -50,5 +50,6 @@ Le prove di U-OPS-05 usano soltanto materiale pubblico sintetico: assenza e
 lunghezze errate, stessa chiave in due bundle, riapertura del vero SQLite con
 la copia corretta, stesso Key ID con byte errati, sentinelle di redazione,
 restore chiuso con storico e rifiuto di danni. Non sono operazioni sulla chiave
-dell'autore. La guida Slint portabile resta in PORTABLE_KEY_BUNDLE; il nuovo
+dell'autore. La guida del bundle Slint portabile, ritirato in T-MIG-P9-04, resta come storia
+in PORTABLE_KEY_BUNDLE; il nuovo
 provisioning e le prove account Tauri non sono dedotti da questa procedura.

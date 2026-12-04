@@ -17,7 +17,7 @@ come testo prima di caricare i valori. L'apertura con doppio clic non fa parte
 del contratto di preservazione dei tipi. Non viene creata una variante CSV
 sanificata, né aggiunto un apostrofo ai dati canonici.
 
-La GUI Slint corrente esporta tramite i writer Rust. La CLI corrente offre
+L'app desktop esporta tramite i writer Rust, come faceva la GUI Slint ritirata. La CLI corrente offre
 JSONL/XLSX; questo documento non introduce un'opzione CSV che non esiste.
 L'export è integrale, non una riscrittura dei soli risultati filtrati. La
 receipt distingue i singoli output riusciti e gli errori: report e summary

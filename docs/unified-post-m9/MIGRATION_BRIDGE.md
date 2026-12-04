@@ -78,5 +78,6 @@ G-REAL non è un gate enterprise per costruire un package tecnico funzionante.
 
 I blocchi realmente nativi (VM Windows11, offline WebView2, due account) vanno
 registrati quando verificati; non si considera Windows CI una clean-room Win11.
-Slint resta operativo fino a parità e rollback qualificati. Nessuna nuova UI o
+Slint è rimasto operativo fino a parità e rollback qualificati; dopo il cutover
+(T-MIG-P9-03) è stato rimosso in T-MIG-P9-04 (4 dicembre 2026). Nessuna nuova UI o
 baseline Tauri è affermata eseguibile da questo ponte documentale.

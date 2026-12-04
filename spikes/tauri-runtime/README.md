@@ -65,7 +65,8 @@ I due harness isolano cache/config/dati WebView in cartelle temporanee private.
 La cattura filtra per PID figlio, verifica il titolo e il focus e ritaglia solo
 la finestra. Nessun titolo di altre applicazioni viene registrato. L'API Lua
 segue la [documentazione Hyprland 0.57](https://wiki.hypr.land/0.57.0/configuring/core/dispatchers/).
-L'icona riprende la geometria di `ui/ui/main.slint`; il PNG è generato con il
+L'icona riprende la geometria di `ui/ui/main.slint` (ora nel tag
+`slint-legacy-final`); il PNG è generato con il
 comando `tauri icon src-tauri/icons/mark.svg --output src-tauri/icons --png 128`.
 
 ## Codice e confini
@@ -73,7 +74,8 @@ comando `tauri icon src-tauri/icons/mark.svg --output src-tauri/icons --png 128`
 `RuntimeProbe` distingue attesa, risposta costante verificata ed errore, rende
 solo testo React e permette il cambio tema senza dati persistenti. L'effetto
 di render non acquisisce file o contenuti del desktop. I due font IBM Plex
-provengono dagli asset locali già presenti nel repository.
+provengono dagli asset locali già presenti nel repository
+(`apps/lintra-desktop/public/fonts/` da T-MIG-P9-04).
 
 `runtime_probe` verifica la finestra chiamante e restituisce un marcatore fisso.
 `render_ack` accetta un DTO con campi esclusivamente numerici, rifiuta campi

@@ -44,7 +44,7 @@ rispettivi profili/runbook. Nessun consenso o supporto aggiuntivo inferito.
 |---|---|---|---|
 | CNF-01 | MVP vs gate intermedio | DET §151 = M3, ARCH §43 = MVP M5 | DOCUMENTED_RESOLVED |
 | CNF-02 | DSL vs reference | P10 e P11 indipendenti, ordine dai prerequisiti | DOCUMENTED_RESOLVED |
-| CNF-03 | GUI | Slint, egui solo dopo spike; prototipo non MVP | DOCUMENTED_RESOLVED |
+| CNF-03 | GUI | Slint, egui solo dopo spike; prototipo non MVP. Superata per il nuovo adapter da ADR-MIG-001 (CNF-MIG-01); Slint ritirato in T-MIG-P9-04 | DOCUMENTED_RESOLVED |
 | CNF-04 | Package / workspace / servizi | Single package P1, workspace P16; dependency injection e bundle | DOCUMENTED_RESOLVED |
 | CNF-05 | Codici errori | Solo E_* simbolici stabili; legacy numerici non pubblici | DOCUMENTED_RESOLVED |
 | CNF-06 | Naming | Lintra / lintra / lintra-* | DOCUMENTED_RESOLVED |

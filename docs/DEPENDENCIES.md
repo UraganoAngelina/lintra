@@ -259,3 +259,14 @@ senza thread stdin distaccati o dipendenze da credential manager. Nessuna nuova
 DLL di terze parti, installer o processo esterno; restano i gate nativi MSVC.
 API e layout verificati nei sorgenti della versione fissata, non in esempi di
 versioni diverse. Lock/pin esistenti invariati salvo feature graph necessario.
+
+## T-MIG-P9-04 — rimozione di Slint, 2026-12-04
+
+Nessuna dipendenza aggiunta o aggiornata. Escono dal workspace `lintra-ui` e
+441 pacchetti usati solo dalla GUI Slint (Slint 1.18.1 e il suo grafo,
+fontconfig compreso): `Cargo.lock` passa da 544 a 102 pacchetti e l'albero di
+`lintra` resta identico
+([evidenza](verification/unified-post-m9/T-MIG-P9-04-evidence/core-tree-check.json)).
+Le licenze Slint royalty-free 2.0 e IBM Plex OFL registrate sopra restano la
+storia degli archivi `lintra-ui 0.1.1-rc.1`; l'app desktop ha le proprie notice
+(T-MIG-P8-02).
