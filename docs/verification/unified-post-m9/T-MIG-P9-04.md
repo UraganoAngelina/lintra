@@ -1,6 +1,8 @@
 # T-MIG-P9-04 — Rimozione Slint in fase separata
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Commit di prodotto
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+APPROVED su `0f7eb5f` (`lintra-review-handoffs/T-MIG-P9-04-CODEX-REVIEW.md`),
+integrazione autorizzata con fast-forward di `integration`. Commit di prodotto
 `9a95fdd7706750997370e67ea785ba3cece3c641`; questo dossier e le evidenze nel
 commit successivo. Prerequisito
 T-MIG-P9-03 DONE (chiusura `1ae43d6`). Branch `work/T-MIG-P9-04` da
@@ -136,6 +138,17 @@ cambiato (`c2e52ef`). Binari di rollback:
 | CI 47335283435 su `9a95fdd` (dispatch, branch pushato su autorizzazione) | **success**: Verify Linux (job 145048964866) e Windows MSVC (145048964463), snapshot incrociati Linux e Windows, confronto JSONL. In entrambi i Verify il guard stampa «no Slint package in the core/CLI graph or the desktop lock» |
 | Desktop 47335288990 su `9a95fdd` | **success**: build e smoke X11 Linux (145048980616, con `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS`), build Windows (145048981052). Installer NSIS: skipped (input `installer` non chiesto; nessun file dell'app desktop cambia) |
 | Build dello spike `tauri-runtime` | NOT_RUN: la sua workflow parte solo su `work/p1-foundations` o con dispatch, non autorizzato |
+
+## Review e chiusura
+
+Review Codex round 1 **APPROVED** su `0f7eb5f`, senza BLOCKER o MAJOR. R1
+(MINOR): `T-MIG-P9-04-evidence/core-dependency-tree.txt` era citato ma non
+versionato, perché `.gitignore` esclude `*.txt`. Chiuso nel commit di
+chiusura: il file è aggiunto con `git add -f`, con SHA-256
+`0bf129eb3f1521011ced0b24bc80e191a4744f92ecca63398879b14859a5c339`, uguale a
+`sha256_after` di `--all-features` in `core-tree-check.json`. `.gitignore`
+non cambia; un `.gitattributes` nella cartella (`-text -whitespace`) conserva
+gli spazi in coda dell'output di `cargo tree`, quindi il digest.
 
 ## Rischi residui
 

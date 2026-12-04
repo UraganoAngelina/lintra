@@ -1,0 +1,2 @@
+# cargo tree output kept byte for byte (trailing spaces): its digest is in core-tree-check.json.
+core-dependency-tree.txt -text -whitespace

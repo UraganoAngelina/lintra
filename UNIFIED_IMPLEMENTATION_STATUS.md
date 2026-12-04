@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **106/128 DONE;22 rimanenti** (18U-* e4T-MIG).
+Conteggio unificato: **107/128 DONE;21 rimanenti** (18U-* e3T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -153,7 +153,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-01 | T-MIG-P8-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-01.md) | scorecard di parità LocalOnly sulla matrice di MIGRATION_SCOPE_PARITY.md, codice 2edfe80: CI47133309429 e Desktop47133317441 (righe dei test versionate), campagna nativa Linux sull'eseguibile e280c8a2 con copertura 80/80 scenari in quattro run (attempt1 fallito sul dialogo dopo 68 catture, poi rest, checks con collector a 0 connessioni ed export, close con exit 0 e nessuno spool); firma LocalOnly di Claude Code; nessun file di prodotto; 4c454a2+2115027; review Codex round 1 CHANGES (R1 MAJOR, evidenze escluse da .gitignore), round 2 APPROVED | Firma LocalOnly PASS: righe 1–3, 6–8, 10, 11 PASS; 9, 14, 16 PASS con limite (export su share reale non provato, U-OPS-03, G-MIG-8); 12, 13, 15 fuori; Full (righe 4–5) a P9-08; Windows 11 su 2edfe80 non provato; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-02 | T-MIG-P9-01 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-02.md) | piano in RUNBOOK_RELEASE.md (coesistenza, rollback verso Slint, rollback dell'app Tauri); rollback verso la release Slint qualificata lintra-ui 0.1.1-rc.1 (aa7be4f, CI41036453232, digest T-P16-08) con l'app Tauri aperta: CachyOS (legacy_rollback_smoke.py, più la negativa con digest sbagliato) e Windows 11 VM account standard (windows_legacy_probe.ps1), dati Tauri invariati; rollback Tauri con installer rc.3/rc.4 della ricevuta Desktop47133317441 su 2edfe80: downgrade diretto rifiutato (exit 2), disinstallazione con dati conservati, rc.3 installato e fase rollback PASS con gli stessi hash; snapshot ripristinato; nessuna modifica a prodotto o ui/; bbdfc8b; review Codex round 1 APPROVED | Rollback e coesistenza PASS con limiti: rc.4→rc.3 dello stesso sorgente, Full solo da CLI tornando a Slint, nessuna compatibilità di storage provata; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-03 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-03.md) | cutover approvato dall'autore il 4/12: app desktop 0.1.1-rc.3, source 2edfe80 (CI47133309429 e Desktop47133317441 success), tag annotato desktop-v0.1.1-rc.3 (8455b0fa) pushato da solo su autorizzazione; manifest e SHA256SUMS di 8 artefatti (installer rc.3 7bcead8b, exe Linux e Windows con BUILD.json), digest di SBOM/notice/lock a 2edfe80, supply chain PASS, dist Linux = CI; firma Full valida (regola P9-08 vuota); archivi Slint di rollback conservati fuori dal repository; sezione nel runbook; 1336086; review Codex round 1 APPROVED | Artefatti solo locali senza backup; dist Windows non ricostruito; nessuna distribuzione (G-REL); INTERNAL_USE a P9-05; G-MIG-9 NOT_VERIFIED |
-| T-MIG-P9-04 | T-MIG-P9-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-04.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-04 | T-MIG-P9-03 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-04.md) | Slint rimosso (ui/, spikes/ui-prototype, workflow UI, prodotto ui di release.py e xtask): workspace a un membro, lock 544→102 pacchetti senza aggiunte, albero di lintra invariato; guard «nessuno Slint» in check_workspace.py anche sul lock desktop; sorgente nei tag ui-v0.1.1-rc.1 (aa7be4f) e slint-legacy-final (1ae43d6) su origin; CI47335283435 e Desktop47335288990 success su 9a95fdd (Linux e Windows MSVC); review Codex R1 APPROVED, R1 MINOR chiuso | G-MIG-9 NOT_VERIFIED; regola firma Full non vuota su questo cleanup (decisione in P9-06/07) |
 | T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-05.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-06.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-07.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
@@ -1083,3 +1083,17 @@ distribuzione: G-REL aperto. Review Codex round 1 APPROVED
 (`lintra-review-handoffs/T-MIG-P9-03-CODEX-REVIEW.md`). Integrazione
 autorizzata: fast-forward di integration, nessun push di branch. Prossima
 tecnicamente disponibile T-MIG-P9-04 (rimozione di Slint in fase separata).
+
+Chiusura T-MIG-P9-04, 4 dicembre 2026: **DONE**, **107/128 (83,6%)**, 21
+rimanenti. Autore Claude Code, commit 9a95fdd e 0f7eb5f su base 1ae43d6.
+Slint non è più nel grafo dei prodotti né nel repository; il sorgente resta
+nei tag annotati ui-v0.1.1-rc.1 e slint-legacy-final su origin, il rollback
+negli archivi qualificati rc.1 fuori dal repository. Branch del task pushato e
+CI/Desktop eseguite su autorizzazione: success su Linux e Windows MSVC. La
+regola della firma Full di P9-08 non è vuota su questo cleanup (nessun
+sorgente di prodotto cambia): il riuso della firma sullo SHA finale va deciso
+in P9-06/P9-07. Review Codex round 1 APPROVED
+(`lintra-review-handoffs/T-MIG-P9-04-CODEX-REVIEW.md`), R1 MINOR chiuso nella
+chiusura. Integrazione autorizzata: fast-forward di integration, nessun push
+di integration. Prossima tecnicamente disponibile T-MIG-P9-05 (aggiornamento
+ARCH/DET/PLAN/ADR e status).

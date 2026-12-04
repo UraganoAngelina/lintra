@@ -1,0 +1,123 @@
+aho-corasick v1.1.5 perf-literal,std
+aho-corasick v1.1.5 perf-literal,std (*)
+anstyle v1.0.14 default,std
+atoi_simd v0.18.1 default,std
+autocfg v1.5.1 
+bitflags v2.13.2 std
+block2 v0.6.2 alloc
+block-buffer v0.12.1 zeroize
+bumpalo v3.20.3 default
+byteorder v1.5.0 default,std
+calamine v0.39.0 
+cc v1.6.0 
+cfb v0.16.0 
+cfg_aliases v0.2.2 
+cfg-if v1.0.5 
+chrono v0.4.45 alloc,std
+clap_builder v4.6.7 error-context,help,std,usage
+clap_lex v1.1.1 
+clap v4.6.7 error-context,help,std,usage
+cmov v0.5.4 
+codepage v0.1.3 
+cpufeatures v0.3.1 
+crc32fast v1.5.3 default,std
+crc32fast v1.5.3 default,std (*)
+crypto-common v0.2.2 
+ctrlc v3.5.2 
+ctutils v0.4.6 
+debug_unsafe v0.1.4 
+digest v0.11.3 block-api,default,mac,zeroize
+digest v0.11.3 block-api,default,mac,zeroize (*)
+dispatch2 v0.3.1 alloc,block2,default,libc,objc2,std
+encoding_rs v0.8.35 alloc,default
+encoding_rs v0.8.35 alloc,default (*)
+equivalent v1.0.3 
+errno v0.3.14 std
+fallible-iterator v0.3.0 alloc,default
+fallible-streaming-iterator v0.1.9 
+fast-float2 v0.2.4 default,std
+fastrand v2.5.0 alloc,default,std
+find-msvc-tools v0.1.14 
+flate2 v1.1.10 any_impl,any_zlib,zlib-rs
+fnv v1.0.7 default,std
+foldhash v0.2.0 
+futures-core v0.3.34 alloc,std
+futures-task v0.3.34 alloc,std
+futures-util v0.3.34 alloc,slab,std
+getrandom v0.4.3 wasm_js
+getrandom v0.4.3 wasm_js (*)
+hashbrown v0.17.1 default-hasher
+hashbrown v0.17.1 default-hasher (*)
+hashlink v0.12.2 
+hmac v0.13.0 zeroize
+hybrid-array v0.4.15 
+hybrid-array v0.4.15  (*)
+indexmap v2.14.2 default,std
+itoa v1.0.18 
+js-sys v0.3.106 default,std,unsafe-eval
+js-sys v0.3.106 default,std,unsafe-eval (*)
+libc v0.2.191 default,extra_traits,std
+libsqlite3-sys v0.39.1 bundled,bundled_bindings,cc,default,min_sqlite_version_3_45_3,pkg-config,vcpkg
+lintra v0.1.1-rc.3 (ROOT) default,embedded-bundle
+linux-raw-sys v0.12.1 auxvec,elf,errno,general,ioctl,no_std
+log v0.4.34 
+memchr v2.8.3 alloc,default,std
+nix v0.31.3 fs,process,signal
+nix v0.31.3 fs,process,signal (*)
+num-traits v0.2.19 
+objc2-encode v4.1.0 alloc,std
+objc2 v0.6.5 alloc,std
+objc2 v0.6.5 alloc,std (*)
+once_cell v1.21.4 alloc,race,std
+pin-project-lite v0.2.17 
+pkg-config v0.3.34 
+proc-macro2 v1.0.107 default,proc-macro
+proc-macro2 v1.0.107 default,proc-macro (*)
+quick-xml v0.42.0 default,encoding,encoding_rs
+quote v1.0.47 default,proc-macro
+quote v1.0.47 default,proc-macro (*)
+r-efi v6.0.0 
+regex-automata v0.4.18 alloc,dfa-onepass,hybrid,meta,nfa-backtrack,nfa-pikevm,nfa-thompson,perf-inline,perf-literal,perf-literal-multisubstring,perf-literal-substring,std,syntax,unicode,unicode-age,unicode-bool,unicode-case,unicode-gencat,unicode-perl,unicode-script,unicode-segment,unicode-word-boundary
+regex-syntax v0.8.11 default,std,unicode,unicode-age,unicode-bool,unicode-case,unicode-gencat,unicode-perl,unicode-script,unicode-segment
+regex v1.13.1 default,perf,perf-backtrack,perf-cache,perf-dfa,perf-inline,perf-literal,perf-onepass,std,unicode,unicode-age,unicode-bool,unicode-case,unicode-gencat,unicode-perl,unicode-script,unicode-segment
+rusqlite v0.41.0 bundled,cache,hashlink,hooks,modern_sqlite,wal
+rustix v1.1.5 alloc,default,fs,std
+rustversion v1.0.23 (proc-macro) 
+rust_xlsxwriter v0.100.0 constant_memory
+serde_core v1.0.229 result,std
+serde_core v1.0.229 result,std (*)
+serde_derive v1.0.229 (proc-macro) default
+serde_derive v1.0.229 (proc-macro) default (*)
+serde_json v1.0.151 arbitrary_precision,default,std
+serde v1.0.229 default,derive,serde_derive,std
+serde v1.0.229 default,derive,serde_derive,std (*)
+sha2 v0.11.1 zeroize
+shlex v2.0.1 default,std
+simd-adler32 v0.3.10 std
+slab v0.4.12 std
+smallvec v1.16.2 
+syn v3.0.6 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro,visit,visit-mut
+syn v3.0.6 clone-impls,default,derive,extra-traits,full,parsing,printing,proc-macro,visit,visit-mut (*)
+tempfile v3.27.0 default,getrandom
+tempfile v3.27.0 default,getrandom (*)
+typed-path v0.13.0 
+typenum v1.20.1 const-generics
+unicode-ident v1.0.26 
+uuid v1.27.0 default,std
+vcpkg v0.2.15 
+wasm-bindgen-macro-support v0.2.129 
+wasm-bindgen-macro v0.2.129 (proc-macro) 
+wasm-bindgen-shared v0.2.129 
+wasm-bindgen-shared v0.2.129  (*)
+wasm-bindgen v0.2.129 std
+wasm-bindgen v0.2.129 std (*)
+web-time v1.1.0 
+windows-link v0.2.1 
+windows-sys v0.61.2 Win32,Win32_Foundation,Win32_Networking,Win32_Networking_WinSock,Win32_Security,Win32_Security_Authorization,Win32_Storage,Win32_Storage_FileSystem,Win32_System,Win32_System_Console,Win32_System_Diagnostics,Win32_System_Diagnostics_Debug,Win32_System_Memory,Win32_System_Pipes,Win32_System_ProcessStatus,Win32_System_Threading,Win32_System_WindowsProgramming,default
+windows-sys v0.61.2 Win32,Win32_Foundation,Win32_Networking,Win32_Networking_WinSock,Win32_Security,Win32_Security_Authorization,Win32_Storage,Win32_Storage_FileSystem,Win32_System,Win32_System_Console,Win32_System_Diagnostics,Win32_System_Diagnostics_Debug,Win32_System_Memory,Win32_System_Pipes,Win32_System_ProcessStatus,Win32_System_Threading,Win32_System_WindowsProgramming,default (*)
+zeroize v1.9.1 alloc
+zip v9.1.3 _deflate-any,deflate,deflate-flate2,deflate-flate2-zlib-rs,deflate-zopfli
+zip v9.1.3 _deflate-any,deflate,deflate-flate2,deflate-flate2-zlib-rs,deflate-zopfli (*)
+zlib-rs v0.6.8 rust-allocator
+zmij v1.0.23 
+zopfli v0.8.4 default,gzip,std,zlib
