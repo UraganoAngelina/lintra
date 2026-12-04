@@ -98,7 +98,8 @@ Dopo l'integrazione di T-MIG-P9-07:
 - già disponibili: U-OPS-03 e U-NORM-04 (WAITING_INTEGRATION: collegare
   all'app le root per account e il contesto SIOC), U-PERF-02.
 
-Poi U-CAD-01..09 (G-CADUI), U-OPS-06/08/09 (G-OPS2), U-REL-01/02 (G-REL).
+Poi U-CAD-01..09 (G-CADUI), U-OPS-06/08 (G-OPS2), U-REL-01/02 (G-REL);
+U-OPS-09 (G-REAL) solo se si introducono dati personali o lavorativi.
 
 ## Change log della migrazione
 
@@ -113,4 +114,4 @@ Poi U-CAD-01..09 (G-CADUI), U-OPS-06/08/09 (G-OPS2), U-REL-01/02 (G-REL).
 | P6 | G-MIG-6 PASS | `3b21cce`, CI 45981634381, Desktop 45981639165 | Risultati: filtri, dettaglio, domini, export |
 | P7 | G-MIG-7 PASS (decisione 1/12) | `51d56d9`, CI 46632946691, Desktop 46632953655 | sicurezza, privacy, prestazioni, race, a11y, Full end-to-end |
 | P8 | G-MIG-8 PASS | `2edfe80`, CI 47133309429, Desktop 47133317441 | CI, supply chain, installer, CachyOS, riproducibilità |
-| P9 | G-MIG-9 PASS proposto | `39c1ffa`, CI 47354773784, Desktop 47354781681 | parità firmata, rollback, cutover rc.3 (tag `desktop-v0.1.1-rc.3`), Slint rimosso (`9a95fdd`), documenti, candidato rc.5 |
+| P9 | G-MIG-9 PASS | `39c1ffa`, CI 47354773784, Desktop 47354781681 | parità firmata, rollback, cutover rc.3 (tag `desktop-v0.1.1-rc.3`), Slint rimosso (`9a95fdd`), documenti, candidato rc.5 |

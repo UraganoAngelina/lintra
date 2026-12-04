@@ -1,6 +1,9 @@
 # T-MIG-P9-07 — Gate finale e handoff maintenance
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+APPROVED su `92c2d7e` (`lintra-review-handoffs/T-MIG-P9-07-CODEX-REVIEW.md`),
+R1 MINOR corretto nella chiusura; integrazione autorizzata con fast-forward di
+`integration`; G-MIG-9 **PASS**. Prerequisiti
 T-MIG-P9-01…P9-06 e T-MIG-P9-08 DONE (chiusura di P9-06 `7e06a67`). Branch
 `work/T-MIG-P9-07` da `integration` `7e06a67`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p9-07`. Task solo documentale.
@@ -39,8 +42,8 @@ hanno un'evidenza:
 | CI final SHA | [final-ci-runs.json](T-MIG-P9-07-evidence/final-ci-runs.json): CI e Desktop success su `39c1ffa`, tutti i job | PASS |
 
 La migrazione tecnica è distinta dalla release interna: lo scoreboard di
-G-MIG-9 elenca G-SIOC1, G-CADUI, G-OPS2, G-DUR, G-PERF e G-REL con i task
-mancanti. RSK-MIG-06 (SIOC/CAD) resta aperto e passa a quei gate.
+G-MIG-9 elenca i cinque componenti di G-REL (G-MIG-9, G-CADUI3, G-SIOC1,
+G-OPS2, G-DUR) con i task mancanti, e a parte G-PERF e G-REAL (dopo R1). RSK-MIG-06 (SIOC/CAD) resta aperto e passa a quei gate.
 
 ## Cosa cambia
 

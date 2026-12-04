@@ -1,7 +1,11 @@
 # G-MIG-9 — Gate finale della migrazione (MIG-P9)
 
-Data 4 dicembre 2026. Esito: **PASS proposto** con i limiti dichiarati sotto,
-in attesa della review di T-MIG-P9-07 e dell'integrazione autorizzata.
+Data 4 dicembre 2026. Esito: **PASS** con i limiti dichiarati sotto. Review
+Codex di T-MIG-P9-07 round 1 APPROVED su `92c2d7e`
+(`lintra-review-handoffs/T-MIG-P9-07-CODEX-REVIEW.md`), con un MINOR
+documentale (R1) corretto nella chiusura; integrazione per fast-forward di
+`integration` autorizzata dall'autore, senza push. La migrazione tecnica è
+conclusa; la release interna (G-REL) no.
 
 **Codice qualificato:** `39c1ffa049e413dccdc2e1aac257fd0d0a34a09c`, app desktop
 `0.1.1-rc.5`, core e CLI `0.1.1-rc.3`, nessun tag (T-MIG-P9-06). I commit
@@ -88,17 +92,35 @@ prodotto finale `39c1ffa`: 231 commit.
 
 ## Scoreboard verso la release interna (G-REL)
 
-G-MIG-9 è una delle cinque condizioni di G-REL. Stato degli altri
-workstream al 4 dicembre 2026, dal registro unificato:
+G-REL richiede cinque gate componenti (`DEPENDENCY_GRAPH.json`,
+`release_gate.requires`; master §7): G-MIG-9, G-CADUI3, G-SIOC1, G-OPS2 e
+G-DUR, più installer Windows 11 realmente provato (WebView2, due account non
+amministratori), SHA dell'artefatto e CI nativa, nessun P0/P1 rilevante e
+l'autorizzazione di pubblicazione prevista dal piano. Stato al 4 dicembre
+2026, dal registro unificato:
 
 | Gate | Task | Stato | Cosa serve |
 |---|---|---|---|
 | G-SIOC1 (SIOC cross-run) | U-NORM-04 (WAITING_INTEGRATION), U-NORM-05 | NOT_VERIFIED | Collegare oracle e contesto amministrativo alla nuova app; profilo che applica e collauda la PK cross-run |
 | G-CADUI0..3 (CAD storico in GUI) | U-UI-02 (sbloccata da questo gate), U-CAD-01..09 | NOT_VERIFIED | Handoff a CAD, storico T1/T2/T3, preview/review/approve CAS |
-| G-OPS1/2 (permessi, backup, restore) | U-OPS-03 (WAITING_INTEGRATION), U-OPS-06, U-OPS-08, U-OPS-09 | NOT_VERIFIED | Root per account di archivi/report/spool nell'app; BACKUP-B e restore isolato. Decisione dell'autore del 3/12: nessun backup alla prima distribuzione, da riesaminare in U-OPS-06/G-REL |
+| G-OPS1/2 (permessi, backup, restore) | U-OPS-03 (WAITING_INTEGRATION), U-OPS-06, U-OPS-08 | NOT_VERIFIED | Root per account di archivi/report/spool nell'app; BACKUP-B e restore isolato. Decisione dell'autore del 3/12: nessun backup alla prima distribuzione, da riesaminare in U-OPS-06/G-REL |
 | G-DUR (durabilità, recovery) | U-REL-03 | PASS software, hardware NOT_TESTED_HARDWARE | Nessuna prova hardware dichiarata |
-| G-PERF | U-PERF-02 | NOT_VERIFIED | Profiling end-to-end e bridge React, RSS del motore Full |
-| G-REL | U-REL-01/02 | NOT_VERIFIED | Tutti i gate sopra, nessun P0/P1, autorizzazione di pubblicazione |
+| G-REL | U-REL-01/02 | NOT_VERIFIED | I cinque gate componenti e le condizioni sopra |
+
+Tracciati nel proprio perimetro, non fra i componenti di G-REL:
+
+| Gate | Task | Stato | Quando conta |
+|---|---|---|---|
+| G-PERF | U-PERF-02 | NOT_VERIFIED | Profiling end-to-end e bridge React, RSS del motore Full (RSK-MIG-01) |
+| G-REAL | U-OPS-09 | NOT_VERIFIED | Solo se si introducono dati personali o lavorativi: checklist delle autorizzazioni effettive; non blocca demo, GUI o test sintetici |
+
+## Review e chiusura
+
+Round 1 APPROVED su `92c2d7e`, nessun BLOCKER o MAJOR. R1 (MINOR): lo
+scoreboard metteva U-OPS-09 sotto G-OPS1/2 (nel grafo è G-REAL) e chiedeva per
+G-REL «tutti i gate sopra», includendo G-PERF. Corretto nella chiusura con i
+cinque componenti del grafo e una tabella separata per G-PERF e G-REAL; nessun
+gate, test o dipendenza cambiati.
 
 ## Limiti
 

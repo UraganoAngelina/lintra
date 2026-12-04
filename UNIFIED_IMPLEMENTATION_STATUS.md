@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **109/128 DONE;19 rimanenti** (18U-* e1T-MIG).
+Conteggio unificato: **110/128 DONE;18 rimanenti** (18U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -22,7 +22,8 @@ G-MIG-5 PASS: [gate P5-08](docs/verification/unified-post-m9/T-MIG-P5-08.md), ga
 G-MIG-6 PASS: [checkpoint P6](docs/verification/unified-post-m9/G-MIG-6.md), CI45981634381 e desktop45981639165 su 3b21cce; Windows 11 VM MSVC e catture P6 10/10; evidenze 002cba6.
 G-MIG-7 PASS per decisione dell'autore del 1/12: [gate P7-08](docs/verification/unified-post-m9/T-MIG-P7-08.md), CI46632946691 e desktop46632953655 su 51d56d9; Windows 11 VM MSVC/WebView2 e Linux; intervalli di frame Windows esclusi dall'autore (NOT_MEASURED, VM senza GPU).
 G-MIG-8 PASS: [gate P8-08](docs/verification/unified-post-m9/G-MIG-8.md), CI47133309429 e desktop47133317441 (installer) su 2edfe80; Windows 11 VM (installer, due account) su eseguibile precedente per decisione dell'autore; backup pre-upgrade non applicabile per decisione dell'autore.
-G-OPS0/1/2, G-SIOC1, G-MIG-9, G-CADUI0..3, G-PERF e G-REL:
+G-MIG-9 PASS: [gate P9-07](docs/verification/unified-post-m9/G-MIG-9.md), CI47354773784 e desktop47354781681 (installer) su 39c1ffa, app 0.1.1-rc.5; firme LocalOnly (P9-01) e Full (P9-08, riusata per decisione dell'autore); limiti nel gate. Migrazione tecnica conclusa, non distribuzione.
+G-OPS0/1/2, G-SIOC1, G-CADUI0..3, G-PERF e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -54,7 +55,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-NORM-04 | U-NORM-03 | WAITING_INTEGRATION | [Oracle nativi e residuo UI](docs/verification/unified-post-m9/U-NORM-04.md) | cb70bee;21 oracle3 volte/OS,JSONL canonico; frontend/contesto amministrativo ancora da collegare | G-SIOC1 NOT_VERIFIED; riprendere dopo G-MIG-4 |
 | U-NORM-05 | U-NORM-01 | DONE | [Addendum autore e oracle](docs/verification/unified-post-m9/U-NORM-05.md) | DEC-SIOC-HIST-02-A01; fonte C20/C18 e PK4.19.1 confermata; check piano locale | G-SIOC0 documentale PASS; G-SIOC1 NOT_VERIFIED |
 | U-UI-01 | U-GOV-04 | DONE | [Ponte 89 MIG/post-audit](docs/verification/unified-post-m9/U-UI-01.md) | Overlay master §6, sorgenti76fa08a distinti dalla HEAD/CI; controlli grafo/documenti | Acceptance ponte PASS; G-MIG-0 PASS governance |
-| U-UI-02 | T-MIG-P9-07 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-UI-02.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| U-UI-02 | T-MIG-P9-07 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-UI-02.md) | —; Non eseguite | G-MIG-9 PASS; task non iniziata |
 | U-CAD-01 | U-UI-02, U-OPS-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-01.md) | —; Non eseguite | G-CADUI0 NOT_VERIFIED |
 | U-CAD-02 | U-CAD-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-02.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-03 | U-CAD-02, U-OPS-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-03.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
@@ -156,7 +157,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-04 | T-MIG-P9-03 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-04.md) | Slint rimosso (ui/, spikes/ui-prototype, workflow UI, prodotto ui di release.py e xtask): workspace a un membro, lock 544→102 pacchetti senza aggiunte, albero di lintra invariato; guard «nessuno Slint» in check_workspace.py anche sul lock desktop; sorgente nei tag ui-v0.1.1-rc.1 (aa7be4f) e slint-legacy-final (1ae43d6) su origin; CI47335283435 e Desktop47335288990 success su 9a95fdd (Linux e Windows MSVC); review Codex R1 APPROVED, R1 MINOR chiuso | G-MIG-9 NOT_VERIFIED; regola firma Full non vuota su questo cleanup (decisione in P9-06/07) |
 | T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-05.md) | ARCH/DET/PLAN, ADR-MIG-001/002/003, registro MIG, CNF-03, status e guide operative allineati al cutover e al ritiro di Slint; descrizioni correnti collegate ai gate G-MIG-2..8 con i limiti dei dossier; gate documentale T-MIG-P9-05-doc-gate.py: 52 documenti classificati, documents_to_update vuoto, perimetro solo documentale (OFL.md runtime rifiutato); 1a0a5f2+b324025; review Codex round 1 CHANGES (R1 MAJOR, R2 MINOR), round 2 APPROVED | QG-8 PASS per la migrazione; solo documentazione, CI NOT_RUN; regola firma Full non vuota (due README non nel bundle, decisione in P9-06/07); G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-06.md) | candidato finale app 0.1.1-rc.5 (core 0.1.1-rc.3), source 39c1ffa dopo il cleanup, nessun tag: CI47354773784 e Desktop47354781681 success (installer rc.5 d388ce9f, exe installato 88cd0e23); suite Linux su CachyOS (core 1071/1079, adapter 99, frontend 207, xtask 22, script 50), smoke Wayland/relocated, audit di sicurezza, scorecard Full Linux PASS; Full Windows 31/31 nei job MSVC; Windows 11 VM install rc.3 e update rc.5 con dati conservati; manifest e digest in lintra-releases/desktop-0.1.1-rc.5; firma Full riusata per decisione dell'autore con nuova esecuzione; c1efb12+39c1ffa+2de1823; review Codex round 1 APPROVED | G-MIG-9 NOT_VERIFIED; Windows 11 senza scenari Full interattivi; artefatti solo locali senza backup; G-REL aperto |
-| T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-07.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-07.md) | gate finale [G-MIG-9](docs/verification/unified-post-m9/G-MIG-9.md) sul codice 39c1ffa (app 0.1.1-rc.5): firme LocalOnly e Full, Windows 11 NSIS offline, CachyOS smoke, rollback, cutover e ritiro di Slint, documenti, CI47354773784 e desktop47354781681; diff final da cb70bee (golden invariati, final_diff.py), RSK-MIG-01..10 (06 aperto verso G-SIOC1/G-CADUI), scoreboard verso G-REL; handoff e change log in docs/migration/MAINTENANCE_HANDOFF.md; solo documentazione; 92c2d7e; review Codex round 1 APPROVED, R1 MINOR corretto nella chiusura | G-MIG-9 PASS con limiti (LocalOnly nativo su 2edfe80, Full Windows da CI, Windows 11 parziale su rc.5); G-REL aperto |
 | T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-08.md) | Full accettato dall'autore il 4/12 su 2baa48d ([report di firma](docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md)); scorecard Full rieseguita su 2baa48d: Linux PASS 44/44 (contratto 18, bridge 13, nativo 12 + XLSX = CLI), riga Windows PENDING per decisione dell'autore con 31/31 test Full MSVC ok nella CI 2edfe80; visibilità capability: security_audit.py 27/27 (mozilla.org ammesso, regressione da P8-02), solo lintra_ipc, operazioni inventate rifiutate, nessuna operazione storica/approvazione/persistenza; regola di cutover sui file di prodotto provata su 8 alberi sintetici; a80e80c; review Codex round 2 APPROVED | Firma valida per P9-03 solo con file di prodotto identici a 2baa48d; Windows 11 nativo non riprovato; G-MIG-9 NOT_VERIFIED |
 
 U-FIX-01..05 DONE: G-HARD PASS con CI42990775714 sucb70bee,7 job richiesti positivi.
@@ -1122,3 +1123,15 @@ del task pushato su autorizzazione, nessun push di integration. Review Codex
 round 1 APPROVED (`lintra-review-handoffs/T-MIG-P9-06-CODEX-REVIEW.md`).
 Prossima tecnicamente disponibile T-MIG-P9-07 (gate finale e handoff
 maintenance).
+
+Chiusura T-MIG-P9-07, 4 dicembre 2026: **DONE**, **110/128 (85,9%)**, 18
+rimanenti, tutte U-*: le 89 task T-MIG sono DONE. Autore Claude Code, commit
+92c2d7e su base 7e06a67, solo documentazione. **G-MIG-9 PASS** sul codice
+39c1ffa (app 0.1.1-rc.5) con i limiti del gate: la migrazione tecnica
+Slint → React/TypeScript/Tauri 2 è conclusa. Non è una distribuzione: G-REL
+richiede ancora G-CADUI3, G-SIOC1, G-OPS2 e G-DUR (scoreboard nel gate).
+Review Codex round 1 APPROVED (`lintra-review-handoffs/T-MIG-P9-07-CODEX-REVIEW.md`),
+R1 MINOR (mappa dei gate dello scoreboard) corretto nella chiusura.
+Integrazione autorizzata: fast-forward di integration, nessun push. Prossima
+tecnicamente disponibile U-UI-02 (scorecard LocalOnly/Full e handoff a CAD);
+già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
