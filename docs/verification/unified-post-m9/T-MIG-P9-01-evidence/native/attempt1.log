@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/alberto/Desktop/LINTRA/lintra-p9-01/apps/lintra-desktop/tests/native_capture.py", line 786, in <module>
+    main()
+    ~~~~^^
+  File "/home/alberto/Desktop/LINTRA/lintra-p9-01/apps/lintra-desktop/tests/native_capture.py", line 741, in main
+    results = [scenario(binary, output, monitor_name, *item) for item in scenarios]
+               ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alberto/Desktop/LINTRA/lintra-p9-01/apps/lintra-desktop/tests/native_capture.py", line 547, in scenario
+    drive_dialog(process.pid, client["address"], key)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alberto/Desktop/LINTRA/lintra-p9-01/apps/lintra-desktop/tests/native_capture.py", line 454, in drive_dialog
+    raise RuntimeError("native dialog did not accept the file")
+RuntimeError: native dialog did not accept the file
+exit=1

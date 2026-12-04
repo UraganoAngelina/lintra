@@ -1,0 +1,2 @@
+CLOSE_DURING_RUN_DONE {"name": "close-during-run-1366x768", "exit_code": 0, "seconds_to_exit": 0.02, "spools_while_running": ["lintra-desktop-run-phhj5l"], "spools_after_exit": [], "image_sha256": "b6969a861f891c1ec20d7c7760be89f959c94c27d337678654c222e405db8e1c"}
+exit=0

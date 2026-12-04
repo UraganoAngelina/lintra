@@ -1,0 +1,620 @@
+Windows desktop build (not Windows 11 qualification) | ✔ the oracle accepts named controls and valid references
+Windows desktop build (not Windows 11 qualification) | ✔ the oracle names each missing name, dangling reference, duplicate id and image without alt
+Windows desktop build (not Windows 11 qualification) | ✔ npm test audits every render: an unnamed control fails the test that renders it
+Windows desktop build (not Windows 11 qualification) | ✔ catalog requires an explicit version and clears dependent choices (analysis_configuration parity)
+Windows desktop build (not Windows 11 qualification) | ✔ unknown or out-of-order choices never change the selection (invalid selection parity)
+Windows desktop build (not Windows 11 qualification) | ✔ late replies for a replaced choice are ignored
+Windows desktop build (not Windows 11 qualification) | ✔ catalog and trace lists are read page by page and must stay consistent
+Windows desktop build (not Windows 11 qualification) | ✔ the schema shown is the schema Rust captured (schema_binding parity)
+Windows desktop build (not Windows 11 qualification) | ✔ the LocalOnly plan is created by Rust for the captured configuration and trace only
+Windows desktop build (not Windows 11 qualification) | ✔ the real IPC client wires the controller to the exact v1 operations
+Windows desktop build (not Windows 11 qualification) | ✔ the selection modules hold no normative logic and import only the IPC client
+Windows desktop build (not Windows 11 qualification) | ✔ the form labels every choice, preselects nothing and enables a field only after its parent
+Windows desktop build (not Windows 11 qualification) | ✔ the summary shows the schema captured by Rust and failures are announced
+Windows desktop build (not Windows 11 qualification) | ✔ local fonts and OFL license retain source bytes and attribution
+Windows desktop build (not Windows 11 qualification) | ✔ CSS font resources are local and every declared font is packaged
+Windows desktop build (not Windows 11 qualification) | ✔ every shipped static asset is declared with its hash and nothing is fetched remotely
+Windows desktop build (not Windows 11 qualification) | ✔ cancel is offered only while Rust can stop the work, once
+Windows desktop build (not Windows 11 qualification) | ✔ each Rust disposition is shown as such; a request is not a cancelled outcome
+Windows desktop build (not Windows 11 qualification) | ✔ a lost cancel reply is resolved by the next authoritative snapshot (P506-02)
+Windows desktop build (not Windows 11 qualification) | ✔ after a requested cancel the words wait for Rust and the outcome decides
+Windows desktop build (not Windows 11 qualification) | ✔ a cancelled or failed newer run never replaces nor impersonates the previous report
+Windows desktop build (not Windows 11 qualification) | ✔ truncated and partial outcomes are never presented as conformity
+Windows desktop build (not Windows 11 qualification) | ✔ the panel shows Interrompi analisi while it applies and keeps it in place afterwards
+Windows desktop build (not Windows 11 qualification) | ✔ catalog, explicit selection and descriptors use raw versioned DTOs and opaque references
+Windows desktop build (not Windows 11 qualification) | ✔ metadata page limits, offsets, nested versions and provenance fail explicitly
+Windows desktop build (not Windows 11 qualification) | ✔ selected metadata and descriptor references cannot silently drift or gain fields
+Windows desktop build (not Windows 11 qualification) | ✔ malformed intents fail before transport and u64 values stay canonical strings
+Windows desktop build (not Windows 11 qualification) | ✔ plan creation binds mode and a native input choice exposes only versioned counters
+Windows desktop build (not Windows 11 qualification) | ✔ input replies reject raw/path data, inconsistent cancellation and stale selection identity
+Windows desktop build (not Windows 11 qualification) | ✔ parameter values stay typed exact text and prepare is bound to the requested plan
+Windows desktop build (not Windows 11 qualification) | ✔ prepare rejects invented readiness, hidden raw values and an unrelated plan
+Windows desktop build (not Windows 11 qualification) | ✔ a selection asks Rust for the row's exact refs and shows its detail
+Windows desktop build (not Windows 11 qualification) | ✔ a detail that cannot be read is a failure, and a late one is dropped
+Windows desktop build (not Windows 11 qualification) | ✔ the panel shows Rust's values as plain text, spaces kept
+Windows desktop build (not Windows 11 qualification) | ✔ an incomplete preview is marked and offers the full text from Rust
+Windows desktop build (not Windows 11 qualification) | ✔ a value Rust does not expose is said so, not shown as empty
+Windows desktop build (not Windows 11 qualification) | ✔ panel states: nothing selected, loading, failed
+Windows desktop build (not Windows 11 qualification) | ✔ the grid marks the selected row by its ordinal in the query
+Windows desktop build (not Windows 11 qualification) | ✔ Risultati puts the panel next to the rows only when there are rows
+Windows desktop build (not Windows 11 qualification) | ✔ no renderer source injects HTML
+Windows desktop build (not Windows 11 qualification) | ✔ selection sends exact refs and keeps u64 coordinates as text
+Windows desktop build (not Windows 11 qualification) | ✔ selection rejects raw values, foreign refs and inconsistent visibility
+Windows desktop build (not Windows 11 qualification) | ✔ text chunks are bounded, contiguous and exact
+Windows desktop build (not Windows 11 qualification) | ✔ context pages are bounded and withheld values carry no handle
+Windows desktop build (not Windows 11 qualification) | ✔ domains distinguish loading, verified pages and every non-listing status
+Windows desktop build (not Windows 11 qualification) | ✔ sources are paged, guards are handles and the count is not a cap
+Windows desktop build (not Windows 11 qualification) | ✔ a declaration says its kind, where it comes from and how values are compared
+Windows desktop build (not Windows 11 qualification) | ✔ a conditional declaration keeps its rule and guard, never shown as a field constraint
+Windows desktop build (not Windows 11 qualification) | ✔ values are Rust's literals; integers beyond u128 stay exact text
+Windows desktop build (not Windows 11 qualification) | ✔ pages: next values through Rust's cursor, back to the first page
+Windows desktop build (not Windows 11 qualification) | ✔ no list is invented: not enumerable, empty page, failure
+Windows desktop build (not Windows 11 qualification) | ✔ a reference dataset is named, and consulted like the others (evidence: reference.test.mjs)
+Windows desktop build (not Windows 11 qualification) | ✔ the panel offers the domain only for a field diagnostic
+Windows desktop build (not Windows 11 qualification) | ✔ the renderer computes no domain: no integer parsing of values
+Windows desktop build (not Windows 11 qualification) | ✔ save: native prepare, owned job, polled to the receipt; only handles and a format leave the renderer
+Windows desktop build (not Windows 11 qualification) | ✔ dialog closed, confirmation declined, destination refused or prepare failed: no job is started
+Windows desktop build (not Windows 11 qualification) | ✔ a lost reply leaves the outcome unknown, checked again on request; a stale export stops
+Windows desktop build (not Windows 11 qualification) | ✔ cancel is a request: the receipt decides; too late or failed is said
+Windows desktop build (not Windows 11 qualification) | ✔ receipt: two separate publications, never an atomic pair; partial outcomes stay explicit
+Windows desktop build (not Windows 11 qualification) | ✔ the card: whole report, proposed format, states with accessible roles
+Windows desktop build (not Windows 11 qualification) | ✔ P608-01: a new report keeps the running export, its controls and its receipt
+Windows desktop build (not Windows 11 qualification) | ✔ P608-02: a new save never replaces an unknown outcome; the receipt is still read
+Windows desktop build (not Windows 11 qualification) | ✔ store: a settled outcome allows the next save; every view is published
+Windows desktop build (not Windows 11 qualification) | ✔ no report bytes, writer or file API in the renderer export
+Windows desktop build (not Windows 11 qualification) | ✔ about returns bounded provenance of the published run
+Windows desktop build (not Windows 11 qualification) | ✔ prepare sends only a handle and a format; outcomes are explicit
+Windows desktop build (not Windows 11 qualification) | ✔ receipts keep partial publication explicit and success strict
+Windows desktop build (not Windows 11 qualification) | ✔ snapshot: a guide within the preview is shown whole, with the byte position
+Windows desktop build (not Windows 11 qualification) | ✔ snapshot: the synthetic guides are Rust's preview, marked, with the full text on request
+Windows desktop build (not Windows 11 qualification) | ✔ positions are Rust's decimal text, grouped, never recomputed
+Windows desktop build (not Windows 11 qualification) | ✔ a diagnostic without a field has no position and no guide
+Windows desktop build (not Windows 11 qualification) | ✔ the renderer does not rebuild guides: no schema terms in its sources
+Windows desktop build (not Windows 11 qualification) | ✔ the line filter follows ResultsFilter::parse_line; other filters are free text
+Windows desktop build (not Windows 11 qualification) | ✔ the filter bar has the five Slint filters with visible labels, as typed
+Windows desktop build (not Windows 11 qualification) | ✔ Risultati says when the rows are filtered, and never shows old rows while filters apply
+Windows desktop build (not Windows 11 qualification) | ✔ a query sends the five filters exactly as typed and shows its first page
+Windows desktop build (not Windows 11 qualification) | ✔ replies of a query left behind never reach the view
+Windows desktop build (not Windows 11 qualification) | ✔ a failed query shows a failure, not the rows of the previous filters
+Windows desktop build (not Windows 11 qualification) | ✔ Full rows carry the trace name Rust lists for their handle
+Windows desktop build (not Windows 11 qualification) | ✔ a Full cross-trace detail shows Rust's guide, position and trace
+Windows desktop build (not Windows 11 qualification) | ✔ context entries of two traces are listed with their own trace, as Rust sent them
+Windows desktop build (not Windows 11 qualification) | ✔ a Full report is saved whole, like a LocalOnly one
+Windows desktop build (not Windows 11 qualification) | ✔ no renderer source joins records, resolves relations or reads the schema
+Windows desktop build (not Windows 11 qualification) | ✔ the mode is an explicit choice, never a default version, and changing it drops the plan
+Windows desktop build (not Windows 11 qualification) | ✔ a Full plan lists every trace of the captured schema with its own input, none marked required
+Windows desktop build (not Windows 11 qualification) | ✔ one native dialog at a time across traces, only for listed traces, and late replies are ignored
+Windows desktop build (not Windows 11 qualification) | ✔ parameter values: typed, sent once, integer syntax blocked locally, Rust's refusal keeps the held value
+Windows desktop build (not Windows 11 qualification) | ✔ integer syntax in the model and in the IPC client agree
+Windows desktop build (not Windows 11 qualification) | ✔ setParameter sends the declared kind and trusts only a new Full plan
+Windows desktop build (not Windows 11 qualification) | ✔ the IPC request is exact and an incoherent integer never leaves the renderer
+Windows desktop build (not Windows 11 qualification) | ✔ a Full plan is prepared and started as Full, never downgraded
+Windows desktop build (not Windows 11 qualification) | ✔ the Full form: explicit mode, one labelled file choice per trace, typed parameter fields
+Windows desktop build (not Windows 11 qualification) | ✔ the form dispatches typed events: mode radios, per-trace dialogs, edit then commit on blur or Invio
+Windows desktop build (not Windows 11 qualification) | ✔ Avvia analisi is offered for the Full plan only once React has nothing pending
+Windows desktop build (not Windows 11 qualification) | ✔ Full adds no normative logic, storage or file access to the renderer
+Windows desktop build (not Windows 11 qualification) | ✔ page arithmetic stays exact on u64 counters, without Number casts
+Windows desktop build (not Windows 11 qualification) | ✔ the pager shows at most 7 items for any page count, always first and last
+Windows desktop build (not Windows 11 qualification) | ✔ the range text groups digits and states an empty page explicitly
+Windows desktop build (not Windows 11 qualification) | ✔ the renderer keeps at most two pages, all of the current query
+Windows desktop build (not Windows 11 qualification) | ✔ late pages of another page, query or run never replace the requested one
+Windows desktop build (not Windows 11 qualification) | ✔ a full page of a million matches puts only the rows in view in the DOM
+Windows desktop build (not Windows 11 qualification) | ✔ rows carry only the row DTO: references, previews and the reason
+Windows desktop build (not Windows 11 qualification) | ✔ the hidden «anteprima incompleta» of a cell stays in its cell
+Windows desktop build (not Windows 11 qualification) | ✔ Risultati states: no report, building, failed, empty and paged
+Windows desktop build (not Windows 11 qualification) | ✔ T-MIG-P7-05: a report of an earlier analysis says so above its results
+Windows desktop build (not Windows 11 qualification) | ✔ the summary shows only what Rust reported, with the outcome in words
+Windows desktop build (not Windows 11 qualification) | ✔ the validity share is exact on u64 and never rounded up to 100%
+Windows desktop build (not Windows 11 qualification) | ✔ codes are ordered by count and the tail becomes one honest entry
+Windows desktop build (not Windows 11 qualification) | ✔ the charts show Rust counts with text, and warn when the controls are incomplete
+Windows desktop build (not Windows 11 qualification) | ✔ Risultati shows the charts once the overview is read, with the warning for partial reports
+Windows desktop build (not Windows 11 qualification) | ✔ the notices file is exactly the declared license texts, byte for byte
+Windows desktop build (not Windows 11 qualification) | ✔ npm notices cover the whole runtime closure of the lock at the locked versions
+Windows desktop build (not Windows 11 qualification) | ✔ Tauri runtime crates are noticed at the Cargo.lock versions and Slint is not linked
+Windows desktop build (not Windows 11 qualification) | ✔ the Slint attribution stays in the legacy executable and its release archive
+Windows desktop build (not Windows 11 qualification) | ✔ bounded previews are marked when cut and outcomes never overstate conformity
+Windows desktop build (not Windows 11 qualification) | ✔ no two source modules differ only by case or extension (P507-01)
+Windows desktop build (not Windows 11 qualification) | ✔ version, selection and report provenance come from Rust and stay apart
+Windows desktop build (not Windows 11 qualification) | ✔ license texts are closed disclosures with keyboard-scrollable verbatim text
+Windows desktop build (not Windows 11 qualification) | ✔ the shell renders the Informazioni body it is given
+Windows desktop build (not Windows 11 qualification) | ✔ no renderer source has an HTML, eval, URL or network sink
+Windows desktop build (not Windows 11 qualification) | ✔ grid rows keep codes, field names, messages and values as text
+Windows desktop build (not Windows 11 qualification) | ✔ the detail panel keeps every component, the trace name and the guide as text
+Windows desktop build (not Windows 11 qualification) | ✔ context entries and domain values (of any trace) stay text
+Windows desktop build (not Windows 11 qualification) | ✔ chart labels and their SVG text alternatives stay text
+Windows desktop build (not Windows 11 qualification) | ✔ report provenance in Informazioni stays text
+Windows desktop build (not Windows 11 qualification) | ✔ the file is chosen once per dialog and only for a plan accepted by Rust
+Windows desktop build (not Windows 11 qualification) | ✔ cancelled dialogs and failed choices keep the previous binding, like Rust
+Windows desktop build (not Windows 11 qualification) | ✔ late dialog replies are ignored and changing the selection drops the input
+Windows desktop build (not Windows 11 qualification) | ✔ the controller trusts only Rust's answer for the plan's own trace
+Windows desktop build (not Windows 11 qualification) | ✔ the IPC request carries only references and a reply exposing a path or name is refused
+Windows desktop build (not Windows 11 qualification) | ✔ a partial sample is never presented as the whole file
+Windows desktop build (not Windows 11 qualification) | ✔ a first failure says no file is assigned, a later one keeps the previous file (P503-01)
+Windows desktop build (not Windows 11 qualification) | ✔ cancel and failure messages keep the previous file visible
+Windows desktop build (not Windows 11 qualification) | ✔ no frontend code reads files or bytes
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: info
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: unknown operation
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: unknown envelope field
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: unknown DTO field
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: version mismatch
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: DTO version mismatch
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: premature ready
+Windows desktop build (not Windows 11 qualification) | ✔ Rust/TS shared vector: duplicate escaped key
+Windows desktop build (not Windows 11 qualification) | ✔ only raw bytes pass the UTF-8 and whole-message limits
+Windows desktop build (not Windows 11 qualification) | ✔ depth, duplicate keys, exact integers and Unicode are checked before DTO use
+Windows desktop build (not Windows 11 qualification) | ✔ version, envelope shape, correlation and error category cannot silently fall back
+Windows desktop build (not Windows 11 qualification) | ✔ typed client invokes only the raw dispatcher and verifies both exact DTOs
+Windows desktop build (not Windows 11 qualification) | ✔ unknown fields and changed capability cannot enter the typed client
+Windows desktop build (not Windows 11 qualification) | ✔ transport failures and every IPC error stay static, without technical or normative data
+Windows desktop build (not Windows 11 qualification) | ✔ job operations send exact DTOs, resynchronize and keep u64 counters as text
+Windows desktop build (not Windows 11 qualification) | ✔ terminal outcomes preserve partial, cancelled and technical distinctions
+Windows desktop build (not Windows 11 qualification) | ✔ progress rejects malformed, stale and bulk data; late samples cannot reopen terminal
+Windows desktop build (not Windows 11 qualification) | ✔ cancel and ack require the same run; bad handles fail before transport
+Windows desktop build (not Windows 11 qualification) | ✔ Full start sends the exact mode and keeps Full snapshots and partial outcomes distinct
+Windows desktop build (not Windows 11 qualification) | ✔ Full samples are labelled as the service counts them: per named trace, then across traces
+Windows desktop build (not Windows 11 qualification) | ✔ the run context is frozen at Avvia and kept through active and terminal
+Windows desktop build (not Windows 11 qualification) | ✔ runTraces lists the bundle in schema order: Full only traces with a file
+Windows desktop build (not Windows 11 qualification) | ✔ every Full terminal says what Rust said: conformity is never claimed, cancel and partial never merged into success
+Windows desktop build (not Windows 11 qualification) | ✔ a Full run stopped without a report names the last phase Rust reported, as an observation
+Windows desktop build (not Windows 11 qualification) | ✔ the progress decoder accepts plan handles and still refuses bulk or malformed ones
+Windows desktop build (not Windows 11 qualification) | ✔ the Full monitor: pass and trace from the sample, indeterminate bar, no total or percentage
+Windows desktop build (not Windows 11 qualification) | ✔ Full terminals: Rust's words, last phase only without a report, counters of the last sample
+Windows desktop build (not Windows 11 qualification) | ✔ the renderer sources have no persistent, shared or logging sink for data
+Windows desktop build (not Windows 11 qualification) | ✔ the audit sees a sink when one is written
+Windows desktop build (not Windows 11 qualification) | ✔ a reference read is polled until Rust publishes the page
+Windows desktop build (not Windows 11 qualification) | ✔ a read left behind stops polling and never reaches the view
+Windows desktop build (not Windows 11 qualification) | ✔ verified evidence: Rust's digest, then the values
+Windows desktop build (not Windows 11 qualification) | ✔ missing or unverified evidence is never an empty valid domain
+Windows desktop build (not Windows 11 qualification) | ✔ defaults, order and labels match the Slint form
+Windows desktop build (not Windows 11 qualification) | ✔ the proposed format follows Slint preferred_format for every combination
+Windows desktop build (not Windows 11 qualification) | ✔ each format toggles alone, any combination is allowed and unknown formats are ignored
+Windows desktop build (not Windows 11 qualification) | ✔ the choice survives catalog, flow, version, trace and plan changes
+Windows desktop build (not Windows 11 qualification) | ✔ the form shows a labelled group of native checkboxes with the current choice
+Windows desktop build (not Windows 11 qualification) | ✔ the form dispatches one typed event per checkbox
+Windows desktop build (not Windows 11 qualification) | ✔ no report writer or conversion exists in the frontend
+Windows desktop build (not Windows 11 qualification) | ✔ queries send exact filter DTOs and keep u64 totals as text
+Windows desktop build (not Windows 11 qualification) | ✔ query status rejects stale runs, foreign refs and inconsistent totals
+Windows desktop build (not Windows 11 qualification) | ✔ pages are bounded, ordered and contain only references and previews
+Windows desktop build (not Windows 11 qualification) | ✔ the overview is exact, bound to its run and internally consistent (T-MIG-P6-01)
+Windows desktop build (not Windows 11 qualification) | ✔ budget DTOs are exact and flags must agree with the counters Rust sent
+Windows desktop build (not Windows 11 qualification) | ✔ start freezes the plan in Rust, then starts it; an invalid budget never starts
+Windows desktop build (not Windows 11 qualification) | ✔ P505-02: a corrected or removed invalid budget is honoured by the next Avvia without restart
+Windows desktop build (not Windows 11 qualification) | ✔ P505-04: after a lost start reply the client resynchronizes with the run Rust accepted, never restarts it
+Windows desktop build (not Windows 11 qualification) | ✔ polling reads state first, keeps one sample, ignores late and foreign replies
+Windows desktop build (not Windows 11 qualification) | ✔ Annulla and Procedi comunque send the exact handle once; a refused decision changes nothing
+Windows desktop build (not Windows 11 qualification) | ✔ words follow the Rust outcome without merging partial, cancelled or technical
+Windows desktop build (not Windows 11 qualification) | ✔ the panel shows the budget status and enables Avvia analisi only when Rust allows it
+Windows desktop build (not Windows 11 qualification) | ✔ the D09 dialog shows only Rust measures, with Annulla first and Procedi comunque
+Windows desktop build (not Windows 11 qualification) | ✔ the dialog buttons dispatch Annulla and Procedi comunque, never while deciding
+Windows desktop build (not Windows 11 qualification) | ✔ the form is frozen while a run is active, as Slint busy
+Windows desktop build (not Windows 11 qualification) | ✔ no budget threshold or check lives in the frontend
+Windows desktop build (not Windows 11 qualification) | ✔ T-MIG-P7-05: after a newer start the shown report is marked as an earlier analysis's
+Windows desktop build (not Windows 11 qualification) | ✔ the bar keeps the ratified sections and starts on Analisi with the system theme
+Windows desktop build (not Windows 11 qualification) | ✔ untrusted section and theme values are rejected
+Windows desktop build (not Windows 11 qualification) | ✔ an explicit theme sets data-theme and the system theme removes it
+Windows desktop build (not Windows 11 qualification) | ✔ landmarks: skip link, banner with labelled navigation, main with one heading
+Windows desktop build (not Windows 11 qualification) | ✔ exactly the selected section is marked current and titles the main region
+Windows desktop build (not Windows 11 qualification) | ✔ the theme is a labelled radio group with the preference checked
+Windows desktop build (not Windows 11 qualification) | ✔ service and report states show only what the backend reported
+Windows desktop build (not Windows 11 qualification) | ✔ text roles keep at least 4.5:1 and the focus ring 3:1 in both themes
+Windows desktop build (not Windows 11 qualification) | ✔ every text and background colour the interface uses is a checked pair
+Windows desktop build (not Windows 11 qualification) | ✔ a new pairing of known colours is caught (review R2)
+Windows desktop build (not Windows 11 qualification) | ✔ colours live only in tokens.css
+Windows desktop build (not Windows 11 qualification) | ✔ the indeterminate run bar is drawn by the app and stops for reduced motion
+Windows desktop build (not Windows 11 qualification) | ✔ only a complete Full report without violations takes the success tone
+Windows desktop build (not Windows 11 qualification) | ✔ partial, truncated or cancelled data is never a conformity
+Windows desktop build (not Windows 11 qualification) | ✔ an outcome Rust could not read is an alert, never pending or valid
+Windows desktop build (not Windows 11 qualification) | ✔ technical errors of the report are alerts with a retry, never an empty valid page
+Windows desktop build (not Windows 11 qualification) | ℹ tests 207
+Windows desktop build (not Windows 11 qualification) | ℹ pass 207
+Windows desktop build (not Windows 11 qualification) | ℹ fail 0
+Windows desktop build (not Windows 11 qualification) | test account_directory_tests::windows_account_data_stays_under_local_app_data_lintra ... ok
+Windows desktop build (not Windows 11 qualification) | test budget::tests::the_handle_is_published_only_while_a_decision_is_pending ... ok
+Windows desktop build (not Windows 11 qualification) | test budget::tests::absent_valid_and_invalid_files_are_three_distinct_states ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::cancellation_bom_failure_and_forged_fields_do_not_replace_the_plan ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::failed_selection_overflow_and_foreign_handles_preserve_current_configuration ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::budget_file_is_read_at_each_start_and_invalid_never_skips_the_gate ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::malformed_dtos_and_forged_path_or_owner_never_reach_acquisition ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::native_choice_returns_only_probe_counters_and_rejects_old_plan_before_picker ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::selected_snapshot_hash_and_descriptors_survive_external_change_but_old_refs_expire ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::prepared_intent_is_frozen_and_new_selection_cannot_change_its_schema_or_request ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::worker_accepts_only_prepared_local_plan_and_keeps_capture_when_form_changes ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::typed_parameter_domains_reuse_core_validation_and_keep_large_integers_exact ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::tests::export_handles_are_bound_to_the_published_report_and_consumed_once ... ok
+Windows desktop build (not Windows 11 qualification) | test configuration::tests::catalog_is_paged_in_acquisition_order_with_real_provenance_and_no_paths ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice ... ok
+Windows desktop build (not Windows 11 qualification) | test ipc::tests::all_error_codes_keep_protocol_and_technical_categories_separate ... ok
+Windows desktop build (not Windows 11 qualification) | test ipc::tests::depth_is_checked_before_deserialization_and_ignores_quoted_delimiters ... ok
+Windows desktop build (not Windows 11 qualification) | test ipc::tests::invalid_json_scalars_and_duplicates_never_enter_a_handler ... ok
+Windows desktop build (not Windows 11 qualification) | test ipc::tests::raw_boundaries_apply_to_entire_request_and_response ... ok
+Windows desktop build (not Windows 11 qualification) | test ipc::tests::versions_types_and_unknown_fields_are_explicit ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::a_second_start_while_warned_is_busy_and_does_not_replace_the_pending_run ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::annulla_cancels_the_pending_run_before_any_output ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::cancel_while_warned_declines_and_a_later_decision_is_stale ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::hard_failures_are_technical_and_no_decision_can_bypass_them ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::ipc_payloads_are_exact ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::closing_the_app_while_warned_joins_the_worker ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::within_budget_proceeds_without_a_question_and_reports_real_counters ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::without_configuration_the_run_starts_unchanged_and_says_so ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::over_budget_waits_for_the_operator_then_proceed_runs_the_whole_input_once ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::actual_local_worker_retains_terminal_report_identity_and_matches_core_jsonl ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::cancel_is_idempotent_and_service_completion_is_not_terminal ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::failed_progress_does_not_replace_reliable_terminal_and_drop_joins_owned_worker ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::cancellation_after_final_checkpoint_preserves_completed_report ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::native_report_owns_shared_lazy_index_for_valid_and_invalid_output ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::strict_run_dtos_reject_paths_versions_and_noncanonical_or_overflow_ids ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::terminal_survives_poisoned_progress_and_cancelled_service_never_publishes ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::truncated_full_bundle_is_partial_without_published_report ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl ... ok
+Windows desktop build (not Windows 11 qualification) | test progress::tests::handles_that_do_not_match_the_scope_seal_only_progress ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::tests::truncated_service_output_is_partial_and_has_no_published_report ... ok
+Windows desktop build (not Windows 11 qualification) | test progress::tests::inconsistent_events_and_sequence_overflow_fail_only_progress ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::detail_dtos_are_exact_and_reject_noncanonical_values ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::field_guides_and_positions_of_the_synthetic_schema_are_pinned ... ok
+Windows desktop build (not Windows 11 qualification) | test jobs::budget_lifecycle::a_configured_run_is_never_reported_unconfigured_before_its_worker_runs ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::domains_page_declarations_and_the_verified_reference_snapshot ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::provider_pages_violating_the_native_contract_are_technical_failures ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::selected_detail_matches_the_canonical_diagnostic_and_captured_schema ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::whole_record_values_unknown_context_and_texts_stay_bounded ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::unverified_reference_evidence_is_never_an_empty_valid_domain ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::a_new_published_report_invalidates_queries_of_the_previous_run ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::dto_decoding_is_exact_and_rejects_noncanonical_values ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::candidates_publish_atomically_and_failures_never_replace_the_current_query ... ok
+Windows desktop build (not Windows 11 qualification) | test results::detail::tests::sources_are_paged_without_a_count_limit_and_carry_native_guards ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::overview_counts_come_from_the_verified_report_and_its_scope ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::page_registry_is_bounded_and_rows_reject_a_changed_spool ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::queries_are_bound_to_the_published_run ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::rows_carry_the_reason_as_bounded_previews ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::filtered_queries_are_exact_and_combinable_and_built_off_the_main_thread ... ok
+Windows desktop build (not Windows 11 qualification) | test security::tests::connection_header_keeps_only_internal_endpoints ... ok
+Windows desktop build (not Windows 11 qualification) | test security::tests::only_exact_asset_and_ipc_origins_are_allowed ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::unfiltered_query_reuses_publication_index_and_pages_are_bounded_and_ordered ... ok
+Windows desktop build (not Windows 11 qualification) | test state::fuzz::malformed_envelopes_and_raw_bytes_are_typed_errors_without_a_request_id ... ok
+Windows desktop build (not Windows 11 qualification) | test state::fuzz::the_reply_oracle_refuses_frames_outside_the_contract ... ok
+Windows desktop build (not Windows 11 qualification) | test exports::golden_parity::local_only_goldens_match_through_worker_results_detail_and_export ... ok
+Windows desktop build (not Windows 11 qualification) | test state::fuzz::every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics ... ok
+Windows desktop build (not Windows 11 qualification) | test results::tests::one_million_diagnostics_stay_in_rust_and_pages_stay_bounded ... ok
+Windows desktop build (not Windows 11 qualification) | test state::lifecycle::lifecycle_measurement_through_the_dispatcher ... ignored, explicit T-MIG-P7-05 measurement: LINTRA_LIFECYCLE_OUT=<file>
+Windows desktop build (not Windows 11 qualification) | test state::lifecycle::concurrent_starts_reserve_one_run_and_every_other_start_is_refused ... ok
+Windows desktop build (not Windows 11 qualification) | test state::perf::cad_shape_inputs_have_the_observed_counts_widths_and_defect_oracle ... ok
+Windows desktop build (not Windows 11 qualification) | test state::perf::perf_end_to_end_through_the_dispatcher ... ignored, explicit T-MIG-P7-04 measurement: LINTRA_PERF_SCENARIO=<scenario>
+Windows desktop build (not Windows 11 qualification) | test state::perf::perf_write_inputs_for_the_direct_call ... ignored, explicit T-MIG-P7-04 input writer: LINTRA_PERF_INPUTS_DIR=<dir>
+Windows desktop build (not Windows 11 qualification) | test state::tests::catalog_boundary_checks_dtos_before_acquisition_and_preserves_native_selection ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::concurrent_prepare_and_schema_selection_cannot_publish_a_mixed_request ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::invalid_calls_and_forged_intentions_never_advance_state ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::owner_close_and_bounded_ingress_are_backend_checks ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::shared_wire_vectors_match_the_real_dispatcher ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::startup_handshake_has_no_validator_and_commits_after_valid_frames ... ok
+Windows desktop build (not Windows 11 qualification) | test state::tests::webview_guard_readiness_cannot_be_forged_by_the_payload ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::a_fitting_window_placed_outside_the_area_is_moved_back ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::a_window_larger_than_the_work_area_shrinks_and_lowers_the_minimum ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::a_window_that_already_fits_is_left_alone ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::extreme_coordinates_do_not_overflow ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::sizes_never_grow_and_unusable_areas_are_ignored ... ok
+Windows desktop build (not Windows 11 qualification) | test window_fit::tests::work_area_offset_by_a_left_or_top_panel_is_respected ... ok
+Windows desktop build (not Windows 11 qualification) | test state::lifecycle::requests_of_a_previous_run_are_stale_and_never_reach_the_current_one ... ok
+Windows desktop build (not Windows 11 qualification) | test state::lifecycle::close_against_running_work_refuses_new_requests_and_shutdown_cleans_every_spool ... ok
+Windows desktop build (not Windows 11 qualification) | test state::lifecycle::cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report ... ok
+Windows desktop build (not Windows 11 qualification) | test result: ok. 97 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 30.26s
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the oracle accepts named controls and valid references
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the oracle names each missing name, dangling reference, duplicate id and image without alt
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ npm test audits every render: an unnamed control fails the test that renders it
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ catalog requires an explicit version and clears dependent choices (analysis_configuration parity)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ unknown or out-of-order choices never change the selection (invalid selection parity)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ late replies for a replaced choice are ignored
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ catalog and trace lists are read page by page and must stay consistent
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the schema shown is the schema Rust captured (schema_binding parity)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the LocalOnly plan is created by Rust for the captured configuration and trace only
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the real IPC client wires the controller to the exact v1 operations
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the selection modules hold no normative logic and import only the IPC client
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the form labels every choice, preselects nothing and enables a field only after its parent
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the summary shows the schema captured by Rust and failures are announced
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ local fonts and OFL license retain source bytes and attribution
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ CSS font resources are local and every declared font is packaged
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ every shipped static asset is declared with its hash and nothing is fetched remotely
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ cancel is offered only while Rust can stop the work, once
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ each Rust disposition is shown as such; a request is not a cancelled outcome
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a lost cancel reply is resolved by the next authoritative snapshot (P506-02)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ after a requested cancel the words wait for Rust and the outcome decides
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a cancelled or failed newer run never replaces nor impersonates the previous report
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ truncated and partial outcomes are never presented as conformity
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the panel shows Interrompi analisi while it applies and keeps it in place afterwards
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ catalog, explicit selection and descriptors use raw versioned DTOs and opaque references
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ metadata page limits, offsets, nested versions and provenance fail explicitly
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ selected metadata and descriptor references cannot silently drift or gain fields
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ malformed intents fail before transport and u64 values stay canonical strings
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ plan creation binds mode and a native input choice exposes only versioned counters
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ input replies reject raw/path data, inconsistent cancellation and stale selection identity
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ parameter values stay typed exact text and prepare is bound to the requested plan
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ prepare rejects invented readiness, hidden raw values and an unrelated plan
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a selection asks Rust for the row's exact refs and shows its detail
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a detail that cannot be read is a failure, and a late one is dropped
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the panel shows Rust's values as plain text, spaces kept
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ an incomplete preview is marked and offers the full text from Rust
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a value Rust does not expose is said so, not shown as empty
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ panel states: nothing selected, loading, failed
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the grid marks the selected row by its ordinal in the query
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Risultati puts the panel next to the rows only when there are rows
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no renderer source injects HTML
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ selection sends exact refs and keeps u64 coordinates as text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ selection rejects raw values, foreign refs and inconsistent visibility
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ text chunks are bounded, contiguous and exact
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ context pages are bounded and withheld values carry no handle
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ domains distinguish loading, verified pages and every non-listing status
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ sources are paged, guards are handles and the count is not a cap
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a declaration says its kind, where it comes from and how values are compared
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a conditional declaration keeps its rule and guard, never shown as a field constraint
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ values are Rust's literals; integers beyond u128 stay exact text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ pages: next values through Rust's cursor, back to the first page
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no list is invented: not enumerable, empty page, failure
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a reference dataset is named, and consulted like the others (evidence: reference.test.mjs)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the panel offers the domain only for a field diagnostic
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the renderer computes no domain: no integer parsing of values
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ save: native prepare, owned job, polled to the receipt; only handles and a format leave the renderer
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ dialog closed, confirmation declined, destination refused or prepare failed: no job is started
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a lost reply leaves the outcome unknown, checked again on request; a stale export stops
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ cancel is a request: the receipt decides; too late or failed is said
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ receipt: two separate publications, never an atomic pair; partial outcomes stay explicit
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the card: whole report, proposed format, states with accessible roles
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ P608-01: a new report keeps the running export, its controls and its receipt
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ P608-02: a new save never replaces an unknown outcome; the receipt is still read
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ store: a settled outcome allows the next save; every view is published
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no report bytes, writer or file API in the renderer export
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ about returns bounded provenance of the published run
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ prepare sends only a handle and a format; outcomes are explicit
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ receipts keep partial publication explicit and success strict
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ snapshot: a guide within the preview is shown whole, with the byte position
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ snapshot: the synthetic guides are Rust's preview, marked, with the full text on request
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ positions are Rust's decimal text, grouped, never recomputed
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a diagnostic without a field has no position and no guide
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the renderer does not rebuild guides: no schema terms in its sources
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the line filter follows ResultsFilter::parse_line; other filters are free text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the filter bar has the five Slint filters with visible labels, as typed
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Risultati says when the rows are filtered, and never shows old rows while filters apply
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a query sends the five filters exactly as typed and shows its first page
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ replies of a query left behind never reach the view
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a failed query shows a failure, not the rows of the previous filters
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Full rows carry the trace name Rust lists for their handle
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a Full cross-trace detail shows Rust's guide, position and trace
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ context entries of two traces are listed with their own trace, as Rust sent them
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a Full report is saved whole, like a LocalOnly one
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no renderer source joins records, resolves relations or reads the schema
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the mode is an explicit choice, never a default version, and changing it drops the plan
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a Full plan lists every trace of the captured schema with its own input, none marked required
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ one native dialog at a time across traces, only for listed traces, and late replies are ignored
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ parameter values: typed, sent once, integer syntax blocked locally, Rust's refusal keeps the held value
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ integer syntax in the model and in the IPC client agree
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ setParameter sends the declared kind and trusts only a new Full plan
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the IPC request is exact and an incoherent integer never leaves the renderer
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a Full plan is prepared and started as Full, never downgraded
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the Full form: explicit mode, one labelled file choice per trace, typed parameter fields
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the form dispatches typed events: mode radios, per-trace dialogs, edit then commit on blur or Invio
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Avvia analisi is offered for the Full plan only once React has nothing pending
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Full adds no normative logic, storage or file access to the renderer
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ page arithmetic stays exact on u64 counters, without Number casts
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the pager shows at most 7 items for any page count, always first and last
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the range text groups digits and states an empty page explicitly
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the renderer keeps at most two pages, all of the current query
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ late pages of another page, query or run never replace the requested one
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a full page of a million matches puts only the rows in view in the DOM
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ rows carry only the row DTO: references, previews and the reason
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the hidden «anteprima incompleta» of a cell stays in its cell
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Risultati states: no report, building, failed, empty and paged
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ T-MIG-P7-05: a report of an earlier analysis says so above its results
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the summary shows only what Rust reported, with the outcome in words
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the validity share is exact on u64 and never rounded up to 100%
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ codes are ordered by count and the tail becomes one honest entry
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the charts show Rust counts with text, and warn when the controls are incomplete
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Risultati shows the charts once the overview is read, with the warning for partial reports
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the notices file is exactly the declared license texts, byte for byte
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ npm notices cover the whole runtime closure of the lock at the locked versions
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Tauri runtime crates are noticed at the Cargo.lock versions and Slint is not linked
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the Slint attribution stays in the legacy executable and its release archive
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ bounded previews are marked when cut and outcomes never overstate conformity
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no two source modules differ only by case or extension (P507-01)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ version, selection and report provenance come from Rust and stay apart
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ license texts are closed disclosures with keyboard-scrollable verbatim text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the shell renders the Informazioni body it is given
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no renderer source has an HTML, eval, URL or network sink
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ grid rows keep codes, field names, messages and values as text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the detail panel keeps every component, the trace name and the guide as text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ context entries and domain values (of any trace) stay text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ chart labels and their SVG text alternatives stay text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ report provenance in Informazioni stays text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the file is chosen once per dialog and only for a plan accepted by Rust
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ cancelled dialogs and failed choices keep the previous binding, like Rust
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ late dialog replies are ignored and changing the selection drops the input
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the controller trusts only Rust's answer for the plan's own trace
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the IPC request carries only references and a reply exposing a path or name is refused
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a partial sample is never presented as the whole file
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a first failure says no file is assigned, a later one keeps the previous file (P503-01)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ cancel and failure messages keep the previous file visible
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no frontend code reads files or bytes
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: info
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: unknown operation
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: unknown envelope field
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: unknown DTO field
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: version mismatch
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: DTO version mismatch
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: premature ready
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Rust/TS shared vector: duplicate escaped key
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ only raw bytes pass the UTF-8 and whole-message limits
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ depth, duplicate keys, exact integers and Unicode are checked before DTO use
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ version, envelope shape, correlation and error category cannot silently fall back
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ typed client invokes only the raw dispatcher and verifies both exact DTOs
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ unknown fields and changed capability cannot enter the typed client
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ transport failures and every IPC error stay static, without technical or normative data
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ job operations send exact DTOs, resynchronize and keep u64 counters as text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ terminal outcomes preserve partial, cancelled and technical distinctions
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ progress rejects malformed, stale and bulk data; late samples cannot reopen terminal
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ cancel and ack require the same run; bad handles fail before transport
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Full start sends the exact mode and keeps Full snapshots and partial outcomes distinct
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Full samples are labelled as the service counts them: per named trace, then across traces
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the run context is frozen at Avvia and kept through active and terminal
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ runTraces lists the bundle in schema order: Full only traces with a file
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ every Full terminal says what Rust said: conformity is never claimed, cancel and partial never merged into success
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a Full run stopped without a report names the last phase Rust reported, as an observation
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the progress decoder accepts plan handles and still refuses bulk or malformed ones
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the Full monitor: pass and trace from the sample, indeterminate bar, no total or percentage
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Full terminals: Rust's words, last phase only without a report, counters of the last sample
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the renderer sources have no persistent, shared or logging sink for data
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the audit sees a sink when one is written
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a reference read is polled until Rust publishes the page
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a read left behind stops polling and never reaches the view
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ verified evidence: Rust's digest, then the values
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ missing or unverified evidence is never an empty valid domain
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ defaults, order and labels match the Slint form
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the proposed format follows Slint preferred_format for every combination
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ each format toggles alone, any combination is allowed and unknown formats are ignored
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the choice survives catalog, flow, version, trace and plan changes
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the form shows a labelled group of native checkboxes with the current choice
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the form dispatches one typed event per checkbox
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no report writer or conversion exists in the frontend
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ queries send exact filter DTOs and keep u64 totals as text
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ query status rejects stale runs, foreign refs and inconsistent totals
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ pages are bounded, ordered and contain only references and previews
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the overview is exact, bound to its run and internally consistent (T-MIG-P6-01)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ budget DTOs are exact and flags must agree with the counters Rust sent
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ start freezes the plan in Rust, then starts it; an invalid budget never starts
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ P505-02: a corrected or removed invalid budget is honoured by the next Avvia without restart
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ P505-04: after a lost start reply the client resynchronizes with the run Rust accepted, never restarts it
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ polling reads state first, keeps one sample, ignores late and foreign replies
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ Annulla and Procedi comunque send the exact handle once; a refused decision changes nothing
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ words follow the Rust outcome without merging partial, cancelled or technical
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the panel shows the budget status and enables Avvia analisi only when Rust allows it
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the D09 dialog shows only Rust measures, with Annulla first and Procedi comunque
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the dialog buttons dispatch Annulla and Procedi comunque, never while deciding
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the form is frozen while a run is active, as Slint busy
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ no budget threshold or check lives in the frontend
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ T-MIG-P7-05: after a newer start the shown report is marked as an earlier analysis's
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the bar keeps the ratified sections and starts on Analisi with the system theme
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ untrusted section and theme values are rejected
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ an explicit theme sets data-theme and the system theme removes it
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ landmarks: skip link, banner with labelled navigation, main with one heading
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ exactly the selected section is marked current and titles the main region
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the theme is a labelled radio group with the preference checked
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ service and report states show only what the backend reported
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ text roles keep at least 4.5:1 and the focus ring 3:1 in both themes
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ every text and background colour the interface uses is a checked pair
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ a new pairing of known colours is caught (review R2)
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ colours live only in tokens.css
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ the indeterminate run bar is drawn by the app and stops for reduced motion
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ only a complete Full report without violations takes the success tone
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ partial, truncated or cancelled data is never a conformity
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ an outcome Rust could not read is an alert, never pending or valid
+Linux desktop build and X11 smoke (not CachyOS qualification) | ✔ technical errors of the report are alerts with a retry, never an empty valid page
+Linux desktop build and X11 smoke (not CachyOS qualification) | ℹ tests 207
+Linux desktop build and X11 smoke (not CachyOS qualification) | ℹ pass 207
+Linux desktop build and X11 smoke (not CachyOS qualification) | ℹ fail 0
+Linux desktop build and X11 smoke (not CachyOS qualification) | test account_directory_tests::windows_account_data_stays_under_local_app_data_lintra ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test budget::tests::the_handle_is_published_only_while_a_decision_is_pending ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::cancellation_bom_failure_and_forged_fields_do_not_replace_the_plan ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test budget::tests::absent_valid_and_invalid_files_are_three_distinct_states ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::budget_file_is_read_at_each_start_and_invalid_never_skips_the_gate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::failed_selection_overflow_and_foreign_handles_preserve_current_configuration ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::malformed_dtos_and_forged_path_or_owner_never_reach_acquisition ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::native_choice_returns_only_probe_counters_and_rejects_old_plan_before_picker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::prepared_intent_is_frozen_and_new_selection_cannot_change_its_schema_or_request ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::selected_snapshot_hash_and_descriptors_survive_external_change_but_old_refs_expire ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::typed_parameter_domains_reuse_core_validation_and_keep_large_integers_exact ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::worker_accepts_only_prepared_local_plan_and_keeps_capture_when_form_changes ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test configuration::tests::catalog_is_paged_in_acquisition_order_with_real_provenance_and_no_paths ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::tests::export_handles_are_bound_to_the_published_report_and_consumed_once ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::tests::inputs_behind_unreachable_aliases_are_never_overwritten ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test ipc::tests::all_error_codes_keep_protocol_and_technical_categories_separate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test ipc::tests::depth_is_checked_before_deserialization_and_ignores_quoted_delimiters ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test ipc::tests::invalid_json_scalars_and_duplicates_never_enter_a_handler ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test ipc::tests::raw_boundaries_apply_to_entire_request_and_response ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test ipc::tests::versions_types_and_unknown_fields_are_explicit ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::a_second_start_while_warned_is_busy_and_does_not_replace_the_pending_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::annulla_cancels_the_pending_run_before_any_output ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::cancel_while_warned_declines_and_a_later_decision_is_stale ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::hard_failures_are_technical_and_no_decision_can_bypass_them ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::ipc_payloads_are_exact ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::closing_the_app_while_warned_joins_the_worker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::within_budget_proceeds_without_a_question_and_reports_real_counters ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::without_configuration_the_run_starts_unchanged_and_says_so ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test exports::golden_parity::local_only_goldens_match_through_worker_results_detail_and_export ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::cancel_is_idempotent_and_service_completion_is_not_terminal ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::actual_local_worker_retains_terminal_report_identity_and_matches_core_jsonl ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::failed_progress_does_not_replace_reliable_terminal_and_drop_joins_owned_worker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::cancellation_after_final_checkpoint_preserves_completed_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::native_report_owns_shared_lazy_index_for_valid_and_invalid_output ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::over_budget_waits_for_the_operator_then_proceed_runs_the_whole_input_once ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::strict_run_dtos_reject_paths_versions_and_noncanonical_or_overflow_ids ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::run_spool_is_owner_only_in_the_system_and_in_a_given_temporary_root ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::truncated_full_bundle_is_partial_without_published_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::terminal_survives_poisoned_progress_and_cancelled_service_never_publishes ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::truncated_service_output_is_partial_and_has_no_published_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test native_picker::tests::real_gtk_picker_preserves_the_native_selected_path ... ignored, Requires an owned native GTK display; run selectively in foreground
+Linux desktop build and X11 smoke (not CachyOS qualification) | test progress::tests::inconsistent_events_and_sequence_overflow_fail_only_progress ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test progress::tests::handles_that_do_not_match_the_scope_seal_only_progress ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::detail_dtos_are_exact_and_reject_noncanonical_values ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::provider_pages_violating_the_native_contract_are_technical_failures ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::field_guides_and_positions_of_the_synthetic_schema_are_pinned ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::domains_page_declarations_and_the_verified_reference_snapshot ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::selected_detail_matches_the_canonical_diagnostic_and_captured_schema ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::unverified_reference_evidence_is_never_an_empty_valid_domain ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::whole_record_values_unknown_context_and_texts_stay_bounded ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::sources_are_paged_without_a_count_limit_and_carry_native_guards ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::dto_decoding_is_exact_and_rejects_noncanonical_values ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::a_new_published_report_invalidates_queries_of_the_previous_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::candidates_publish_atomically_and_failures_never_replace_the_current_query ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::overview_counts_come_from_the_verified_report_and_its_scope ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::page_registry_is_bounded_and_rows_reject_a_changed_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::queries_are_bound_to_the_published_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::rows_carry_the_reason_as_bounded_previews ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::unfiltered_query_reuses_publication_index_and_pages_are_bounded_and_ordered ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test security::tests::connection_header_keeps_only_internal_endpoints ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test security::tests::only_exact_asset_and_ipc_origins_are_allowed ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::filtered_queries_are_exact_and_combinable_and_built_off_the_main_thread ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::fuzz::malformed_envelopes_and_raw_bytes_are_typed_errors_without_a_request_id ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::fuzz::the_reply_oracle_refuses_frames_outside_the_contract ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test jobs::budget_lifecycle::a_configured_run_is_never_reported_unconfigured_before_its_worker_runs ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::fuzz::every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::lifecycle::concurrent_starts_reserve_one_run_and_every_other_start_is_refused ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::lifecycle::lifecycle_measurement_through_the_dispatcher ... ignored, explicit T-MIG-P7-05 measurement: LINTRA_LIFECYCLE_OUT=<file>
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::lifecycle::cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::perf::cad_shape_inputs_have_the_observed_counts_widths_and_defect_oracle ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::perf::perf_end_to_end_through_the_dispatcher ... ignored, explicit T-MIG-P7-04 measurement: LINTRA_PERF_SCENARIO=<scenario>
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::perf::perf_write_inputs_for_the_direct_call ... ignored, explicit T-MIG-P7-04 input writer: LINTRA_PERF_INPUTS_DIR=<dir>
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::catalog_boundary_checks_dtos_before_acquisition_and_preserves_native_selection ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::concurrent_prepare_and_schema_selection_cannot_publish_a_mixed_request ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::invalid_calls_and_forged_intentions_never_advance_state ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::owner_close_and_bounded_ingress_are_backend_checks ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::shared_wire_vectors_match_the_real_dispatcher ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::tests::startup_handshake_has_no_validator_and_commits_after_valid_frames ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::a_fitting_window_placed_outside_the_area_is_moved_back ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::a_window_larger_than_the_work_area_shrinks_and_lowers_the_minimum ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::a_window_that_already_fits_is_left_alone ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::extreme_coordinates_do_not_overflow ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::sizes_never_grow_and_unusable_areas_are_ignored ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test window_fit::tests::work_area_offset_by_a_left_or_top_panel_is_respected ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test results::tests::one_million_diagnostics_stay_in_rust_and_pages_stay_bounded ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::lifecycle::requests_of_a_previous_run_are_stale_and_never_reach_the_current_one ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test state::lifecycle::close_against_running_work_refuses_new_requests_and_shutdown_cleans_every_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) | test result: ok. 99 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 2.83s

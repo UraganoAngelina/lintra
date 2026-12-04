@@ -131,6 +131,18 @@ PASS con i limiti scritti; righe 12, 13, 15 fuori dalla firma; righe 4 e 5
 - Valida dopo la review positiva di Codex e l'integrazione autorizzata.
 - Non autorizza la distribuzione ai colleghi (vedi sotto).
 
+## Review Codex, round 1
+
+R1 (MAJOR, accolto): cinque file di evidenza non erano nel commit `4c454a2`
+perché `.gitignore` esclude `*.txt` e `*.log`:
+`desktop-47133317441-tests.txt`, `native/attempt1.log`, `native/rest.log`,
+`native/checks.log`, `native/close.log`. Il mio controllo dei link leggeva il
+filesystem, dove i file c'erano. Correzione: aggiunti con `git add -f` solo
+quei cinque percorsi, come già fatto per i `.txt` di P8-08; `.gitignore` non
+cambia. I link sono ora controllati su `git archive` del commit in una
+cartella vuota, che non vede i file ignorati del worktree. Nessun'altra
+modifica a scorecard, catture o firma.
+
 ## Cosa NON è cambiato
 
 Nessun file di prodotto, test, workflow o script del repository: solo questo
