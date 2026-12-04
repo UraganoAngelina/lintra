@@ -1,0 +1,1193 @@
+{
+  "binary_sha256": "e280c8a2867d1275f1946dc501246ecbcc596f6307bf4b36757e75019fcd8e8f",
+  "scenarios": [
+    {
+      "name": "analisi-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        640,
+        480
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "ddb6548bd6abddbd0949bb51910e46284aad83737b654546bbc698760eceadd6"
+    },
+    {
+      "name": "analisi-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "94cb6d516cd4ffac9d72649733cff4aa694a221ff03f4963c1a2da83a9f563b3"
+    },
+    {
+      "name": "analisi-workarea",
+      "requested": [
+        1780,
+        1160
+      ],
+      "captured": [
+        1780,
+        1160
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1780,
+        1160
+      ],
+      "keys": [],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "8ede18ede50d99d8a72d561e39749789ab7a7f50643602c35d3de7d6b1ab1038"
+    },
+    {
+      "name": "results-full-detail-context-workarea",
+      "requested": [
+        1780,
+        1160
+      ],
+      "captured": [
+        1780,
+        1160
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1780,
+        1160
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fullsr.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/badt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "Down",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "6633aeb1a8356ebc10015da4331a4360d393d065e307aa35c1e4a848e5d71cac"
+    },
+    {
+      "name": "results-full-export-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fullsr.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/badt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/rf",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "520c65dcfe608007550a9b8cb8e314b0dec7f4bb179ca9dbbe0ad67cc5d18f6a"
+    },
+    {
+      "name": "keyboard-informazioni-report-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/partial.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "shift-Tab",
+        "Return",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": false,
+      "image_sha256": "63ebb851ba48c054b35b403d1678674c086e46a399f91c3abc6a5777f0b4583c"
+    },
+    {
+      "name": "full-selection-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "4a14c2675eeab183b6e6493767d3672e30f2303e5ccaf18464b50ae4ac7ad448"
+    },
+    {
+      "name": "full-selection-640x480",
+      "requested": [
+        640,
+        480
+      ],
+      "captured": [
+        640,
+        480
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        640,
+        480
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "ee9573133b6129be548abbe0ed9e82dd6eb2dfbf9512df3e59587b0a6c12b07d"
+    },
+    {
+      "name": "full-parameter-blocked-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fulls.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fullt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:20x6",
+        "Return",
+        "wait",
+        "Tab"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "2932fd3705888e8afb8cd0097d7151c649ac987f68b5915128b0691070364038"
+    },
+    {
+      "name": "full-prepare-refused-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fulls.txt",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "a2c849f8eb28afef9ea1116beb8307f9e496657a890778f5bd555feead42a317"
+    },
+    {
+      "name": "full-run-completed-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fulls.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fullt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "09caffab4309768d368de35c5f6055356d35937bb05d25bc5e02b2297ceacc5b"
+    },
+    {
+      "name": "full-monitor-pass1-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/big.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/onet.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "f8fdd1a923befbfa30d7e059d687710b605c990b38285328046fe10219ee9cc7"
+    },
+    {
+      "name": "full-monitor-later-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/big.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/onet.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "de3670e92eeda72d916b7909ea45056e8a5632e6a1ca8543f89c46c5c6d31d2e"
+    },
+    {
+      "name": "full-run-cancelled-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/big.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/onet.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "043c97270b412d2ed49c1919658ae12c8df4e9c8919899f09394de05ad60ce1e"
+    },
+    {
+      "name": "full-run-invalid-1366x768",
+      "requested": [
+        1366,
+        768
+      ],
+      "captured": [
+        1366,
+        768
+      ],
+      "monitor": "HDMI-A-1",
+      "scale": 1,
+      "work_area": [
+        1780,
+        1160
+      ],
+      "image_pixels": [
+        1366,
+        768
+      ],
+      "keys": [
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Down",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/fulls.txt",
+        "wait",
+        "Tab",
+        "Return",
+        "dialog:/home/alberto/lintrap503/badt.txt",
+        "wait",
+        "Tab",
+        "type:a",
+        "Tab",
+        "wait",
+        "type:2026",
+        "Tab",
+        "wait",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Return",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "budget": null,
+      "full_bundle": true,
+      "image_sha256": "d7d8f608121324ded488f6d819206b8edde09bbe28c2453fdbcbfade501b7d0f"
+    }
+  ],
+  "only": [
+    "results-full-detail-context-workarea",
+    "results-full-export-1366x768",
+    "keyboard-informazioni-report-1366x768",
+    "full-"
+  ],
+  "export": {
+    "rf.xlsx": {
+      "bytes": 7844,
+      "sha256": "e5ef96cbcd9e46ff06734bbbd89c182875b458680e1aed2f05b4461a9d4ddf0c",
+      "sheets": {
+        "Riepilogo": [
+          [
+            "property",
+            "value"
+          ],
+          [
+            "/completeness",
+            "partial"
+          ],
+          [
+            "/elapsed/nanoseconds",
+            "163838"
+          ],
+          [
+            "/elapsed/seconds",
+            "0"
+          ],
+          [
+            "/errors_by_code/E_CROSS_FIELD",
+            "1"
+          ],
+          [
+            "/errors_by_code/E_RECORD_LENGTH",
+            "1"
+          ],
+          [
+            "/errors_by_code/E_RELATED_RECORD_MISSING",
+            "1"
+          ],
+          [
+            "/flow",
+            "SYNTHETIC"
+          ],
+          [
+            "/full_validation/completeness",
+            "partial"
+          ],
+          [
+            "/full_validation/controls/0/causes",
+            "[]"
+          ],
+          [
+            "/full_validation/controls/0/evaluations",
+            "2"
+          ],
+          [
+            "/full_validation/controls/0/not_applicable",
+            "0"
+          ],
+          [
+            "/full_validation/controls/0/rule_id",
+            "COMPARE"
+          ],
+          [
+            "/full_validation/controls/0/satisfied",
+            "0"
+          ],
+          [
+            "/full_validation/controls/0/skipped",
+            "1"
+          ],
+          [
+            "/full_validation/controls/0/trace_id",
+            "S"
+          ],
+          [
+            "/full_validation/controls/0/unknown",
+            "0"
+          ],
+          [
+            "/full_validation/controls/0/violations",
+            "2"
+          ],
+          [
+            "/full_validation/parameters/unit/type",
+            "string"
+          ],
+          [
+            "/full_validation/parameters/unit/value",
+            "a"
+          ],
+          [
+            "/full_validation/parameters/year/type",
+            "integer"
+          ],
+          [
+            "/full_validation/parameters/year/value",
+            "2026"
+          ],
+          [
+            "/full_validation/traces/0/coverage",
+            "partial"
+          ],
+          [
+            "/full_validation/traces/0/cross_rules_declared",
+            "1"
+          ],
+          [
+            "/full_validation/traces/0/duplicate_record_keys",
+            "0"
+          ],
+          [
+            "/full_validation/traces/0/inconclusive_record_keys",
+            "1"
+          ],
+          [
+            "/full_validation/traces/0/record_keys_checked",
+            "2"
+          ],
+          [
+            "/full_validation/traces/0/records_processed",
+            "3"
+          ],
+          [
+            "/full_validation/traces/0/trace_id",
+            "S"
+          ],
+          [
+            "/full_validation/traces/0/unprojectable_records",
+            "1"
+          ],
+          [
+            "/full_validation/traces/1/coverage",
+            "complete"
+          ],
+          [
+            "/full_validation/traces/1/cross_rules_declared",
+            "0"
+          ],
+          [
+            "/full_validation/traces/1/duplicate_record_keys",
+            "0"
+          ],
+          [
+            "/full_validation/traces/1/inconclusive_record_keys",
+            "0"
+          ],
+          [
+            "/full_validation/traces/1/record_keys_checked",
+            "2"
+          ],
+          [
+            "/full_validation/traces/1/records_processed",
+            "2"
+          ],
+          [
+            "/full_validation/traces/1/trace_id",
+            "T"
+          ],
+          [
+            "/full_validation/traces/1/unprojectable_records",
+            "0"
+          ],
+          [
+            "/inputs/0/bytes_read",
+            "18"
+          ],
+          [
+            "/inputs/0/completion/kind",
+            "complete"
+          ],
+          [
+            "/inputs/0/completion/sha256",
+            "33c9c9e68348fa966ac574372c896053a62dc6dd778a8040ed407e3e1f5938a8"
+          ],
+          [
+            "/inputs/0/file_name",
+            "fullsr.txt"
+          ],
+          [
+            "/inputs/0/file_size_bytes",
+            "18"
+          ],
+          [
+            "/inputs/0/trace_id",
+            "S"
+          ],
+          [
+            "/inputs/1/bytes_read",
+            "14"
+          ],
+          [
+            "/inputs/1/completion/kind",
+            "complete"
+          ],
+          [
+            "/inputs/1/completion/sha256",
+            "1bb91ef74a317283d247573dd9c8315bd36cb96c5c345a7e083912a0e48648ea"
+          ],
+          [
+            "/inputs/1/file_name",
+            "badt.txt"
+          ],
+          [
+            "/inputs/1/file_size_bytes",
+            "14"
+          ],
+          [
+            "/inputs/1/trace_id",
+            "T"
+          ],
+          [
+            "/invalid_records",
+            "3"
+          ],
+          [
+            "/records_processed",
+            "5"
+          ],
+          [
+            "/reference_data_versions",
+            "{}"
+          ],
+          [
+            "/result",
+            "INVALID"
+          ],
+          [
+            "/schema_hash",
+            "681ec4af6e24cfc8532f6148a0bc93b0cd06c5d5a3d16dc06a314a1dd09b34d7"
+          ],
+          [
+            "/schema_version",
+            "v1"
+          ],
+          [
+            "/scope/kind",
+            "flow"
+          ],
+          [
+            "/scope/trace_ids/0",
+            "S"
+          ],
+          [
+            "/scope/trace_ids/1",
+            "T"
+          ],
+          [
+            "/skipped_rules",
+            "1"
+          ],
+          [
+            "/started_at",
+            "2026-12-04T08:17:26.209432275Z"
+          ],
+          [
+            "/total_errors",
+            "3"
+          ],
+          [
+            "/truncated",
+            "false"
+          ],
+          [
+            "/valid_records",
+            "2"
+          ],
+          [
+            "/validation_mode",
+            "full"
+          ],
+          [
+            "/validator_version",
+            "0.1.1-rc.3"
+          ]
+        ],
+        "Errori": [
+          [
+            "code",
+            "flow",
+            "schema_version",
+            "trace",
+            "line",
+            "record_id",
+            "fiscal_code",
+            "field_id",
+            "field_name",
+            "start",
+            "end",
+            "actual",
+            "expected",
+            "message"
+          ],
+          [
+            "E_RECORD_LENGTH",
+            "SYNTHETIC",
+            "v1",
+            "S",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "3",
+            "6 byte",
+            "Lunghezza record non valida: attesi 6 byte, letti 3."
+          ],
+          [
+            "E_CROSS_FIELD",
+            "SYNTHETIC",
+            "v1",
+            "S",
+            "1",
+            "",
+            "",
+            "DATA",
+            "Synthetic bytes",
+            "5",
+            "6",
+            "XX",
+            "confronto tipizzato tra gli operandi dichiarati",
+            "Synthetic COMPARE: vero"
+          ],
+          [
+            "E_RELATED_RECORD_MISSING",
+            "SYNTHETIC",
+            "v1",
+            "S",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "record correlato richiesto",
+            "Missing related record for COMPARE"
+          ]
+        ]
+      }
+    },
+    "rf.xlsx.summary.json": {
+      "bytes": 1739,
+      "sha256": "1239cea155e4565bcbd7f321818e572e8a38fe901c46dd41c7235e8b6819cc9d"
+    }
+  }
+}
