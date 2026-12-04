@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **110/128 DONE;18 rimanenti** (18U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **111/128 DONE;17 rimanenti** (17U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -55,7 +55,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-NORM-04 | U-NORM-03 | WAITING_INTEGRATION | [Oracle nativi e residuo UI](docs/verification/unified-post-m9/U-NORM-04.md) | cb70bee;21 oracle3 volte/OS,JSONL canonico; frontend/contesto amministrativo ancora da collegare | G-SIOC1 NOT_VERIFIED; riprendere dopo G-MIG-4 |
 | U-NORM-05 | U-NORM-01 | DONE | [Addendum autore e oracle](docs/verification/unified-post-m9/U-NORM-05.md) | DEC-SIOC-HIST-02-A01; fonte C20/C18 e PK4.19.1 confermata; check piano locale | G-SIOC0 documentale PASS; G-SIOC1 NOT_VERIFIED |
 | U-UI-01 | U-GOV-04 | DONE | [Ponte 89 MIG/post-audit](docs/verification/unified-post-m9/U-UI-01.md) | Overlay master §6, sorgenti76fa08a distinti dalla HEAD/CI; controlli grafo/documenti | Acceptance ponte PASS; G-MIG-0 PASS governance |
-| U-UI-02 | T-MIG-P9-07 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-UI-02.md) | —; Non eseguite | G-MIG-9 PASS; task non iniziata |
+| U-UI-02 | T-MIG-P9-07 | DONE | [Scorecard e handoff CAD](docs/verification/unified-post-m9/U-UI-02.md) | scorecard delle 16 righe di parità su 39c1ffa (LocalOnly P9-01, Full P9-08/P9-06, installer rc.5 offline in Windows 11); handoff a CAD da validate_snapshot (nessuna operazione storica nell'IPC); oracle scorecard_oracle.py, 7 controlli; solo documentazione; f08323b; review Codex round 2 APPROVED | Acceptance PASS; non collega-ready: G-CADUI0..3, G-SIOC1, G-OPS, G-REL aperti |
 | U-CAD-01 | U-UI-02, U-OPS-02 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-01.md) | —; Non eseguite | G-CADUI0 NOT_VERIFIED |
 | U-CAD-02 | U-CAD-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-02.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-03 | U-CAD-02, U-OPS-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-03.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
@@ -1135,3 +1135,14 @@ R1 MINOR (mappa dei gate dello scoreboard) corretto nella chiusura.
 Integrazione autorizzata: fast-forward di integration, nessun push. Prossima
 tecnicamente disponibile U-UI-02 (scorecard LocalOnly/Full e handoff a CAD);
 già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-UI-02, 4 dicembre 2026: **DONE**, **111/128 (86,7%)**, 17
+rimanenti, tutte U-*. Autore Claude Code, commit 63de35a e f08323b su base
+f8a29eb, solo documentazione. Scorecard LocalOnly/Full e installer sul codice
+finale 39c1ffa; handoff a CAD con la mappa delle API storiche del core
+(producer snapshot `validate_snapshot`, CLI audit-only); l'app non è
+dichiarata pronta per i colleghi. Review Codex round 1 R1 MAJOR (producer
+CAD) corretto, round 2 APPROVED (`lintra-review-handoffs/U-UI-02-CODEX-REVIEW.md`).
+Integrazione autorizzata: fast-forward di integration, nessun push. Prossima
+tecnicamente disponibile U-CAD-01 (scope storico Tauri, G-CADUI0; dipendenze
+U-UI-02 e U-OPS-02 DONE); già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.

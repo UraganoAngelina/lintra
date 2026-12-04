@@ -1,6 +1,9 @@
 # U-UI-02 — Scorecard LocalOnly/Full e handoff a CAD
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1 su
+`63de35a` con R1 MAJOR corretto in `f08323b`, round 2 APPROVED su `f08323b`
+(`lintra-review-handoffs/U-UI-02-CODEX-REVIEW.md`); integrazione autorizzata
+con fast-forward di `integration`. Prerequisito
 T-MIG-P9-07 DONE (chiusura `f8a29eb`, G-MIG-9 PASS). Branch `work/U-UI-02` da
 `integration` `f8a29eb`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-ui-02`.
 Task di analisi: consegna una scorecard verificata da un oracle e l'handoff a
