@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **102/128 DONE;26 rimanenti** (18U-* e8T-MIG).
+Conteggio unificato: **103/128 DONE;25 rimanenti** (18U-* e7T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -150,7 +150,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P8-06 | T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-06.md) | gate di riproducibilità dell'eseguibile desktop in entrambi i job di desktop.yml (decisione dell'autore): scripts/desktop_reproducible.py ricompila frontend ed eseguibile da una cartella target vuota e richiede byte identici, poi l'artefatto contiene solo l'eseguibile confrontato con BUILD.json (SHA, run, immagine del runner, toolchain) e SHA256SUMS; cartella target su alias fisso, Windows con remap dei path, +crt-static ribadito e /Brepro; policy in RUNBOOK_RELEASE.md (solo eseguibile, stesso SHA/toolchain/runner/flag; installer NSIS e WebView2 esclusi); test_desktop_reproducible.py (6 test) e test_ci_gates.py (8 mutazioni nuove); locale: tre build Linux identiche, negativa con byte alterato rifiutata a 0x1000; Desktop47086727225 e CI47086733939 success su 5021446 (Windows reproducible=true 061cf705, Linux 66276a43, script 49/49, gate CLI verde); 791f6d6…17c86e2; review Codex round 1 CHANGES (R1 MAJOR +crt-static perso), round 2 APPROVED con rettifica sugli import UCRT (dinamica per tauri-build come nella baseline); negativa solo Linux, installer non riproducibile, artefatti 7 giorni | Acceptance policy di riproducibilità SHA testata, nessun claim byte-identico non provato sul packaging WebView PASS; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-07 | T-MIG-P8-04, T-MIG-P8-05, T-MIG-P8-06 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-07.md) | zip originali dell'artefatto desktop P8-06 (Desktop47086727225 su 5021446) estratti in una cartella con spazi e lettere accentate, digest Actions verificato prima di estrarre, inventario, SHA256SUMS e BUILD.json, smoke, versione WebView e due negativi per OS: apps/lintra-desktop/tests/extracted_smoke.py (CachyOS) e extracted_smoke.ps1 (Windows 11, account standard, sessione console); CachyOS Wayland/Hyprland WebKitGTK 2.54.3-1 PASS (byte alterato rifiutato, WebKit mascherato exit 127); Windows 11 build 26300.9457 WebView2 158.0.4370.45 PASS (byte alterato rifiutato, WebView2 simulato assente: dialogo e poi panic Tauri exit 101, nessun EdgeUpdate); digest sbagliato rifiutato prima dell'estrazione e fault injection Windows senza processi o cartelle residui; test script 50/50; 5592d3e…a0b0232; review Codex round 1 CHANGES (R1 digest tardivo, R2 processo non chiuso), round 2 APPROVED; panic senza WebView2 da decidere nel prodotto, VM online, CI remota non eseguita | Acceptance risultato per OS con versioni WebView e limiti PASS; G-MIG-8 NOT_VERIFIED |
 | T-MIG-P8-08 | T-MIG-P8-01, T-MIG-P8-02, T-MIG-P8-03, T-MIG-P8-04, T-MIG-P8-05, T-MIG-P8-06, T-MIG-P8-07 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P8-08.md), [G-MIG-8](docs/verification/unified-post-m9/G-MIG-8.md) | gate G-MIG-8 su 2edfe80: push di integration c2e52ef e dispatch autorizzati; Desktop47114142288 su c2e52ef rossa solo per RUSTSEC-2026-0628 (calamine 0.38.0), quindi calamine 0.39.0 e zip 9.1.3 (core dev, xtask, desktop) per decisione dell'autore, errore XLSX in Box per result_large_err; import del workbook normativo identico byte per byte, export XLSX identico salvo valori di esecuzione; replica locale 19/19; CI47133309429 e Desktop47133317441 (installer=true) success su 2edfe80; 2edfe80…1d4ad8a; review Codex round 1 APPROVED | G-MIG-8 PASS con limiti: prove Windows 11 (P8-04/P8-07) sull'eseguibile precedente per decisione dell'autore, backup pre-upgrade non applicabile (decisione dell'autore, non PASS), calamine/zip aggiornati anche in core e CLI |
-| T-MIG-P9-01 | T-MIG-P8-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-01.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-01 | T-MIG-P8-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-01.md) | scorecard di parità LocalOnly sulla matrice di MIGRATION_SCOPE_PARITY.md, codice 2edfe80: CI47133309429 e Desktop47133317441 (righe dei test versionate), campagna nativa Linux sull'eseguibile e280c8a2 con copertura 80/80 scenari in quattro run (attempt1 fallito sul dialogo dopo 68 catture, poi rest, checks con collector a 0 connessioni ed export, close con exit 0 e nessuno spool); firma LocalOnly di Claude Code; nessun file di prodotto; 4c454a2+2115027; review Codex round 1 CHANGES (R1 MAJOR, evidenze escluse da .gitignore), round 2 APPROVED | Firma LocalOnly PASS: righe 1–3, 6–8, 10, 11 PASS; 9, 14, 16 PASS con limite (export su share reale non provato, U-OPS-03, G-MIG-8); 12, 13, 15 fuori; Full (righe 4–5) a P9-08; Windows 11 su 2edfe80 non provato; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-02 | T-MIG-P9-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-02.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-03 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-03.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-04 | T-MIG-P9-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-04.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
@@ -1035,3 +1035,16 @@ Review Codex round 1 APPROVED (`lintra-review-handoffs/T-MIG-P8-08-CODEX-REVIEW.
 Push di integration a c2e52ef e del solo work/T-MIG-P8-08 autorizzati;
 integrazione autorizzata: fast-forward di integration, nessun push. G-REL
 aperto. Prossima tecnicamente disponibile T-MIG-P9-01.
+
+Chiusura T-MIG-P9-01, 4 dicembre 2026: **DONE**, **103/128 (80,5%)**, 25
+rimanenti. Autore Claude Code, commit 4c454a2…2115027 su base 24bda7f, solo
+documentazione. Scorecard di parità LocalOnly firmata sul codice 2edfe80
+(CI47133309429, Desktop47133317441, campagna nativa Linux 80/80 scenari
+sull'eseguibile e280c8a2). Full resta alla firma umana di T-MIG-P9-08. Limiti:
+Windows 11 non provato su 2edfe80, export desktop su share reale non provato,
+le 68 catture del run fallito senza ricevuta propria; righe SIOC cross-run,
+CAD/storico e backup fuori dalla firma. Review Codex round 1 CHANGES_REQUESTED
+(R1, evidenze ignorate), round 2 APPROVED
+(`lintra-review-handoffs/T-MIG-P9-01-CODEX-REVIEW.md`). Integrazione
+autorizzata: fast-forward di integration, nessun push. G-MIG-9 e G-REL aperti.
+Prossime tecnicamente disponibili T-MIG-P9-02 e T-MIG-P9-08.

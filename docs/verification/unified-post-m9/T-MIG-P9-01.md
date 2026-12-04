@@ -1,6 +1,11 @@
 # T-MIG-P9-01 — Scorecard parità firmata
 
-Data 3–4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 3–4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+CHANGES_REQUESTED (R1 MAJOR, evidenze `.txt`/`.log` ignorate), round 2
+**APPROVED** su `2115027` (`lintra-review-handoffs/T-MIG-P9-01-CODEX-REVIEW.md`),
+limitatamente alla scorecard e firma LocalOnly nei termini di questo dossier.
+Integrazione per fast-forward di `integration` a `2115027`, senza push.
+G-MIG-9 resta NOT_VERIFIED. Prerequisito
 T-MIG-P8-08 DONE (G-MIG-8 PASS, integrato in `24bda7f`). Branch
 `work/T-MIG-P9-01` da `integration` `24bda7f`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p9-01`.
