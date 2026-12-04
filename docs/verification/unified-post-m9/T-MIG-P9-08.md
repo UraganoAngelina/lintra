@@ -1,6 +1,9 @@
 # T-MIG-P9-08 — Signoff autonomo Full e controllo visibilità capability
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE), round 2. Il round 1
+(`89ee0d0`) è **CHANGES_REQUESTED**, con R1 MAJOR e R2 MINOR
+(`lintra-review-handoffs/T-MIG-P9-08-CODEX-REVIEW.md`); la risposta è in
+[Rilievi del round 1](#rilievi-del-round-1). Prerequisiti
 T-MIG-P9-01 e T-MIG-P7-09 DONE. Branch `work/T-MIG-P9-08` da `integration`
 `2baa48d` (chiusura di P9-02), worktree `/home/alberto/Desktop/LINTRA/lintra-p9-08`.
 
@@ -142,6 +145,41 @@ interattivo.
 - `security_audit.py` non è in CI: può regredire ancora senza che nessuno se
   ne accorga. Non lo aggiungo alla CI in questa task (fuori scope, workflow).
 - Solo fixture sintetiche, nessuna certificazione normativa.
+
+## Rilievi del round 1
+
+- **R1 (MAJOR), fondato e corretto.** La regola di cutover escludeva `*.md`
+  in tutto il repository. `apps/lintra-desktop/public/fonts/OFL.md` entra nel
+  bundle (`main.tsx`, `?raw`), quindi una sua modifica sarebbe passata come
+  «solo documentazione». Ci sono anche README accanto ai dati del prodotto, in
+  `schemas/` e `bundles/embedded/`.
+
+  La nuova regola esclude solo tre percorsi: `docs/`, i `*.md` della radice
+  (`:(exclude,glob)*.md`, dove il glob non attraversa le cartelle) e
+  `apps/lintra-desktop/tests/`. Controllato con `git grep` che nessun codice
+  di prodotto, `build.rs` o configurazione Tauri/Vite/Cargo legga `docs/` o i
+  Markdown della radice: `docs/` è incluso solo da test del core.
+
+  La [verifica](T-MIG-P9-08-evidence/cutover-rule-check.json) costruisce
+  alberi sintetici da `2baa48d`, con un indice temporaneo e senza toccare
+  branch o indice:
+  - passano: solo documentazione, solo uno script di prova desktop;
+  - vengono segnalati: `OFL.md`, un README di schema, il README del bundle
+    incorporato, `main.tsx`, `src/bundle.rs`, `tests/cli_full.rs`;
+  - la regola vecchia lascia passare i primi tre, riproducendo R1;
+  - su `89ee0d0` la nuova regola non stampa nulla.
+
+  È la stessa condizione firmata («file di prodotto identici»), resa
+  corretta, non più ampia: la firma resta valida senza una nuova domanda
+  all'autore.
+- **R2 (MINOR), fondato e corretto nel testo.** Le catture `full-monitor-pass1`
+  e `full-monitor-later` mostrano entrambe la prima passata («Controlli sui
+  singoli tracciati: tracciato S»): lo scenario «later» aspetta un tempo
+  fisso. Il report non dichiara più un monitor nativo nelle due passate. Cita
+  i test bridge che coprono la seconda passata
+  (`full_progress_is_one_bounded_sample_per_trace_and_pass`,
+  `full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing`)
+  e aggiunge il limite. Nessuna nuova cattura.
 
 Prossima tecnicamente disponibile dopo l'integrazione: **T-MIG-P9-03**
 (cutover: P9-01, P9-02 e P9-08 DONE).

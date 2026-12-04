@@ -1,0 +1,108 @@
+{
+ "base": "2baa48d46870094df21d46fcca5d93ef9079f7f3",
+ "rule": "git diff --name-only 2baa48d <SHA> -- . ':(exclude)docs' ':(exclude,glob)*.md' ':(exclude)apps/lintra-desktop/tests'",
+ "cases": [
+  {
+   "case": "docs only",
+   "paths": [
+    "docs/verification/unified-post-m9/T-MIG-P9-03.md",
+    "UNIFIED_IMPLEMENTATION_STATUS.md"
+   ],
+   "cutover_allowed_expected": true,
+   "new_rule_output": [],
+   "old_rule_output": [],
+   "pass": true
+  },
+  {
+   "case": "desktop test script",
+   "paths": [
+    "apps/lintra-desktop/tests/security_audit.py"
+   ],
+   "cutover_allowed_expected": true,
+   "new_rule_output": [],
+   "old_rule_output": [],
+   "pass": true
+  },
+  {
+   "case": "OFL.md in the bundle",
+   "paths": [
+    "apps/lintra-desktop/public/fonts/OFL.md"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "apps/lintra-desktop/public/fonts/OFL.md"
+   ],
+   "old_rule_output": [],
+   "pass": true
+  },
+  {
+   "case": "schema README",
+   "paths": [
+    "schemas/sioc/2026-04-20.structural-minimal.2/README.md"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "schemas/sioc/2026-04-20.structural-minimal.2/README.md"
+   ],
+   "old_rule_output": [],
+   "pass": true
+  },
+  {
+   "case": "embedded bundle README",
+   "paths": [
+    "bundles/embedded/README.md"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "bundles/embedded/README.md"
+   ],
+   "old_rule_output": [],
+   "pass": true
+  },
+  {
+   "case": "frontend source",
+   "paths": [
+    "apps/lintra-desktop/src/main.tsx"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "apps/lintra-desktop/src/main.tsx"
+   ],
+   "old_rule_output": [
+    "apps/lintra-desktop/src/main.tsx"
+   ],
+   "pass": true
+  },
+  {
+   "case": "core source",
+   "paths": [
+    "src/bundle.rs"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "src/bundle.rs"
+   ],
+   "old_rule_output": [
+    "src/bundle.rs"
+   ],
+   "pass": true
+  },
+  {
+   "case": "Rust contract test",
+   "paths": [
+    "tests/cli_full.rs"
+   ],
+   "cutover_allowed_expected": false,
+   "new_rule_output": [
+    "tests/cli_full.rs"
+   ],
+   "old_rule_output": [
+    "tests/cli_full.rs"
+   ],
+   "pass": true
+  }
+ ],
+ "head": "89ee0d060bf9fb6cf4ce22cc15f92a17a95c176b",
+ "head_output": [],
+ "passed": true
+}

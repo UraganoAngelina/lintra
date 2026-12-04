@@ -15,12 +15,27 @@ Code il 4 dicembre 2026. Dati e fixture solo sintetici.
   se questo comando non stampa nulla:
 
   ```
-  git diff --name-only 2baa48d <SHA del cutover> -- . ':!docs' ':!*.md' ':!apps/lintra-desktop/tests'
+  git diff --name-only 2baa48d <SHA del cutover> -- . ':(exclude)docs' ':(exclude,glob)*.md' ':(exclude)apps/lintra-desktop/tests'
   ```
 
-  Possono cambiare solo la documentazione e gli script di prova desktop, che
-  non entrano negli eseguibili. Qualsiasi altro cambiamento richiede un nuovo
-  report e una nuova firma.
+  Possono cambiare solo tre percorsi, che non entrano negli eseguibili:
+  - `docs/`: nessun codice di prodotto né configurazione di build lo legge;
+    lo includono solo alcuni test del core;
+  - i file `*.md` nella **radice** del repository (stato, istruzioni,
+    README), non quelli nelle sottocartelle;
+  - gli script di prova di `apps/lintra-desktop/tests/`.
+
+  Tutto il resto conta come prodotto, compresi i Markdown nelle
+  sottocartelle: `apps/lintra-desktop/public/fonts/OFL.md` entra nel bundle
+  (Informazioni), e i README di `schemas/` e `bundles/` stanno accanto ai dati
+  del prodotto. Qualsiasi altro cambiamento richiede un nuovo report e una
+  nuova firma. La regola è provata su alberi sintetici
+  ([verifica](T-MIG-P9-08-evidence/cutover-rule-check.json)).
+
+  La prima versione del comando escludeva `*.md` ovunque e avrebbe lasciato
+  passare una modifica di `OFL.md` (review Codex round 1, R1). Questa versione
+  applica la condizione già firmata, «file di prodotto identici», senza
+  allargarla.
 
 ## Cosa è Full nell'app
 
@@ -48,8 +63,9 @@ U-OPS).
 |---|---|---|
 | 18 casi del contratto Full (G-MIG-2) | Linux, `full_scorecard.py` | 18/18 PASS |
 | 13 test del bridge desktop Full (piano, preparazione, esecuzione, annullamento in ogni passata, rilascio dello spool, risultati, dettaglio, export, golden SIOC) | Linux, `full_scorecard.py` | 13/13 PASS |
-| Full nell'app nativa (WebKitGTK): selezione, parametro bloccato, preparazione rifiutata, monitor nelle due passate, completato, non valido, annullato, 640×480, risultati, dettaglio tra tracciati, export | Linux, `native_capture.py` | 12/12 PASS |
+| Full nell'app nativa (WebKitGTK): selezione, parametro bloccato, preparazione rifiutata, monitor della prima passata in due momenti, completato, non valido, annullato, 640×480, risultati, dettaglio tra tracciati, export | Linux, `native_capture.py` | 12/12 PASS |
 | XLSX Full salvato dall'app = XLSX della CLI, cella per cella | Linux, `full_xlsx_oracle.py` | PASS |
+| Seconda passata (controlli tra tracciati): un campione di avanzamento per tracciato e passata, annullamento via IPC in ciascuna passata | bridge `jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass`, `full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing` (fra i 13 sopra) | PASS; nessuna cattura nativa della seconda passata |
 | Gli stessi 18 casi (con la controparte Windows di `native_path`) e 13 test bridge, compilati MSVC | CI Windows Server su `2edfe80` (job 144348641216 e 144348651554), letti nei log | 31/31 `ok` |
 | Full nativo su Windows 11 (WebView2) | **non su questo SHA**: l'ultima prova è P7-09 su `783473c` (12/12 PASS) | vedi limiti |
 
@@ -87,6 +103,10 @@ la riga nativa Windows 11 non è stata rieseguita). Catture in
 3. Solo fixture sintetiche. Nessuna certificazione normativa: Full controlla
    ciò che lo schema dichiara (RSK-MIG-06).
 4. Gli stress 300k/1M sono di P7-08 e non sono ripetuti qui.
+5. Il monitor nativo è catturato solo nella prima passata: anche la cattura
+   «later» mostra «Controlli sui singoli tracciati: tracciato S», perché lo
+   scenario aspetta un tempo fisso, non la fase comunicata da Rust. La seconda
+   passata è coperta dai test bridge, non da una cattura.
 
 ## Firma
 
