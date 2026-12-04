@@ -1,6 +1,8 @@
 # T-MIG-P9-06 — Release finale e prove cross-OS post cleanup
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+APPROVED su `2de1823` (`lintra-review-handoffs/T-MIG-P9-06-CODEX-REVIEW.md`),
+integrazione autorizzata con fast-forward di `integration`. Prerequisiti
 T-MIG-P9-04 e T-MIG-P9-05 DONE (chiusura `12ec76f`). Branch
 `work/T-MIG-P9-06` da `integration` `12ec76f`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-p9-06`; branch pushato su autorizzazione
@@ -36,6 +38,16 @@ precedenti:
 
 G-MIG-9 resta NOT_VERIFIED: lo chiude T-MIG-P9-07. Nessuna distribuzione
 (G-REL aperto), nessun tag.
+
+## Review e chiusura
+
+Review Codex round 1 **APPROVED** su `2de1823`, senza BLOCKER, MAJOR o MINOR.
+Codex ha interrogato direttamente CI e Desktop su `39c1ffa`, ricalcolato i
+digest di evidenze e artefatti esterni, rieseguito il verificatore Full
+Windows (31/31, negative 18/31 e 13/31), ricostruito i 94 percorsi della
+regola della firma Full e ritrovato nella sessione le decisioni dell'autore.
+Rischi residui del rapporto: G-MIG-9 e G-REL aperti, Windows Full solo dai
+test MSVC, artefatti solo locali, build locale distinta dai binari CI.
 
 ## Decisioni dell'autore (4/12), chieste prima di agire
 

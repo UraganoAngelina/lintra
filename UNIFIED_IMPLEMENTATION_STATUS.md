@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **108/128 DONE;20 rimanenti** (18U-* e2T-MIG).
+Conteggio unificato: **109/128 DONE;19 rimanenti** (18U-* e1T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -155,7 +155,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-03 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-08 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-03.md) | cutover approvato dall'autore il 4/12: app desktop 0.1.1-rc.3, source 2edfe80 (CI47133309429 e Desktop47133317441 success), tag annotato desktop-v0.1.1-rc.3 (8455b0fa) pushato da solo su autorizzazione; manifest e SHA256SUMS di 8 artefatti (installer rc.3 7bcead8b, exe Linux e Windows con BUILD.json), digest di SBOM/notice/lock a 2edfe80, supply chain PASS, dist Linux = CI; firma Full valida (regola P9-08 vuota); archivi Slint di rollback conservati fuori dal repository; sezione nel runbook; 1336086; review Codex round 1 APPROVED | Artefatti solo locali senza backup; dist Windows non ricostruito; nessuna distribuzione (G-REL); INTERNAL_USE a P9-05; G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-04 | T-MIG-P9-03 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-04.md) | Slint rimosso (ui/, spikes/ui-prototype, workflow UI, prodotto ui di release.py e xtask): workspace a un membro, lock 544→102 pacchetti senza aggiunte, albero di lintra invariato; guard «nessuno Slint» in check_workspace.py anche sul lock desktop; sorgente nei tag ui-v0.1.1-rc.1 (aa7be4f) e slint-legacy-final (1ae43d6) su origin; CI47335283435 e Desktop47335288990 success su 9a95fdd (Linux e Windows MSVC); review Codex R1 APPROVED, R1 MINOR chiuso | G-MIG-9 NOT_VERIFIED; regola firma Full non vuota su questo cleanup (decisione in P9-06/07) |
 | T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-05.md) | ARCH/DET/PLAN, ADR-MIG-001/002/003, registro MIG, CNF-03, status e guide operative allineati al cutover e al ritiro di Slint; descrizioni correnti collegate ai gate G-MIG-2..8 con i limiti dei dossier; gate documentale T-MIG-P9-05-doc-gate.py: 52 documenti classificati, documents_to_update vuoto, perimetro solo documentale (OFL.md runtime rifiutato); 1a0a5f2+b324025; review Codex round 1 CHANGES (R1 MAJOR, R2 MINOR), round 2 APPROVED | QG-8 PASS per la migrazione; solo documentazione, CI NOT_RUN; regola firma Full non vuota (due README non nel bundle, decisione in P9-06/07); G-MIG-9 NOT_VERIFIED |
-| T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-06.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-06.md) | candidato finale app 0.1.1-rc.5 (core 0.1.1-rc.3), source 39c1ffa dopo il cleanup, nessun tag: CI47354773784 e Desktop47354781681 success (installer rc.5 d388ce9f, exe installato 88cd0e23); suite Linux su CachyOS (core 1071/1079, adapter 99, frontend 207, xtask 22, script 50), smoke Wayland/relocated, audit di sicurezza, scorecard Full Linux PASS; Full Windows 31/31 nei job MSVC; Windows 11 VM install rc.3 e update rc.5 con dati conservati; manifest e digest in lintra-releases/desktop-0.1.1-rc.5; firma Full riusata per decisione dell'autore con nuova esecuzione; c1efb12+39c1ffa+2de1823; review Codex round 1 APPROVED | G-MIG-9 NOT_VERIFIED; Windows 11 senza scenari Full interattivi; artefatti solo locali senza backup; G-REL aperto |
 | T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-07.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-08.md) | Full accettato dall'autore il 4/12 su 2baa48d ([report di firma](docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md)); scorecard Full rieseguita su 2baa48d: Linux PASS 44/44 (contratto 18, bridge 13, nativo 12 + XLSX = CLI), riga Windows PENDING per decisione dell'autore con 31/31 test Full MSVC ok nella CI 2edfe80; visibilità capability: security_audit.py 27/27 (mozilla.org ammesso, regressione da P8-02), solo lintra_ipc, operazioni inventate rifiutate, nessuna operazione storica/approvazione/persistenza; regola di cutover sui file di prodotto provata su 8 alberi sintetici; a80e80c; review Codex round 2 APPROVED | Firma valida per P9-03 solo con file di prodotto identici a 2baa48d; Windows 11 nativo non riprovato; G-MIG-9 NOT_VERIFIED |
 
@@ -1109,3 +1109,16 @@ e CI non eseguite. Review Codex round 1 CHANGES_REQUESTED, round 2 APPROVED
 (`lintra-review-handoffs/T-MIG-P9-05-CODEX-REVIEW.md`). Integrazione
 autorizzata: fast-forward di integration, nessun push. Prossima tecnicamente
 disponibile T-MIG-P9-06 (release finale e prove cross-OS post cleanup).
+
+Chiusura T-MIG-P9-06, 4 dicembre 2026: **DONE**, **109/128 (85,2%)**, 19
+rimanenti. Autore Claude Code, commit c1efb12, 39c1ffa e 2de1823 su base
+12ec76f. Candidato finale dell'app desktop 0.1.1-rc.5 (source 39c1ffa,
+successivo alla rimozione di Slint), senza tag: CI e Desktop con installer
+success su quello SHA, suite Linux locali e native, Full Linux nella scorecard
+e Full Windows nei test MSVC, aggiornamento rc.3→rc.5 su Windows 11. La regola
+della firma Full non è vuota (94 percorsi, nessun sorgente di prodotto): firma
+riusata su decisione dell'autore del 4/12 con la nuova esecuzione Full. Branch
+del task pushato su autorizzazione, nessun push di integration. Review Codex
+round 1 APPROVED (`lintra-review-handoffs/T-MIG-P9-06-CODEX-REVIEW.md`).
+Prossima tecnicamente disponibile T-MIG-P9-07 (gate finale e handoff
+maintenance).
