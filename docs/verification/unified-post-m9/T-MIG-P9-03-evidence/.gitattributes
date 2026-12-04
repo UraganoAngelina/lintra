@@ -1,0 +1,2 @@
+# CI receipt kept byte for byte (CRLF): its digest is listed in SHA256SUMS.
+installer-receipt.json -text -whitespace

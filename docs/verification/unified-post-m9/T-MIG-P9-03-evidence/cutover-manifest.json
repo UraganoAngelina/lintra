@@ -1,0 +1,180 @@
+{
+ "format": "lintra.desktop-cutover-manifest.v1",
+ "task": "T-MIG-P9-03",
+ "product": "Lintra desktop (React + TypeScript + Tauri 2)",
+ "version": "0.1.1-rc.3",
+ "tag": {
+  "name": "desktop-v0.1.1-rc.3",
+  "target": "2edfe801ff42b017576cebf57bcffb06daf0bdb5",
+  "kind": "annotated"
+ },
+ "source_sha": "2edfe801ff42b017576cebf57bcffb06daf0bdb5",
+ "version_in_source": {
+  "apps/lintra-desktop/src-tauri/tauri.conf.json": "0.1.1-rc.3",
+  "apps/lintra-desktop/package.json": "0.1.1-rc.3",
+  "apps/lintra-desktop/src-tauri/Cargo.toml": "0.1.1-rc.3"
+ },
+ "ci": {
+  "ci": {
+   "run": 47133309429,
+   "conclusion": "success",
+   "head_sha": "2edfe801ff42b017576cebf57bcffb06daf0bdb5"
+  },
+  "desktop": {
+   "run": 47133317441,
+   "conclusion": "success",
+   "head_sha": "2edfe801ff42b017576cebf57bcffb06daf0bdb5",
+   "installer": true
+  }
+ },
+ "artifacts": [
+  {
+   "file": "installer/Lintra_0.1.1-rc.3_x64-setup.exe",
+   "role": "Windows 11 x86_64 NSIS installer, perMachine, WebView2 offlineInstaller (qualified P8-04, P9-02)",
+   "bytes": 303154866,
+   "sha256": "7bcead8ba2c1477e892cd802b898fdb8667299970bb20ae0d2d92ea1b720ec63"
+  },
+  {
+   "file": "installer/installer-receipt.json",
+   "role": "CI receipt of the installer and the embedded WebView2 redistributable",
+   "bytes": 1999,
+   "sha256": "b1ae32a1561718325e8b7911602aeecad65eb7dbb7871a31980c3332b23c107c"
+  },
+  {
+   "file": "linux/lintra-desktop",
+   "role": "Linux GNU executable (personal CachyOS use only, no Linux GUI release)",
+   "bytes": 16548416,
+   "sha256": "126e9bc836f7fff95848e73f7eff84f22ac0399306509991501ad793f7991385"
+  },
+  {
+   "file": "linux/BUILD.json",
+   "role": "provenance",
+   "bytes": 1020,
+   "sha256": "d7adf92c3ac08207255179a83cfe0c87ca07adb46d9f975db5d6b8006129fbbb"
+  },
+  {
+   "file": "linux/SHA256SUMS",
+   "role": "checksums of the CI artifact",
+   "bytes": 158,
+   "sha256": "b6a4c6f24c921b16fea5ee468f760e4d15ddb909b4008a0c00115fd87320d434"
+  },
+  {
+   "file": "windows/lintra-desktop.exe",
+   "role": "Windows MSVC executable as built by the CI job (the installer rebuilds its own)",
+   "bytes": 18607616,
+   "sha256": "15507f3b475896fa6c2163547b984504c14e97bbc5324c6f1b4600be3d0c58aa"
+  },
+  {
+   "file": "windows/BUILD.json",
+   "role": "provenance",
+   "bytes": 1026,
+   "sha256": "07c5266d862258bd588492fbb6304bdcde255871916c945c1ccb2dd81a9c4f11"
+  },
+  {
+   "file": "windows/SHA256SUMS",
+   "role": "checksums of the CI artifact",
+   "bytes": 162,
+   "sha256": "80f1a8230809542aaa0f771a1d0cb94dd7daa28483d2aea2a1cdfaac44bb12fa"
+  }
+ ],
+ "build": {
+  "linux": {
+   "binary_sha256": "126e9bc836f7fff95848e73f7eff84f22ac0399306509991501ad793f7991385",
+   "dist_sha256": "d6a8ef77df4af924081e1c4685dc3d0e7ea284a166af777c68d371a064f3538f",
+   "reproducible": true,
+   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+   "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+   "node": "v26.13.0"
+  },
+  "windows": {
+   "binary_sha256": "15507f3b475896fa6c2163547b984504c14e97bbc5324c6f1b4600be3d0c58aa",
+   "dist_sha256": "499b68818d2637485d93e2181ed7b5372dddcd0f70d501935c7031546888a2ca",
+   "reproducible": true,
+   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+   "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+   "node": "v26.13.0"
+  },
+  "installer_exe_sha256": "45c97a4ad4a4a1ab6dbc347dc85460d7a9232aef705b2a1b8032f73c94098f06",
+  "webview2": {
+   "file_version": "1.3.319.41",
+   "sha256": "45769d66809a9652050f8a91ab5329881b65cc4123fe7c733841deefbef91bf6",
+   "signature": "Valid",
+   "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+  }
+ },
+ "manifests_and_notices": [
+  {
+   "path": "apps/lintra-desktop/sbom.cdx.json",
+   "bytes": 358330,
+   "sha256": "42faaf9cd6a564675e2ad12361021c1193caa9c7fd0ff9621c15f28c40fa141a"
+  },
+  {
+   "path": "apps/lintra-desktop/public/THIRD_PARTY_NOTICES",
+   "bytes": 126113,
+   "sha256": "267b74bd7c104ff812cb2dbadedced812d38868828d2b8be41b91eaa590ba107"
+  },
+  {
+   "path": "apps/lintra-desktop/public/fonts/OFL.md",
+   "bytes": 4363,
+   "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+  },
+  {
+   "path": "apps/lintra-desktop/assets-provenance.json",
+   "bytes": 12699,
+   "sha256": "481d81d060e78d9e53c970f661a44509d0c5367949c602e0fb43694c4292ac8d"
+  },
+  {
+   "path": "apps/lintra-desktop/supply-chain-exceptions.json",
+   "bytes": 1703,
+   "sha256": "107b815d5cd827b602ad9d655fb2ea141bf92ebbd2a577ef872b84e8af4fe4cf"
+  },
+  {
+   "path": "apps/lintra-desktop/src-tauri/Cargo.lock",
+   "bytes": 117298,
+   "sha256": "594fe1835118f7685b3ff96caac62f9a198f58559041f2037fed4220d3449e6e"
+  },
+  {
+   "path": "apps/lintra-desktop/package-lock.json",
+   "bytes": 73708,
+   "sha256": "b94a1e07caf79fb7bf38d16a8441f2ea1c1b33587e2eef6911191e90277ba561"
+  }
+ ],
+ "supply_chain_gate": {
+  "job": 144348652356,
+  "check": "SUPPLY_CHAIN_CHECK_PASS",
+  "advisories": "SUPPLY_CHAIN_ADVISORIES_PASS (480 package versions, 4 advisories with exceptions)"
+ },
+ "full_signoff": {
+  "report": "docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md",
+  "signed_sha": "2baa48d46870094df21d46fcca5d93ef9079f7f3",
+  "rule": "git diff --name-only 2baa48d <SHA> -- . ':(exclude)docs' ':(exclude,glob)*.md' ':(exclude)apps/lintra-desktop/tests'",
+  "rule_output_for_source_sha": []
+ },
+ "localonly_parity": "docs/verification/unified-post-m9/T-MIG-P9-01.md (signed scorecard on 2edfe80)",
+ "rollback": {
+  "plan": "docs/RUNBOOK_RELEASE.md, section T-MIG-P9-02",
+  "legacy": "lintra-ui 0.1.1-rc.1 (aa7be4f, CI 41036453232, T-P16-08)",
+  "archives": [
+   {
+    "file": "lintra-ui-0.1.1-rc.1-x86_64-pc-windows-msvc.zip",
+    "sha256": "ac265cc3d84781e81054d1a8014238de7dfb03d8fed78c2285cd69ed285e6ebf"
+   },
+   {
+    "file": "lintra-ui-0.1.1-rc.1-x86_64-unknown-linux-gnu.tar.gz",
+    "sha256": "ffc7655ce8b656a3840d6c91d01c2cdd4ba50c3ab655d835f4da9a3848b3206c"
+   }
+  ]
+ },
+ "storage": {
+  "artifacts": "/home/alberto/Desktop/LINTRA/lintra-releases/desktop-0.1.1-rc.3",
+  "legacy": "/home/alberto/Desktop/LINTRA/lintra-releases/legacy-slint-0.1.1-rc.1",
+  "note": "outside the repository; Actions artifacts expire 2026-12-10; this is not a published release"
+ },
+ "not_claimed": [
+  "distribution to colleagues (G-REL)",
+  "Slint removal (T-MIG-P9-04)",
+  "Authenticode signature",
+  "Linux GUI release",
+  "byte-identical installer"
+ ]
+}

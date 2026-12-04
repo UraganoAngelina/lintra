@@ -225,6 +225,40 @@ packaging non si cancellano prima di quei gate.
   rollback dopo la rimozione di Slint (T-MIG-P9-04), che userà solo la release
   legacy archiviata; versioni Slint diverse da `0.1.1-rc.1`.
 
+## App desktop: cutover controllato (T-MIG-P9-03)
+
+Da questo cutover la GUI di riferimento del progetto è l'app desktop
+React/Tauri. Slint resta disponibile per il rollback (sezione precedente)
+fino alla rimozione di T-MIG-P9-04. Il cutover non è una distribuzione ai
+colleghi: quella richiede G-REL.
+
+- **Identità.** Versione `0.1.1-rc.3`, source SHA
+  `2edfe801ff42b017576cebf57bcffb06daf0bdb5`, tag annotato
+  `desktop-v0.1.1-rc.3`. CI 47133309429 e Desktop 47133317441, con installer,
+  entrambe success su quello SHA.
+- **Artefatti.** Installer Windows 11 `Lintra_0.1.1-rc.3_x64-setup.exe`
+  (`7bcead8b…`), eseguibili CI Linux e Windows con `BUILD.json` e
+  `SHA256SUMS`. Elenco completo e digest nel
+  [manifest](verification/unified-post-m9/T-MIG-P9-03-evidence/cutover-manifest.json)
+  e in [SHA256SUMS](verification/unified-post-m9/T-MIG-P9-03-evidence/SHA256SUMS).
+  Non sono una release pubblicata: gli artefatti di Actions scadono, quindi
+  la copia di lavoro sta fuori dal repository in
+  `lintra-releases/desktop-0.1.1-rc.3/`, accanto agli archivi Slint di
+  rollback in `lintra-releases/legacy-slint-0.1.1-rc.1/`.
+- **Verifica prima dell'uso.** Dalla cartella degli artefatti,
+  `sha256sum -c SHA256SUMS`; poi, per ogni eseguibile CI, il `SHA256SUMS`
+  interno e il `source_sha` di `BUILD.json`. L'installer si confronta con
+  `installer-receipt.json`. Su Windows usare `Get-FileHash -Algorithm SHA256`.
+- **Notice e manifest.** SBOM, `THIRD_PARTY_NOTICES`, `OFL.md`, provenienza
+  degli asset ed eccezioni della supply chain sono quelli di `2edfe80`
+  (digest nel manifest). Sullo stesso SHA i gate `supply_chain.py check` e
+  `advisories` sono passati. Il testo delle licenze è incluso nell'app
+  (Informazioni).
+- **Firma Full.** Vale per questo cutover perché la regola di T-MIG-P9-08
+  non stampa nulla fra `2baa48d` e `2edfe80`. Un nuovo cutover con file di
+  prodotto diversi richiede un nuovo report Full, una nuova firma e una nuova
+  versione.
+
 ## Collaudo
 
 Prima prova della catena: [T-P15-05](verification/T-P15-05-executable-release.md),
