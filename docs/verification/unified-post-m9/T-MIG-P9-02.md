@@ -1,6 +1,10 @@
 # T-MIG-P9-02 — Piano rollback e coesistenza verificato
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisito
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+**APPROVED** su `bbdfc8b` senza rilievi
+(`lintra-review-handoffs/T-MIG-P9-02-CODEX-REVIEW.md`), nel perimetro e con i
+limiti dichiarati. Integrazione per fast-forward di `integration` a `bbdfc8b`,
+senza push. G-MIG-9 resta NOT_VERIFIED. Prerequisito
 T-MIG-P9-01 DONE (integrato in `198b082`). Branch `work/T-MIG-P9-02` da
 `integration` `198b082`, worktree `/home/alberto/Desktop/LINTRA/lintra-p9-02`.
 
