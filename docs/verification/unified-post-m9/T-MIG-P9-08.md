@@ -1,6 +1,10 @@
 # T-MIG-P9-08 — Signoff autonomo Full e controllo visibilità capability
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE), round 2. Il round 1
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 2
+**APPROVED** su `a80e80c`, R1 e R2 risolti, nessun nuovo rilievo
+(`lintra-review-handoffs/T-MIG-P9-08-CODEX-REVIEW.md`). Integrazione per
+fast-forward di `integration` a `a80e80c`, senza push. G-MIG-9 resta
+NOT_VERIFIED. Il round 1
 (`89ee0d0`) è **CHANGES_REQUESTED**, con R1 MAJOR e R2 MINOR
 (`lintra-review-handoffs/T-MIG-P9-08-CODEX-REVIEW.md`); la risposta è in
 [Rilievi del round 1](#rilievi-del-round-1). Prerequisiti

@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **104/128 DONE;24 rimanenti** (18U-* e6T-MIG).
+Conteggio unificato: **105/128 DONE;23 rimanenti** (18U-* e5T-MIG).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -157,7 +157,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-05 | T-MIG-P9-03, T-MIG-P9-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-05.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-06 | T-MIG-P9-04, T-MIG-P9-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-06.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
 | T-MIG-P9-07 | T-MIG-P9-01, T-MIG-P9-02, T-MIG-P9-03, T-MIG-P9-04, T-MIG-P9-05, T-MIG-P9-06, T-MIG-P9-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-07.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
-| T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/MIGRAZIONE_89/T-MIG-P9-08.md) | —; Non eseguite | G-MIG-9 NOT_VERIFIED |
+| T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-08.md) | Full accettato dall'autore il 4/12 su 2baa48d ([report di firma](docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md)); scorecard Full rieseguita su 2baa48d: Linux PASS 44/44 (contratto 18, bridge 13, nativo 12 + XLSX = CLI), riga Windows PENDING per decisione dell'autore con 31/31 test Full MSVC ok nella CI 2edfe80; visibilità capability: security_audit.py 27/27 (mozilla.org ammesso, regressione da P8-02), solo lintra_ipc, operazioni inventate rifiutate, nessuna operazione storica/approvazione/persistenza; regola di cutover sui file di prodotto provata su 8 alberi sintetici; a80e80c; review Codex round 2 APPROVED | Firma valida per P9-03 solo con file di prodotto identici a 2baa48d; Windows 11 nativo non riprovato; G-MIG-9 NOT_VERIFIED |
 
 U-FIX-01..05 DONE: G-HARD PASS con CI42990775714 sucb70bee,7 job richiesti positivi.
 U-NORM-03 DONE per backend normativo,21 oracle3volte/OS;04 WAITING_INTEGRATION per frontend/contesto amministrativo, G-SIOC1 complessivo aperto.
@@ -1060,3 +1060,15 @@ nessuna compatibilità di storage provata. Review Codex round 1 APPROVED
 (`lintra-review-handoffs/T-MIG-P9-02-CODEX-REVIEW.md`). Integrazione
 autorizzata: fast-forward di integration, nessun push. G-MIG-9 e G-REL aperti.
 Prossima tecnicamente disponibile T-MIG-P9-08 (signoff Full, firma umana).
+
+Chiusura T-MIG-P9-08, 4 dicembre 2026: **DONE**, **105/128 (82,0%)**, 23
+rimanenti. Autore Claude Code, commit 89ee0d0 e a80e80c su base 2baa48d. Full
+accettato esplicitamente dall'autore su 2baa48d (prodotto = 2edfe80): scorecard
+Linux PASS 44/44, Windows PENDING per decisione dell'autore con i test Full MSVC
+della CI; capability non qualificate non esposte. La firma vale per il cutover
+solo se `git diff --name-only 2baa48d <SHA> -- . ':(exclude)docs'
+':(exclude,glob)*.md' ':(exclude)apps/lintra-desktop/tests'` è vuoto. Review
+Codex round 1 CHANGES_REQUESTED (regola di cutover troppo ampia, monitor),
+round 2 APPROVED (`lintra-review-handoffs/T-MIG-P9-08-CODEX-REVIEW.md`).
+Integrazione autorizzata: fast-forward di integration, nessun push. G-MIG-9 e
+G-REL aperti. Prossima tecnicamente disponibile T-MIG-P9-03 (cutover).
