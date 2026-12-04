@@ -140,8 +140,8 @@
       "note": "Slint row and G-MIG-1/8 note"
     },
     "docs/adr/ADR-MIG-003.md": {
-      "class": "HISTORICAL",
-      "note": "states that Slint tests never count as WebView evidence; still true"
+      "class": "UPDATED in T-MIG-P9-05",
+      "note": "status line with the WebView security evidence; the Slint sentence (old tests never count as WebView evidence) is still true"
     },
     "docs/bootstrap/FIRST_TASK_T-P1-01_PROMPT.md": {
       "class": "HISTORICAL",
@@ -248,6 +248,7 @@
     "docs/REPORT_FORMATS.md",
     "docs/adr/ADR-MIG-001.md",
     "docs/adr/ADR-MIG-002.md",
+    "docs/adr/ADR-MIG-003.md",
     "docs/migration/TAURI_PROCESS_OWNERSHIP.md",
     "docs/unified-post-m9/MIGRATION_BRIDGE.md",
     "docs/unified-post-m9/MIGRATION_DECISIONS_CURRENT.md",
@@ -257,7 +258,7 @@
     "docs/verification/unified-post-m9/T-MIG-P9-05.md",
     "spikes/tauri-runtime/README.md"
   ],
-  "links_checked_in_changed_markdown": 19,
+  "links_checked_in_changed_markdown": 25,
   "documents_to_update": [],
   "problems": [],
   "result": "PASS"

@@ -12,7 +12,7 @@ e backup dei database sono operazioni distinte: il DB non contiene la chiave.
 
 Per un aggiornamento compatibile distribuire solo software/asset verificati,
 preservando chiave, Key ID, archivio e report. Non sovrascrivere hmac.key con
-un file del nuovo pacchetto. Il futuro installer per-machine non rende la
+un file del nuovo pacchetto. L'installer per-machine (T-MIG-P8-04) non rende la
 chiave operativa un asset pubblico comune di Program Files: il provisioning
 per account deve rispettare il contratto di accesso e le prove MIG/OPS.
 

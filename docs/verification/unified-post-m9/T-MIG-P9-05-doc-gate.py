@@ -8,8 +8,10 @@ Checks, each fatal:
    file exists;
 2. every relative Markdown link on a line added or changed since <base> resolves
    (links already present at <base> are not this task's: T-P18-04 rule);
-3. the files changed since <base> are documentation only (Markdown, plus this
-   script and its JSON), so no product input changes;
+3. the files changed since <base> are documentation only: Markdown under docs/,
+   Markdown at the repository root, the two named READMEs, plus this script
+   and its JSON. Other Markdown can be a runtime input (public/fonts/OFL.md is
+   imported by main.tsx; schema and bundle READMEs ship), so it is refused;
 4. no changed file links to a path removed in T-MIG-P9-04.
 Writes T-MIG-P9-05-doc-inventory.json next to this script.
 """
@@ -66,7 +68,7 @@ CLASSES = {
     "apps/lintra-desktop/assets-provenance.json": ("UPDATED in T-MIG-P9-04", "archived_source entries point to the tag"),
     # Unchanged, with the reason.
     "AGENTS.md": ("HISTORICAL", "governance and ratification log; the current GUI rule (line «GUI React + TypeScript strict + Tauri 2») is already correct"),
-    "docs/adr/ADR-MIG-003.md": ("HISTORICAL", "states that Slint tests never count as WebView evidence; still true"),
+    "docs/adr/ADR-MIG-003.md": (UPDATED, "status line with the WebView security evidence; the Slint sentence (old tests never count as WebView evidence) is still true"),
     "docs/unified-post-m9/MASTER_PLAN_UNIFICATO.md": ("RULE_SATISFIED", "authoritative master; its Slint rules (keep until cutover and rollback) were met, not changed"),
     "docs/unified-post-m9/MIGRATION_RECONCILIATION_2026-11-11.md": ("HISTORICAL", "dated reconciliation"),
     "docs/unified-post-m9/PROMPT_ZERO_AGENT.md": ("RECEIVED_SOURCE", "hash-pinned in SOURCE_MANIFEST.json"),
@@ -91,6 +93,17 @@ CLASSES = {
     ".hallmark/preflight.json": ("TOOL_METADATA", "design-tool preflight targets of the old UI"),
     ".impeccable/design.json": ("TOOL_METADATA", "design-tool source pointer of the old UI"),
 }
+# Markdown outside docs/ and the root that is documentation, not a product input
+# (neither is referenced by tauri.conf.json, vite.config or index.html).
+DOC_READMES = {"apps/lintra-desktop/README.md", "spikes/tauri-runtime/README.md"}
+
+
+def is_documentation(path):
+    """Review R2: only these Markdown paths count as documentation."""
+    return path.endswith(".md") and (path.startswith("docs/") or "/" not in path
+                                     or path in DOC_READMES)
+
+
 SELF = {"docs/verification/unified-post-m9/T-MIG-P9-05-doc-gate.py",
         "docs/verification/unified-post-m9/T-MIG-P9-05-doc-inventory.json"}
 
@@ -134,7 +147,7 @@ def main(base):
                  if line in SELF]
     changed_all = sorted(set(changed) | set(untracked))
     for path in changed_all:
-        if not (path.endswith(".md") or path in SELF):
+        if not (is_documentation(path) or path in SELF):
             problems.append(f"non-documentation change: {path}")
     broken = []
     for path in changed_all:

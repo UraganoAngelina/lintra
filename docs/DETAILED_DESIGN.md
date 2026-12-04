@@ -6,7 +6,8 @@
 > presente documento per UI Tauri/IPC bounded, file per account, export shared
 > con consenso, soft budget e recovery. Addendum B è il contratto Slint legacy,
 > ritirato dopo il cutover (T-MIG-P9-04);
-> firme IPC nuove si qualificano in MIG-P2. Per §170,
+> firme IPC nuove: contratto v1 ratificato a G-MIG-2 ([ipc-v1](migration/ipc-v1/)) e
+> bridge provato a G-MIG-4. Per §170,
 > [DEC-SIOC-HIST-02](normative/DEC-SIOC-HIST-02.md) ratifica enforcement PK
 > cross-run prospettico; nessuna mutazione retroattiva di codec, HMAC o golden.
 > [ADR-MIG-003](adr/ADR-MIG-003.md) e [ADR-MIG-004](adr/ADR-MIG-004.md)
@@ -4546,7 +4547,9 @@ Aggiunta alla checklist di code review (§163):
 > stato rimosso dal repository (T-MIG-P9-04): B.1–B.3 descrivono il prodotto
 > legacy, con sorgente nei tag `ui-v0.1.1-rc.1` e `slint-legacy-final` e rollback
 > dagli archivi qualificati `lintra-ui 0.1.1-rc.1`
-> ([RUNBOOK_RELEASE](RUNBOOK_RELEASE.md)).
+> ([RUNBOOK_RELEASE](RUNBOOK_RELEASE.md)). Firme e ownership del nuovo adapter
+> sono state qualificate in MIG-P2 (G-MIG-2, contratto [ipc-v1](migration/ipc-v1/))
+> e implementate in P4 (G-MIG-4).
 
 Concretizza `ARCHITECTURE.md` §39D.
 

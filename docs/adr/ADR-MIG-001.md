@@ -3,7 +3,9 @@
 Decision owner: **autore del progetto Lintra**. Decisione ricevuta in chat
 il10 novembre2026 (D01–D15 e mandato unificato; DEC-MIG-01/04/05/07/08 già
 approvate). Recepimento: Codex,11 novembre2026, T-MIG-P0-03.
-Stato: **USER_APPROVED / REPOSITORY_RATIFIED**, gate tecnici **NOT_VERIFIED**.
+Stato: **USER_APPROVED / REPOSITORY_RATIFIED**. Gate tecnici al 4 dicembre2026:
+G-MIG-0..8 registrati nello stato unificato (G-MIG-2 come design approvato),
+G-MIG-9 **NOT_VERIFIED** (vedi «Esito» sotto).
 
 Autorità: [ADR-POST-M9-001](../unified-post-m9/RATIFICATION_2026-11-10.md),
 recepito in U-GOV-03 `2cd4bdf`, e

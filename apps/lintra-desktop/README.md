@@ -3,7 +3,9 @@
 App desktop React/Tauri, GUI di riferimento dal cutover `0.1.1-rc.3`
 (T-MIG-P9-03); Slint rimosso in T-MIG-P9-04. Non è una release per utenti:
 la distribuzione richiede G-REL.
-Manifest e lock separati; preparazione e worker LocalOnly collegati alla library.
+Manifest e lock separati; preparazione, worker LocalOnly e Full, risultati ed
+export collegati alla library. Le note P5-xx sotto registrano come è stata
+costruita la shell.
 Shell P5-01: sezioni Analisi/Risultati/Informazioni e tema Sistema/Chiaro/Scuro
 (solo di sessione). P5-02: selezione flusso, versione esplicita e tracciato
 sul catalogo Rust, con piano LocalOnly creato dal servizio. P5-03: file
@@ -47,20 +49,28 @@ capture e prove di tastiera native; non sono gate CI.
 L'unico comando `lintra_ipc` riceve e restituisce byte raw UTF-8: envelope e DTO
 v1, massimo 1 MiB completo e profondità 32. La capability vale soltanto per la
 finestra locale `main`, con ricontrollo Rust dell'origine. Il registry comprende
-`app_info`, `client_ready`, catalogo e selezione esplicita, pagine dei
-descrittori, `plan_create`, `plan_input_choose`, `plan_parameter_set` e
-`plan_prepare`. Il registry del worker comprende `validation_start`,
-`validation_state`, `validation_progress`, `validation_cancel` e
-`validation_acknowledge`: un thread posseduto, un solo campione progresso,
-terminale conservato fino all’ack e report temporanei legati al RunRef.
-La chiusura richiede cancel e attende il thread prima del cleanup. Full
-resta rifiutato fino a P4-11. Il selettore nativo conserva PathBuf in Rust; il client riceve
+`app_info`, `client_ready`, catalogo, configurazione e selezione esplicita,
+pagine dei descrittori, `plan_create`, `plan_input_choose`,
+`plan_parameter_set` e `plan_prepare`. Il worker comprende `validation_start`,
+`validation_state`, `validation_progress`, `validation_cancel`,
+`validation_acknowledge` e la decisione del budget soft
+(`validation_budget`, `validation_budget_decide`): un thread posseduto, un solo
+campione progresso, terminale conservato fino all’ack e report temporanei
+legati al RunRef. La chiusura richiede cancel e attende il thread prima del
+cleanup. Risultati (`results_overview`, `results_page`, `results_query`,
+`results_query_state`, `report_about`) ed export (`export_prepare`,
+`export_execute`, `export_state`, `export_cancel`) completano il registry;
+il dispatcher è `src-tauri/src/ipc.rs`. LocalOnly e Full multi-tracciato
+(P4-11, P5-09) passano dallo stesso worker; il signoff Full dell'autore è in
+[T-MIG-P9-08](../../docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md). Il selettore nativo conserva PathBuf in Rust; il client riceve
 solo riferimenti opachi e contatori. Parametri tipizzati restano testo esatto,
 anche per interi oltre il limite JavaScript. La preparazione congela schema,
 mode e binding mediante i validator della library: non avvia record validation.
-Nessuna operazione SQL o storia. Le API P4 sono provate attraverso i
-dispatcher reali; la shell P5-01 non le richiama ancora oltre al bootstrap.
-CSP e guard WebView2 qualificati in P1-04 restano applicati.
+Nessuna operazione SQL o storia. Le API sono provate attraverso il dispatcher
+reale (fuzz IPC in P7-01) e la shell React le usa per analisi, Risultati (P6)
+e «Salva il report» (P6-08: dialogo, avviso e conferma per le destinazioni
+condivise e writer in Rust). CSP e guard WebView2 qualificati in P1-04, XSS e
+CSP offline di P7-02 restano applicati.
 Su Windows, all'avvio, la finestra viene ridotta e spostata dentro la work
 area del monitor (anche a 200%); su Wayland decide il compositor.
 

@@ -6,9 +6,12 @@ ratificate in [ADR-MIG-001](../adr/ADR-MIG-001.md) e
 Non è una firma IPC finale: DTO, primitive e limiti si congelano aG-MIG-2.
 Il bridge applicativo non è ancora implementato. Lo spikeP1 resta isolato.
 
-> Aggiornamento T-MIG-P9-05 (4 dicembre 2026): documento della fase P2. Dopo il
-> ritiro di Slint (T-MIG-P9-04) i riferimenti a Slint e a `ui/src/…` sono
-> storici; quel codice è nel tag `slint-legacy-final`.
+> Aggiornamento T-MIG-P9-05 (4 dicembre 2026): documento della fase P2, che
+> descrive il piano di allora. Il bridge è stato implementato in P4 (G-MIG-4,
+> dispatcher `apps/lintra-desktop/src-tauri/src/ipc.rs`): le frasi al futuro
+> si riferiscono a quel piano. Dopo il ritiro di Slint (T-MIG-P9-04) i
+> riferimenti a Slint e a `ui/src/…` sono storici; quel codice è nel tag
+> `slint-legacy-final`.
 
 ## Processi e direzione delle dipendenze
 

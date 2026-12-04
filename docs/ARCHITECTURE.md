@@ -8,7 +8,8 @@
 > GUI-only Windows11 NSIS offline/CachyOS personale (§39A–C), policy locale e
 > export shared con consenso, soft budget e durabilità. Per §45 SIOC,
 > [DEC-SIOC-HIST-02](normative/DEC-SIOC-HIST-02.md) supera prospetticamente
-> l'audit-only nei nuovi profili. Nessun gate tecnico o runtime nuovo è già PASS.
+> l'audit-only nei nuovi profili. Lo stato dei gate MIG è nello stato unificato
+> (al 4 dicembre 2026: G-MIG-0..8 registrati, G-MIG-9 e G-REL aperti).
 > I contratti legacy restano conservati per i profili e il prodotto precedenti.
 
 > **Stato:** specifica architetturale di riferimento, revisione consolidata 2026-10-16 (Lintra + persistenza core).

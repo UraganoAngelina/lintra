@@ -55,8 +55,10 @@ pubblicati e i conteggi della destinazione. Fallimenti/parzialità conservano
 è inventata. Gli spool interni sono privati; lo staging `.part` eredita il
 confine della destinazione esplicitamente scelta, come nell'inventario U-OPS-02.
 
-La futura UI React/Tauri userà questo servizio Rust nelle task export MIG;
-qui non viene anticipato un protocollo IPC o ricostruita la policy in JS.
+L'app React/Tauri usa questo servizio Rust (backend T-MIG-P4-10, «Salva il
+report» T-MIG-P6-08): il renderer invia solo intento e conferma, la policy non
+è ricostruita in JS. Limite: export desktop su una cartella condivisa reale non
+provato (T-MIG-P9-01).
 
 ## Qualifica
 

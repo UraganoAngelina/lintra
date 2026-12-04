@@ -34,7 +34,8 @@ sincronizzazione automatica o selezione implicita di database condivisi.
 La root selezionabile deve essere locale, per-account e verificata quanto a
 ownership/ACL, senza overwrite accidentali. Dati mutabili non vanno in Program
 Files o nella directory dell'eseguibile. Un path denominato «privato» non basta:
-servono le verifiche OS effettive di U-OPS-03 e le prove multi-account native.
+servono le verifiche OS effettive di U-OPS-03, ancora aperte. Le prove su due
+account di T-MIG-P8-04 riguardano configurazione e profilo WebView dell'app.
 
 ## Protezioni e operazioni
 
@@ -46,8 +47,10 @@ cifra database o report. Nessuna rotazione automatica della chiave comune.
 
 Export locale sempre disponibile se scrivibile; destinazione shared/UNC/remota
 riconosciuta con avviso e conferma, poi salvataggio. Overwrite e receipt restano
-espliciti. La gestione completa del warning shared è U-OPS-04/MIG export, non
-una capacità già attribuita alla UI corrente. Formati canonici invariati.
+espliciti. La policy Rust riconosce la destinazione condivisa (U-OPS-04) e
+l'app desktop mostra avviso e conferma prima di scrivere (T-MIG-P6-08).
+Limite: l'export desktop su una cartella condivisa reale non è provato, solo
+con dialoghi simulati e policy Rust (T-MIG-P9-01). Formati canonici invariati.
 
 Conservazione e cancellazione sono manuali, sotto responsabilità operatore e
 prescrizioni aziendali applicabili; niente TTL/purge o secure erase promesso.

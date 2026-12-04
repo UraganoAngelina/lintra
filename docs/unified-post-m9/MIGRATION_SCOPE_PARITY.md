@@ -9,7 +9,8 @@ Slint resta operativo fino a cutover e rollback qualificati.
 Aggiornamento 4 dicembre 2026 (T-MIG-P9-05): parità LocalOnly (T-MIG-P9-01) e
 signoff Full (T-MIG-P9-08) registrati; cutover (T-MIG-P9-03) e ritiro di Slint
 (T-MIG-P9-04) eseguiti. La matrice sotto resta quella usata dalla scorecard di
-P9-01; le colonne «stato reale» descrivono l'11 novembre.
+P9-01. Il paragrafo sopra e la colonna «Stato reale alla baseline»
+descrivono l'11 novembre; l'implementazione è qualificata dai gate G-MIG-4..8.
 
 ## Matrice di scope e stato reale
 

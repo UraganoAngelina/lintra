@@ -3,8 +3,10 @@
 Owner: autore Lintra; decisioni D02–D10/DEC-MIG-03/04/08 già approvate in chat
 il10 novembre2026 e recepite in U-GOV-03 `2cd4bdf`.
 Trascrizione11 novembre2026, T-MIG-P0-06.
-Stato: **USER_APPROVED / REPOSITORY_RATIFIED**; implementazione e test WebView
-**NOT_VERIFIED**. Fonte: [ratifica](../unified-post-m9/RATIFICATION_2026-11-10.md)
+Stato: **USER_APPROVED / REPOSITORY_RATIFIED**. Implementazione e test WebView,
+al 4 dicembre2026: CSP e guard P1-04 (G-MIG-1), fuzz IPC, XSS/CSP offline e
+privacy P7-01/02/03 e WebView2 P7-08 (G-MIG-7 PASS), audit capability P9-08;
+limiti nei dossier. Fonte: [ratifica](../unified-post-m9/RATIFICATION_2026-11-10.md)
 e [master](../unified-post-m9/MASTER_PLAN_UNIFICATO.md).
 
 ## Modello di fiducia e responsabilità
