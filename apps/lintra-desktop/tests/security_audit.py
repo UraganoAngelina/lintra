@@ -127,10 +127,11 @@ def main():
     bundle = "".join(path.read_text() for path in sorted((dist / "assets").glob("*.js")))
     hosts = sorted(set(re.findall(r"https?://([A-Za-z0-9.-]+)", bundle)))
     # www.w3.org: XML/SVG namespaces; react.dev: React's error-page links;
-    # www.apache.org and scripts.sil.org: the third-party licence texts shown
-    # in Informazioni (Apache-2.0, SIL OFL). All strings, never loaded.
+    # www.apache.org, scripts.sil.org and mozilla.org: the third-party licence
+    # texts shown in Informazioni (Apache-2.0, SIL OFL, and MPL-2.0 since the
+    # P8-02 notices). All strings, never loaded.
     check("bundle URLs are namespaces, error-page and licence-text constants only",
-          set(hosts) <= {"www.w3.org", "react.dev", "www.apache.org", "scripts.sil.org"})
+          set(hosts) <= {"www.w3.org", "react.dev", "www.apache.org", "scripts.sil.org", "mozilla.org"})
     sinks = {name: len(re.findall(pattern, bundle)) for name, pattern in {
         "fetch(": r"\bfetch\(", "innerHTML": r"innerHTML", "eval(": r"\beval\(", "new Function": r"new Function",
         "document.write": r"document\.write", "XMLHttpRequest": r"XMLHttpRequest", "WebSocket": r"\bWebSocket\b",

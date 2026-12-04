@@ -1,0 +1,232 @@
+{
+  "format": "lintra.p7-09.full-scorecard.v1",
+  "source_sha": "2baa48d46870094df21d46fcca5d93ef9079f7f3",
+  "worktree_clean": true,
+  "product_binary_sha256": "e4bb92016af44ed76d7bd9ccbbb14a7d59e684512893c6fed1e83bf2a0ecd3b5",
+  "windows_exe_sha256": null,
+  "cli_sha256": "9f2679a0cc0a7fc3e0057a1962da1e104670ed37e8724a3d58e3af249f61cc8d",
+  "rows": {
+    "contract": [
+      {
+        "id": "valid_invalid_cross",
+        "test": "tests/cli_full.rs::validate_flow_real_process_reports_valid_and_invalid_cross_records",
+        "status": "PASS"
+      },
+      {
+        "id": "bundle_preflight",
+        "test": "tests/cli_full.rs::flow_bundle_preflight_errors_leave_no_definitive_reports",
+        "status": "PASS"
+      },
+      {
+        "id": "namespace_types",
+        "test": "tests/full_service.rs::runtime_parameters_follow_declared_types_and_are_audited_without_defaults",
+        "status": "PASS"
+      },
+      {
+        "id": "all_inputs_protected",
+        "test": "tests/cli_full.rs::every_bundle_input_is_protected_from_final_and_part_output_collisions",
+        "status": "PASS"
+      },
+      {
+        "id": "native_path",
+        "test": "tests/cli_full.rs::native_non_utf8_parent_path_and_equals_are_preserved",
+        "status": "PASS"
+      },
+      {
+        "id": "ordering_audit",
+        "test": "tests/flow_validator.rs::real_two_pass_order_audit_and_no_local_only_skips",
+        "status": "PASS"
+      },
+      {
+        "id": "no_double_count",
+        "test": "tests/full_service.rs::full_service_reconciles_real_cross_errors_and_persists_counts",
+        "status": "PASS"
+      },
+      {
+        "id": "unknown_partial",
+        "test": "tests/full_service.rs::incomplete_context_is_explicit_in_summary_audit_and_human_report",
+        "status": "PASS"
+      },
+      {
+        "id": "not_applicable",
+        "test": "tests/full_service.rs::not_applicable_is_neither_unknown_nor_a_normative_violation",
+        "status": "PASS"
+      },
+      {
+        "id": "reference_snapshot",
+        "test": "tests/full_service.rs::full_reference_audit_merges_sources_once_and_keeps_each_trace_control",
+        "status": "PASS"
+      },
+      {
+        "id": "cancel_passes",
+        "test": "tests/flow_validator.rs::cancellation_at_each_phase_preserves_observed_audit_and_atomic_record",
+        "status": "PASS"
+      },
+      {
+        "id": "cancel_no_drain",
+        "test": "tests/flow_validator.rs::cancellation_during_pass_one_does_not_drain_for_an_eof_digest",
+        "status": "PASS"
+      },
+      {
+        "id": "technical_errors",
+        "test": "tests/full_service.rs::full_input_and_sink_failures_remain_technical_and_never_emit_completed_outcomes",
+        "status": "PASS"
+      },
+      {
+        "id": "partial_positive",
+        "test": "tests/flow_validator.rs::existence_positive_survives_partial_index_negative_is_unknown",
+        "status": "PASS"
+      },
+      {
+        "id": "coverage_consistency",
+        "test": "tests/flow_validator.rs::explicit_coverage_must_match_availability_before_lookup",
+        "status": "PASS"
+      },
+      {
+        "id": "sink_ack",
+        "test": "tests/flow_validator.rs::sink_failure_before_acknowledgement_does_not_increase_cross_counts",
+        "status": "PASS"
+      },
+      {
+        "id": "soft_budget",
+        "test": "tests/cli_full.rs::soft_budget_override_preserves_full_cross_trace_diagnostics_and_both_input_audits",
+        "status": "PASS"
+      },
+      {
+        "id": "export_partial",
+        "test": "tests/cli_full.rs::full_unknown_publishes_partial_summary_and_xlsx_without_normative_errors",
+        "status": "PASS"
+      }
+    ],
+    "bridge": [
+      {
+        "id": "configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only",
+        "status": "PASS"
+      },
+      {
+        "id": "configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::tests::truncated_full_bundle_is_partial_without_published_report",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool",
+        "status": "PASS"
+      },
+      {
+        "id": "jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing",
+        "status": "PASS"
+      },
+      {
+        "id": "exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge",
+        "status": "PASS"
+      },
+      {
+        "id": "exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice",
+        "status": "PASS"
+      },
+      {
+        "id": "exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export",
+        "status": "PASS"
+      },
+      {
+        "id": "exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema",
+        "status": "PASS"
+      }
+    ],
+    "native_linux": [
+      {
+        "id": "results-full-1366x768",
+        "status": "PASS",
+        "image_sha256": "03d3cd671c172f2d5595f6d9dd43bd4dc65b112b250fea31b2273589b1af64d9"
+      },
+      {
+        "id": "results-full-detail-context-workarea",
+        "status": "PASS",
+        "image_sha256": "6633aeb1a8356ebc10015da4331a4360d393d065e307aa35c1e4a848e5d71cac"
+      },
+      {
+        "id": "results-full-export-1366x768",
+        "status": "PASS",
+        "image_sha256": "af78e8458da4a8d0462bb4c5abb9441ec35c084f404a1f2de30e1123c56d223e"
+      },
+      {
+        "id": "full-selection-1366x768",
+        "status": "PASS",
+        "image_sha256": "5c09c85bcb7ce2730c6d7ab0b14a544cf88c3a33796e87608fe3f4c3f2932d0d"
+      },
+      {
+        "id": "full-selection-640x480",
+        "status": "PASS",
+        "image_sha256": "4b2e1f3c02f2b63cffe314ca6183fd5a46845daf91c685623df5c971a8375e00"
+      },
+      {
+        "id": "full-parameter-blocked-1366x768",
+        "status": "PASS",
+        "image_sha256": "5cfcf8ddfe0a20b46831c9d8ff9bc3d511efc12b78001ddad97157819451baab"
+      },
+      {
+        "id": "full-prepare-refused-1366x768",
+        "status": "PASS",
+        "image_sha256": "733d604fdfc7f7081fa08de7e96767f152a95e28a82cc6d92a511669ca392268"
+      },
+      {
+        "id": "full-run-completed-1366x768",
+        "status": "PASS",
+        "image_sha256": "ea2d7b447fb0e18494a7d32630cf73048cdfe643988178842ff3c901bda9342a"
+      },
+      {
+        "id": "full-monitor-pass1-1366x768",
+        "status": "PASS",
+        "image_sha256": "48b783f8f0d894b178ee4c1ea34c7b19b634dfdf6553a7a394f7b9235c03dbf2"
+      },
+      {
+        "id": "full-monitor-later-1366x768",
+        "status": "PASS",
+        "image_sha256": "6a2cd0ed589492cb76e902f0c0fdebd0641d0ff33b80d65b1859b03301a32983"
+      },
+      {
+        "id": "full-run-cancelled-1366x768",
+        "status": "PASS",
+        "image_sha256": "c0ab091c81506ff28ff44dc453689bda37f40186d70155b537f1d272d65ed3c0"
+      },
+      {
+        "id": "full-run-invalid-1366x768",
+        "status": "PASS",
+        "image_sha256": "85ad5748fd62e5759b223f3e028209a0ddc9627d53d1b07fb17571bf98a7d47d"
+      },
+      {
+        "id": "full_xlsx_equals_cli",
+        "status": "PASS"
+      }
+    ],
+    "windows": [
+      {
+        "id": "windows_11_msvc_webview2",
+        "status": "PENDING",
+        "note": "No Windows evidence given (--windows): never counted as PASS"
+      }
+    ]
+  },
+  "linux": "PASS",
+  "windows": "PENDING",
+  "overall": "PENDING_WINDOWS"
+}

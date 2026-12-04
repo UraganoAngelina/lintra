@@ -1,0 +1,100 @@
+{
+  "passed": true,
+  "checks": [
+    "generated capability equals the declared one",
+    "one local capability for the main window only, never remote",
+    "only the explicit app permission, no core or plugin set",
+    "app commands opt in without a default permission or set",
+    "the resolved command surface is lintra_ipc alone",
+    "build manifest declares lintra_ipc only",
+    "configuration selects the audited capability only",
+    "CSP is exactly the expected policy, directive by directive",
+    "CSP has no inline, eval, wildcard, data, blob or remote source",
+    "no CSP modification switch, asset protocol or freeze override",
+    "one release window, devtools off",
+    "no global Tauri object in the page",
+    "no Tauri plugins configured",
+    "tauri without optional features (no devtools)",
+    "no tauri-plugin crates",
+    "same pinned runtime as the qualified spike",
+    "product CSP differs from the spike only in img-src 'self' (local logos)",
+    "one module script from the app origin, nothing inline",
+    "one local stylesheet, no inline style",
+    "no modulepreload link (the Vite polyfill never fetches)",
+    "no absolute URL in the document",
+    "bundle URLs are namespaces, error-page and licence-text constants only",
+    "no eval, dynamic Function, document.write, XHR, WebSocket, EventSource, beacon, window.open or workers",
+    "the only fetch is Vite's modulepreload polyfill",
+    "innerHTML only inside react-dom (dangerouslySetInnerHTML and the script shim)",
+    "no web storage, cookie, Cache API, service worker, broadcast or history state in the bundle",
+    "console calls are the libraries' own error reports only"
+  ],
+  "runtime": {
+    "tauri": [
+      "2.12.5"
+    ],
+    "tauri-runtime-wry": [
+      "2.12.3"
+    ],
+    "wry": [
+      "0.57.2"
+    ],
+    "webview2-com": [
+      "0.39.1"
+    ],
+    "webkit2gtk": [
+      "2.0.2"
+    ]
+  },
+  "csp": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'",
+  "bundle_hosts": [
+    "mozilla.org",
+    "react.dev",
+    "scripts.sil.org",
+    "www.apache.org",
+    "www.w3.org"
+  ],
+  "bundle_sinks": {
+    "fetch(": 1,
+    "innerHTML": 5,
+    "eval(": 0,
+    "new Function": 0,
+    "document.write": 0,
+    "XMLHttpRequest": 0,
+    "WebSocket": 0,
+    "EventSource": 0,
+    "sendBeacon": 0,
+    "window.open": 0,
+    "importScripts": 0,
+    "postMessage": 1
+  },
+  "bundle_storage": {
+    "localStorage": 0,
+    "sessionStorage": 0,
+    "indexedDB": 0,
+    "document.cookie": 0,
+    "caches": 0,
+    "serviceWorker": 0,
+    "navigator.storage": 0,
+    "BroadcastChannel": 0,
+    "history state": 0
+  },
+  "bundle_console": [
+    "error",
+    "error",
+    "error",
+    "error",
+    "error",
+    "error",
+    "warn"
+  ],
+  "sha256": {
+    "apps/lintra-desktop/src-tauri/tauri.conf.json": "e1fb2a5c6bccd0e8e9c762e14f677b9ee65a23578d2e96e5f02905566e28cdc9",
+    "apps/lintra-desktop/src-tauri/capabilities/desktop.json": "f7bf7180bb3e78f0710112a2c924a540518f39f4e8a3729184eac19475133847",
+    "apps/lintra-desktop/src-tauri/gen/schemas/capabilities.json": "a06bb8bb62aac2ffaeb081e45d0c700552b49d2004024fc2694e8ecce7e1524c",
+    "apps/lintra-desktop/src-tauri/gen/schemas/acl-manifests.json": "3a1085aa5036465aa03b730234cebdd47dee7c9752b72d922513fec8685d1c46",
+    "apps/lintra-desktop/dist/index.html": "282e84c888b46d1c81e4b2d13778013e1c178eb5126b9c90a9187c1bcc992405",
+    "apps/lintra-desktop/dist/assets/index-DF82jBbm.js": "0edb54ecb3359d578e5854186bf47cf323a7c7d217dda5a7156b95740d939800",
+    "apps/lintra-desktop/dist/assets/index-DbGvbEbg.css": "075a1643388069be372b5ff9e92a52fa84a3d7a5e13c61533a1b91de471cfa51"
+  }
+}
