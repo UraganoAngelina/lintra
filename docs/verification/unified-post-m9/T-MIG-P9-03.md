@@ -1,6 +1,10 @@
 # T-MIG-P9-03 — Cutover release controllato UI
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Prerequisiti
+Data 4 dicembre 2026. Stato: **DONE** (4 dicembre): review Codex round 1
+**APPROVED** su `1336086` senza rilievi
+(`lintra-review-handoffs/T-MIG-P9-03-CODEX-REVIEW.md`). Integrazione per
+fast-forward di `integration` a `1336086`, senza push di branch. G-MIG-9 resta
+NOT_VERIFIED. Prerequisiti
 T-MIG-P9-01, T-MIG-P9-02 e T-MIG-P9-08 DONE. Branch `work/T-MIG-P9-03` da
 `integration` `0bf6a40` (chiusura di P9-08), worktree
 `/home/alberto/Desktop/LINTRA/lintra-p9-03`.
