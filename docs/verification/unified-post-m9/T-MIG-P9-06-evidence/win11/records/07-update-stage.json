@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-04T15:09:20.555677+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Runs stage update in the already logged-on console session of lintra-agent\n# (Interactive, Limited) by changing and starting the existing AtLogOn task.\n$ErrorActionPreference = 'Stop'\n$task = Get-ScheduledTask -TaskName 'Lintra-P9-06-lintra-agent'\n$task.Actions[0].Arguments = '-NoProfile -ExecutionPolicy Bypass -File C:\\LintraP906\\run-stage.ps1 -Stage update'\nSet-ScheduledTask -TaskName $task.TaskName -Action $task.Actions[0] | Out-Null\nStart-ScheduledTask -TaskName $task.TaskName\n[ordered]@{ arguments = (Get-ScheduledTask -TaskName $task.TaskName).Actions[0].Arguments; state = \"$((Get-ScheduledTask -TaskName $task.TaskName).State)\" } | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"arguments\":  \"-NoProfile -ExecutionPolicy Bypass -File C:\\\\LintraP906\\\\run-stage.ps1 -Stage update\",\n    \"state\":  \"Running\"\n}\n",
+  "stderr": ""
+}

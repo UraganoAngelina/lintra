@@ -1,0 +1,51 @@
+{
+  "task": "T-MIG-P8-04",
+  "source_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+  "ci_run": "47354781681",
+  "build_host": "windows-2025 / Windows Server; not Windows 11 qualification",
+  "configured": {
+    "nsis": "perMachine",
+    "webview": "offlineInstaller",
+    "allow_downgrades": false
+  },
+  "installers": [
+    {
+      "installer": "Lintra_0.1.1-rc.5_x64-setup.exe",
+      "bytes": 303521824,
+      "sha256": "d388ce9fbfa91fff1a687e67bfaa2ea11a43c7d2faf1e0010cff6595768f98c7",
+      "installed_exe": {
+        "bytes": 18620928,
+        "sha256": "88cd0e238c0689b7e35933627ed9c76286cf290cdb23e476e481133ef31c8525"
+      },
+      "webview2": {
+        "file": "MicrosoftEdgeWebView2RuntimeInstaller.exe",
+        "file_version": "1.3.323.19",
+        "product_version": "1.3.323.19",
+        "bytes": 294666976,
+        "sha256": "e5b687c6ac28691e4d367f2f697e702f387cac7d41c3eacb28a81af1661ad81b",
+        "signature": "Valid",
+        "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "signer_thumbprint": "1C74821BF8D0EC04326C05EAED18ADB3841B44F9"
+      }
+    },
+    {
+      "installer": "Lintra_0.1.1-rc.6_x64-setup.exe",
+      "bytes": 303525907,
+      "sha256": "fbe84e0c3065575088bb46814c4dcc630f2e6316d1525c4f86025761914726a8",
+      "installed_exe": {
+        "bytes": 18620928,
+        "sha256": "a6a3526f09d875e72a615efef205689b8f8e1680e05453654fc6fa42dfd9aaee"
+      },
+      "webview2": {
+        "file": "MicrosoftEdgeWebView2RuntimeInstaller.exe",
+        "file_version": "1.3.323.19",
+        "product_version": "1.3.323.19",
+        "bytes": 294666976,
+        "sha256": "e5b687c6ac28691e4d367f2f697e702f387cac7d41c3eacb28a81af1661ad81b",
+        "signature": "Valid",
+        "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "signer_thumbprint": "1C74821BF8D0EC04326C05EAED18ADB3841B44F9"
+      }
+    }
+  ]
+}

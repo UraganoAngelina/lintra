@@ -1,0 +1,3 @@
+{"binary_sha256": "62a1d84dcfdd7ad8c85d5f0d0777fb7c610c46e2821ec9fbc746805f6340f44b", "exit_code": 0, "stdout": "LINTRA_DESKTOP_READY\n", "stderr": ""}
+NATIVE_DESKTOP_SMOKE_PASS
+RELOCATED_NATIVE_SMOKE_PASS independent_cwd embedded_assets

@@ -1,0 +1,13 @@
+scripts-unittest 0 c1efb12
+fmt 0 c1efb12
+clippy 0 c1efb12
+test 0 c1efb12
+clippy-all 0 c1efb12
+test-all 0 c1efb12
+test-nodefault 0 c1efb12
+check-workspace 0 c1efb12
+xtask-fmt 0 c1efb12
+xtask-clippy 0 c1efb12
+xtask-test 101 c1efb12
+DONE
+xtask-test-rerun 0 c1efb12 (LINTRA_TEST_BIN=target/x86_64-unknown-linux-gnu/debug/lintra, as ci.yml)

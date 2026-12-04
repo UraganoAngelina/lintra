@@ -1,0 +1,12 @@
+scripts-unittest 0 39c1ffa
+fmt 0 39c1ffa
+clippy 0 39c1ffa
+test 0 39c1ffa
+clippy-all 0 39c1ffa
+test-all 0 39c1ffa
+test-nodefault 0 39c1ffa
+check-workspace 0 39c1ffa
+xtask-fmt 0 39c1ffa
+xtask-clippy 0 39c1ffa
+xtask-test 0 39c1ffa
+DONE

@@ -1,0 +1,262 @@
+{
+ "format": "lintra.desktop-release-candidate-manifest.v1",
+ "task": "T-MIG-P9-06",
+ "product": "lintra-desktop",
+ "version": "0.1.1-rc.5",
+ "tag": null,
+ "tag_note": "no tag: the task says qualification without automatic tags",
+ "source_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+ "core_version": "0.1.1-rc.3 (unchanged: validator_version and golden outputs stay byte-identical)",
+ "version_in_source": {
+  "apps/lintra-desktop/src-tauri/tauri.conf.json": "0.1.1-rc.5",
+  "apps/lintra-desktop/package.json": "0.1.1-rc.5",
+  "apps/lintra-desktop/src-tauri/Cargo.toml": "0.1.1-rc.5"
+ },
+ "ci": {
+  "ci": {
+   "run": 47354773784,
+   "conclusion": "success",
+   "head_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c"
+  },
+  "desktop": {
+   "run": 47354781681,
+   "conclusion": "success",
+   "head_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+   "installer": true
+  },
+  "superseded": {
+   "c1efb12": "Desktop 47351364104 failure (shared IPC vector pinned rc.3, fixed in 39c1ffa); CI 47351357934 cancelled"
+  }
+ },
+ "artifacts": [
+  {
+   "path": "installer/installer-receipt.json",
+   "sha256": "d4abc06aab60ba90bfb007f07aa5c226a235ee1cc70e21363d0e7b8ec295b16a",
+   "bytes": 1999
+  },
+  {
+   "path": "installer/Lintra_0.1.1-rc.5_x64-setup.exe",
+   "sha256": "d388ce9fbfa91fff1a687e67bfaa2ea11a43c7d2faf1e0010cff6595768f98c7",
+   "bytes": 303521824
+  },
+  {
+   "path": "linux/BUILD.json",
+   "sha256": "4127c380560b8684fb878739175c3012840247397a0130459be4875800c8712c",
+   "bytes": 1020
+  },
+  {
+   "path": "linux/lintra-desktop",
+   "sha256": "778e3422c6eeab1514dc70624d2971a2a8e677ea98050c2d464ebf2119087b42",
+   "bytes": 16548416
+  },
+  {
+   "path": "linux/SHA256SUMS",
+   "sha256": "417fa93b18b967bab4e2600d41469fbd7f56ec98061e9f40aa7d7002c2c42706",
+   "bytes": 158
+  },
+  {
+   "path": "test-only/Lintra_0.1.1-rc.6_x64-setup.exe",
+   "sha256": "fbe84e0c3065575088bb46814c4dcc630f2e6316d1525c4f86025761914726a8",
+   "bytes": 303525907
+  },
+  {
+   "path": "windows/BUILD.json",
+   "sha256": "cecbe75d7f39531587c62e7fd3a26b8309631ec78578884db85ae443c4d02bc7",
+   "bytes": 1026
+  },
+  {
+   "path": "windows/lintra-desktop.exe",
+   "sha256": "a1dacde7d07cf9b59283a840774ab23fa5c6b400395c56c97b811f6f38f747f2",
+   "bytes": 18607616
+  },
+  {
+   "path": "windows/SHA256SUMS",
+   "sha256": "fcec4899abccfe18bd82ff52d2909a271a3d782addc2a36396ad8cc439409d5e",
+   "bytes": 162
+  }
+ ],
+ "artifacts_root": "lintra-releases/desktop-0.1.1-rc.5 (outside the repository)",
+ "build": {
+  "linux": {
+   "binary_sha256": "778e3422c6eeab1514dc70624d2971a2a8e677ea98050c2d464ebf2119087b42",
+   "dist_sha256": "d6a8ef77df4af924081e1c4685dc3d0e7ea284a166af777c68d371a064f3538f",
+   "reproducible": true,
+   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+   "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+   "node": "v26.13.0",
+   "source_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c"
+  },
+  "windows": {
+   "binary_sha256": "a1dacde7d07cf9b59283a840774ab23fa5c6b400395c56c97b811f6f38f747f2",
+   "dist_sha256": "499b68818d2637485d93e2181ed7b5372dddcd0f70d501935c7031546888a2ca",
+   "reproducible": true,
+   "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+   "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+   "node": "v26.13.0",
+   "source_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c"
+  }
+ },
+ "installer": {
+  "receipt_sha256": "d4abc06aab60ba90bfb007f07aa5c226a235ee1cc70e21363d0e7b8ec295b16a",
+  "installed_exe_sha256": "88cd0e238c0689b7e35933627ed9c76286cf290cdb23e476e481133ef31c8525",
+  "update_test": "Lintra_0.1.1-rc.6_x64-setup.exe, test-only"
+ },
+ "manifests_and_notices": [
+  {
+   "path": "apps/lintra-desktop/sbom.cdx.json",
+   "bytes": 358330,
+   "sha256": "f7fdbbba0d9fab1fb365f8ed8d8f0aeba620c3ae0590640302265910b8667cde"
+  },
+  {
+   "path": "apps/lintra-desktop/public/THIRD_PARTY_NOTICES",
+   "bytes": 126113,
+   "sha256": "267b74bd7c104ff812cb2dbadedced812d38868828d2b8be41b91eaa590ba107"
+  },
+  {
+   "path": "apps/lintra-desktop/public/fonts/OFL.md",
+   "bytes": 4363,
+   "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+  },
+  {
+   "path": "apps/lintra-desktop/assets-provenance.json",
+   "bytes": 12864,
+   "sha256": "e51834859f2137e1ee3112d8ec5a27b9f7be3f7c74d899f4f0af011988c495a5"
+  },
+  {
+   "path": "apps/lintra-desktop/src-tauri/Cargo.lock",
+   "bytes": 117298,
+   "sha256": "7d3aa27091d01acceb914cb545853f3387d1a1bd0d7247bce0c48a1501c96c7e"
+  },
+  {
+   "path": "apps/lintra-desktop/package-lock.json",
+   "bytes": 73708,
+   "sha256": "38b38ef89f66326fdf472ea36c99cdb235df4798a822aab7cc1d540102636466"
+  }
+ ],
+ "supply_chain_gate": {
+  "job": 145116290132,
+  "check": "SUPPLY_CHAIN_CHECK_PASS",
+  "advisories": "SUPPLY_CHAIN_ADVISORIES_PASS"
+ },
+ "full_signoff": {
+  "report": "docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md",
+  "signed_sha": "2baa48d46870094df21d46fcca5d93ef9079f7f3",
+  "rule": "git diff --name-only 2baa48d <SHA> -- . ':(exclude)docs' ':(exclude,glob)*.md' ':(exclude)apps/lintra-desktop/tests'",
+  "rule_output_for_source_sha": [
+   ".gitattributes",
+   ".github/workflows/ci.yml",
+   ".github/workflows/desktop-installer.yml",
+   ".github/workflows/ui-package.yml",
+   ".github/workflows/ui-results.yml",
+   ".github/workflows/ui-spike.yml",
+   "Cargo.lock",
+   "Cargo.toml",
+   "apps/lintra-desktop/README.md",
+   "apps/lintra-desktop/assets-provenance.json",
+   "apps/lintra-desktop/package-lock.json",
+   "apps/lintra-desktop/package.json",
+   "apps/lintra-desktop/sbom.cdx.json",
+   "apps/lintra-desktop/src-tauri/Cargo.lock",
+   "apps/lintra-desktop/src-tauri/Cargo.toml",
+   "apps/lintra-desktop/src-tauri/tauri.conf.json",
+   "scripts/check_workspace.py",
+   "scripts/release.py",
+   "scripts/tests/test_bootstrap_pixels.py",
+   "scripts/tests/test_release.py",
+   "scripts/tests/test_ui_package.py",
+   "scripts/tests/test_workspace.py",
+   "scripts/ui_package.py",
+   "spikes/tauri-runtime/README.md",
+   "spikes/tauri-runtime/src/style.css",
+   "spikes/ui-prototype/Cargo.lock",
+   "spikes/ui-prototype/Cargo.toml",
+   "spikes/ui-prototype/README.md",
+   "spikes/ui-prototype/build.rs",
+   "spikes/ui-prototype/compare_pixels.py",
+   "spikes/ui-prototype/src/lib.rs",
+   "spikes/ui-prototype/src/main.rs",
+   "spikes/ui-prototype/test_compare_pixels.py",
+   "spikes/ui-prototype/tests/qualification.rs",
+   "spikes/ui-prototype/tests/reference/results-mockup-2x.png",
+   "spikes/ui-prototype/ui/fonts/IBMPlexMono-Regular.ttf",
+   "spikes/ui-prototype/ui/fonts/IBMPlexMono-SemiBold.ttf",
+   "spikes/ui-prototype/ui/fonts/IBMPlexSans-Bold.ttf",
+   "spikes/ui-prototype/ui/fonts/IBMPlexSans-Regular.ttf",
+   "spikes/ui-prototype/ui/fonts/IBMPlexSans-SemiBold.ttf",
+   "spikes/ui-prototype/ui/fonts/OFL.md",
+   "spikes/ui-prototype/ui/results.slint",
+   "spikes/ui-prototype/ui/tokens.slint",
+   "ui/Cargo.toml",
+   "ui/README.md",
+   "ui/build.rs",
+   "ui/build_support/fonts.rs",
+   "ui/check_missing_font.py",
+   "ui/compare_pixels.py",
+   "ui/licenses/SLINT-ROYALTY-FREE-2.0.md",
+   "ui/linux-runtime-libraries.list",
+   "ui/src/analysis.rs",
+   "ui/src/controller.rs",
+   "ui/src/export.rs",
+   "ui/src/export_controller.rs",
+   "ui/src/lib.rs",
+   "ui/src/main.rs",
+   "ui/src/packaging.rs",
+   "ui/src/results/controller.rs",
+   "ui/src/results/mod.rs",
+   "ui/src/worker.rs",
+   "ui/src/worker_controller.rs",
+   "ui/tests/analysis_configuration.rs",
+   "ui/tests/bootstrap.rs",
+   "ui/tests/domain_reference.rs",
+   "ui/tests/export_window.rs",
+   "ui/tests/exports.rs",
+   "ui/tests/font_contract.rs",
+   "ui/tests/packaging.rs",
+   "ui/tests/reference/README.md",
+   "ui/tests/reference/light-1x.png",
+   "ui/tests/reference/light-2x.png",
+   "ui/tests/results.rs",
+   "ui/tests/results_window.rs",
+   "ui/tests/schema_binding.rs",
+   "ui/tests/shared_exports.rs",
+   "ui/tests/signature.rs",
+   "ui/tests/visual.rs",
+   "ui/tests/worker.rs",
+   "ui/tests/worker_window.rs",
+   "ui/ui/analysis.slint",
+   "ui/ui/controls.slint",
+   "ui/ui/export.slint",
+   "ui/ui/fonts/IBMPlexMono-Regular.ttf",
+   "ui/ui/fonts/IBMPlexMono-SemiBold.ttf",
+   "ui/ui/fonts/IBMPlexSans-Bold.ttf",
+   "ui/ui/fonts/IBMPlexSans-Regular.ttf",
+   "ui/ui/fonts/IBMPlexSans-SemiBold.ttf",
+   "ui/ui/fonts/OFL.md",
+   "ui/ui/main.slint",
+   "ui/ui/results.slint",
+   "ui/ui/tokens.slint",
+   "xtask/src/artifact.rs",
+   "xtask/src/main.rs"
+  ],
+  "decision": "author 4/12/2026: reuse the signed Full report with a new Full run on the final SHA; the rule output touches no product source (src/, desktop src, src-tauri/src, public, schemas, bundles unchanged) and the new Full run is linux/native/scorecard.json plus windows-ci/windows-ci-full-tests.json"
+ },
+ "native_linux": {
+  "scorecard": "linux/native/scorecard.json",
+  "overall": "PENDING_WINDOWS by construction (no --windows), linux PASS"
+ },
+ "native_windows11": {
+  "vm": "Windows11-Lintra-Test, snapshot LINTRA-P8-04-PRETEST-20261202",
+  "install_rc3": "PASS",
+  "update_rc5": "PASS",
+  "results": "win11/agent/P8-04"
+ },
+ "not_claimed": [
+  "distribution to colleagues (G-REL)",
+  "G-MIG-9 (T-MIG-P9-07)",
+  "Authenticode signature",
+  "Linux GUI release",
+  "byte-identical installer",
+  "Windows 11 Full scenarios in the VM (Full on Windows = MSVC CI tests, as in P9-08)",
+  "Windows frame intervals"
+ ]
+}

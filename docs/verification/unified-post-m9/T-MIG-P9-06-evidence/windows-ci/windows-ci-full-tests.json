@@ -1,0 +1,39 @@
+{
+ "contract": {
+  "valid_invalid_cross": true,
+  "bundle_preflight": true,
+  "namespace_types": true,
+  "all_inputs_protected": true,
+  "native_path": true,
+  "ordering_audit": true,
+  "no_double_count": true,
+  "unknown_partial": true,
+  "not_applicable": true,
+  "reference_snapshot": true,
+  "cancel_passes": true,
+  "cancel_no_drain": true,
+  "technical_errors": true,
+  "partial_positive": true,
+  "coverage_consistency": true,
+  "sink_ack": true,
+  "soft_budget": true,
+  "export_partial": true
+ },
+ "bridge": {
+  "configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only": true,
+  "configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome": true,
+  "jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl": true,
+  "jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete": true,
+  "jobs::tests::truncated_full_bundle_is_partial_without_published_report": true,
+  "jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass": true,
+  "jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing": true,
+  "jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool": true,
+  "jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing": true,
+  "exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge": true,
+  "exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice": true,
+  "exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export": true,
+  "exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema": true
+ },
+ "passed": 31,
+ "expected": 31
+}

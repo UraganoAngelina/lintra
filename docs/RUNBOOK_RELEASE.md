@@ -292,3 +292,34 @@ dell'app desktop.
 - **Font e token.** I font IBM Plex e `OFL.md` dell'app desktop sono copie
   dei file Slint: `assets-provenance.json` ne indica l'origine nel tag
   (`slint-legacy-final:ui/ui/fonts/…`) con gli stessi SHA-256.
+
+## App desktop: candidato finale dopo il cleanup (T-MIG-P9-06)
+
+Il candidato rc.3 del cutover è stato costruito prima della rimozione di
+Slint. Il candidato finale ha una nuova versione e uno SHA che contiene il
+cleanup; le suite sono rieseguite su quello SHA. Non è una distribuzione ai
+colleghi: quella richiede G-REL.
+
+- **Identità.** App desktop `0.1.1-rc.5`, source SHA
+  `39c1ffa049e413dccdc2e1aac257fd0d0a34a09c` (branch `work/T-MIG-P9-06`),
+  nessun tag. Il core resta `0.1.1-rc.3`: `validator_version` e golden non
+  cambiano. CI 47354773784 e Desktop 47354781681, con installer, entrambe
+  success su quello SHA.
+- **Artefatti.** Installer `Lintra_0.1.1-rc.5_x64-setup.exe` (`d388ce9f…`,
+  exe installato `88cd0e23…`), eseguibili CI Linux e Windows con
+  `BUILD.json`. L'installer `rc.6` serve solo al test di aggiornamento della
+  CI. Copia di lavoro in `lintra-releases/desktop-0.1.1-rc.5/`; digest e
+  provenienza nel
+  [manifest](verification/unified-post-m9/T-MIG-P9-06-evidence/release-manifest.json).
+  Verifica come per il cutover: `sha256sum -c SHA256SUMS` nella cartella,
+  poi `SHA256SUMS` interni, `source_sha` di `BUILD.json` e ricevuta
+  dell'installer.
+- **Aggiornamento da rc.3.** Provato su Windows 11 (VM): l'installer rc.5
+  aggiorna la rc.3 e conserva i dati dell'account. Il downgrade diretto resta
+  rifiutato (`allow_downgrades: false`): per tornare alla rc.3 disinstallare
+  e reinstallare, come in T-MIG-P9-02.
+- **Firma Full.** La regola di T-MIG-P9-08 non è vuota fra `2baa48d` e
+  questo SHA: build, CI, lock del workspace, script, versione e i file Slint
+  rimossi, nessun sorgente di prodotto. Su decisione dell'autore (4/12) la
+  firma è riusata con una nuova esecuzione Full su questo SHA (scorecard
+  nativa Linux e test Full MSVC della CI). Elenco dei percorsi nel manifest.
