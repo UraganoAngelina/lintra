@@ -1,0 +1,31 @@
+{
+  "task": "T-MIG-P9-04",
+  "purpose": "The core/CLI package lintra resolves the same packages and features before and after the Slint removal.",
+  "before": "1ae43d66c75048d1b3bf8a670193c5a07a907ff1",
+  "after": "9a95fdd7706750997370e67ea785ba3cece3c641",
+  "command": "cargo tree -p lintra --locked <features> --target all -e normal,build -f '{p} {f}' --prefix none | sort -u; local path replaced by (ROOT)",
+  "variants": {
+    "--all-features": {
+      "lines": 123,
+      "sha256_before": "0bf129eb3f1521011ced0b24bc80e191a4744f92ecca63398879b14859a5c339",
+      "sha256_after": "0bf129eb3f1521011ced0b24bc80e191a4744f92ecca63398879b14859a5c339",
+      "identical": true,
+      "slint_packages": 0
+    },
+    "--no-default-features": {
+      "lines": 123,
+      "sha256_before": "83c6a43446d6674b2fa102483c12711711101b1eb382ca8dcca787f9e45800bd",
+      "sha256_after": "83c6a43446d6674b2fa102483c12711711101b1eb382ca8dcca787f9e45800bd",
+      "identical": true,
+      "slint_packages": 0
+    },
+    "default": {
+      "lines": 123,
+      "sha256_before": "ef3fdcf00a222203242b06dad5d04e0ab38d82d9e6310016384cd69158023b09",
+      "sha256_after": "ef3fdcf00a222203242b06dad5d04e0ab38d82d9e6310016384cd69158023b09",
+      "identical": true,
+      "slint_packages": 0
+    }
+  },
+  "tree_file": "core-dependency-tree.txt (--all-features, normalized)"
+}
