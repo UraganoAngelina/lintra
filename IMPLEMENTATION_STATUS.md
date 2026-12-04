@@ -3505,6 +3505,10 @@ documenti operativi sono allineati; inventario e classificazione in
 docs/verification/unified-post-m9/T-MIG-P9-05-doc-inventory.json. Il consuntivo
 vivo della migrazione è UNIFIED_IMPLEMENTATION_STATUS.md.
 
+**Migrazione — 4 dicembre 2026 (T-MIG-P9-07): nessuno.** Gate finale in
+docs/verification/unified-post-m9/G-MIG-9.md, handoff e change log in
+docs/migration/MAINTENANCE_HANDOFF.md.
+
 **Stato corrente — 10 novembre 2026: nessuno nel perimetro del piano ratificato.**
 QG-8 superato; inventario e riferimenti in docs/verification/T-P18-04-doc-gates.json.
 Le note seguenti conservano i consuntivi delle sessioni precedenti.

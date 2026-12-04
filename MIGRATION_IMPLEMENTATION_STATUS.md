@@ -18,5 +18,10 @@ e gli ADR specifici P0/P2 richiedono le proprie evidenze. Nessuna nuova ratifica
 globale, nessuna falsa GO Tauri derivata dal completamento M9.
 
 Aggiornamento 4 dicembre 2026 (T-MIG-P9-05): cutover (T-MIG-P9-03) e ritiro di
-Slint (T-MIG-P9-04) eseguiti; G-MIG-9 resta aperto. Contatore e gate nel
-registro autorevole.
+Slint (T-MIG-P9-04) eseguiti. Contatore e gate nel registro autorevole.
+
+Aggiornamento 4 dicembre 2026 (T-MIG-P9-07): gate finale
+[G-MIG-9](docs/verification/unified-post-m9/G-MIG-9.md) sul codice `39c1ffa`
+(app 0.1.1-rc.5); handoff, change log e scoreboard verso G-REL in
+[MAINTENANCE_HANDOFF](docs/migration/MAINTENANCE_HANDOFF.md). La migrazione
+tecnica non è la release interna (G-REL).

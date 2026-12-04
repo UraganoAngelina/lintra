@@ -5,7 +5,8 @@ il10 novembre2026 (D01–D15 e mandato unificato; DEC-MIG-01/04/05/07/08 già
 approvate). Recepimento: Codex,11 novembre2026, T-MIG-P0-03.
 Stato: **USER_APPROVED / REPOSITORY_RATIFIED**. Gate tecnici al 4 dicembre2026:
 G-MIG-0..8 registrati nello stato unificato (G-MIG-2 come design approvato),
-G-MIG-9 **NOT_VERIFIED** (vedi «Esito» sotto).
+G-MIG-9 nel gate finale di T-MIG-P9-07
+([G-MIG-9](../verification/unified-post-m9/G-MIG-9.md); «Esito» sotto).
 
 Autorità: [ADR-POST-M9-001](../unified-post-m9/RATIFICATION_2026-11-10.md),
 recepito in U-GOV-03 `2cd4bdf`, e
@@ -107,6 +108,13 @@ Da qui, «Slint resta operativo e verificato durante la migrazione» descrive un
 periodo concluso: test e contratti Slint non si applicano più a eseguibili del
 repository. Restano aperti T-MIG-P9-06/07 (G-MIG-9) e G-REL; la regola di
 riuso della firma Full di T-MIG-P9-08 vale per lo SHA finale.
+
+Aggiornamento in T-MIG-P9-07 (4 dicembre2026): candidato finale `0.1.1-rc.5`,
+source `39c1ffa`, con suite native Linux e Windows e firma Full riusata per
+decisione dell'autore ([T-MIG-P9-06](../verification/unified-post-m9/T-MIG-P9-06.md));
+gate finale, rischi e scoreboard verso G-REL in
+[G-MIG-9](../verification/unified-post-m9/G-MIG-9.md); handoff e change log in
+[MAINTENANCE_HANDOFF](../migration/MAINTENANCE_HANDOFF.md). G-REL resta aperto.
 
 ## Testo N-24 precedente conservato come storia
 

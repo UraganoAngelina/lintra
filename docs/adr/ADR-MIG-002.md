@@ -4,7 +4,8 @@ Decision owner: autore Lintra. Fonte: D14/DEC-MIG-02 e mandato unificato
 ricevuti il10 novembre2026, recepiti in ADR-POST-M9-001/U-GOV-03 `2cd4bdf`.
 Trascrizione11 novembre2026, T-MIG-P0-05.
 Stato: **USER_APPROVED / REPOSITORY_RATIFIED**. Qualifica GUI al 4 dicembre2026:
-G-MIG-1 e G-MIG-8 PASS con i limiti dei dossier, G-MIG-9 **NOT_VERIFIED**.
+G-MIG-1 e G-MIG-8 PASS con i limiti dei dossier; G-MIG-9 nel gate finale di
+T-MIG-P9-07 ([G-MIG-9](../verification/unified-post-m9/G-MIG-9.md)).
 Riferimenti: [ratifica](../unified-post-m9/RATIFICATION_2026-11-10.md),
 [master](../unified-post-m9/MASTER_PLAN_UNIFICATO.md),
 [ADR-MIG-001](ADR-MIG-001.md). Nessuna nuova firma o ratifica globale richiesta.

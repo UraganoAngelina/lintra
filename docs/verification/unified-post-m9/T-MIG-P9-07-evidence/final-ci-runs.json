@@ -1,0 +1,52 @@
+[
+ {
+  "conclusion": "success",
+  "head_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+  "jobs": [
+   {
+    "conclusion": "success",
+    "name": "Verify (x86_64-unknown-linux-gnu)"
+   },
+   {
+    "conclusion": "success",
+    "name": "Verify (x86_64-pc-windows-msvc)"
+   },
+   {
+    "conclusion": "success",
+    "name": "Reopen counterpart snapshot (x86_64-pc-windows-msvc)"
+   },
+   {
+    "conclusion": "success",
+    "name": "Compare Linux and Windows JSONL bytes"
+   },
+   {
+    "conclusion": "success",
+    "name": "Reopen counterpart snapshot (x86_64-unknown-linux-gnu)"
+   }
+  ],
+  "run": 47354773784,
+  "url": "https://github.com/UraganoAngelina/lintra/actions/runs/47354773784",
+  "workflow": "CI"
+ },
+ {
+  "conclusion": "success",
+  "head_sha": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+  "jobs": [
+   {
+    "conclusion": "success",
+    "name": "Linux desktop build and X11 smoke (not CachyOS qualification)"
+   },
+   {
+    "conclusion": "success",
+    "name": "Windows desktop build (not Windows 11 qualification)"
+   },
+   {
+    "conclusion": "success",
+    "name": "Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification)"
+   }
+  ],
+  "run": 47354781681,
+  "url": "https://github.com/UraganoAngelina/lintra/actions/runs/47354781681",
+  "workflow": "Desktop adapter"
+ }
+]
