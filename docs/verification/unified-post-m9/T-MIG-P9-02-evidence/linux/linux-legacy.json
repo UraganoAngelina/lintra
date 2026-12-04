@@ -1,0 +1,57 @@
+{
+  "archive": "lintra-ui-0.1.1-rc.1-x86_64-unknown-linux-gnu.tar.gz",
+  "passed": true,
+  "archive_sha256": "ffc7655ce8b656a3840d6c91d01c2cdd4ba50c3ab655d835f4da9a3848b3206c",
+  "legacy": {
+    "executable_sha256": "37ed4b2849b94f0b341a175a92d7e084789a054b33032ae4e55c3e76f7597f28",
+    "build": {
+      "artifact_verified": true,
+      "binary_sha256": "37ed4b2849b94f0b341a175a92d7e084789a054b33032ae4e55c3e76f7597f28",
+      "glibc": [
+        "glibc",
+        "2.39"
+      ],
+      "native_os": "linux",
+      "product": "ui",
+      "python": "3.13.17",
+      "renderer": "software",
+      "reproducible": true,
+      "runner_image": "ubuntu24",
+      "runner_image_version": "20261026.354.1",
+      "runner_os": "Linux",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "slint": "1.18.1",
+      "source_sha": "aa7be4f2fc76cf78d0f03fdcaf6d2b653c130829",
+      "target": "x86_64-unknown-linux-gnu",
+      "version": "0.1.1-rc.1"
+    },
+    "version": "lintra-ui 0.1.1-rc.1 (commit aa7be4f2fc76cf78d0f03fdcaf6d2b653c130829)",
+    "checks": {
+      "--packaging-check": {
+        "exit_code": 0,
+        "stdout": "ui_self_check=ok schemas=1 pixels=307200",
+        "stderr": ""
+      },
+      "--packaging-startup-check": {
+        "exit_code": 0,
+        "stdout": "ui_native_startup=ok",
+        "stderr": ""
+      }
+    }
+  },
+  "tauri_alive_during_legacy": true,
+  "tauri_data": {
+    "sentinels": {
+      "resource-budget.json": "e870ea42657c63121459f458eb872d519194148cc5ae8c7ac53a7d433aab6bcc",
+      "qualification-sentinel.txt": "40382a078b3813d44a81086a7aa4c5f2bbb1ce887b5255039c023d4df8b23b50"
+    },
+    "unchanged": true
+  },
+  "xdg_foreign_before_legacy": [],
+  "legacy_files_in_xdg": [],
+  "tauri_roll_forward": {
+    "binary_sha256": "e280c8a2867d1275f1946dc501246ecbcc596f6307bf4b36757e75019fcd8e8f",
+    "exit_code": 0,
+    "stdout": "LINTRA_DESKTOP_READY"
+  }
+}

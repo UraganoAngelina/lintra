@@ -1,0 +1,6 @@
+{
+  "archive": "lintra-ui-0.1.1-rc.1-x86_64-unknown-linux-gnu.tar.gz",
+  "passed": false,
+  "archive_sha256": "ffc7655ce8b656a3840d6c91d01c2cdd4ba50c3ab655d835f4da9a3848b3206c",
+  "error": "AssertionError: archive digest differs from the qualified one: not extracted"
+}

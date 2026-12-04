@@ -179,6 +179,52 @@ artefatti di `desktop.yml`, con questa policy:
   ricompila l'eseguibile senza questi flag); build personali CachyOS uguali a
   quelle della CI.
 
+## App desktop: rollback e coesistenza con Slint (T-MIG-P9-02)
+
+Fino al cutover (T-MIG-P9-03) e alla rimozione separata di Slint
+(T-MIG-P9-04) restano disponibili due prodotti GUI. Il sorgente `ui/` e il suo
+packaging non si cancellano prima di quei gate.
+
+- **Coesistenza.** L'app Slint è un archivio portabile versionato,
+  `lintra-ui-<versione>-<target>`. L'app React/Tauri si installa con NSIS
+  `perMachine` su Windows 11 e su CachyOS è una build personale. Le due app non
+  condividono file:
+  - Tauri usa `%LOCALAPPDATA%\Lintra` (configurazione e profilo WebView2) e
+    su Linux le cartelle XDG di `it.lintra.desktop`;
+  - Slint non salva impostazioni e usa solo uno spool temporaneo privato.
+
+  Si possono avere aperte entrambe sullo stesso account.
+- **Rollback verso Slint.** Release legacy qualificata: `lintra-ui 0.1.1-rc.1`,
+  sorgente `aa7be4f`, CI 41036453232. Archivi e digest sono in
+  [T-P16-08-qualified-archives.json](verification/T-P16-08-qualified-archives.json).
+  1. Verificare il digest dell'archivio contro quel file prima di estrarlo.
+  2. Estrarre in una cartella nuova.
+  3. Controllare `SHA256SUMS` interno e `BUILD.json`.
+  4. `lintra-ui --version` deve indicare la stessa versione e lo stesso commit.
+
+  L'app Tauri può restare installata: la disinstallazione conserva comunque
+  i dati dell'account (ADR-MIG-002). Limite: Slint offre solo l'analisi
+  LocalOnly. Le analisi Full si fanno con la CLI (`lintra validate-flow`)
+  finché si resta sul legacy.
+- **Rollback dell'app Tauri a una versione precedente.** L'installer ha
+  `allowDowngrades: false`: un installer più vecchio non sostituisce quello
+  installato. In T-MIG-P9-02, rc.3 lanciato con `/S` sopra rc.4 è uscito con
+  codice 2 senza cambiare versione né eseguibile.
+  Procedura:
+  1. disinstallare la versione corrente da amministratore (`uninstall.exe`):
+     dati e profili degli account restano;
+  2. installare l'installer precedente, dopo averne verificato il digest
+     contro la sua ricevuta CI;
+  3. aprire l'app e controllare che configurazione e budget dell'account siano
+     quelli di prima.
+
+  L'app desktop non ha ancora un database: il rollback non tocca formati
+  persistenti. Quando ci sarà storage persistente, servirà una prova di
+  compatibilità propria (BACKUP-B, U-OPS-06/08).
+- **Cosa non si afferma.** Compatibilità di storage o storico fra versioni;
+  rollback dopo la rimozione di Slint (T-MIG-P9-04), che userà solo la release
+  legacy archiviata; versioni Slint diverse da `0.1.1-rc.1`.
+
 ## Collaudo
 
 Prima prova della catena: [T-P15-05](verification/T-P15-05-executable-release.md),

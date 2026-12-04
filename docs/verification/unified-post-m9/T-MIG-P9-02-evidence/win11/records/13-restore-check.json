@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-04T09:56:19.773967+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# After the snapshot revert: nothing of the qualification may remain.\n$ErrorActionPreference = 'Stop'\n[ordered]@{\n  lintra_installed = Test-Path 'C:\\Program Files\\Lintra'\n  hklm_uninstall = Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Lintra'\n  harness = Test-Path 'C:\\LintraP902'\n  admin_tools = Test-Path 'C:\\LintraP902Admin'\n  offline_rule = [bool](Get-NetFirewallRule -DisplayName 'Lintra-P9-02-Offline' -ErrorAction SilentlyContinue)\n  tasks = @(Get-ScheduledTask -TaskName 'Lintra-P9-02-*' -ErrorAction SilentlyContinue).Count\n  autologon = (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon').AutoAdminLogon\n  agent_data = Test-Path 'C:\\Users\\lintra-agent\\AppData\\Local\\Lintra'\n  agent_legacy = Test-Path 'C:\\Users\\lintra-agent\\AppData\\Local\\LintraLegacy'\n} | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"lintra_installed\":  false,\n    \"hklm_uninstall\":  false,\n    \"harness\":  false,\n    \"admin_tools\":  false,\n    \"offline_rule\":  false,\n    \"tasks\":  0,\n    \"autologon\":  null,\n    \"agent_data\":  false,\n    \"agent_legacy\":  false\n}\n",
+  "stderr": ""
+}

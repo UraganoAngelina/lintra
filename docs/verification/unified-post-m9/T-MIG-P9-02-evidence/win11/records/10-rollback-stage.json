@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-04T09:42:12.693784+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Rollback stage in the logged-on console session of lintra-agent: the installer\n# probe of stage rollback against the reinstalled older version.\n$ErrorActionPreference = 'Stop'\n$task = Get-ScheduledTask -TaskName 'Lintra-P9-02-lintra-agent'\n$task.Actions[0].Arguments = '-NoProfile -ExecutionPolicy Bypass -File C:\\LintraP902\\run-stage.ps1 -Stage rollback'\nSet-ScheduledTask -TaskName $task.TaskName -Action $task.Actions[0] | Out-Null\nStart-ScheduledTask -TaskName $task.TaskName\n[ordered]@{ arguments = (Get-ScheduledTask -TaskName $task.TaskName).Actions[0].Arguments; state = \"$((Get-ScheduledTask -TaskName $task.TaskName).State)\" } | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"arguments\":  \"-NoProfile -ExecutionPolicy Bypass -File C:\\\\LintraP902\\\\run-stage.ps1 -Stage rollback\",\n    \"state\":  \"Running\"\n}\n",
+  "stderr": ""
+}

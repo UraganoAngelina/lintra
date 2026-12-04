@@ -1,0 +1,47 @@
+﻿{
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "archive":  {
+                    "path":  "C:\\LintraP902\\lintra-ui-0.1.1-rc.1-x86_64-pc-windows-msvc.zip",
+                    "sha256":  "ac265cc3d84781e81054d1a8014238de7dfb03d8fed78c2285cd69ed285e6ebf"
+                },
+    "legacy":  {
+                   "folder":  "C:\\Users\\lintra-agent\\AppData\\Local\\LintraLegacy\\lintra-ui-0.1.1-rc.1",
+                   "exe_sha256":  "e329efdae4a53c5a1bc59d9c9a13566d3c4ebb3eb5b386d33806c9194ca576ba",
+                   "version":  "0.1.1-rc.1",
+                   "source_sha":  "aa7be4f2fc76cf78d0f03fdcaf6d2b653c130829",
+                   "version_output":  "lintra-ui 0.1.1-rc.1 (commit aa7be4f2fc76cf78d0f03fdcaf6d2b653c130829)",
+                   "checks":  {
+                                  "--packaging-check":  {
+                                                            "exit_code":  0,
+                                                            "stdout":  "ui_self_check=ok schemas=1 pixels=307200"
+                                                        },
+                                  "--packaging-startup-check":  {
+                                                                    "exit_code":  0,
+                                                                    "stdout":  "ui_native_startup=ok"
+                                                                }
+                              },
+                   "interactive_exit":  0
+               },
+    "before":  {
+                   "budget":  "f93800cdf5d6bffdab8620e9f6307ed6febf2720ae4c626ba5ad44d08ac9a39b",
+                   "sentinel":  "05132be60905a196b7488286c4ab2b7e084c52f3219546e1f608fd0557962918",
+                   "tauri_exe":  "4238b7776603be7dc78f4c0dea663bd9116d80b69b0d2930d31a591ab16faafc"
+               },
+    "tauri_alive_during_legacy":  true,
+    "tauri_interactive_exit":  0,
+    "after":  {
+                  "budget":  "f93800cdf5d6bffdab8620e9f6307ed6febf2720ae4c626ba5ad44d08ac9a39b",
+                  "sentinel":  "05132be60905a196b7488286c4ab2b7e084c52f3219546e1f608fd0557962918",
+                  "tauri_exe":  "4238b7776603be7dc78f4c0dea663bd9116d80b69b0d2930d31a591ab16faafc"
+              },
+    "data_files_added":  [
+
+                         ],
+    "roaming_lintra_added":  [
+
+                             ]
+}

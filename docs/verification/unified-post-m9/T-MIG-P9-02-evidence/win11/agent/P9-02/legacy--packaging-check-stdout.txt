@@ -1,0 +1,1 @@
+ui_self_check=ok schemas=1 pixels=307200

@@ -1,0 +1,12 @@
+﻿{
+    "passed":  false,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "archive":  {
+                    "path":  "C:\\LintraP902\\lintra-ui-0.1.1-rc.1-x86_64-pc-windows-msvc.zip",
+                    "sha256":  "ac265cc3d84781e81054d1a8014238de7dfb03d8fed78c2285cd69ed285e6ebf"
+                },
+    "error":  "Unexpected archive entries: BUILD.json, LICENSE-IBM-PLEX-OFL.txt, LICENSE-SLINT-ROYALTY-FREE-2.0.md, lintra-ui.exe, SHA256SUMS"
+}

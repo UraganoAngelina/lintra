@@ -18,8 +18,11 @@
 # - requires Program Files unchanged by use and not writable by the account;
 # - with -Other, requires an access denial (not "missing") on the other
 #   account's data; the administrator first checks that it exists.
+# T-MIG-P9-02 adds the rollback stage: after uninstalling the newer version
+# and installing the older one, as update and reinstall it requires the
+# install-stage data unchanged.
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('install', 'update', 'reinstall')][string]$Stage,
+    [Parameter(Mandatory = $true)][ValidateSet('install', 'update', 'reinstall', 'rollback')][string]$Stage,
     [string]$Other
 )
 $ErrorActionPreference = 'Stop'

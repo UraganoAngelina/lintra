@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-04T09:37:05.116676+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Read only: wrapper, task arguments and state, legacy result if present.\n$t = Get-ScheduledTask -TaskName 'Lintra-P9-02-lintra-agent'\n$r = 'C:\\Users\\lintra-agent\\AppData\\Local\\LintraQualification\\P9-02\\legacy-result.json'\n[ordered]@{ wrapper_sha256 = (Get-FileHash C:\\LintraP902\\run-stage.ps1 -Algorithm SHA256).Hash.ToLowerInvariant(); arguments = $t.Actions[0].Arguments; state = \"$($t.State)\"\n  last = (Get-ScheduledTaskInfo -TaskName $t.TaskName | Select-Object LastRunTime, LastTaskResult); legacy_result = Test-Path $r } | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"wrapper_sha256\":  \"f63a3f8f7566de0922bb8bb1574ed585ff58c63c9640a86f3f1e4c52f50cce94\",\n    \"arguments\":  \"-NoProfile -ExecutionPolicy Bypass -File C:\\\\LintraP902\\\\run-stage.ps1 -Legacy\",\n    \"state\":  \"Running\",\n    \"last\":  {\n                 \"LastRunTime\":  \"\\/Date(1796377015000)\\/\",\n                 \"LastTaskResult\":  267009\n             },\n    \"legacy_result\":  false\n}\n",
+  "stderr": ""
+}

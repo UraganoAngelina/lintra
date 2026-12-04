@@ -1,0 +1,32 @@
+﻿{
+    "stage":  "rollback",
+    "passed":  true,
+    "account":  "DESKTOP-RLLAD2M\\lintra-agent",
+    "elevated":  false,
+    "session":  1,
+    "console_session":  1,
+    "data":  {
+                 "budget":  "C:\\Users\\lintra-agent\\AppData\\Local\\Lintra\\config\\resource-budget.json",
+                 "budget_sha256":  "f93800cdf5d6bffdab8620e9f6307ed6febf2720ae4c626ba5ad44d08ac9a39b",
+                 "sentinel":  "C:\\Users\\lintra-agent\\AppData\\Local\\Lintra\\qualification-sentinel.txt",
+                 "sentinel_sha256":  "05132be60905a196b7488286c4ab2b7e084c52f3219546e1f608fd0557962918"
+             },
+    "exe":  {
+                "path":  "C:\\Program Files\\Lintra\\lintra-desktop.exe",
+                "sha256":  "45c97a4ad4a4a1ab6dbc347dc85460d7a9232aef705b2a1b8032f73c94098f06",
+                "file_version":  "0.1.1-rc.3"
+            },
+    "window_title":  "Lintra",
+    "interactive_exit":  0,
+    "smoke_exit":  0,
+    "smoke_stdout":  "LINTRA_DESKTOP_READY",
+    "webview_profile":  {
+                            "path":  "C:\\Users\\lintra-agent\\AppData\\Local\\Lintra\\webview",
+                            "exists":  true
+                        },
+    "tauri_default_folders":  [
+
+                              ],
+    "program_files_unchanged":  true,
+    "program_files_write":  "denied"
+}

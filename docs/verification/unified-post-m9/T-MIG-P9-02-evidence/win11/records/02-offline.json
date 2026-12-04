@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-04T09:04:26.123845+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Guest-only outbound block to the Internet (SSH from the host subnet keeps working).\n$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'\nif (-not (Get-NetFirewallRule -DisplayName 'Lintra-P9-02-Offline' -ErrorAction SilentlyContinue)) {\n    New-NetFirewallRule -DisplayName 'Lintra-P9-02-Offline' -Direction Outbound -Action Block -RemoteAddress Internet -Profile Any | Out-Null\n}\n$probes = foreach ($target in @('1.1.1.1', '8.8.8.8')) {\n    $client = [Net.Sockets.TcpClient]::new()\n    try { $ok = $client.ConnectAsync($target, 443).Wait(5000) -and $client.Connected } catch { $ok = $false } finally { $client.Dispose() }\n    [ordered]@{ target = \"${target}:443\"; connected = $ok }\n}\n[ordered]@{ rule = (Get-NetFirewallRule -DisplayName 'Lintra-P9-02-Offline' | Select-Object Enabled, Direction, Action); internet_probes = @($probes) } | ConvertTo-Json -Depth 4\nif (@($probes | Where-Object { $_.connected }).Count -ne 0) { throw 'Internet still reachable' }\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"rule\":  {\n                 \"Enabled\":  1,\n                 \"Direction\":  2,\n                 \"Action\":  4\n             },\n    \"internet_probes\":  [\n                            {\n                                \"target\":  \"1.1.1.1:443\",\n                                \"connected\":  false\n                            },\n                            {\n                                \"target\":  \"8.8.8.8:443\",\n                                \"connected\":  false\n                            }\n                        ]\n}\n",
+  "stderr": ""
+}
