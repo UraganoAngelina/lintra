@@ -15,8 +15,8 @@ abilitata. I bundle dati hanno repository e ciclo di vita separati: vedere
 
 Usare una versione esplicita `MAJOR.MINOR.PATCH[-prerelease]` accettata dal tooling;
 per una prova usare un suffisso come `0.1.1-rc.2`. Incrementare il suffisso a ogni
-nuova prova. La versione deve coincidere con Cargo.toml, ui/Cargo.toml e le due
-voci first-party in Cargo.lock e la dipendenza lintra in xtask/Cargo.lock. Il tag di destinazione è `v<versione>`.
+nuova prova. La versione deve coincidere con Cargo.toml, la voce
+first-party in Cargo.lock e la dipendenza lintra in xtask/Cargo.lock. Il tag di destinazione è `v<versione>`.
 Il commit sorgente completo è registrato in BUILD.json e in `lintra --version`.
 Il tag del repository binari identifica il commit di quel repository, non lo SHA
 del codice Rust: per la provenienza del codice usare BUILD.json e il link al
@@ -30,7 +30,7 @@ Una release executable contiene esattamente:
 
 Ogni archivio contiene esattamente il binario nativo (`lintra`/`lintra.exe`),
 BUILD.json e SHA256SUMS interno. Il workflow corrente pubblica solo la CLI;
-Slint ha packaging separato e non è incluso implicitamente. Il bundle incorporato
+l'app desktop ha l'installer di `desktop.yml` (sezioni sotto). Il bundle incorporato
 è SYNTHETIC: nessuna chiave operativa, archivio o dato sanitario accompagna la prova.
 
 ## Preparazione del commit
@@ -181,9 +181,10 @@ artefatti di `desktop.yml`, con questa policy:
 
 ## App desktop: rollback e coesistenza con Slint (T-MIG-P9-02)
 
-Fino al cutover (T-MIG-P9-03) e alla rimozione separata di Slint
-(T-MIG-P9-04) restano disponibili due prodotti GUI. Il sorgente `ui/` e il suo
-packaging non si cancellano prima di quei gate.
+Questa sezione descrive la coesistenza fino a T-MIG-P9-04. Da quella task il
+sorgente `ui/`, il suo packaging e le sue workflow non sono più nel
+repository: il rollback verso Slint usa solo la release legacy archiviata (vedi
+«Slint archiviato» più sotto).
 
 - **Coesistenza.** L'app Slint è un archivio portabile versionato,
   `lintra-ui-<versione>-<target>`. L'app React/Tauri si installa con NSIS
@@ -228,8 +229,8 @@ packaging non si cancellano prima di quei gate.
 ## App desktop: cutover controllato (T-MIG-P9-03)
 
 Da questo cutover la GUI di riferimento del progetto è l'app desktop
-React/Tauri. Slint resta disponibile per il rollback (sezione precedente)
-fino alla rimozione di T-MIG-P9-04. Il cutover non è una distribuzione ai
+React/Tauri. Slint è stato poi rimosso in T-MIG-P9-04: per il rollback resta
+la release legacy archiviata (sezione successiva). Il cutover non è una distribuzione ai
 colleghi: quella richiede G-REL.
 
 - **Identità.** Versione `0.1.1-rc.3`, source SHA
@@ -266,3 +267,28 @@ release privata rc.1, immutabile e verificata. Collaudo di questo runbook con nu
 versione: [T-P18-03](verification/T-P18-03-release-runbook.md),
 [note rc.2](releases/0.1.1-rc.2.md). Consultare il dossier per lo stato reale;
 questo documento non anticipa l’esito della nuova pubblicazione.
+
+## Slint archiviato (T-MIG-P9-04)
+
+Dopo il cutover, Slint non è più nel grafo dei prodotti: niente crate `ui/`,
+spike `spikes/ui-prototype`, workflow `ui-package.yml`, `ui-results.yml` e
+`ui-spike.yml`, prodotto `ui` in `release.py` e `cargo xtask`, job di
+confronto dei pixel Slint in `ci.yml`. `scripts/check_workspace.py` (in CI)
+fallisce se un pacchetto Slint ricompare nel grafo del core o nel lock
+dell'app desktop.
+
+- **Sorgente.** Due tag annotati su origin:
+  - `ui-v0.1.1-rc.1` → `aa7be4f`, il sorgente della release legacy
+    qualificata (T-P16-08);
+  - `slint-legacy-final` → `1ae43d6`, l'ultimo `integration` con Slint
+    (chiusura di T-MIG-P9-03).
+
+  Per ricostruire o consultare: `git fetch origin tag slint-legacy-final`,
+  poi `git worktree add <cartella> slint-legacy-final`.
+- **Binari.** Gli archivi qualificati `lintra-ui 0.1.1-rc.1` sono in
+  `lintra-releases/legacy-slint-0.1.1-rc.1/`, con i digest di
+  [T-P16-08-qualified-archives.json](verification/T-P16-08-qualified-archives.json).
+  La procedura di rollback è quella della sezione su coesistenza e rollback.
+- **Font e token.** I font IBM Plex e `OFL.md` dell'app desktop sono copie
+  dei file Slint: `assets-provenance.json` ne indica l'origine nel tag
+  (`slint-legacy-final:ui/ui/fonts/…`) con gli stessi SHA-256.

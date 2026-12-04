@@ -1,12 +1,12 @@
 @font-face {
   font-family: "IBM Plex Sans";
-  src: url("../../../ui/ui/fonts/IBMPlexSans-Regular.ttf") format("truetype");
+  src: url("../../../apps/lintra-desktop/public/fonts/IBMPlexSans-Regular.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "IBM Plex Sans";
-  src: url("../../../ui/ui/fonts/IBMPlexSans-SemiBold.ttf") format("truetype");
+  src: url("../../../apps/lintra-desktop/public/fonts/IBMPlexSans-SemiBold.ttf") format("truetype");
   font-weight: 600;
   font-display: swap;
 }

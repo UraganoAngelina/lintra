@@ -1,4 +1,4 @@
-"""Guard regressions: a transitive GUI edge and a missing core edge must fail."""
+"""Guard regressions: any Slint package, an extra member or a broken graph fails."""
 import copy
 import importlib.util
 import json
@@ -15,7 +15,7 @@ SPEC.loader.exec_module(guard)
 class WorkspaceTests(unittest.TestCase):
     def test_cargo_utf8_metadata_is_independent_of_windows_console_encoding(self):
         graph = self.graph()
-        graph["packages"][2]["description"] = "Café ā"
+        graph["packages"][1]["description"] = "Café ā"
         data = json.dumps(graph, ensure_ascii=False).encode("utf-8")
         with self.assertRaises(UnicodeDecodeError):
             data.decode("cp1252")
@@ -27,32 +27,53 @@ class WorkspaceTests(unittest.TestCase):
 
     def graph(self):
         return {
-            "packages": [{"id": name, "name": name} for name in
-                         ("lintra", "lintra-ui", "helper", "i-slint-core")],
-            "workspace_members": ["lintra", "lintra-ui"],
+            "packages": [{"id": name, "name": name} for name in ("lintra", "helper")],
+            "workspace_members": ["lintra"],
             "resolve": {"nodes": [
                 {"id": "lintra", "dependencies": ["helper"]},
-                {"id": "lintra-ui", "dependencies": ["lintra", "i-slint-core"]},
                 {"id": "helper", "dependencies": []},
-                {"id": "i-slint-core", "dependencies": []},
             ]},
         }
 
-    def test_gui_only_in_adapter_is_allowed(self):
+    def test_core_only_graph_passes(self):
         guard.check(self.graph())
 
-    def test_transitive_gui_in_core_fails(self):
+    def test_any_slint_package_fails_even_if_unreachable(self):
+        for name in ("slint", "slint-build", "i-slint-core"):
+            graph = self.graph()
+            graph["packages"].append({"id": name, "name": name})
+            graph["resolve"]["nodes"].append({"id": name, "dependencies": []})
+            with self.assertRaisesRegex(ValueError, "Slint package"):
+                guard.check(graph)
+            graph["resolve"]["nodes"][1]["dependencies"] = [name]
+            with self.assertRaisesRegex(ValueError, "Slint package"):
+                guard.check(graph)
+
+    def test_a_second_workspace_member_fails(self):
         graph = self.graph()
-        graph["resolve"]["nodes"][2]["dependencies"] = ["i-slint-core"]
-        with self.assertRaisesRegex(ValueError, "GUI dependency"):
+        graph["packages"].append({"id": "lintra-ui", "name": "lintra-ui"})
+        graph["workspace_members"].append("lintra-ui")
+        with self.assertRaisesRegex(ValueError, "workspace member"):
             guard.check(graph)
 
-    def test_absent_or_unresolved_dependency_is_not_success(self):
-        graph = self.graph()
-        graph["resolve"]["nodes"][1]["dependencies"] = []
-        with self.assertRaises(ValueError):
-            guard.check(graph)
+    def test_unresolved_or_dangling_graph_is_not_success(self):
         broken = copy.deepcopy(self.graph())
         broken["resolve"] = None
         with self.assertRaises(TypeError):
             guard.check(broken)
+        dangling = self.graph()
+        dangling["resolve"]["nodes"][0]["dependencies"] = ["missing"]
+        with self.assertRaises(KeyError):
+            guard.check(dangling)
+
+    def test_desktop_lock(self):
+        clean = '[[package]]\nname = "tauri"\nversion = "2"\n\n[[package]]\nname = "lintra"\n'
+        guard.check_desktop_lock(clean)
+        with self.assertRaisesRegex(ValueError, "i-slint-core"):
+            guard.check_desktop_lock(clean + '\n[[package]]\nname = "i-slint-core"\n')
+        with self.assertRaisesRegex(ValueError, "no packages"):
+            guard.check_desktop_lock("")
+
+
+if __name__ == "__main__":
+    unittest.main()

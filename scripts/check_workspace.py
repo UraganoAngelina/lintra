@@ -1,10 +1,17 @@
-"""Check the resolved Cargo graph, including transitive core dependencies.
+"""Check the resolved Cargo graph of the products: no Slint anywhere.
 
-An unresolved graph is an error, never evidence that GUI packages are absent.
-The CLI shares the lintra package, so its dependency closure is checked too.
+T-MIG-P9-04 removed the Slint desktop adapter (archived in the tags
+ui-v0.1.1-rc.1 and slint-legacy-final). The workspace has the core/CLI
+package only; neither its resolved graph nor the separate lock of the Tauri
+desktop app may contain a Slint package. An unresolved graph is an error,
+never evidence that GUI packages are absent.
 """
 import json
+from pathlib import Path
+import re
 import subprocess
+
+DESKTOP_LOCK = Path(__file__).resolve().parents[1] / "apps/lintra-desktop/src-tauri/Cargo.lock"
 
 
 def decode_metadata(output):
@@ -12,25 +19,36 @@ def decode_metadata(output):
     return json.loads(output.decode("utf-8"))
 
 
+def is_slint(name):
+    return name == "slint" or name.startswith(("slint-", "i-slint-"))
+
+
 def check(metadata):
     packages = {p["id"]: p for p in metadata["packages"]}
     members = {packages[key]["name"]: key for key in metadata["workspace_members"]}
-    if set(members) != {"lintra", "lintra-ui"}:
-        raise ValueError("expected exactly the core/CLI and desktop workspace members")
+    if set(members) != {"lintra"}:
+        raise ValueError("expected exactly the core/CLI workspace member")
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
-    core, ui = members["lintra"], members["lintra-ui"]
-    if core not in nodes[ui]["dependencies"]:
-        raise ValueError("desktop must depend on the public core package")
-    pending, visited = [core], set()
+    pending, visited = [members["lintra"]], set()
     while pending:
         key = pending.pop()
         if key in visited:
             continue
         visited.add(key)
-        name = packages[key]["name"]
-        if key == ui or name == "slint" or name.startswith(("slint-", "i-slint-")):
-            raise ValueError(f"GUI dependency reachable from core/CLI: {name}")
         pending.extend(nodes[key]["dependencies"])
+    for package in packages.values():
+        if is_slint(package["name"]):
+            raise ValueError(f"Slint package in the product graph: {package['name']}")
+
+
+def check_desktop_lock(text):
+    """The Tauri app has its own lock: every [[package]] name is checked."""
+    names = re.findall(r'^name = "([^"]+)"$', text, re.M)
+    if not names:
+        raise ValueError("desktop lock lists no packages")
+    slint = sorted({name for name in names if is_slint(name)})
+    if slint:
+        raise ValueError(f"Slint package in the desktop lock: {', '.join(slint)}")
 
 
 if __name__ == "__main__":
@@ -47,4 +65,5 @@ if __name__ == "__main__":
         check=True, stdout=subprocess.PIPE,
     )
     check(decode_metadata(result.stdout))
-    print("workspace members and core/CLI dependency boundary verified")
+    check_desktop_lock(DESKTOP_LOCK.read_text(encoding="utf-8"))
+    print("workspace members verified; no Slint package in the core/CLI graph or the desktop lock")

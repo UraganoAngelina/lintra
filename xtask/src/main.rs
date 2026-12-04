@@ -13,35 +13,32 @@ use std::{
 type Failure = Box<dyn Error>;
 
 /// Product selection is explicit; CLI remains the backward-compatible default.
-/// `Ui` is the legacy Slint executable; `Desktop` is the Tauri 2 executable of
-/// apps/lintra-desktop, a separate Cargo workspace with its own lock (T-MIG-P8-03).
+/// `Desktop` is the Tauri 2 executable of apps/lintra-desktop, a separate Cargo
+/// workspace with its own lock (T-MIG-P8-03). The Slint `ui` product was
+/// removed in T-MIG-P9-04 (source archived in the tag slint-legacy-final).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Product {
     Cli,
-    Ui,
     Desktop,
 }
 impl Product {
     fn parse(value: &str) -> Result<Self, Failure> {
         match value {
             "cli" => Ok(Self::Cli),
-            "ui" => Ok(Self::Ui),
             "desktop" => Ok(Self::Desktop),
-            _ => Err(invalid("product must be cli, ui or desktop").into()),
+            _ => Err(invalid("product must be cli or desktop").into()),
         }
     }
     /// The selector spelling, used again when the tool calls itself.
     pub(crate) fn name(self) -> &'static str {
         match self {
             Self::Cli => "cli",
-            Self::Ui => "ui",
             Self::Desktop => "desktop",
         }
     }
     fn package(self) -> &'static str {
         match self {
             Self::Cli => "lintra",
-            Self::Ui => "lintra-ui",
             Self::Desktop => "lintra-desktop",
         }
     }
@@ -49,8 +46,6 @@ impl Product {
         match (self, target.ends_with("msvc")) {
             (Self::Cli, false) => "lintra",
             (Self::Cli, true) => "lintra.exe",
-            (Self::Ui, false) => "lintra-ui",
-            (Self::Ui, true) => "lintra-ui.exe",
             (Self::Desktop, false) => "lintra-desktop",
             (Self::Desktop, true) => "lintra-desktop.exe",
         }
@@ -194,13 +189,7 @@ fn build(
     if options.offline {
         cargo.arg("--offline");
     }
-    let mut compile_flags = flags.to_vec();
-    if options.product == Product::Ui {
-        // Slint emits Rust under OUT_DIR. Mapping only release-profile leaves
-        // the unique first/second directory in panic/source locations. Both
-        // actual build roots must have the same logical alias before compilation.
-        add_remap(&mut compile_flags, directory, "/lintra-build")?;
-    }
+    let compile_flags = flags.to_vec();
     cargo
         .env("CARGO_TARGET_DIR", directory)
         .env("CARGO_ENCODED_RUSTFLAGS", compile_flags.join("\x1f"));
@@ -369,20 +358,8 @@ mod desktop_selector_tests {
     use super::*;
     #[test]
     fn desktop_product_is_explicit_and_unknown_or_duplicate_products_fail() {
-        let args = [
-            "build-release",
-            "--product",
-            "ui",
-            "--target",
-            "x86_64-unknown-linux-gnu",
-        ];
-        let parsed = options(args.map(str::to_owned)).unwrap();
-        assert_eq!(parsed.product, Product::Ui);
-        assert_eq!(parsed.product.binary(&parsed.target), "lintra-ui");
-        assert_eq!(
-            Product::Ui.binary("x86_64-pc-windows-msvc"),
-            "lintra-ui.exe"
-        );
+        // The removed Slint product is now an unknown product (T-MIG-P9-04).
+        assert!(Product::parse("ui").is_err());
         for args in [
             vec![
                 "build-release",
@@ -395,6 +372,13 @@ mod desktop_selector_tests {
                 "build-release",
                 "--product",
                 "ui",
+                "--target",
+                "x86_64-unknown-linux-gnu",
+            ],
+            vec![
+                "build-release",
+                "--product",
+                "desktop",
                 "--product",
                 "cli",
                 "--target",

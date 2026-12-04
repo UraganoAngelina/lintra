@@ -75,17 +75,6 @@ fn windows_library(name: &str) -> bool {
 fn check_libraries(target: &str, libraries: &[&str]) -> Result<(), Failure> {
     check_product_libraries(target, libraries, Product::Cli)
 }
-/// Desktop policy is separate from CLI: no wildcard or arbitrary build-host library.
-const UI_WINDOWS_LIBRARIES: &[&str] = &[
-    "comctl32.dll",
-    "dwmapi.dll",
-    "imm32.dll",
-    "uxtheme.dll",
-    "dwrite.dll",
-    "shcore.dll",
-    "msimg32.dll",
-];
-const UI_GNU_LIBRARIES: &[&str] = &["libfontconfig.so.1"];
 /// Tauri 2 desktop executable, Linux GNU only: the direct imports of wry on
 /// WebKitGTK 4.1 (GTK 3, GLib, Cairo, libsoup 3, D-Bus) besides the CLI four.
 /// GUI-only exception of ADR-MIG-002 for the personal Linux build: exact
@@ -112,15 +101,10 @@ fn check_product_libraries(
         let allowed = match target {
             "x86_64-unknown-linux-gnu" => {
                 GNU_LIBRARIES.contains(&name)
-                    || (product == Product::Ui && UI_GNU_LIBRARIES.contains(&name))
                     || (product == Product::Desktop && DESKTOP_GNU_LIBRARIES.contains(&name))
             }
             "x86_64-unknown-linux-musl" => false,
-            "x86_64-pc-windows-msvc" => {
-                windows_library(name)
-                    || (product == Product::Ui
-                        && UI_WINDOWS_LIBRARIES.contains(&name.to_ascii_lowercase().as_str()))
-            }
+            "x86_64-pc-windows-msvc" => windows_library(name),
             _ => return Err(invalid("unsupported verification target").into()),
         };
         if !allowed {
@@ -187,25 +171,10 @@ fn normalized(bytes: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-#[cfg(test)]
+/// Every product gets the same host-path policy: no build-host path at all.
+/// (The X11 socket literal exception of the Slint product was removed with it
+/// in T-MIG-P9-04.)
 fn check_paths(bytes: &[u8], paths: &[String]) -> Result<(), Failure> {
-    check_product_paths(bytes, paths, Product::Cli, "x86_64-unknown-linux-gnu")
-}
-
-/// x11rb-protocol0.13.2 formats the OS socket from this fixed prefix. It is
-/// not a build-host directory. Only the bounded UTF-8 literal is admissible;
-/// explicit build roots, other /tmp paths and appended path text still fail.
-fn x11_socket_literal(bytes: &[u8], offset: usize) -> bool {
-    let prefix = b"/tmp/.x11-unix/x";
-    bytes.get(offset..offset + prefix.len()) == Some(prefix)
-        && matches!(bytes.get(offset + prefix.len()), None | Some(0 | 0xc0))
-}
-fn check_product_paths(
-    bytes: &[u8],
-    paths: &[String],
-    product: Product,
-    target: &str,
-) -> Result<(), Failure> {
     let bytes = normalized(bytes);
     for path in paths {
         let path = path.replace('\\', "/").to_ascii_lowercase();
@@ -221,14 +190,6 @@ fn check_product_paths(
             }
             for (offset, window) in bytes.windows(needle.len()).enumerate() {
                 if window != needle {
-                    continue;
-                }
-                if product == Product::Ui
-                    && target == "x86_64-unknown-linux-gnu"
-                    && path == "/tmp/"
-                    && needle == b"/tmp/"
-                    && x11_socket_literal(&bytes, offset)
-                {
                     continue;
                 }
                 return Err(invalid(&format!(
@@ -253,10 +214,7 @@ fn inspect_product(
 ) -> Result<Vec<String>, Failure> {
     // The desktop policy covers only the personal Linux build for now; its
     // Windows imports are not qualified by this verifier.
-    if !supported(target)
-        || (product == Product::Ui && target.ends_with("musl"))
-        || (product == Product::Desktop && target != "x86_64-unknown-linux-gnu")
-    {
+    if !supported(target) || (product == Product::Desktop && target != "x86_64-unknown-linux-gnu") {
         return Err(invalid("unsupported verification target for selected product").into());
     }
     let libraries = if target.ends_with("msvc") {
@@ -313,7 +271,7 @@ fn inspect_product(
         image.libraries
     };
     check_product_libraries(target, &libraries, product)?;
-    check_product_paths(bytes, paths, product, target)?;
+    check_paths(bytes, paths)?;
     Ok(libraries
         .into_iter()
         .map(str::to_owned)
@@ -652,46 +610,34 @@ mod tests {
 mod desktop_policy_tests {
     use super::*;
     #[test]
-    fn desktop_libraries_do_not_relax_cli_or_allow_non_system_dependencies() {
-        assert!(
-            check_product_libraries("x86_64-pc-windows-msvc", &["comctl32.dll"], Product::Cli)
-                .is_err()
-        );
-        assert!(
-            check_product_libraries(
-                "x86_64-unknown-linux-gnu",
-                &["libfontconfig.so.1"],
-                Product::Ui
-            )
-            .is_ok()
-        );
-        assert!(
-            check_product_libraries(
-                "x86_64-unknown-linux-gnu",
-                &["libfontconfig.so.1"],
-                Product::Cli
-            )
-            .is_err()
-        );
-        for product in [Product::Cli, Product::Ui] {
-            for library in [
-                "libsqlite3.so.0",
-                "libssl.so.3",
-                "/tmp/libc.so.6",
-                "libmadeup.so.1",
-            ] {
-                assert!(
-                    check_product_libraries("x86_64-unknown-linux-gnu", &[library], product)
-                        .is_err()
-                );
-            }
+    fn cli_libraries_stay_system_only() {
+        // T-MIG-P9-04: without the Slint policy, comctl32/DWRITE/fontconfig
+        // are refused for every product that is not the Tauri desktop.
+        for library in ["comctl32.dll", "DWRITE.dll"] {
             assert!(
-                check_product_libraries("x86_64-pc-windows-msvc", &["vcruntime140.dll"], product)
+                check_product_libraries("x86_64-pc-windows-msvc", &[library], Product::Cli)
+                    .is_err()
+            );
+        }
+        for library in [
+            "libfontconfig.so.1",
+            "libsqlite3.so.0",
+            "libssl.so.3",
+            "/tmp/libc.so.6",
+            "libmadeup.so.1",
+        ] {
+            assert!(
+                check_product_libraries("x86_64-unknown-linux-gnu", &[library], Product::Cli)
                     .is_err()
             );
         }
         assert!(
-            check_product_libraries("x86_64-pc-windows-msvc", &["DWRITE.dll"], Product::Ui).is_ok()
+            check_product_libraries(
+                "x86_64-pc-windows-msvc",
+                &["vcruntime140.dll"],
+                Product::Cli
+            )
+            .is_err()
         );
     }
 }
@@ -700,33 +646,10 @@ mod desktop_policy_tests {
 mod x11_runtime_path_tests {
     use super::*;
     #[test]
-    fn only_the_bounded_x11_protocol_literal_is_allowed_and_all_matches_are_scanned() {
+    fn no_product_allows_a_tmp_literal_any_more() {
         let paths = vec!["/tmp/".into()];
         let literal = b"/tmp/.X11-unix/X\xc0\0";
-        assert!(
-            check_product_paths(literal, &paths, Product::Ui, "x86_64-unknown-linux-gnu").is_ok()
-        );
         assert!(check_paths(literal, &paths).is_err());
-        for invalid in [
-            b"/tmp/.X11-unix/X/source.rs\0".as_slice(),
-            b"/tmp/.X11-unix/Xmalicious\0",
-            b"/tmp/build/project.rs\0",
-            b"/tmp/.X11-unix/X\0/tmp/build/source.rs\0",
-        ] {
-            assert!(
-                check_product_paths(invalid, &paths, Product::Ui, "x86_64-unknown-linux-gnu")
-                    .is_err()
-            );
-        }
-        assert!(
-            check_product_paths(
-                literal,
-                &["/tmp/.X11-unix/X".into()],
-                Product::Ui,
-                "x86_64-unknown-linux-gnu"
-            )
-            .is_err()
-        );
     }
 }
 
@@ -739,11 +662,9 @@ mod tauri_desktop_policy_tests {
         let mut all = GNU_LIBRARIES.to_vec();
         all.extend(DESKTOP_GNU_LIBRARIES);
         assert!(check_product_libraries(GNU, &all, Product::Desktop).is_ok());
-        // The CLI and the Slint policies do not gain any WebKitGTK import.
+        // The CLI policy does not gain any WebKitGTK import.
         for library in DESKTOP_GNU_LIBRARIES {
-            for product in [Product::Cli, Product::Ui] {
-                assert!(check_product_libraries(GNU, &[library], product).is_err());
-            }
+            assert!(check_product_libraries(GNU, &[library], Product::Cli).is_err());
         }
         for bad in [
             "libwebkit2gtk-4.0.so.37",
@@ -781,14 +702,12 @@ mod tauri_desktop_policy_tests {
             b"/tmp/.X11-unix/X\xc0\0".as_slice(),
             b"/home/builder/.cargo/registry/src/gtk-0.18.2/src/rt.rs\0",
         ] {
-            assert!(check_product_paths(bytes, &paths, Product::Desktop, GNU).is_err());
+            assert!(check_paths(bytes, &paths).is_err());
         }
         assert!(
-            check_product_paths(
+            check_paths(
                 b"/cargo/registry/src/gtk-0.18.2/src/rt.rs\0/lintra/src/lib.rs\0",
-                &paths,
-                Product::Desktop,
-                GNU
+                &paths
             )
             .is_ok()
         );

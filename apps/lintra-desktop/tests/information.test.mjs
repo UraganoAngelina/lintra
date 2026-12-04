@@ -61,10 +61,11 @@ test("Tauri runtime crates are noticed at the Cargo.lock versions and Slint is n
   assert.doesNotMatch(read("src-tauri/Cargo.lock").toString(), /\nname = "slint/);
 });
 
-test("the Slint attribution stays in the legacy executable and its release archive", () => {
-  assert.match(read("ui/ui/main.slint", repository).toString(), /^\s*AboutSlint \{/m);
-  assert.match(read("scripts/release.py", repository).toString(), /"LICENSE-SLINT-ROYALTY-FREE-2\.0\.md": \(ROOT \/ "ui\/licenses\/SLINT-ROYALTY-FREE-2\.0\.md"\)/);
-  assert.ok(read("ui/licenses/SLINT-ROYALTY-FREE-2.0.md", repository).length > 0);
+test("no Slint code or notice remains after its removal", () => {
+  // T-MIG-P9-04: the Slint executable, with its attribution and license, is
+  // archived (tag slint-legacy-final and the qualified rc.1 release archives).
+  assert.throws(() => read("ui/Cargo.toml", repository), { code: "ENOENT" });
+  assert.doesNotMatch(read("scripts/release.py", repository).toString(), /SLINT/);
   // This executable links no Slint code, so it ships no Slint notice.
   assert.doesNotMatch(notices.toString(), /slint/i);
 });

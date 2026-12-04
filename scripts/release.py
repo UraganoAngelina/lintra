@@ -112,22 +112,18 @@ def preflight(api, source_api, version, sha):
 
 
 def product_files(product, target):
-    if product not in ("cli", "ui") or target not in TARGETS:
+    # T-MIG-P9-04: the Slint "ui" product was removed; its source is archived
+    # in the tags ui-v0.1.1-rc.1 and slint-legacy-final.
+    if product != "cli" or target not in TARGETS:
         raise ValueError("unsupported product or native target")
-    return TARGETS[target] if product == "cli" else ("lintra-ui.exe" if target.endswith("msvc") else "lintra-ui")
-
-
-def ui_licenses():
-    return {"LICENSE-IBM-PLEX-OFL.txt": (ROOT / "ui/ui/fonts/OFL.md").read_bytes(),
-            "LICENSE-SLINT-ROYALTY-FREE-2.0.md": (ROOT / "ui/licenses/SLINT-ROYALTY-FREE-2.0.md").read_bytes()}
+    return TARGETS[target]
 
 
 def archive_name(version, target, product="cli"):
     if target not in TARGETS:
         raise ValueError("unsupported native release target")
     product_files(product, target)
-    prefix = "lintra" if product == "cli" else "lintra-ui"
-    return f"{prefix}-{version}-{target}" + (".zip" if target.endswith("msvc") else ".tar.gz")
+    return f"lintra-{version}-{target}" + (".zip" if target.endswith("msvc") else ".tar.gz")
 
 
 def pack(binary, output_dir, version, sha, target, audit, product="cli"):
@@ -135,11 +131,7 @@ def pack(binary, output_dir, version, sha, target, audit, product="cli"):
     filename = product_files(product, target)
     data = binary.read_bytes()
     metadata = canonical(dict(audit, version=version, source_sha=sha, target=target, binary_sha256=digest(data)))
-    if product == "ui":
-        metadata = canonical(dict(audit, product="ui", version=version, source_sha=sha, target=target, binary_sha256=digest(data)))
     files = {filename: data, "BUILD.json": metadata}
-    if product == "ui":
-        files.update(ui_licenses())
     files["SHA256SUMS"] = "".join(f"{digest(value)}  {name}\n" for name, value in sorted(files.items())).encode()
     output_dir.mkdir(parents=True, exist_ok=False)
     destination = output_dir / archive_name(version, target, product)
@@ -169,8 +161,6 @@ def inspect_archive(path, version, sha, target, product="cli"):
         raise ValueError("release archive must be a regular file")
     filename = product_files(product, target)
     expected = {filename, "BUILD.json", "SHA256SUMS"}
-    if product == "ui":
-        expected.update(ui_licenses())
     files = {}
     if target.endswith("msvc"):
         with zipfile.ZipFile(path) as archive:
@@ -187,8 +177,6 @@ def inspect_archive(path, version, sha, target, product="cli"):
     audit = json.loads(files["BUILD.json"])
     if any(audit.get(k) != v for k, v in {"version": version, "source_sha": sha, "target": target, "binary_sha256": digest(files[filename])}.items()):
         raise ValueError("archive build identity or binary digest differs")
-    if product == "ui" and (audit.get("product") != "ui" or any(files[name] != data for name, data in ui_licenses().items())):
-        raise ValueError("UI product identity or bundled license differs")
     sums = "".join(f"{digest(files[name])}  {name}\n" for name in sorted(expected - {"SHA256SUMS"})).encode()
     if files["SHA256SUMS"] != sums:
         raise ValueError("archive checksums differ")

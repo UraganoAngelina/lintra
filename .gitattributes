@@ -15,18 +15,9 @@ schemas/sioc/2026-04-20.cross-run.1/** -text
 # Synthetic cross-trace records contain intentional fixed-width space padding.
 tests/golden/cross-trace/**/*.dat -whitespace
 
-# UI source visual truth and embedded fonts retain their original bytes.
-spikes/ui-prototype/tests/reference/*.png -text
-spikes/ui-prototype/ui/fonts/*.ttf -text
-# UI archives carry these exact repository bytes on both native runners.
-# Prevent core.autocrlf from changing their digests on a Windows checkout.
-ui/ui/fonts/OFL.md text eol=lf
-ui/licenses/SLINT-ROYALTY-FREE-2.0.md text eol=lf
-
 # Desktop asset provenance hashes refer to these exact Git bytes on both OSes.
 apps/lintra-desktop/public/fonts/OFL.md text eol=lf
 apps/lintra-desktop/public/THIRD_PARTY_NOTICES text eol=lf -whitespace
-ui/ui/tokens.slint text eol=lf
 docs/ui-design-documentation/MIGRATION_TAURI_BRIEF.md text eol=lf
 docs/ui-design-documentation/LINTRA_OFFICIAL_BRAND.md text eol=lf
 

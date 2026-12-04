@@ -9,11 +9,11 @@ const provenance = JSON.parse(readFileSync(new URL("assets-provenance.json", bas
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 
 test("local fonts and OFL license retain source bytes and attribution", () => {
+  // T-MIG-P9-04: the Slint sources live only in the archive tag; the copies
+  // keep the digests the sources had there (checked when the tag was made).
   for (const entry of provenance.fonts) {
-    const source = readFileSync(new URL(entry.source, repository));
-    const copy = readFileSync(new URL(entry.destination, base));
-    assert.deepEqual(copy, source);
-    assert.equal(sha(copy), entry.sha256);
+    assert.match(entry.archived_source, /^slint-legacy-final:ui\/ui\/fonts\/[^/]+$/);
+    assert.equal(sha(readFileSync(new URL(entry.destination, base))), entry.sha256);
   }
   for (const [path, hash] of Object.entries(provenance.token_sources)) {
     assert.equal(sha(readFileSync(new URL(path, repository))), hash, path);
