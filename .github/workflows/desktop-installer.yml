@@ -56,19 +56,19 @@ jobs:
           npm run tauri -- build --bundles nsis --target x86_64-pc-windows-msvc -- --locked -j 2
           if ($LASTEXITCODE -ne 0) { throw 'NSIS build failed' }
           $built = @(Get-ChildItem $nsis -Filter '*-setup.exe' -File)
-          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.3_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.5_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
           Move-Item -LiteralPath $built[0].FullName -Destination $out
           $override = Join-Path $env:RUNNER_TEMP 'update-test.conf.json'
-          '{ "version": "0.1.1-rc.4" }' | Set-Content -LiteralPath $override -Encoding utf8
+          '{ "version": "0.1.1-rc.6" }' | Set-Content -LiteralPath $override -Encoding utf8
           npm run tauri -- build --bundles nsis --target x86_64-pc-windows-msvc --config $override -- --locked -j 2
           if ($LASTEXITCODE -ne 0) { throw 'Update-test NSIS build failed' }
           $built = @(Get-ChildItem $nsis -Filter '*-setup.exe' -File)
-          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.4_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
+          if ($built.Count -ne 1 -or $built[0].Name -ne 'Lintra_0.1.1-rc.6_x64-setup.exe') { throw "Unexpected installers: $($built.Name)" }
           Move-Item -LiteralPath $built[0].FullName -Destination $out
       - name: Verify the installers and the embedded WebView2 redistributable
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'installers'
-          ./tests/windows_installer_receipt.ps1 -Installers (Join-Path $out 'Lintra_0.1.1-rc.3_x64-setup.exe'), (Join-Path $out 'Lintra_0.1.1-rc.4_x64-setup.exe') -Output (Join-Path $out 'installer-receipt.json')
+          ./tests/windows_installer_receipt.ps1 -Installers (Join-Path $out 'Lintra_0.1.1-rc.5_x64-setup.exe'), (Join-Path $out 'Lintra_0.1.1-rc.6_x64-setup.exe') -Output (Join-Path $out 'installer-receipt.json')
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lintra-desktop-installer-${{ github.sha }}

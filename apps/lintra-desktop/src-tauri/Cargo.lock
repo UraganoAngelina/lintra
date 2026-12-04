@@ -1979,7 +1979,7 @@ dependencies = [
 
 [[package]]
 name = "lintra-desktop"
-version = "0.1.1-rc.3"
+version = "0.1.1-rc.5"
 dependencies = [
  "getrandom 0.4.3",
  "gtk",

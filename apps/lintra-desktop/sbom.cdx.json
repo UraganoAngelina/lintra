@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "lintra-desktop",
       "name": "lintra-desktop",
-      "version": "0.1.1-rc.3"
+      "version": "0.1.1-rc.5"
     },
     "properties": [
       {
@@ -16,11 +16,11 @@
       },
       {
         "name": "lintra:cargo-lock-sha256",
-        "value": "594fe1835118f7685b3ff96caac62f9a198f58559041f2037fed4220d3449e6e"
+        "value": "7d3aa27091d01acceb914cb545853f3387d1a1bd0d7247bce0c48a1501c96c7e"
       },
       {
         "name": "lintra:npm-lock-sha256",
-        "value": "b94a1e07caf79fb7bf38d16a8441f2ea1c1b33587e2eef6911191e90277ba561"
+        "value": "38b38ef89f66326fdf472ea36c99cdb235df4798a822aab7cc1d540102636466"
       },
       {
         "name": "lintra:targets",
@@ -4704,11 +4704,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/lintra-desktop@0.1.1-rc.3",
+      "bom-ref": "pkg:cargo/lintra-desktop@0.1.1-rc.5",
       "name": "lintra-desktop",
-      "version": "0.1.1-rc.3",
+      "version": "0.1.1-rc.5",
       "scope": "required",
-      "purl": "pkg:cargo/lintra-desktop@0.1.1-rc.3",
+      "purl": "pkg:cargo/lintra-desktop@0.1.1-rc.5",
       "properties": [
         {
           "name": "lintra:linked",
