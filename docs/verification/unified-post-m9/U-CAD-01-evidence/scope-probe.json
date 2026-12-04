@@ -1,0 +1,36 @@
+{
+  "archive": {
+    "create": true,
+    "empty_namespace_reads": {
+      "current_generation": "ok",
+      "load_current_snapshot": "ok",
+      "load_history_facts": "ok",
+      "load_snapshot": "ok",
+      "load_submission": "ok",
+      "load_submission_page": "ok"
+    },
+    "open_after_create": true,
+    "open_missing_is_error": true
+  },
+  "embedded_bundle": [
+    {
+      "historical_producer": "none",
+      "schema": "SYNTHETIC/v1"
+    }
+  ],
+  "features": "default-features=false, embedded-bundle",
+  "format": "lintra.u-cad-01.scope-probe.v1",
+  "schemas_operational": [
+    {
+      "historical_producer": "snapshot",
+      "schema": "CAD/2024-06.runtime-candidate.1"
+    }
+  ],
+  "send_sync_asserted": [
+    "SQLitePersistenceAdapter: Send+Sync",
+    "HistoricalValidationPreview: Send",
+    "HistoricalReview: Send+Sync",
+    "FilePersistenceKeyProvider: Send",
+    "ValidationService: Send+Sync"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+ "probe": {
+  "embedded_bundle": [
+   {
+    "historical_producer": "none",
+    "schema": "SYNTHETIC/v1"
+   }
+  ],
+  "schemas_operational": [
+   {
+    "historical_producer": "snapshot",
+    "schema": "CAD/2024-06.runtime-candidate.1"
+   }
+  ]
+ },
+ "desktop_lintra_dependency": "lintra = { path = \"../../..\", default-features = false, features = [\"embedded-bundle\"] }",
+ "capabilities": [
+  {
+   "identifier": "desktop",
+   "description": "Only the bounded desktop dispatcher in the owned local main window.",
+   "local": true,
+   "windows": [
+    "main"
+   ],
+   "permissions": [
+    "allow-lintra-ipc"
+   ]
+  }
+ ],
+ "historical_symbols_in_adapter": [],
+ "bad_citations": [],
+ "uncited": [],
+ "checks": {
+  "probe_scope": true,
+  "desktop_feature_set": true,
+  "tauri_permissions_minimal": true,
+  "adapter_has_no_historical_code": true,
+  "citations": true
+ }
+}
