@@ -6,7 +6,9 @@ use crate::*;
 use std::{collections::BTreeMap, error::Error, fmt};
 #[path = "snapshot_validation.rs"]
 mod snapshot;
-pub use snapshot::{HistoricalOriginReview, HistoricalSnapshotValidationRequest};
+pub use snapshot::{
+    HistoricalOriginReview, HistoricalSnapshotPreflight, HistoricalSnapshotValidationRequest,
+};
 
 /// The organization parameters are typed and explicit; there is no inferred
 /// period or organization, and the caller supplies a non-sensitive archive ID.

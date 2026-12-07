@@ -24,7 +24,78 @@ pub struct HistoricalOriginReview {
     pub recorded_at: String,
 }
 
+/// Result of [`HistoricalValidationService::preflight_snapshot`]: the history
+/// line a snapshot run with these parameters would extend in this archive.
+/// `base_generation` is `None` when the namespace has never been written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct HistoricalSnapshotPreflight {
+    pub base_generation: Option<SnapshotRevision>,
+    pub year: u16,
+    pub quarter: u8,
+}
+
 impl<'repo> HistoricalValidationService<'_, 'repo> {
+    /// Read-only preflight of archive, key and namespace for a snapshot run.
+    /// It runs exactly the checks `validate_snapshot` runs before reading any
+    /// input, through the same code: historical resolution, profile policy,
+    /// namespace and period binding of the typed parameters, the archive's
+    /// protection audit against the configured key, current generation. No
+    /// input, consent, origin, session or write; the base generation can
+    /// still change before a later run, which observes it again.
+    pub fn preflight_snapshot(
+        &self,
+        schema_key: &SchemaKey,
+        parameters: &BTreeMap<String, NamespaceValue>,
+        submission_id: &str,
+    ) -> Result<HistoricalSnapshotPreflight, HistoricalValidationError> {
+        let (_, namespace, period) =
+            self.snapshot_context(schema_key, parameters, submission_id)?;
+        self.protector
+            .verify_audit(&self.repository.load_protection_audit()?)
+            .map_err(HistoricalValidationError::Protection)?;
+        Ok(HistoricalSnapshotPreflight {
+            base_generation: self.repository.current_generation(&namespace)?,
+            year: period.year,
+            quarter: period.quarter,
+        })
+    }
+
+    /// Shared by preflight and run so the two can never bind differently.
+    fn snapshot_context(
+        &self,
+        schema_key: &SchemaKey,
+        parameters: &BTreeMap<String, NamespaceValue>,
+        submission_id: &str,
+    ) -> Result<
+        (
+            ResolvedHistoricalSchema,
+            PersistenceNamespace,
+            crate::persistence::history::HistoryPeriod,
+        ),
+        HistoricalValidationError,
+    > {
+        use HistoricalValidationError as E;
+        if submission_id.trim().is_empty() || submission_id.trim() != submission_id {
+            return Err(E::InvalidRequest);
+        }
+        let resolved = self
+            .validation
+            .schema_registry
+            .resolve_historical_snapshot(schema_key)
+            .map_err(E::Resolution)?;
+        let profile = resolved.profile();
+        if profile.policy().is_none_or(|p| {
+            p.cross_run_audit.is_empty() && p.history_identity_invariants.is_empty()
+        }) {
+            return Err(E::InvalidRequest);
+        }
+        let (namespace, period) =
+            crate::application::session::bind_snapshot_context(profile, parameters, submission_id)
+                .map_err(E::Approval)?;
+        Ok((resolved, namespace, period))
+    }
+
     pub fn validate_snapshot(
         &self,
         request: HistoricalSnapshotValidationRequest,
@@ -42,29 +113,16 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         } = request;
         if request.validation.mode != ValidationMode::Full
             || !matches!(request.validation.scope, ValidationScope::Flow(_))
-            || request.submission_id.trim().is_empty()
-            || request.submission_id.trim() != request.submission_id
         {
             return Err(E::InvalidRequest);
         }
-        let resolved = self
-            .validation
-            .schema_registry
-            .resolve_historical_snapshot(&request.validation.schema_key)
-            .map_err(E::Resolution)?;
-        let profile = resolved.profile();
-        if profile.policy().is_none_or(|p| {
-            p.cross_run_audit.is_empty() && p.history_identity_invariants.is_empty()
-        }) {
-            return Err(E::InvalidRequest);
-        }
-        let schema = resolved.resolved().schema();
-        let (namespace, period) = crate::application::session::bind_snapshot_context(
-            profile,
+        let (resolved, namespace, period) = self.snapshot_context(
+            &request.validation.schema_key,
             &request.parameters,
             &request.submission_id,
-        )
-        .map_err(E::Approval)?;
+        )?;
+        let profile = resolved.profile();
+        let schema = resolved.resolved().schema();
         let ValidationScope::Flow(input) = &request.validation.scope else {
             return Err(E::InvalidRequest);
         };

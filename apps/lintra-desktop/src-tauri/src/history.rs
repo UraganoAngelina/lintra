@@ -26,6 +26,8 @@ use lintra::{HistoricalReview, SessionState, SnapshotRevision};
 use serde_json::{Map, Value, json};
 use std::sync::{Arc, Weak, mpsc};
 
+pub(crate) mod preflight;
+
 /// Longest confirmation accepted on the wire. The core form is
 /// `APPROVE <u64> <fingerprint hex>`; this bound only rejects oversized text
 /// before the comparison, which is the actual check.

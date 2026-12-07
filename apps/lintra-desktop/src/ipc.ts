@@ -48,6 +48,12 @@ type RequestPayloads = {
   export_cancel: { schemaVersion: 1; export_ref: string };
   history_candidate_state: { schemaVersion: 1; candidate: CandidateRef | null };
   history_candidate_decide: { schemaVersion: 1; candidate: CandidateRef; confirmation: string; decision: "approve" | "abandon" };
+  history_archive_state: { schemaVersion: 1 };
+  history_key_choose: { schemaVersion: 1; key_id: string };
+  history_archive_choose: { schemaVersion: 1 };
+  history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
+  history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
+    values: { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } }[] };
 };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
@@ -157,7 +163,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1016,4 +1022,103 @@ export async function historyCandidateDecide(candidate: CandidateRef, confirmati
       || result.state !== (decision === "approve" ? "approve_requested" : "abandon_requested")
       || result.review.confirmation !== confirmation) invalid();
   return result;
+}
+
+// Historical preflight (U-CAD-03, HISTORY.md). Key file and archive folder are
+// chosen in native dialogs opened by Rust: the renderer sends the non-secret
+// Key ID, opaque references and namespace values, and never handles a path.
+// Every check (key, archive HMAC audit, namespace binding) is the core's.
+const KEY_REJECTIONS = ["key_id_invalid", "key_source_invalid", "key_unavailable", "key_unsafe", "key_changed", "key_length"] as const;
+const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_corrupt", "archive_unsafe", "archive_filesystem",
+  "archive_version", "archive_upgrade_required", "archive_busy", "archive_unavailable", "key_mismatch", "protection_incompatible"] as const;
+const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;
+const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
+export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number];
+export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
+export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
+  archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
+export type NamespaceParameter = { schemaVersion: 1; parameter_id: string; value_kind: "text" | "integer" };
+export type NamespaceParameters =
+  | { schemaVersion: 1; schema_ref: string; parameters: NamespaceParameter[]; rejection: null }
+  | { schemaVersion: 1; schema_ref: string; parameters: null; rejection: "not_historical" };
+export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
+export type NamespacePreflight =
+  | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; base_generation: string | null; year: number; quarter: number }; rejection: null }
+  | { schemaVersion: 1; preflight: null; rejection: HistoryNamespaceRejection };
+/** Key ID, submission ID or parameter ID: 1..128 UTF-8 bytes, no control character. */
+function boundedText(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  if (typeof value !== "string" || value === "" || new TextEncoder().encode(value).length > 128 || /[\u0000-\u001f\u007f-\u009f]/.test(value)) invalid();
+  return value;
+}
+function hex32(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f]{32}$/.test(value)) invalid();
+  return value;
+}
+function readArchiveState(value: unknown, rejections: readonly HistoryArchiveRejection[]): HistoryArchiveState {
+  const dto = versioned(value, ["schemaVersion", "key", "archive", "rejection"]);
+  const key = nullable(dto.key, item => {
+    const key = versioned(item, ["schemaVersion", "key_id"]);
+    return { schemaVersion: 1 as const, key_id: boundedText(key.key_id as string) };
+  });
+  const archive = nullable(dto.archive, item => {
+    const archive = versioned(item, ["schemaVersion", "archive_ref", "storage_format"]);
+    return { schemaVersion: 1 as const, archive_ref: hex32(archive.archive_ref), storage_format: unsigned(archive.storage_format) };
+  });
+  const rejection = nullable(dto.rejection, item => oneOf(item, rejections));
+  // An archive exists only with the key that verified it.
+  if (archive !== null && key === null) invalid();
+  return { schemaVersion: 1, key, archive, rejection };
+}
+export async function historyArchiveState(): Promise<HistoryArchiveState> {
+  return readArchiveState(await exchange("history_archive_state", { schemaVersion: 1 }), []);
+}
+/** Opens the native key-file dialog; a rejected or new key drops the archive. */
+export async function historyKeyChoose(keyId: string): Promise<HistoryArchiveState> {
+  boundedText(keyId);
+  const result = readArchiveState(await exchange("history_key_choose", { schemaVersion: 1, key_id: keyId }), KEY_REJECTIONS);
+  if (result.rejection !== null && (result.key !== null || result.archive !== null)) invalid();
+  return result;
+}
+/** Opens the native folder dialog and verifies the archive with the loaded key. */
+export async function historyArchiveChoose(): Promise<HistoryArchiveState> {
+  const result = readArchiveState(await exchange("history_archive_choose", { schemaVersion: 1 }), ARCHIVE_REJECTIONS);
+  if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
+  return result;
+}
+export async function historyNamespaceParameters(schemaRef: string): Promise<NamespaceParameters> {
+  opaque(schemaRef);
+  const dto = versioned(await exchange("history_namespace_parameters", { schemaVersion: 1, schema_ref: schemaRef }),
+    ["schemaVersion", "schema_ref", "parameters", "rejection"]);
+  if (dto.schema_ref !== schemaRef) invalid();
+  if (dto.parameters === null) {
+    return { schemaVersion: 1, schema_ref: schemaRef, parameters: null, rejection: oneOf(dto.rejection, ["not_historical"] as const) };
+  }
+  if (dto.rejection !== null || !Array.isArray(dto.parameters)) invalid();
+  return { schemaVersion: 1, schema_ref: schemaRef, rejection: null, parameters: dto.parameters.map(item => {
+    const parameter = versioned(item, ["schemaVersion", "parameter_id", "value_kind"]);
+    return { schemaVersion: 1 as const, parameter_id: boundedText(parameter.parameter_id as string),
+      value_kind: oneOf(parameter.value_kind, ["text", "integer"] as const) };
+  }) };
+}
+export async function historyNamespaceCheck(schemaRef: string, archiveRef: string, submissionId: string, values: NamespaceValue[]): Promise<NamespacePreflight> {
+  opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
+  if (!Array.isArray(values) || values.length > 32 || new Set(values.map(v => v.parameter_id)).size !== values.length) invalid();
+  const wire = values.map(value => {
+    exact(object(value), ["parameter_id", "kind", "text"]);
+    boundedText(value.parameter_id);
+    if ((value.kind !== "text" && value.kind !== "integer") || typeof value.text !== "string") invalid();
+    if (value.kind === "integer" && !integerText(value.text)) invalid();
+    return { schemaVersion: 1 as const, parameter_id: value.parameter_id, value: { schemaVersion: 1 as const, kind: value.kind, text: value.text } };
+  });
+  const dto = versioned(await exchange("history_namespace_check", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
+    submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"]);
+  if (dto.preflight === null) return { schemaVersion: 1, preflight: null, rejection: oneOf(dto.rejection, NAMESPACE_REJECTIONS) };
+  if (dto.rejection !== null) invalid();
+  const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "base_generation", "year", "quarter"]);
+  // Wire types u16 and u8; the period itself is validated by the core.
+  const small = (item: unknown, max: number) => { if (typeof item !== "number" || !Number.isInteger(item) || item < 0 || item > max) invalid(); return item; };
+  if (found.archive_ref !== archiveRef) invalid();
+  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef,
+    base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter: small(found.quarter, 255) } };
 }

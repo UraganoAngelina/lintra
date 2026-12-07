@@ -19,8 +19,11 @@ pub(crate) struct GuardCounters {
 }
 
 /// Native capabilities of the owning window, called only on its GUI thread:
-/// the input picker of configuration and the export dialogs (T-MIG-P4-10).
-pub(crate) trait Native: crate::exports::ExportDialogs {
+/// the input picker of configuration, the export dialogs (T-MIG-P4-10) and
+/// the key and archive pickers of the historical preflight (U-CAD-03).
+pub(crate) trait Native:
+    crate::exports::ExportDialogs + crate::history::preflight::Pickers
+{
     fn choose_input(&self) -> Result<Option<std::path::PathBuf>, ErrorCode>;
 }
 /// A bare picker closure (tests, or no export capability): export dialogs
@@ -31,6 +34,16 @@ impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> crate::exports::E
     }
     fn confirm(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
         Err(ErrorCode::TechnicalFailure)
+    }
+}
+impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> crate::history::preflight::Pickers
+    for F
+{
+    fn key_file(&self) -> Result<Option<std::path::PathBuf>, ErrorCode> {
+        self()
+    }
+    fn archive_folder(&self) -> Result<Option<std::path::PathBuf>, ErrorCode> {
+        self()
     }
 }
 impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> Native for F {
@@ -232,6 +245,31 @@ impl AppState {
             return match permit.as_mut() {
                 Some(configuration) => configuration
                     .history(command, id)
+                    .unwrap_or_else(|code| ipc::error(Some(id), code)),
+                None => ipc::error(Some(id), ErrorCode::InvalidState),
+            };
+        }
+        if matches!(
+            request.operation.as_str(),
+            "history_archive_state"
+                | "history_key_choose"
+                | "history_archive_choose"
+                | "history_namespace_parameters"
+                | "history_namespace_check"
+        ) {
+            let command = match crate::history::preflight::PreflightRequest::decode(
+                &request.operation,
+                &request.payload,
+            ) {
+                Ok(command) => command,
+                Err(code) => return ipc::error(Some(id), code),
+            };
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            return match permit.as_mut() {
+                Some(configuration) => configuration
+                    .history_preflight(command, id, native)
                     .unwrap_or_else(|code| ipc::error(Some(id), code)),
                 None => ipc::error(Some(id), ErrorCode::InvalidState),
             };
@@ -576,6 +614,57 @@ mod tests {
             "history_candidate_publish",
         ] {
             assert_eq!(code(operation, &decide), "IPC_UNKNOWN_OPERATION");
+        }
+    }
+
+    /// U-CAD-03 through the real entry point: same gating as the other
+    /// backend operations, no archive without a key, and no operation that
+    /// takes a path, creates an archive or names a key file.
+    #[test]
+    fn history_preflight_operations_are_gated_and_take_no_path() {
+        let state = state();
+        let code = |operation: &str, payload: Value| {
+            call(&state, Some(&request(operation, payload)))["error"]["code"].clone()
+        };
+        let empty = json!({"schemaVersion":1});
+        assert_eq!(
+            code("history_archive_state", empty.clone()),
+            "IPC_INVALID_STATE"
+        );
+        call(
+            &state,
+            Some(&request("app_info", json!({"schemaVersion":1}))),
+        );
+        assert_eq!(
+            code("history_archive_choose", empty.clone()),
+            "IPC_INVALID_STATE"
+        );
+        *state.gate.lock().unwrap() =
+            Some(Configuration::new(lintra::AnalysisBundle::builtin().unwrap()).unwrap());
+        assert_eq!(
+            call(
+                &state,
+                Some(&request("history_archive_state", empty.clone()))
+            )["payload"],
+            json!({"schemaVersion":1,"key":null,"archive":null,"rejection":null})
+        );
+        assert_eq!(
+            code("history_archive_choose", empty.clone()),
+            "IPC_INVALID_STATE"
+        );
+        assert_eq!(
+            code(
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":"k","path":"/k"})
+            ),
+            "IPC_INVALID_MESSAGE"
+        );
+        for operation in [
+            "history_archive_create",
+            "history_archive_open",
+            "history_key_load",
+        ] {
+            assert_eq!(code(operation, empty.clone()), "IPC_UNKNOWN_OPERATION");
         }
     }
 

@@ -63,7 +63,11 @@ cleanup. Risultati (`results_overview`, `results_page`, `results_query`,
 insieme al candidato storico CAD (`history_candidate_state`,
 `history_candidate_decide`, U-CAD-02, contratto
 [HISTORY.md](../../docs/migration/ipc-v1/HISTORY.md)), il cui producer arriva
-con U-CAD-05;
+con U-CAD-05, e al preflight storico (`history_archive_state`,
+`history_key_choose`, `history_archive_choose`,
+`history_namespace_parameters`, `history_namespace_check`, U-CAD-03: chiave e
+archivio scelti in dialoghi nativi, nessun percorso al client, nessuna
+creazione di archivi);
 il dispatcher è `src-tauri/src/ipc.rs`. LocalOnly e Full multi-tracciato
 (P4-11, P5-09) passano dallo stesso worker; il signoff Full dell'autore è in
 [T-MIG-P9-08](../../docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md). Il selettore nativo conserva PathBuf in Rust; il client riceve

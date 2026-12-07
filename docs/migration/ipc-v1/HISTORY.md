@@ -91,6 +91,97 @@ CAS, esito incerto e riconciliazione) sono il contratto di U-CAD-06.
 | Decisione su `already_committed` | `IPC_INVALID_STATE` |
 | Prima di `app_info`, o prima che esista la configurazione (lo stesso gating delle altre operazioni del backend, come `catalog_page`) | `IPC_INVALID_STATE` |
 
+## Preflight di archivio, chiave e namespace (U-CAD-03)
+
+Prima di una run storica il backend verifica, con le funzioni del core:
+- la chiave (`FilePersistenceKeyProvider::load`: file di 32 byte, sorgente
+  sicura);
+- l'archivio (`SQLitePersistenceAdapter::open`: header, integrità e audit
+  HMAC dell'archivio confrontato con la chiave);
+- il namespace (`HistoricalValidationService::preflight_snapshot`).
+
+L'ultima è un'API del core in sola lettura: esegue gli stessi controlli che
+`validate_snapshot` fa prima di leggere un input, con lo stesso codice
+(risoluzione storica, policy del profilo, binding di namespace e periodo,
+audit dell'archivio, generazione corrente). Non legge input, non apre
+sessioni e non scrive.
+
+File della chiave e cartella dell'archivio si scelgono in dialoghi nativi
+aperti da Rust. Il renderer invia solo il Key ID (non segreto, D06), i
+riferimenti opachi, l'ID dell'invio e i valori del namespace, e non riceve
+mai un percorso. Un archivio non viene mai creato qui: un archivio nuovo
+appartiene al provisioning della root per account (U-OPS-03) o a
+`lintra history init`.
+
+| Operazione | Payload | Risposta |
+| --- | --- | --- |
+| `history_archive_state` | `{schemaVersion}` | stato |
+| `history_key_choose` | `{schemaVersion, key_id}` | stato; apre il dialogo del file |
+| `history_archive_choose` | `{schemaVersion}` | stato; apre il dialogo della cartella |
+| `history_namespace_parameters` | `{schemaVersion, schema_ref}` | parametri del profilo storico |
+| `history_namespace_check` | `{schemaVersion, schema_ref, archive_ref, submission_id, values}` | esito del preflight |
+
+Stato, a forma fissa:
+
+```json
+{"schemaVersion":1,"key":{"schemaVersion":1,"key_id":"…"},"archive":{"schemaVersion":1,"archive_ref":"<32 hex>","storage_format":"3"},"rejection":null}
+```
+
+- Un archivio esiste solo insieme alla chiave che lo ha verificato. Una nuova
+  scelta della chiave lo lascia cadere; una chiave rifiutata lascia `key` e
+  `archive` a `null`.
+- Un dialogo annullato non cambia nulla.
+- `archive_ref` è un nonce di 128 bit, nuovo a ogni verifica.
+- `rejection` è valorizzato solo nella risposta alla scelta rifiutata:
+  - chiave: `key_id_invalid`, `key_source_invalid`, `key_unavailable`,
+    `key_unsafe`, `key_changed`, `key_length`;
+  - archivio: `key_inside_archive` (il file della chiave sta dentro la
+    cartella, regola della CLI), `archive_missing`, `archive_unrecognized`,
+    `archive_corrupt`, `archive_unsafe` (cartella non privata o percorso non
+    sicuro), `archive_filesystem`, `archive_version`,
+    `archive_upgrade_required`, `archive_busy`, `archive_unavailable`,
+    `key_mismatch` (stesso Key ID, byte diversi), `protection_incompatible`.
+
+  Ogni motivo è un errore del core, uno a uno.
+
+Il namespace parte dallo schema del catalogo (`schema_ref` di `catalog_page`),
+risolto come snapshot storico. Il compilatore ordinario di un piano Full
+rifiuta le capability di persistenza, quindi uno schema CAD non diventa mai un
+piano. `history_namespace_parameters` restituisce
+`{schemaVersion, schema_ref, parameters: [{schemaVersion, parameter_id,
+value_kind: text|integer}], rejection: null}`, nella stessa forma dei
+descrittori del piano, oppure `parameters: null` con
+`rejection: "not_historical"`. Domini e intervalli restano nel core.
+
+`values` è `[{schemaVersion, parameter_id, value: {schemaVersion, kind:
+text|integer, text}}]`: al massimo 32 voci, ogni ID una volta. Il valore ha lo
+stesso DTO di `plan_parameter_set`. `submission_id` e gli ID vanno da 1 a 128
+byte, senza caratteri di controllo; le altre regole sono del core. Esito:
+
+```json
+{"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":"…","base_generation":null,"year":2026,"quarter":1},"rejection":null}
+{"schemaVersion":1,"preflight":null,"rejection":"invalid_binding"}
+```
+
+- `base_generation` è la generazione corrente del namespace in quell'archivio
+  (testo u64, `null` se mai scritto). La run la osserva di nuovo e la riporta
+  nella review: può cambiare fra preflight e run.
+- Motivi del rifiuto:
+  - `invalid_request`: ID dell'invio rifiutato dal core;
+  - `not_historical`;
+  - `invalid_binding`: valore assente, in più, fuori dominio o oltre i64;
+  - `key_mismatch`, `protection_incompatible`;
+  - i motivi di archivio elencati sopra.
+
+| Caso | Codice |
+| --- | --- |
+| Campo mancante o in più, tipo sbagliato, testo vuoto, troppo lungo o con controlli, ID ripetuto, più di 32 valori, intero non decimale | `IPC_INVALID_MESSAGE` |
+| `schemaVersion` ≠ 1, anche in un valore | `IPC_UNSUPPORTED_VERSION` |
+| `history_archive_choose` senza chiave caricata | `IPC_INVALID_STATE` |
+| `schema_ref` o `archive_ref` diversi da quelli correnti | `IPC_STALE_CONTEXT` |
+| Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |
+| Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
+
 ## Cosa non attraversa l'IPC
 
 Record, valori di correlazione delle origini C1, percorsi, chiave, report,
@@ -103,6 +194,9 @@ Origini, esito e gating della preview sono di U-CAD-04/05.
 - Implementato (U-CAD-02): `apps/lintra-desktop/src-tauri/src/history.rs`,
   registrazione nel dispatcher, client e decoder stretti in
   `apps/lintra-desktop/src/ipc.ts`.
+- Implementato (U-CAD-03): `apps/lintra-desktop/src-tauri/src/history/preflight.rs`,
+  `HistoricalValidationService::preflight_snapshot` nel core, selettore
+  nativo di cartelle in `native_picker.rs`, client in `ipc.ts`.
 - Non ancora presente: il producer, cioè il worker che esegue
   `validate_snapshot` e pubblica il candidato. Arriva con U-CAD-05 dopo il
   preflight di archivio e chiave (U-CAD-03) e le origini (U-CAD-04). Fino ad

@@ -44,6 +44,22 @@ pub(crate) fn fields(payload: &Map<String, Value>, names: &[&str]) -> Result<(),
     }
 }
 
+/// Typed parameter value `{schemaVersion, kind: text|integer, text}`; an
+/// integer keeps its exact decimal literal (no float, no coercion).
+pub(crate) fn parameter_value(value: &Value) -> Result<JoinParameterValue, ErrorCode> {
+    let value = value.as_object().ok_or(ErrorCode::InvalidMessage)?;
+    ipc::version(value)?;
+    fields(value, &["kind", "text"])?;
+    let text = value["text"].as_str().ok_or(ErrorCode::InvalidMessage)?;
+    Ok(match value["kind"].as_str() {
+        Some("text") => JoinParameterValue::Text(text.to_owned()),
+        Some("integer") => {
+            JoinParameterValue::Integer(text.parse().map_err(|_| ErrorCode::InvalidMessage)?)
+        }
+        _ => return Err(ErrorCode::InvalidMessage),
+    })
+}
+
 pub(crate) fn handle(payload: &Map<String, Value>, key: &str) -> Result<String, ErrorCode> {
     payload
         .get(key)
@@ -81,19 +97,7 @@ impl ConfigurationRequest {
         match operation {
             "plan_parameter_set" => {
                 fields(payload, &["plan_ref", "parameter_ref", "value"])?;
-                let value = payload["value"]
-                    .as_object()
-                    .ok_or(ErrorCode::InvalidMessage)?;
-                ipc::version(value)?;
-                fields(value, &["kind", "text"])?;
-                let text = value["text"].as_str().ok_or(ErrorCode::InvalidMessage)?;
-                let value = match value["kind"].as_str() {
-                    Some("text") => JoinParameterValue::Text(text.to_owned()),
-                    Some("integer") => JoinParameterValue::Integer(
-                        text.parse().map_err(|_| ErrorCode::InvalidMessage)?,
-                    ),
-                    _ => return Err(ErrorCode::InvalidMessage),
-                };
+                let value = parameter_value(&payload["value"])?;
                 Ok(Self::SetParameter {
                     plan_ref: handle(payload, "plan_ref")?,
                     parameter_ref: handle(payload, "parameter_ref")?,
@@ -166,6 +170,13 @@ mod tests {
         include!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../tests/support/full_schema.rs"
+        ));
+    }
+
+    mod history_schema {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../tests/support/history_schema.rs"
         ));
     }
 
@@ -791,6 +802,178 @@ mod tests {
         }
     }
 
+    /// U-CAD-03: a CAD schema is refused by the ordinary plan compiler, so the
+    /// namespace preflight resolves the catalog entry as a historical
+    /// snapshot and binds the values through the core, on the verified archive.
+    #[test]
+    fn history_namespace_preflight_resolves_the_catalog_schema_as_history() {
+        use crate::history::preflight::{
+            PreflightRequest as P,
+            fixture::{KEY_ID, Picks, files},
+        };
+        let files = files();
+        let picks = Picks {
+            key: Some(files.key.clone()),
+            archive: Some(files.archive.clone()),
+        };
+        let pre = |state: &mut Configuration, request| {
+            state
+                .history_preflight(request, "t", &picks)
+                .map(|bytes| serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+        };
+        let mut raw = history_schema::raw();
+        raw["flow_id"] = json!("SYNTHETIC");
+        let (_directory, mut state) = fixture_model(1, raw);
+        let schema_ref = state.schema_ref(0);
+        // The ordinary selection cannot host it: no Full plan for CAD.
+        assert_eq!(
+            state.dispatch(
+                ConfigurationRequest::Select {
+                    schema_ref: schema_ref.clone()
+                },
+                "t",
+                &no_picker
+            ),
+            Err(ErrorCode::TechnicalFailure)
+        );
+        let declared = pre(
+            &mut state,
+            P::Parameters {
+                schema_ref: schema_ref.clone(),
+            },
+        )
+        .unwrap();
+        let ids: Vec<_> = declared["parameters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (p["parameter_id"].clone(), p["value_kind"].clone()))
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                (json!("sending_ulss"), json!("text")),
+                (json!("year"), json!("integer")),
+                (json!("quarter"), json!("integer"))
+            ]
+        );
+        pre(
+            &mut state,
+            P::ChooseKey {
+                key_id: KEY_ID.into(),
+            },
+        )
+        .unwrap();
+        let archive_ref = pre(&mut state, P::ChooseArchive).unwrap()["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let values = |unit: &str, year: &str, quarter: &str| {
+            BTreeMap::from([
+                (
+                    "sending_ulss".to_owned(),
+                    JoinParameterValue::Text(unit.into()),
+                ),
+                (
+                    "year".to_owned(),
+                    JoinParameterValue::Integer(year.parse().unwrap()),
+                ),
+                (
+                    "quarter".to_owned(),
+                    JoinParameterValue::Integer(quarter.parse().unwrap()),
+                ),
+            ])
+        };
+        let check = |schema_ref: &str, archive_ref: &str, id: &str, values| P::Namespace {
+            schema_ref: schema_ref.into(),
+            archive_ref: archive_ref.into(),
+            submission_id: id.into(),
+            values,
+        };
+        let found = pre(
+            &mut state,
+            check(&schema_ref, &archive_ref, "T1", values("501", "2026", "1")),
+        )
+        .unwrap();
+        assert_eq!(
+            found,
+            json!({"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":archive_ref,
+                "base_generation":null,"year":2026,"quarter":1},"rejection":null})
+        );
+        assert!(
+            !found
+                .to_string()
+                .contains(files.dir.path().to_str().unwrap())
+        );
+        // Bindings the core refuses, with its own rules: a unit outside the
+        // declared domain, a quarter out of range, a missing value, a value
+        // beyond i64, a submission ID with surrounding space.
+        let mut missing = values("501", "2026", "1");
+        missing.remove("quarter");
+        for (values, id, reason) in [
+            (values("599", "2026", "1"), "T1", "invalid_binding"),
+            (values("501", "2026", "5"), "T1", "invalid_binding"),
+            (missing, "T1", "invalid_binding"),
+            (
+                values("501", "99999999999999999999", "1"),
+                "T1",
+                "invalid_binding",
+            ),
+            (values("501", "2026", "1"), " T1", "invalid_request"),
+        ] {
+            assert_eq!(
+                pre(&mut state, check(&schema_ref, &archive_ref, id, values)).unwrap()["rejection"],
+                reason
+            );
+        }
+        for (schema, archive) in [
+            ("other_schema_0", archive_ref.as_str()),
+            (schema_ref.as_str(), &"f".repeat(32)),
+        ] {
+            assert_eq!(
+                pre(
+                    &mut state,
+                    check(schema, archive, "T1", values("501", "2026", "1"))
+                )
+                .err(),
+                Some(ErrorCode::StaleContext)
+            );
+        }
+
+        // An ordinary Full schema has no historical profile.
+        let (_directory, mut other) = fixture_model(1, full_schema::raw());
+        let schema_ref = other.schema_ref(0);
+        assert_eq!(
+            pre(
+                &mut other,
+                P::Parameters {
+                    schema_ref: schema_ref.clone()
+                }
+            )
+            .unwrap(),
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":null,"rejection":"not_historical"})
+        );
+        pre(
+            &mut other,
+            P::ChooseKey {
+                key_id: KEY_ID.into(),
+            },
+        )
+        .unwrap();
+        let archive_ref = pre(&mut other, P::ChooseArchive).unwrap()["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert_eq!(
+            pre(
+                &mut other,
+                check(&schema_ref, &archive_ref, "T1", BTreeMap::new())
+            )
+            .unwrap()["rejection"],
+            "not_historical"
+        );
+    }
+
     #[test]
     fn typed_parameter_domains_reuse_core_validation_and_keep_large_integers_exact() {
         let mut raw = full_schema::raw();
@@ -1183,6 +1366,8 @@ pub(crate) struct Configuration {
     jobs: crate::jobs::Jobs,
     // Historical CAD candidate of this instance (U-CAD-02).
     history: crate::history::Candidates,
+    // Key and archive checked for the historical CAD run (U-CAD-03).
+    history_preflight: crate::history::preflight::Preflight,
 }
 
 impl Configuration {
@@ -1268,6 +1453,24 @@ impl Configuration {
     ) -> Result<Vec<u8>, ErrorCode> {
         self.history.dispatch(request, request_id)
     }
+    /// Archive, key and namespace preflight; see `history/preflight.rs`. A
+    /// namespace request names a catalog schema, acquired once here.
+    pub(crate) fn history_preflight(
+        &mut self,
+        request: crate::history::preflight::PreflightRequest,
+        request_id: &str,
+        pickers: &dyn crate::history::preflight::Pickers,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        let schema = match request.schema_ref() {
+            None => None,
+            Some(schema_ref) => {
+                let (key, raw) = self.catalog_raw(schema_ref)?;
+                Some((key.clone(), raw))
+            }
+        };
+        self.history_preflight
+            .dispatch(request, request_id, pickers, schema)
+    }
     /// Selected diagnostic and captured domains; see `results/detail.rs`.
     pub(crate) fn detail(
         &mut self,
@@ -1316,6 +1519,7 @@ impl Configuration {
             plan: None,
             jobs: crate::jobs::Jobs::default(),
             history: crate::history::Candidates::default(),
+            history_preflight: Default::default(),
         })
     }
 
@@ -1354,7 +1558,8 @@ impl Configuration {
         )
     }
 
-    fn prepare_selection(&self, schema_ref: &str) -> Result<SelectedConfiguration, ErrorCode> {
+    /// One raw acquisition of the catalog entry `schema_ref` names.
+    fn catalog_raw(&self, schema_ref: &str) -> Result<(&SchemaKey, RawFlowSchema), ErrorCode> {
         let index = self
             .bundle
             .entries()
@@ -1362,16 +1567,21 @@ impl Configuration {
             .enumerate()
             .find_map(|(index, _)| (self.schema_ref(index) == schema_ref).then_some(index))
             .ok_or(ErrorCode::StaleContext)?;
-        let generation = self
-            .generation
-            .checked_add(1)
-            .ok_or(ErrorCode::TechnicalFailure)?;
         let key = &self.bundle.entries()[index].key;
         let raw = self
             .bundle
             .repository()
             .load_raw(key)
             .map_err(|_| ErrorCode::TechnicalFailure)?;
+        Ok((key, raw))
+    }
+
+    fn prepare_selection(&self, schema_ref: &str) -> Result<SelectedConfiguration, ErrorCode> {
+        let (key, raw) = self.catalog_raw(schema_ref)?;
+        let generation = self
+            .generation
+            .checked_add(1)
+            .ok_or(ErrorCode::TechnicalFailure)?;
         // One acquired raw snapshot drives compilation, metadata, hash and later plans.
         let mut repository = InMemorySchemaRepository::new();
         repository

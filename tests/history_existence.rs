@@ -42,71 +42,10 @@ fn key() -> SchemaKey {
         version: SchemaVersion("v1".into()),
     }
 }
+#[path = "support/history_schema.rs"]
+mod history_schema;
 fn model() -> Value {
-    let mut v: Value =
-        serde_json::from_str(include_str!("golden/synthetic/v1/schema.json")).unwrap();
-    v["schema_format_version"] = json!(3);
-    v["flow_id"] = json!("HISTORY-SYNTHETIC");
-    v["required_capabilities"] = json!([
-        "local.v1",
-        "expressions.v1",
-        "joins.v1",
-        "joins.sets.v1",
-        "persistence.audit.v1",
-        "persistence.snapshot.v1",
-        "history.existence.v1"
-    ]);
-    let component: Value = serde_json::from_str(include_str!(
-        "../schemas/cad/components/2024-06.namespace.1/component.json"
-    ))
-    .unwrap();
-    v["parameters"] = component["parameters"].clone();
-    v["persistence_policy"] = component["persistence_policy"].clone();
-    v["persistence_policy"]["namespace_bindings"] = Value::Null;
-    v["persistence_policy"]
-        .as_object_mut()
-        .unwrap()
-        .remove("namespace_bindings");
-    v["persistence_policy"]["cross_run_audit"] =
-        json!([{"trace":"O","key":"record_key"},{"trace":"T","key":"record_key"}]);
-    v["persistence_policy"]["run_uniqueness"] = json!([]);
-    let mut owner = v["traces"][0].clone();
-    owner["id"] = json!("O");
-    owner["record_length"] = json!(3);
-    owner["fields"][0]["id"] = json!("event");
-    owner["fields"][0]["physical"]["length"] = json!(3);
-    owner["fields"][0]["presence"]["base"] = json!("required");
-    owner["fields"][0]["constraints"] = json!([{"kind":"regex","match":"required","target":"logical","pattern":"\\A[A-Z][0-9]{2}\\z"}]);
-    owner["record_key"]["fields"] = json!(["event"]);
-    let mut target = owner.clone();
-    target["id"] = json!("T");
-    target["record_length"] = json!(7);
-    let base = owner["fields"][0].clone();
-    let fields = target["fields"].as_array_mut().unwrap();
-    for (id, start, len, kind, allowed) in [
-        ("seq", 4, 2, "numeric", vec![]),
-        ("kind", 6, 1, "numeric", vec!["1", "2"]),
-        ("other", 7, 1, "alphanumeric", vec!["A"]),
-    ] {
-        let mut f = base.clone();
-        f["id"] = json!(id);
-        f["physical"]["start"] = json!(start);
-        f["physical"]["length"] = json!(len);
-        f["physical"]["type"] = json!(kind);
-        f["constraints"] = if allowed.is_empty() {
-            json!([])
-        } else {
-            json!([{"kind":"allowed_values","target":"logical","values":allowed}])
-        };
-        fields.push(f);
-    }
-    target["record_key"]["fields"] = json!(["event", "seq"]);
-    owner["joins"] = json!([{"id":"initial","target_trace":"T","source_fields":["event"],"target_fields":["event"],"cardinality":"zero_or_many","scope":"history_including_current","namespace_parameters":["sending_ulss"],
-        "on_missing_record":{"policy":"violation","error_code":"E_SYNTHETIC_RELATED_MISSING","diagnostic":{"code":"E_SYNTHETIC_RELATED_MISSING","message_template":"Missing related record."}},
-        "on_missing_trace":{"policy":"unknown","diagnostic":{"code":"W_SYNTHETIC_HISTORY_INPUT","message_template":"History input unavailable."}}}]);
-    owner["rules"] = json!([{"id":"initial-required","when":{"const":true},"assertions":[{"kind":"set_exists","join":"initial","predicate":{"eq":{"ref":{"field":"kind"},"value":"1"}}}],"error_code":"E_SYNTHETIC_INITIAL_HISTORY","message_template":"Initial evaluation required."}]);
-    v["traces"] = json!([owner, target]);
-    v
+    history_schema::raw()
 }
 struct Fixture {
     dir: tempfile::TempDir,
@@ -931,4 +870,105 @@ fn absent_source_in_explicit_snapshot_is_preserved_with_consent() {
     );
     let (result, _) = execute(&f, &repo, request);
     approve(result);
+}
+
+/// U-CAD-03: the read-only preflight binds archive, key and namespace exactly
+/// as the run does, and reports the generation the run will observe.
+#[test]
+fn snapshot_preflight_reports_the_base_the_run_observes_and_writes_nothing() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let service = HistoricalValidationService::new(&f.service, &repo, &protector);
+    let request = f.request("T1", "501", 1, "E01\n", Some("E01011A\n"));
+    let parameters = request.validation.parameters.clone();
+    let check = |parameters: &BTreeMap<String, NamespaceValue>, id: &str| {
+        service.preflight_snapshot(&key(), parameters, id)
+    };
+    let first = check(&parameters, "T1").unwrap();
+    assert_eq!(
+        (first.base_generation, first.year, first.quarter),
+        (None, 2026, 1)
+    );
+    // Preflight twice: still nothing written for the namespace.
+    assert_eq!(check(&parameters, "T1").unwrap(), first);
+    let (outcome, _) = execute(&f, &repo, request);
+    let HistoricalValidationOutcome::Preview(preview) = &outcome else {
+        panic!("expected real preview")
+    };
+    assert_eq!(preview.review().base_generation(), first.base_generation);
+    approve(outcome);
+    let request = f.request("T2", "501", 2, "E01\n", Some("E01011A\n"));
+    let second = check(&request.validation.parameters, "T2").unwrap();
+    assert_eq!(second.base_generation, Some(SnapshotRevision::new(1)));
+    assert_eq!(second.quarter, 2);
+    let (outcome, _) = execute(&f, &repo, request);
+    let HistoricalValidationOutcome::Preview(preview) = &outcome else {
+        panic!("expected real preview")
+    };
+    assert_eq!(preview.review().base_generation(), second.base_generation);
+    // Another namespace has its own, still empty, history line.
+    let other = f.request("T3", "502", 1, "E01\n", None);
+    assert_eq!(
+        check(&other.validation.parameters, "T3")
+            .unwrap()
+            .base_generation,
+        None
+    );
+}
+
+#[test]
+fn snapshot_preflight_rejects_a_foreign_key_and_bindings_the_run_rejects() {
+    struct Other;
+    impl PersistenceKeyProvider for Other {
+        fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
+            Ok(Arc::new(PersistenceKey::new(vec![0xbb; 32])?))
+        }
+    }
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let good = f
+        .request("T1", "501", 1, "E01\n", None)
+        .validation
+        .parameters;
+    // Same Key ID, other 32 bytes: the archive audit refuses it.
+    let foreign = IdentityProtector::preflight(Some(KEY), &Other, None).unwrap();
+    assert!(matches!(
+        HistoricalValidationService::new(&f.service, &repo, &foreign).preflight_snapshot(
+            &key(),
+            &good,
+            "T1"
+        ),
+        Err(HistoricalValidationError::Protection(
+            ProtectionError::KeyMismatch
+        ))
+    ));
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let service = HistoricalValidationService::new(&f.service, &repo, &protector);
+    for id in ["", " T1", "T1 "] {
+        assert!(matches!(
+            service.preflight_snapshot(&key(), &good, id),
+            Err(HistoricalValidationError::InvalidRequest)
+        ));
+    }
+    let mut unknown = good.clone();
+    unknown.insert("unknown".into(), NamespaceValue::Integer(1));
+    let mut retyped = good.clone();
+    retyped.insert("year".into(), NamespaceValue::String("2026".into()));
+    let mut missing = good.clone();
+    missing.remove("quarter");
+    for parameters in [unknown, retyped, missing] {
+        assert!(matches!(
+            service.preflight_snapshot(&key(), &parameters, "T1"),
+            Err(HistoricalValidationError::Approval(_))
+        ));
+    }
+    let foreign_schema = SchemaKey {
+        flow_id: FlowId("HISTORY-SYNTHETIC".into()),
+        version: SchemaVersion("v2".into()),
+    };
+    assert!(matches!(
+        service.preflight_snapshot(&foreign_schema, &good, "T1"),
+        Err(HistoricalValidationError::Resolution(_))
+    ));
 }

@@ -387,6 +387,25 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
             "history_candidate_decide",
             json!({"schemaVersion":1,"candidate":candidate,"confirmation":"APPROVE 1 00","decision":"approve"}),
         ),
+        // U-CAD-03: the picker answers the input file, which is no key; no
+        // archive is ever verified here and the synthetic schema has no
+        // historical profile. Every answer stays typed.
+        ("history_archive_state", json!({"schemaVersion":1})),
+        (
+            "history_key_choose",
+            json!({"schemaVersion":1,"key_id":"synthetic-key"}),
+        ),
+        ("history_archive_choose", json!({"schemaVersion":1})),
+        (
+            "history_namespace_parameters",
+            json!({"schemaVersion":1,"schema_ref":schema_ref}),
+        ),
+        (
+            "history_namespace_check",
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":"5".repeat(32),
+                "submission_id":"T1","values":[{"schemaVersion":1,"parameter_id":"year",
+                "value":{"schemaVersion":1,"kind":"integer","text":"2026"}}]}),
+        ),
     ];
     (s, seeds)
 }
@@ -557,7 +576,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 34, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 39, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

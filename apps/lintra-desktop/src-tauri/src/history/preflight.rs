@@ -1,0 +1,730 @@
+//! Preflight of archive, key and namespace for the historical CAD run
+//! (U-CAD-03, G-CADUI1; contract `docs/migration/ipc-v1/HISTORY.md`).
+//!
+//! Key file and archive folder are chosen in native dialogs opened by Rust;
+//! the renderer sends only the non-secret Key ID (D06), opaque references and
+//! the submission ID, and never receives a path. The checks are the core's:
+//! - `FilePersistenceKeyProvider::load` (32-byte file, safe source);
+//! - `SQLitePersistenceAdapter::open`, which verifies header, integrity and
+//!   the archive's HMAC protection audit against the key (no create, no
+//!   migration, no repair);
+//! - `HistoricalValidationService::preflight_snapshot`, the same binding of
+//!   namespace and period the run performs, on the catalog schema resolved
+//!   as a historical snapshot (the ordinary compiler subset of a Full plan
+//!   refuses persistence capabilities, so a CAD schema never reaches a plan).
+//!
+//! Invariants:
+//! - an archive is held only together with the key that verified it: a new
+//!   key choice drops it, and a rejected choice leaves no archive;
+//! - a rejection names the core error it comes from; nothing is inferred;
+//! - an archive is never created here: new archives belong to the per-account
+//!   root provisioning (U-OPS-03) or `lintra history init`.
+use super::hex32;
+use crate::configuration::{fields, handle, parameter_value};
+use crate::ipc::{self, ErrorCode};
+use lintra::{
+    FileKeyError, FilePersistenceKeyProvider, HistoricalValidationError,
+    HistoricalValidationService, InMemorySchemaRepository, JoinParameterValue, NamespaceValue,
+    ParameterDefinition, PersistenceError, ProtectionError, RawFlowSchema, RawResolvedEncoding,
+    SQLitePersistenceAdapter, SchemaCompiler, SchemaKey, SchemaRegistry, ValidationService,
+};
+use serde_json::{Map, Value, json};
+use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
+
+/// Longest Key ID, submission ID or parameter ID accepted on the wire; the
+/// core applies its own rules (no surrounding space, no control character).
+const MAX_TEXT: usize = 128;
+/// Most namespace values in one check; profiles declare a handful.
+const MAX_VALUES: usize = 32;
+
+fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
+    payload
+        .get(name)
+        .and_then(Value::as_str)
+        .filter(|t| !t.is_empty() && t.len() <= MAX_TEXT && !t.chars().any(char::is_control))
+        .map(str::to_owned)
+        .ok_or(ErrorCode::InvalidMessage)
+}
+
+/// `[{schemaVersion, parameter_id, value}]`, each ID once.
+fn values(payload: &Value) -> Result<BTreeMap<String, JoinParameterValue>, ErrorCode> {
+    let list = payload
+        .as_array()
+        .filter(|l| l.len() <= MAX_VALUES)
+        .ok_or(ErrorCode::InvalidMessage)?;
+    let mut values = BTreeMap::new();
+    for entry in list {
+        let entry = entry.as_object().ok_or(ErrorCode::InvalidMessage)?;
+        ipc::version(entry)?;
+        fields(entry, &["parameter_id", "value"])?;
+        let id = text(entry, "parameter_id")?;
+        if values
+            .insert(id, parameter_value(&entry["value"])?)
+            .is_some()
+        {
+            return Err(ErrorCode::InvalidMessage);
+        }
+    }
+    Ok(values)
+}
+
+pub(crate) enum PreflightRequest {
+    State,
+    ChooseKey {
+        key_id: String,
+    },
+    ChooseArchive,
+    Parameters {
+        schema_ref: String,
+    },
+    Namespace {
+        schema_ref: String,
+        archive_ref: String,
+        submission_id: String,
+        values: BTreeMap<String, JoinParameterValue>,
+    },
+}
+impl PreflightRequest {
+    pub(crate) fn decode(operation: &str, payload: &Map<String, Value>) -> Result<Self, ErrorCode> {
+        ipc::version(payload)?;
+        match operation {
+            "history_archive_state" => {
+                fields(payload, &[])?;
+                Ok(Self::State)
+            }
+            "history_key_choose" => {
+                fields(payload, &["key_id"])?;
+                Ok(Self::ChooseKey {
+                    key_id: text(payload, "key_id")?,
+                })
+            }
+            "history_archive_choose" => {
+                fields(payload, &[])?;
+                Ok(Self::ChooseArchive)
+            }
+            "history_namespace_parameters" => {
+                fields(payload, &["schema_ref"])?;
+                Ok(Self::Parameters {
+                    schema_ref: handle(payload, "schema_ref")?,
+                })
+            }
+            "history_namespace_check" => {
+                fields(
+                    payload,
+                    &["schema_ref", "archive_ref", "submission_id", "values"],
+                )?;
+                Ok(Self::Namespace {
+                    schema_ref: handle(payload, "schema_ref")?,
+                    archive_ref: hex32(&payload["archive_ref"])?,
+                    submission_id: text(payload, "submission_id")?,
+                    values: values(&payload["values"])?,
+                })
+            }
+            _ => Err(ErrorCode::UnknownOperation),
+        }
+    }
+    /// The catalog schema a namespace request names, if any.
+    pub(crate) fn schema_ref(&self) -> Option<&str> {
+        match self {
+            Self::Parameters { schema_ref } | Self::Namespace { schema_ref, .. } => {
+                Some(schema_ref)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Native pickers of the owning window (`state::Native`).
+pub(crate) trait Pickers {
+    fn key_file(&self) -> Result<Option<PathBuf>, ErrorCode>;
+    fn archive_folder(&self) -> Result<Option<PathBuf>, ErrorCode>;
+}
+
+struct Key {
+    key_id: String,
+    /// Canonical path, kept only for the key-inside-archive check.
+    path: PathBuf,
+    provider: FilePersistenceKeyProvider,
+}
+struct Archive {
+    reference: String,
+    storage_format: u32,
+    repository: SQLitePersistenceAdapter,
+}
+
+/// Key and archive of one application instance.
+#[derive(Default)]
+pub(crate) struct Preflight {
+    key: Option<Key>,
+    archive: Option<Archive>,
+}
+
+fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
+    Ok(match error {
+        FileKeyError::InvalidKeyId => "key_id_invalid",
+        FileKeyError::InvalidSource => "key_source_invalid",
+        FileKeyError::Unavailable => "key_unavailable",
+        FileKeyError::UnsafeSource => "key_unsafe",
+        FileKeyError::ChangedSource => "key_changed",
+        FileKeyError::InvalidLength => "key_length",
+        _ => return Err(ErrorCode::TechnicalFailure),
+    })
+}
+
+fn protection_reason(error: &ProtectionError) -> &'static str {
+    match error {
+        ProtectionError::KeyMismatch => "key_mismatch",
+        _ => "protection_incompatible",
+    }
+}
+
+/// Storage failures the operator can act on; any other is technical.
+fn storage_reason(error: &PersistenceError) -> Result<&'static str, ErrorCode> {
+    Ok(match error {
+        PersistenceError::StorageUninitialized => "archive_missing",
+        PersistenceError::UnrecognizedStorage => "archive_unrecognized",
+        PersistenceError::CorruptStorage => "archive_corrupt",
+        PersistenceError::UnsafeStorageLocation => "archive_unsafe",
+        PersistenceError::UnsupportedStorageFilesystem => "archive_filesystem",
+        PersistenceError::UnsupportedStorageVersion { .. } => "archive_version",
+        PersistenceError::StorageUpgradeRequired { .. } => "archive_upgrade_required",
+        PersistenceError::StorageBusy => "archive_busy",
+        PersistenceError::StorageUnavailable => "archive_unavailable",
+        PersistenceError::Protection(error) => protection_reason(error),
+        _ => return Err(ErrorCode::TechnicalFailure),
+    })
+}
+
+fn preflight_reason(error: &HistoricalValidationError) -> Result<&'static str, ErrorCode> {
+    Ok(match error {
+        HistoricalValidationError::InvalidRequest => "invalid_request",
+        HistoricalValidationError::Resolution(_) => "not_historical",
+        HistoricalValidationError::Approval(_) => "invalid_binding",
+        HistoricalValidationError::Protection(error) => protection_reason(error),
+        HistoricalValidationError::Persistence(error) => storage_reason(error)?,
+        _ => return Err(ErrorCode::TechnicalFailure),
+    })
+}
+
+impl Preflight {
+    fn snapshot(&self, rejection: Option<&str>) -> Value {
+        json!({"schemaVersion":1,
+            "key":self.key.as_ref().map(|k| json!({"schemaVersion":1,"key_id":k.key_id})),
+            "archive":self.archive.as_ref().map(|a| json!({"schemaVersion":1,
+                "archive_ref":a.reference,"storage_format":a.storage_format.to_string()})),
+            "rejection":rejection})
+    }
+
+    pub(crate) fn dispatch(
+        &mut self,
+        request: PreflightRequest,
+        request_id: &str,
+        pickers: &dyn Pickers,
+        schema: Option<(SchemaKey, RawFlowSchema)>,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        let payload = match request {
+            PreflightRequest::State => self.snapshot(None),
+            PreflightRequest::ChooseKey { key_id } => {
+                let Some(path) = pickers.key_file()? else {
+                    return ipc::response(request_id, self.snapshot(None));
+                };
+                // The archive was verified with the previous key only.
+                self.archive = None;
+                self.key = None;
+                let loaded = fs::canonicalize(&path)
+                    .map_err(|_| FileKeyError::Unavailable)
+                    .and_then(|canonical| {
+                        Ok((canonical, FilePersistenceKeyProvider::load(&key_id, &path)?))
+                    });
+                match loaded {
+                    Ok((path, provider)) => {
+                        self.key = Some(Key {
+                            key_id,
+                            path,
+                            provider,
+                        });
+                        self.snapshot(None)
+                    }
+                    Err(error) => self.snapshot(Some(key_reason(error)?)),
+                }
+            }
+            PreflightRequest::ChooseArchive => {
+                let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
+                let Some(root) = pickers.archive_folder()? else {
+                    return ipc::response(request_id, self.snapshot(None));
+                };
+                self.archive = None;
+                let opened = (|| {
+                    // As the CLI: the key file must not live inside the archive.
+                    let canonical = fs::canonicalize(&root).map_err(|_| "archive_unavailable")?;
+                    if key.path.starts_with(&canonical) {
+                        return Err("key_inside_archive");
+                    }
+                    let repository =
+                        SQLitePersistenceAdapter::open(&root, Some(&key.key_id), &key.provider)
+                            .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?;
+                    let storage_format = repository
+                        .settings()
+                        .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?
+                        .format_version;
+                    Ok((repository, storage_format))
+                })();
+                match opened {
+                    Ok((repository, storage_format)) => {
+                        let mut nonce = [0u8; 16];
+                        getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
+                        self.archive = Some(Archive {
+                            reference: nonce.iter().map(|b| format!("{b:02x}")).collect(),
+                            storage_format,
+                            repository,
+                        });
+                        self.snapshot(None)
+                    }
+                    Err(reason) => self.snapshot(Some(reason)),
+                }
+            }
+            PreflightRequest::Parameters { schema_ref } => {
+                // The caller resolved `schema_ref` to its catalog entry.
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                parameters(&schema_ref, &key, raw)?
+            }
+            PreflightRequest::Namespace {
+                archive_ref,
+                submission_id,
+                values,
+                ..
+            } => {
+                let archive = self
+                    .archive
+                    .as_ref()
+                    .filter(|a| a.reference == archive_ref)
+                    .ok_or(ErrorCode::StaleContext)?;
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                namespace(archive, &key, raw, &values, &submission_id)?
+            }
+        };
+        ipc::response(request_id, payload)
+    }
+}
+
+/// One acquired raw snapshot of the catalog entry, as the worker registry
+/// (`jobs::registry`): resolution and binding see exactly this schema.
+fn registry(raw: RawFlowSchema) -> Result<Arc<SchemaRegistry>, ErrorCode> {
+    let mut repository = InMemorySchemaRepository::new();
+    repository
+        .insert(raw)
+        .map_err(|_| ErrorCode::TechnicalFailure)?;
+    Ok(Arc::new(SchemaRegistry::new(
+        Arc::new(repository),
+        SchemaCompiler,
+        RawResolvedEncoding::Utf8,
+    )))
+}
+
+/// Namespace parameters the historical profile declares, in the shape of the
+/// plan descriptors (`parameter_id`, `value_kind`); domains stay in the core.
+fn parameters(schema_ref: &str, key: &SchemaKey, raw: RawFlowSchema) -> Result<Value, ErrorCode> {
+    Ok(match registry(raw)?.resolve_historical_snapshot(key) {
+        Ok(resolved) => {
+            let parameters: Vec<Value> = resolved
+                .profile()
+                .parameters()
+                .iter()
+                .map(|p| {
+                    let (id, kind) = match p {
+                        ParameterDefinition::String { id, .. } => (id, "text"),
+                        ParameterDefinition::Integer { id, .. } => (id, "integer"),
+                    };
+                    json!({"schemaVersion":1,"parameter_id":id,"value_kind":kind})
+                })
+                .collect();
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":parameters,"rejection":null})
+        }
+        Err(_) => json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":null,
+            "rejection":"not_historical"}),
+    })
+}
+
+/// Namespace preflight: archive, key and typed values bound by the core
+/// exactly as `validate_snapshot` binds them.
+fn namespace(
+    archive: &Archive,
+    key: &SchemaKey,
+    raw: RawFlowSchema,
+    values: &BTreeMap<String, JoinParameterValue>,
+    submission_id: &str,
+) -> Result<Value, ErrorCode> {
+    let rejected = |reason: &str| json!({"schemaVersion":1,"preflight":null,"rejection":reason});
+    let mut parameters = BTreeMap::new();
+    for (id, value) in values {
+        let value = match value {
+            JoinParameterValue::Text(text) => NamespaceValue::String(text.clone()),
+            // Same conversion as the core text path; out of i64 is a binding
+            // the core refuses too.
+            JoinParameterValue::Integer(value) => match value.to_string().parse() {
+                Ok(value) => NamespaceValue::Integer(value),
+                Err(_) => return Ok(rejected("invalid_binding")),
+            },
+        };
+        parameters.insert(id.clone(), value);
+    }
+    let validation = ValidationService::new(registry(raw)?);
+    let service = HistoricalValidationService::new(
+        &validation,
+        &archive.repository,
+        archive.repository.protector(),
+    );
+    Ok(
+        match service.preflight_snapshot(key, &parameters, submission_id) {
+            Ok(found) => json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
+                "archive_ref":archive.reference,
+                "base_generation":found.base_generation.map(|r| r.value().to_string()),
+                "year":found.year,"quarter":found.quarter},"rejection":null}),
+            Err(error) => rejected(preflight_reason(&error)?),
+        },
+    )
+}
+
+/// Synthetic key and archive on the qualified workspace volume (the core
+/// refuses temporary filesystems). Public fixed bytes only.
+#[cfg(test)]
+pub(crate) mod fixture {
+    use super::Pickers;
+    use crate::ipc::ErrorCode;
+    use lintra::{FilePersistenceKeyProvider, SQLitePersistenceAdapter};
+    use std::{
+        fs,
+        io::Write,
+        os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+        path::PathBuf,
+    };
+
+    pub(crate) const KEY_ID: &str = "synthetic-history-key";
+    pub(crate) const KEY: &[u8; 32] = b"PUBLIC-SYNTHETIC-HISTORY-KEY-001";
+
+    pub(crate) struct Files {
+        pub dir: tempfile::TempDir,
+        pub key: PathBuf,
+        pub archive: PathBuf,
+    }
+    impl Files {
+        /// A private folder holding one file with these bytes.
+        pub(crate) fn key_file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+            let folder = self.dir.path().join(name);
+            fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
+            let path = folder.join("hmac.key");
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&path)
+                .unwrap()
+                .write_all(bytes)
+                .unwrap();
+            path
+        }
+    }
+    /// An empty archive created by the core with the synthetic key.
+    pub(crate) fn files() -> Files {
+        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/history-preflight-tests");
+        fs::create_dir_all(&base).unwrap();
+        let mut files = Files {
+            dir: tempfile::tempdir_in(base).unwrap(),
+            key: PathBuf::new(),
+            archive: PathBuf::new(),
+        };
+        files.key = files.key_file("keys", KEY);
+        files.archive = files.dir.path().join("archive");
+        let provider = FilePersistenceKeyProvider::load(KEY_ID, &files.key).unwrap();
+        SQLitePersistenceAdapter::create(&files.archive, Some(KEY_ID), &provider).unwrap();
+        files
+    }
+    /// What the native dialogs would answer.
+    pub(crate) struct Picks {
+        pub key: Option<PathBuf>,
+        pub archive: Option<PathBuf>,
+    }
+    impl Pickers for Picks {
+        fn key_file(&self) -> Result<Option<PathBuf>, ErrorCode> {
+            Ok(self.key.clone())
+        }
+        fn archive_folder(&self) -> Result<Option<PathBuf>, ErrorCode> {
+            Ok(self.archive.clone())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fixture::{KEY_ID, Picks, files};
+    use super::*;
+
+    fn decode(operation: &str, payload: Value) -> Result<PreflightRequest, ErrorCode> {
+        PreflightRequest::decode(operation, payload.as_object().unwrap())
+    }
+    fn run(slot: &mut Preflight, request: PreflightRequest, picks: &Picks) -> Value {
+        let bytes = slot.dispatch(request, "t", picks, None).unwrap();
+        serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone()
+    }
+    fn key(slot: &mut Preflight, id: &str, path: Option<PathBuf>) -> Value {
+        let picks = Picks {
+            key: path,
+            archive: None,
+        };
+        run(
+            slot,
+            PreflightRequest::ChooseKey { key_id: id.into() },
+            &picks,
+        )
+    }
+    fn archive(slot: &mut Preflight, path: Option<PathBuf>) -> Result<Value, ErrorCode> {
+        let picks = Picks {
+            key: None,
+            archive: path,
+        };
+        let bytes = slot.dispatch(PreflightRequest::ChooseArchive, "t", &picks, None)?;
+        Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+    }
+
+    #[test]
+    fn decode_accepts_only_exact_versioned_dtos() {
+        let ok = |op: &str, payload: Value| decode(op, payload).is_ok();
+        let archive_ref = "0".repeat(32);
+        let value = |kind: &str, text: &str| json!({"schemaVersion":1,"kind":kind,"text":text});
+        let entry = |id: &str, kind: &str, text: &str| json!({"schemaVersion":1,"parameter_id":id,"value":value(kind, text)});
+        let check = |values: Value| {
+            json!({"schemaVersion":1,"schema_ref":"i_schema_0","archive_ref":archive_ref,
+                "submission_id":"T1","values":values})
+        };
+        let with = |mut payload: Value, name: &str, field: Value| {
+            payload[name] = field;
+            payload
+        };
+        assert!(ok("history_archive_state", json!({"schemaVersion":1})));
+        assert!(ok("history_archive_choose", json!({"schemaVersion":1})));
+        assert!(ok(
+            "history_key_choose",
+            json!({"schemaVersion":1,"key_id":KEY_ID})
+        ));
+        assert!(ok(
+            "history_namespace_parameters",
+            json!({"schemaVersion":1,"schema_ref":"i_schema_0"})
+        ));
+        assert!(ok("history_namespace_check", check(json!([]))));
+        let Ok(PreflightRequest::Namespace { values, .. }) = decode(
+            "history_namespace_check",
+            check(json!([
+                entry("unit", "text", "501"),
+                entry("year", "integer", "2026")
+            ])),
+        ) else {
+            panic!("expected a namespace check")
+        };
+        assert_eq!(values["unit"], JoinParameterValue::Text("501".into()));
+        assert_eq!(
+            values["year"],
+            JoinParameterValue::Integer("2026".parse().unwrap())
+        );
+        let many: Vec<Value> = (0..33)
+            .map(|i| entry(&format!("p{i}"), "text", "x"))
+            .collect();
+        for (op, payload, code) in [
+            (
+                "history_archive_choose",
+                json!({"schemaVersion":1,"path":"/x"}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":KEY_ID,"path":"/k"}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":""}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":"a\nb"}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":"k".repeat(129)}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":1,"key_id":7}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_key_choose",
+                json!({"schemaVersion":2,"key_id":KEY_ID}),
+                ErrorCode::UnsupportedVersion,
+            ),
+            (
+                "history_namespace_parameters",
+                json!({"schemaVersion":1,"schema_ref":"../x"}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                with(check(json!([])), "archive_ref", json!("A".repeat(32))),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                with(check(json!([])), "path", json!("/x")),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                with(check(json!([])), "submission_id", json!("")),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!({})),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!([
+                    entry("year", "integer", "2026"),
+                    entry("year", "integer", "2027")
+                ])),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!([entry("year", "integer", "2026.0")])),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!([entry("year", "number", "2026")])),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!([with(
+                    entry("year", "integer", "1"),
+                    "extra",
+                    json!(1)
+                )])),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!(many)),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                "history_namespace_check",
+                check(json!([with(
+                    entry("year", "integer", "1"),
+                    "schemaVersion",
+                    json!(2)
+                )])),
+                ErrorCode::UnsupportedVersion,
+            ),
+            (
+                "history_archive_create",
+                json!({"schemaVersion":1}),
+                ErrorCode::UnknownOperation,
+            ),
+        ] {
+            assert_eq!(decode(op, payload).err(), Some(code), "{op}");
+        }
+    }
+
+    #[test]
+    fn key_and_archive_are_verified_by_the_core_and_no_path_crosses() {
+        let files = files();
+        let mut slot = Preflight::default();
+        let empty = json!({"schemaVersion":1,"key":null,"archive":null,"rejection":null});
+        assert_eq!(
+            run(
+                &mut slot,
+                PreflightRequest::State,
+                &Picks {
+                    key: None,
+                    archive: None
+                }
+            ),
+            empty
+        );
+        // No archive before a key, and a cancelled dialog changes nothing.
+        assert_eq!(
+            archive(&mut slot, Some(files.archive.clone())).err(),
+            Some(ErrorCode::InvalidState)
+        );
+        assert_eq!(key(&mut slot, KEY_ID, None), empty);
+        // The core's own key rules: identifier and exact length.
+        assert_eq!(
+            key(&mut slot, " spaced", Some(files.key.clone()))["rejection"],
+            "key_id_invalid"
+        );
+        let short = files.key_file("short", &[7; 31]);
+        assert_eq!(
+            key(&mut slot, KEY_ID, Some(short))["rejection"],
+            "key_length"
+        );
+        let loaded = key(&mut slot, KEY_ID, Some(files.key.clone()));
+        assert_eq!(loaded["key"], json!({"schemaVersion":1,"key_id":KEY_ID}));
+        assert_eq!(loaded["rejection"], Value::Null);
+        // A folder that is not an archive, and the key folder itself.
+        // A folder that is not private, then a private one with no archive.
+        let open = files.dir.path().join("open");
+        fs::create_dir(&open).unwrap();
+        assert_eq!(
+            archive(&mut slot, Some(open)).unwrap()["rejection"],
+            "archive_unsafe"
+        );
+        let plain = files.dir.path().join("plain");
+        std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700)
+            .create(&plain)
+            .unwrap();
+        assert_eq!(
+            archive(&mut slot, Some(plain)).unwrap()["rejection"],
+            "archive_missing"
+        );
+        let key_folder = files.key.parent().unwrap().to_owned();
+        assert_eq!(
+            archive(&mut slot, Some(key_folder)).unwrap()["rejection"],
+            "key_inside_archive"
+        );
+        let verified = archive(&mut slot, Some(files.archive.clone())).unwrap();
+        assert_eq!(verified["rejection"], Value::Null);
+        let reference = verified["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(hex32(&json!(reference)).is_ok());
+        assert_eq!(verified["archive"]["storage_format"], "3");
+        let text = verified.to_string();
+        assert!(!text.contains(files.dir.path().to_str().unwrap()));
+        assert!(!text.contains("hmac.key"));
+        // A new verification gives a new reference.
+        let again = archive(&mut slot, Some(files.archive.clone())).unwrap();
+        assert_ne!(
+            again["archive"]["archive_ref"],
+            verified["archive"]["archive_ref"]
+        );
+        // Other 32 bytes under the same Key ID: the archive audit refuses them,
+        // and the archive verified with the previous key is gone.
+        let other = files.key_file("other", &[0x5a; 32]);
+        let reloaded = key(&mut slot, KEY_ID, Some(other));
+        assert_eq!(reloaded["archive"], Value::Null);
+        let mismatch = archive(&mut slot, Some(files.archive.clone())).unwrap();
+        assert_eq!(mismatch["rejection"], "key_mismatch");
+        assert_eq!(mismatch["archive"], Value::Null);
+        // A rejected key leaves no key at all.
+        assert_eq!(
+            key(&mut slot, KEY_ID, Some(files.dir.path().join("absent")))["key"],
+            Value::Null
+        );
+    }
+}

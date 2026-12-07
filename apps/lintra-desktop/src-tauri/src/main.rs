@@ -45,6 +45,22 @@ impl state::Native for WindowNative<'_> {
         self.live(native_picker::choose(self.window)?)
     }
 }
+impl history::preflight::Pickers for WindowNative<'_> {
+    fn key_file(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
+        self.live(native_picker::pick(
+            self.window,
+            "Seleziona il file della chiave",
+            false,
+        )?)
+    }
+    fn archive_folder(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
+        self.live(native_picker::pick(
+            self.window,
+            "Seleziona la cartella dell'archivio storico",
+            true,
+        )?)
+    }
+}
 impl exports::ExportDialogs for WindowNative<'_> {
     fn save(&self, extension: &str) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
         self.live(native_picker::save(self.window, extension)?)

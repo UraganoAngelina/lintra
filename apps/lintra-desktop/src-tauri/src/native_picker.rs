@@ -3,8 +3,20 @@ use crate::ipc::ErrorCode;
 use std::path::PathBuf;
 use tauri::WebviewWindow;
 
-#[cfg(target_os = "linux")]
+/// Input file of a validation plan.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
+    pick(window, "Seleziona il file di input", false)
+}
+
+/// One existing file, or one existing folder when `folder` (the historical
+/// archive, U-CAD-03). The selection never leaves Rust.
+#[cfg(target_os = "linux")]
+pub(crate) fn pick(
+    window: &WebviewWindow,
+    title: &str,
+    folder: bool,
+) -> Result<Option<PathBuf>, ErrorCode> {
     use gtk::prelude::*;
     if !gtk::is_initialized_main_thread() {
         return Err(ErrorCode::TechnicalFailure);
@@ -12,16 +24,24 @@ pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCod
     let parent = window
         .gtk_window()
         .map_err(|_| ErrorCode::TechnicalFailure)?;
-    choose_gtk(parent.upcast_ref())
+    choose_gtk(parent.upcast_ref(), title, folder)
 }
 
 #[cfg(target_os = "linux")]
-fn choose_gtk(parent: &gtk::Window) -> Result<Option<PathBuf>, ErrorCode> {
+fn choose_gtk(
+    parent: &gtk::Window,
+    title: &str,
+    folder: bool,
+) -> Result<Option<PathBuf>, ErrorCode> {
     use gtk::prelude::*;
     let dialog = gtk::FileChooserDialog::with_buttons(
-        Some("Seleziona il file di input"),
+        Some(title),
         Some(parent),
-        gtk::FileChooserAction::Open,
+        if folder {
+            gtk::FileChooserAction::SelectFolder
+        } else {
+            gtk::FileChooserAction::Open
+        },
         &[
             ("Annulla", gtk::ResponseType::Cancel),
             ("Seleziona", gtk::ResponseType::Accept),
@@ -32,6 +52,9 @@ fn choose_gtk(parent: &gtk::Window) -> Result<Option<PathBuf>, ErrorCode> {
     dialog.set_select_multiple(false);
     dialog.set_local_only(true);
     dialog.set_preview_widget_active(false);
+    // An archive folder is chosen, never made here: a new folder would not
+    // be private, and archive creation is explicit elsewhere.
+    dialog.set_create_folders(false);
     let response = dialog.run();
     let path = if response == gtk::ResponseType::Accept {
         dialog
@@ -184,7 +207,7 @@ mod tests {
             }
             gtk::glib::ControlFlow::Continue
         });
-        let result = choose_gtk(&parent);
+        let result = choose_gtk(&parent, "Seleziona il file di input", false);
         accept.remove();
         timeout.remove();
         parent.close();
@@ -201,7 +224,7 @@ mod tests {
             unsafe { closing.destroy() };
             gtk::glib::ControlFlow::Continue
         });
-        let cancelled = choose_gtk(&parent);
+        let cancelled = choose_gtk(&parent, "Seleziona il file di input", false);
         close.remove();
         parent.close();
         assert_eq!(cancelled.unwrap(), None);
@@ -209,7 +232,11 @@ mod tests {
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
+pub(crate) fn pick(
+    window: &WebviewWindow,
+    title: &str,
+    folder: bool,
+) -> Result<Option<PathBuf>, ErrorCode> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
         Win32::{
@@ -217,7 +244,7 @@ pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCod
             System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree},
             UI::Shell::*,
         },
-        core::{HRESULT, w},
+        core::{HRESULT, HSTRING},
     };
     let owner = window.hwnd().map_err(|_| ErrorCode::TechnicalFailure)?;
     // SAFETY: the owning Tauri/WebView GUI thread already has its COM apartment.
@@ -227,14 +254,18 @@ pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCod
         (|| {
             let dialog: IFileOpenDialog =
                 CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+            let kind = if folder {
+                FOS_PICKFOLDERS
+            } else {
+                FOS_FILEMUSTEXIST
+            };
             dialog.SetOptions(
-                FOS_FORCEFILESYSTEM
-                    | FOS_FILEMUSTEXIST
+                kind | FOS_FORCEFILESYSTEM
                     | FOS_PATHMUSTEXIST
                     | FOS_NOCHANGEDIR
                     | FOS_DONTADDTORECENT,
             )?;
-            dialog.SetTitle(w!("Seleziona il file di input"))?;
+            dialog.SetTitle(&HSTRING::from(title))?;
             if let Err(error) = dialog.Show(Some(owner)) {
                 if error.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
                     return Ok(None);
@@ -327,6 +358,10 @@ pub(crate) fn confirm(
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(crate) fn choose(_: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
+    Err(ErrorCode::TechnicalFailure)
+}
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+pub(crate) fn pick(_: &WebviewWindow, _: &str, _: bool) -> Result<Option<PathBuf>, ErrorCode> {
     Err(ErrorCode::TechnicalFailure)
 }
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]

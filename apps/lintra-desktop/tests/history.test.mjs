@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
-import { historyCandidateState, historyCandidateDecide, encodeRequest, IpcError } from "../src/ipc.ts";
+import { historyCandidateState, historyCandidateDecide, encodeRequest, IpcError,
+  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck } from "../src/ipc.ts";
 
 // U-CAD-02: historical candidate DTOs (docs/migration/ipc-v1/HISTORY.md).
 globalThis.window = { crypto: globalThis.crypto };
@@ -101,4 +102,83 @@ test("Rust errors on a candidate keep their technical codes", async () => {
     });
     await rejects(historyCandidateDecide(candidate, confirmation, "approve"), code);
   }
+});
+
+// U-CAD-03: archive, key and namespace preflight.
+const archiveRef = "c".repeat(32);
+const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: null, rejection: null };
+const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" } };
+const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
+const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, base_generation: null, year: 2026, quarter: 1 }, rejection: null };
+const values = [{ parameter_id: "sending_ulss", kind: "text", text: "501" }, { parameter_id: "year", kind: "integer", text: "2026" }];
+
+test("preflight requests carry no path and replies keep their exact shape", async () => {
+  mock(nothing, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
+  assert.deepEqual(await historyArchiveState(), nothing);
+  mock(keyState, r => assert.deepEqual(r.payload, { schemaVersion: 1, key_id: "synthetic-key" }));
+  assert.deepEqual(await historyKeyChoose("synthetic-key"), keyState);
+  mock({ ...nothing, rejection: "key_length" }); assert.equal((await historyKeyChoose("synthetic-key")).rejection, "key_length");
+  mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
+  assert.deepEqual(await historyArchiveChoose(), verified);
+  mock({ ...keyState, rejection: "key_mismatch" }); assert.equal((await historyArchiveChoose()).rejection, "key_mismatch");
+  const declared = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer" }], rejection: null };
+  mock(declared, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
+  assert.deepEqual(await historyNamespaceParameters("i_schema_0"), declared);
+  const plain = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: null, rejection: "not_historical" };
+  mock(plain); assert.deepEqual(await historyNamespaceParameters("i_schema_0"), plain);
+  mock(found, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0", archive_ref: archiveRef, submission_id: "T1",
+    values: [{ schemaVersion: 1, parameter_id: "sending_ulss", value: { schemaVersion: 1, kind: "text", text: "501" } },
+      { schemaVersion: 1, parameter_id: "year", value: { schemaVersion: 1, kind: "integer", text: "2026" } }] }));
+  assert.deepEqual(await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), found);
+  const based = { ...found, preflight: { ...found.preflight, base_generation: "18446744073709551615" } };
+  mock(based); assert.equal((await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)).preflight.base_generation, "18446744073709551615");
+  mock({ schemaVersion: 1, preflight: null, rejection: "invalid_binding" });
+  assert.equal((await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)).rejection, "invalid_binding");
+});
+
+test("preflight replies outside the contract are protocol errors", async () => {
+  for (const bad of [
+    { ...nothing, rejection: "key_length" }, // a state query never carries a rejection
+    { ...verified, key: null },               // an archive without its key
+    { ...verified, archive: { ...verified.archive, path: "/x" } },
+    { ...verified, archive: { ...verified.archive, archive_ref: "C".repeat(32) } },
+    { ...verified, archive: { ...verified.archive, storage_format: 3 } },
+    { ...nothing, path: "/x" },
+  ]) { mock(bad); await rejects(historyArchiveState()); }
+  for (const bad of [{ ...keyState, rejection: "key_length" }, { ...nothing, rejection: "archive_corrupt" }]) {
+    mock(bad); await rejects(historyKeyChoose("synthetic-key"));
+  }
+  for (const bad of [nothing, { ...verified, rejection: "archive_corrupt" }, { ...keyState, rejection: "key_length" }]) {
+    mock(bad); await rejects(historyArchiveChoose());
+  }
+  for (const bad of [
+    { schemaVersion: 1, schema_ref: "i_schema_1", parameters: [], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [], rejection: "not_historical" },
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "number" }], rejection: null },
+  ]) { mock(bad); await rejects(historyNamespaceParameters("i_schema_0")); }
+  for (const bad of [
+    { ...found, rejection: "invalid_binding" },
+    { ...found, preflight: { ...found.preflight, archive_ref: "d".repeat(32) } },
+    { ...found, preflight: { ...found.preflight, year: "2026" } },
+    { ...found, preflight: { ...found.preflight, base_generation: 0 } },
+    { ...found, preflight: { ...found.preflight, path: "/x" } },
+    { schemaVersion: 1, preflight: null, rejection: "approved" },
+  ]) { mock(bad); await rejects(historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)); }
+});
+
+test("malformed preflight requests never leave the renderer", async () => {
+  let sent = 0;
+  mock(found, () => sent++);
+  for (const id of ["", "a\nb", "k".repeat(129)]) await rejects(historyKeyChoose(id));
+  await rejects(historyNamespaceParameters("../x"));
+  for (const [schemaRef, ref, id, list] of [
+    ["i_schema_0", "C".repeat(32), "T1", values],
+    ["i_schema_0", archiveRef, "", values],
+    ["i_schema_0", archiveRef, "T1", [...values, values[0]]],
+    ["i_schema_0", archiveRef, "T1", [{ parameter_id: "year", kind: "integer", text: "2026.0" }]],
+    ["i_schema_0", archiveRef, "T1", [{ parameter_id: "year", kind: "integer", text: "1", path: "/x" }]],
+    ["i_schema_0", archiveRef, "T1", Array.from({ length: 33 }, (_, i) => ({ parameter_id: `p${i}`, kind: "text", text: "x" }))],
+  ]) await rejects(historyNamespaceCheck(schemaRef, ref, id, list));
+  assert.equal(sent, 0);
+  assert.throws(() => encodeRequest("history_archive_create", "r1", { schemaVersion: 1 }), IpcError);
 });
