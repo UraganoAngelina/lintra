@@ -151,9 +151,20 @@ Il file della chiave non è mai un input ordinario. Un file caricato come
 chiave resta escluso per tutta la vita dell'istanza, anche dopo una scelta di
 chiave rifiutata o la scelta di un'altra chiave: `plan_input_choose` lo
 rifiuta con `IPC_INVALID_STATE` prima di leggerlo, e `validation_start`
-rifiuta un piano che ha un input diventato nel frattempo un suo alias. Gli alias si riconoscono con la regola che
-l'export usa per gli input (`ProtectedInput::names`): stesso percorso canonico
-e, su Unix, stesso dispositivo e inode, quindi anche gli hard link.
+rifiuta un piano che ha un input diventato nel frattempo un suo alias.
+
+Un file caricato come chiave non è nemmeno una destinazione dell'export, né
+come report né come file di riepilogo (`.summary.json`), anche quando l'export
+era stato preparato prima di caricare la chiave: `export_prepare` risponde
+`rejected` con `destination_not_allowed`, prima di ogni conferma, ed
+`export_execute` termina `failed` senza pubblicare nulla. Vale anche per le
+chiavi caricate in precedenza.
+
+Gli alias si riconoscono con la regola che l'export usa per gli input
+(`ProtectedInput::names`): stesso percorso canonico oppure stessa identità del
+file, cioè dispositivo e inode su Unix, numero di serie del volume e indice
+del file su Windows. Sono quindi coperti anche gli hard link, compresi quelli
+creati dopo il caricamento della chiave.
 
 Il namespace parte dallo schema del catalogo (`schema_ref` di `catalog_page`),
 risolto come snapshot storico. Il compilatore ordinario di un piano Full

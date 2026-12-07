@@ -20,27 +20,57 @@ use std::{
 ///
 /// Capture right after the validation, while the input has just been read
 /// (`capture`). The export then protects the input by its spelling, by the
-/// canonical path resolved at capture and, on Unix, by its file identity
-/// (device and inode, which also covers hard links). A later change of
-/// permissions or aliases therefore cannot hide the input behind another
-/// path (Codex P410-01).
+/// canonical path resolved at capture and by its file identity: device and
+/// inode on Unix, volume serial and file index on Windows, which also cover
+/// hard links. A later change of permissions or aliases therefore cannot
+/// hide the input behind another path (Codex P410-01, U-CAD-03 R3-02).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProtectedInput {
     path: PathBuf,
     canonical: Option<PathBuf>,
     identity: Option<FileIdentity>,
 }
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 type FileIdentity = (u64, u64);
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 type FileIdentity = ();
+/// Identity of the file `path` names now, following links as `fs::metadata`
+/// does; `None` when it cannot be read.
 #[cfg(unix)]
-fn file_identity(metadata: &fs::Metadata) -> Option<FileIdentity> {
+fn file_identity(path: &Path) -> Option<FileIdentity> {
     use std::os::unix::fs::MetadataExt;
+    let metadata = fs::metadata(path).ok()?;
     Some((metadata.dev(), metadata.ino()))
 }
-#[cfg(not(unix))]
-fn file_identity(_: &fs::Metadata) -> Option<FileIdentity> {
+/// Volume serial and 64-bit file index, as the key provider and the resource
+/// budget compare files (`GetFileInformationByHandle`). The handle asks for
+/// no data access and shares everything, so it works on a file another
+/// handle holds, and on a folder (backup semantics).
+#[cfg(windows)]
+fn file_identity(path: &Path) -> Option<FileIdentity> {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    use windows_sys::Win32::Storage::FileSystem::{
+        BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, GetFileInformationByHandle,
+    };
+    let file = fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)
+        .ok()?;
+    let mut info = std::mem::MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
+    // SAFETY: live owned handle and correctly sized output; read only on success.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) } == 0 {
+        return None;
+    }
+    // SAFETY: the successful OS call initialized the whole output structure.
+    let i = unsafe { info.assume_init() };
+    Some((
+        i.dwVolumeSerialNumber.into(),
+        (u64::from(i.nFileIndexHigh) << 32) | u64::from(i.nFileIndexLow),
+    ))
+}
+#[cfg(not(any(unix, windows)))]
+fn file_identity(_: &Path) -> Option<FileIdentity> {
     None
 }
 impl ProtectedInput {
@@ -50,7 +80,7 @@ impl ProtectedInput {
         Self {
             path: path.to_owned(),
             canonical: fs::canonicalize(path).ok(),
-            identity: fs::metadata(path).ok().as_ref().and_then(file_identity),
+            identity: file_identity(path),
         }
     }
     /// The input path exactly as the run received it.
@@ -59,7 +89,7 @@ impl ProtectedInput {
     }
     /// Whether `path` names this captured file now, by the rule the export
     /// applies to destinations: the same canonical path (captured or current)
-    /// or, on Unix, the same device and inode, which covers hard links. A
+    /// or the same file identity (Unix and Windows), which covers hard links. A
     /// path that cannot be resolved names nothing. Used to keep a secret
     /// file (the persistence key) out of ordinary inputs (U-CAD-03).
     pub fn names(&self, path: &Path) -> bool {
@@ -313,7 +343,7 @@ fn preflight(
                 }
                 (
                     fs::canonicalize(destination).map_err(ExportError::Io)?,
-                    file_identity(&metadata),
+                    file_identity(destination),
                 )
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => (normalized, None),
@@ -611,8 +641,8 @@ mod tests {
         );
     }
 
-    /// Only the Unix-only identity regressions build sources by hand.
-    #[cfg(unix)]
+    /// Only the identity regressions (Unix and Windows) build sources by hand.
+    #[cfg(any(unix, windows))]
     fn source_for<'a>(
         private: &'a Path,
         jsonl: &'a Path,
@@ -693,17 +723,19 @@ mod tests {
         assert!(captured.names(&root.path().join(".").join("a.bin")));
         assert!(!captured.names(&other));
         assert!(!captured.names(&root.path().join("missing.bin")));
+        // A hard link made after the capture, on Windows too (R3-02).
+        let hard = root.path().join("hard");
+        fs::hard_link(&file, &hard).unwrap();
+        assert!(captured.names(&hard));
         #[cfg(unix)]
         {
-            let (soft, hard) = (root.path().join("soft"), root.path().join("hard"));
+            let soft = root.path().join("soft");
             std::os::unix::fs::symlink(&file, &soft).unwrap();
-            fs::hard_link(&file, &hard).unwrap();
             assert!(captured.names(&soft));
-            assert!(captured.names(&hard));
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     #[test]
     fn hard_links_deleted_and_never_resolved_inputs_are_handled_closed() {
         let root = tempfile::tempdir().unwrap();

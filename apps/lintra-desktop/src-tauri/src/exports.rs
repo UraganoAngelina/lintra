@@ -19,7 +19,9 @@
 //! and `verify_unchanged` before staging and again before publication,
 //! canonical JSONL/CSV/XLSX writers, `AtomicReportFile` per file and an
 //! explicit receipt for partial publication. Every input of the run, a whole
-//! Full bundle included, and the private spool are protected destinations.
+//! Full bundle included, the private spool and every file loaded as
+//! persistence key in the instance (U-CAD-03 R3-01) are protected
+//! destinations.
 use crate::{
     configuration::fields,
     ipc::{self, ErrorCode},
@@ -28,8 +30,8 @@ use crate::{
 };
 use lintra::{
     AuthorizedReportDestinations, CancellationToken, ExportFailure, ExportFormat, ExportReceipt,
-    ExportSource, ReportDestinationAssessment, ReportDestinationReceipt, ReportError, RunStatus,
-    ScopeSummary, ValidationMode,
+    ExportSource, ProtectedInput, ReportDestinationAssessment, ReportDestinationReceipt,
+    ReportError, RunStatus, ScopeSummary, ValidationMode,
 };
 use serde_json::{Map, Value, json};
 use std::{
@@ -111,6 +113,12 @@ fn format_name(format: ExportFormat) -> &'static str {
 
 /// A report is exportable only when its run completed and was not truncated;
 /// a normative Partial (Unknown checks) is not a reason to refuse it.
+/// What no export may write over: the inputs of the run and the files loaded
+/// as persistence key, so an export never replaces a key (U-CAD-03 R3-01).
+fn protected(report: &Report, secrets: &[ProtectedInput]) -> Vec<ProtectedInput> {
+    report.inputs().iter().chain(secrets).cloned().collect()
+}
+
 fn exportable(report: &Report) -> bool {
     let summary = report.summary();
     matches!(
@@ -250,12 +258,16 @@ impl Exports {
         }
     }
 
+    /// `secrets` are the files loaded as persistence key in the instance,
+    /// read at each call: a key loaded after `export_prepare` still blocks
+    /// `export_execute`, whose core preflight checks every destination again.
     pub(crate) fn dispatch(
         &mut self,
         request: ExportRequest,
         published: Option<&(RunRef, Arc<Report>)>,
         dialogs: &dyn ExportDialogs,
         id: &str,
+        secrets: &[ProtectedInput],
     ) -> Result<Vec<u8>, ErrorCode> {
         if let Some(job) = &mut self.job {
             job.poll();
@@ -263,9 +275,9 @@ impl Exports {
         match request {
             ExportRequest::About { run } => self.about(run, published, id),
             ExportRequest::Prepare { report_ref, format } => {
-                self.prepare(&report_ref, format, published, dialogs, id)
+                self.prepare(&report_ref, format, published, dialogs, id, secrets)
             }
-            ExportRequest::Execute { export_ref } => self.execute(&export_ref, id),
+            ExportRequest::Execute { export_ref } => self.execute(&export_ref, id, secrets),
             ExportRequest::State { export_ref } => self.state(&export_ref, id),
             ExportRequest::Cancel { export_ref } => self.cancel(&export_ref, id),
         }
@@ -345,6 +357,7 @@ impl Exports {
         published: Option<&(RunRef, Arc<Report>)>,
         dialogs: &dyn ExportDialogs,
         id: &str,
+        secrets: &[ProtectedInput],
     ) -> Result<Vec<u8>, ErrorCode> {
         if self.job.as_ref().is_some_and(|job| job.result.is_none()) {
             return Err(ErrorCode::Busy);
@@ -374,10 +387,11 @@ impl Exports {
             return cancelled("native_selection_cancelled");
         };
         let spool = report.spool();
+        let protected = protected(&report, secrets);
         let source = ExportSource {
             jsonl: &spool,
             private_root: report.private_root(),
-            protected_inputs: report.inputs(),
+            protected_inputs: &protected,
             audit: report.audit(),
         };
         // Destination structure and protection are checked before asking
@@ -458,7 +472,12 @@ impl Exports {
     }
 
     /// Consume the plan before any I/O (no replay) and start the owned job.
-    fn execute(&mut self, export_ref: &str, id: &str) -> Result<Vec<u8>, ErrorCode> {
+    fn execute(
+        &mut self,
+        export_ref: &str,
+        id: &str,
+        secrets: &[ProtectedInput],
+    ) -> Result<Vec<u8>, ErrorCode> {
         if self.job.as_ref().is_some_and(|job| job.result.is_none()) {
             return Err(ErrorCode::Busy);
         }
@@ -484,6 +503,7 @@ impl Exports {
             plan.overwrite,
             plan.authorization,
         );
+        let protected = protected(&report, secrets);
         let thread = thread::Builder::new()
             .name("lintra-desktop-export".into())
             .spawn(move || {
@@ -491,7 +511,7 @@ impl Exports {
                 let source = ExportSource {
                     jsonl: &spool,
                     private_root: report.private_root(),
-                    protected_inputs: report.inputs(),
+                    protected_inputs: &protected,
                     audit: report.audit(),
                 };
                 lintra::export_captured_report_with_authorization(
@@ -663,7 +683,7 @@ mod tests {
         forbidden: &[&Path],
     ) -> Result<Value, ErrorCode> {
         let request = ExportRequest::decode(operation, payload.as_object().unwrap())?;
-        let bytes = jobs.export(request, dialogs, "test_1")?;
+        let bytes = jobs.export(request, dialogs, "test_1", &[])?;
         assert!(bytes.len() <= 4096, "{} bytes", bytes.len());
         let text = String::from_utf8(bytes).unwrap();
         for path in forbidden {

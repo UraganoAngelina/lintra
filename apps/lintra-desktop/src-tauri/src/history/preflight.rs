@@ -24,6 +24,9 @@
 //!   after a later key choice, rejected or not (Codex U-CAD-03 R2-01).
 //!   Aliases are matched by `ProtectedInput::names`, the export's identity
 //!   rule;
+//! - a file once loaded as key is never an export destination, report or
+//!   summary sidecar, even when the export was prepared before the key was
+//!   loaded (`Exports::dispatch`, Codex U-CAD-03 R3-01);
 //! - a rejection names the core error it comes from; nothing is inferred;
 //! - an archive is never created here: new archives belong to the per-account
 //!   root provisioning (U-OPS-03) or `lintra history init`.
@@ -223,6 +226,12 @@ impl Preflight {
     /// current key or any earlier one.
     pub(crate) fn is_key(&self, path: &std::path::Path) -> bool {
         self.secrets.iter().any(|secret| secret.names(path))
+    }
+
+    /// Identities of every file loaded as key in this instance, which the
+    /// export protects as destinations (R3-01).
+    pub(crate) fn secrets(&self) -> &[ProtectedInput] {
+        &self.secrets
     }
 
     fn snapshot(&self, rejection: Option<&str>) -> Value {
@@ -446,9 +455,14 @@ pub(crate) mod fixture {
         /// ACL on Windows and 0700 on Unix; its bootstrap database is not a
         /// tested archive. The file inherits the ACL; Unix needs 0600.
         pub(crate) fn key_file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+            self.key_file_named(name, "hmac.key", bytes)
+        }
+        /// The same with the file name chosen; the provider ignores names,
+        /// so a key may carry an export extension (Codex U-CAD-03 R3-01).
+        pub(crate) fn key_file_named(&self, name: &str, file: &str, bytes: &[u8]) -> PathBuf {
             let folder = self.dir.path().join(name);
             drop(SQLitePersistenceAdapter::create(&folder, Some("bootstrap"), &Bootstrap).unwrap());
-            let path = folder.join("hmac.key");
+            let path = folder.join(file);
             let mut options = fs::OpenOptions::new();
             options.write(true).create_new(true);
             #[cfg(unix)]

@@ -715,10 +715,11 @@ impl Jobs {
         request: crate::exports::ExportRequest,
         dialogs: &dyn crate::exports::ExportDialogs,
         id: &str,
+        secrets: &[lintra::ProtectedInput],
     ) -> Result<Vec<u8>, ErrorCode> {
         self.refresh();
         self.exports
-            .dispatch(request, self.last_report.as_ref(), dialogs, id)
+            .dispatch(request, self.last_report.as_ref(), dialogs, id, secrets)
     }
     /// Selected detail, texts, context and domains of the current query (P4-09).
     /// `refresh` first, so a newly published report has already dropped them.

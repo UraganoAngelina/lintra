@@ -1025,16 +1025,17 @@ mod tests {
         let (_directory, mut state) = fixture(1);
         assert_eq!(load(&mut state, &files.key)["rejection"], Value::Null);
         let (plan, trace) = local_plan(&mut state);
-        // Built per target, so no binding is mutable only on Unix (R2-02).
+        // The core refuses a key with two links at load, not a link made
+        // later: a hard link is an alias on Windows too (R3-02). The list is
+        // built per target, so no binding is mutable only on Unix (R2-02).
+        let hard = files.dir.path().join("hard-alias");
+        fs::hard_link(&files.key, &hard).unwrap();
         #[cfg(not(unix))]
-        let aliases = [files.key.clone()];
+        let aliases = [files.key.clone(), hard];
         #[cfg(unix)]
         let aliases = {
             let soft = files.dir.path().join("soft-alias");
             std::os::unix::fs::symlink(&files.key, &soft).unwrap();
-            // The core refuses a key with two links at load, not a link made later.
-            let hard = files.dir.path().join("hard-alias");
-            fs::hard_link(&files.key, &hard).unwrap();
             [files.key.clone(), soft, hard]
         };
         for alias in &aliases {
@@ -1114,15 +1115,15 @@ mod tests {
             )
             .unwrap();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        loop {
+        let run = loop {
             let bytes = state.job(JobRequest::State { run: None }, "state").unwrap();
             let response: Value = serde_json::from_slice(&bytes).unwrap();
             if response["payload"]["state"] == "terminal" {
-                break;
+                break response["payload"]["run"].clone();
             }
             assert!(std::time::Instant::now() < deadline);
             std::thread::yield_now();
-        }
+        };
         local_plan(&mut state);
         assert!(
             state
@@ -1138,6 +1139,79 @@ mod tests {
         // made above keeps `files.key` unloadable, as the core requires).
         let fresh = files.key_file("fresh", crate::history::preflight::fixture::KEY);
         assert_eq!(load(&mut state, &fresh)["rejection"], Value::Null);
+
+        // R3-01: no export writes over a file loaded as key, as report or as
+        // summary sidecar, even when prepared before the key was loaded, and
+        // after another key replaced it.
+        struct Save(std::cell::RefCell<Option<std::path::PathBuf>>);
+        impl crate::exports::ExportDialogs for Save {
+            fn save(&self, _: &str) -> Result<Option<std::path::PathBuf>, ErrorCode> {
+                Ok(self.0.borrow_mut().take())
+            }
+            fn confirm(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
+                Ok(true)
+            }
+        }
+        let export = |state: &mut Configuration,
+                      operation: &str,
+                      payload: Value,
+                      save: Option<&std::path::Path>| {
+            let dialogs = Save(std::cell::RefCell::new(save.map(ToOwned::to_owned)));
+            let request =
+                crate::exports::ExportRequest::decode(operation, payload.as_object().unwrap())
+                    .unwrap();
+            let bytes = state.export(request, "export", &dialogs).unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone()
+        };
+        let about = export(
+            &mut state,
+            "report_about",
+            json!({"schemaVersion":1,"run":run}),
+            None,
+        );
+        let prepare = |state: &mut Configuration, path: &std::path::Path| {
+            export(
+                state,
+                "export_prepare",
+                json!({"schemaVersion":1,"report_ref":about["report_ref"],"format":"jsonl"}),
+                Some(path),
+            )
+        };
+        let rejected =
+            json!({"schemaVersion":1,"state":"rejected","reason":"destination_not_allowed"});
+        let key = crate::history::preflight::fixture::KEY;
+        // Prepared first, then the destination is loaded as key: execute fails.
+        let late = files.key_file_named("late", "hmac.jsonl", key);
+        let ready = prepare(&mut state, &late);
+        assert_eq!(ready["state"], "ready", "{ready}");
+        assert_eq!(load(&mut state, &late)["rejection"], Value::Null);
+        let reference = json!({"schemaVersion":1,"export_ref":ready["export_ref"]});
+        assert_eq!(
+            export(&mut state, "export_execute", reference.clone(), None)["state"],
+            "writing"
+        );
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let receipt = loop {
+            let receipt = export(&mut state, "export_state", reference.clone(), None);
+            if receipt["state"] != "writing" {
+                break receipt;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        };
+        assert_eq!(receipt["state"], "failed", "{receipt}");
+        assert_eq!(receipt["published_roles"], json!([]));
+        // A key that is the summary sidecar of the chosen report.
+        let side = files.key_file_named("side", "r.jsonl.summary.json", key);
+        assert_eq!(load(&mut state, &side)["rejection"], Value::Null);
+        let report = side.with_file_name("r.jsonl");
+        assert_eq!(prepare(&mut state, &report), rejected);
+        assert!(!report.exists());
+        // The earlier key, no longer loaded, is still refused at prepare.
+        assert_eq!(prepare(&mut state, &late), rejected);
+        for secret in [&late, &side] {
+            assert_eq!(fs::read(secret).unwrap(), key);
+        }
     }
 
     #[test]
@@ -1610,14 +1684,16 @@ impl Configuration {
     ) -> Result<Vec<u8>, ErrorCode> {
         self.jobs.results(request, request_id)
     }
-    /// Report provenance and native export; see `exports.rs`.
+    /// Report provenance and native export; see `exports.rs`. Files loaded
+    /// as persistence key are protected destinations too (R3-01).
     pub(crate) fn export(
         &mut self,
         request: crate::exports::ExportRequest,
         request_id: &str,
         dialogs: &dyn crate::exports::ExportDialogs,
     ) -> Result<Vec<u8>, ErrorCode> {
-        self.jobs.export(request, dialogs, request_id)
+        let secrets = self.history_preflight.secrets();
+        self.jobs.export(request, dialogs, request_id, secrets)
     }
     /// Historical CAD candidate state and decision; see `history.rs`.
     pub(crate) fn history(
