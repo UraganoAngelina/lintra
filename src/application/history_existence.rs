@@ -105,6 +105,7 @@ pub struct MissingHistoricalOrigin {
     lines: Vec<u64>,
     fields: Vec<FieldId>,
     correlation: JoinKey,
+    encoding: EncodingSpec,
 }
 impl fmt::Debug for MissingHistoricalOrigin {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -142,16 +143,20 @@ impl MissingHistoricalOrigin {
         }
         components
     }
-    /// Field IDs and logical values of the correlation, lossy UTF-8, for the
-    /// operator's native confirmation only. Never for logs, reports or IPC.
-    pub fn correlation_display(&self) -> Vec<(FieldId, String)> {
+    /// Field IDs and logical values of the correlation, for the operator's
+    /// native confirmation only; never for logs, reports or IPC. Rendered as
+    /// diagnostics render values in the schema encoding: controls (NUL
+    /// included) and backslashes escaped, exact hex when the text was escaped
+    /// or lossy, so a native text API never truncates or hides part of it
+    /// (Codex U-CAD-04 R1-01). The attestation still uses the raw bytes.
+    pub fn correlation_display(&self) -> Vec<(FieldId, DiagnosticValue)> {
         self.fields
             .iter()
             .cloned()
             .zip(
                 self.components()
                     .into_iter()
-                    .map(|v| String::from_utf8_lossy(v).into_owned()),
+                    .map(|v| render_diagnostic_value(v, &self.encoding)),
             )
             .collect()
     }
@@ -808,6 +813,7 @@ impl HistoryCollector<'_> {
                     .get(&(index, entity.clone()))
                     .cloned()
                     .ok_or(PersistenceError::CorruptStorage)?,
+                encoding: self.schema.encoding().clone(),
             });
         }
         Ok(missing)

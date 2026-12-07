@@ -258,7 +258,8 @@ Pagina, al massimo 64 eventi:
 ```
 
 Un evento è citato da:
-- un `origin_ref` opaco (32 hex, nonce nuovo a ogni pubblicazione);
+- un `origin_ref` opaco (32 hex, nonce nuovo a ogni pubblicazione, anche per
+  un evento attestato che la pubblicazione conserva);
 - gli ID di collegamento e tracciato dello schema;
 - le prime 8 righe dell'input che lo citano, più il totale.
 
@@ -278,7 +279,9 @@ Rust poi, in quest'ordine:
 3. rifiuta un file caricato come chiave in questa istanza
    (`document_is_key`), prima di leggerlo;
 4. legge il documento:
-   - `document_unavailable` se non è leggibile o non è un file;
+   - `document_unavailable` se non è un file regolare, controllato prima di
+     aprirlo (una FIFO o un device non bloccano il thread della GUI) e di
+     nuovo sul file aperto, oppure se non è leggibile;
    - `document_empty` se è vuoto;
    - `document_too_large` oltre 64 MiB;
 5. costruisce l'attestazione con il core; un hash diverso da quello
@@ -286,7 +289,12 @@ Rust poi, in quest'ordine:
 6. apre la conferma nativa, con Annulla come scelta predefinita. È l'unico
    punto in cui compaiono i valori di correlazione: nomi e valori dei campi
    dell'evento, collegamento, tracciato, righe, periodo, riferimento,
-   responsabile, SHA-256. Annullata: `cancelled`.
+   responsabile, SHA-256. I valori sono resi come nelle diagnostiche: i
+   caratteri di controllo (NUL compreso) e le barre rovesciate sono
+   escapati, e i byte esatti compaiono in esadecimale quando il testo è
+   escapato o non decodificabile, così l'API nativa non tronca né nasconde
+   nulla. L'attestazione usa comunque i byte originali. Annullata:
+   `cancelled`.
 
 L'orario dell'attestazione è quello di Rust. L'esito è:
 
@@ -301,7 +309,9 @@ L'orario dell'attestazione è quello di Rust. L'esito è:
 **Omissioni e PROCEED.** `history_omissions_state` restituisce
 `{schemaVersion, archive_ref, omission, rejection: null}`. `omission` è
 `null` se non manca alcuna traccia, altrimenti `{schemaVersion, omission_ref,
-traces, consent}`: le tracce assenti come le ha calcolate Rust.
+traces, consent}`: le tracce assenti come le ha calcolate Rust. Anche
+`omission_ref` è nuovo a ogni pubblicazione, quando il consenso è
+conservato.
 
 Il consenso richiede la conferma letterale `PROCEED` (maiuscole, senza
 spazi); ogni altro testo dà `rejection: "confirmation_mismatch"` e non

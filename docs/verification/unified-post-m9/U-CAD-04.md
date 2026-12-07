@@ -186,6 +186,49 @@ ripristinato. Log in `~/.cache/lintra-u-cad-04-tmp/mutation-<n>.log`.
 - La conferma nativa su Windows non è stata eseguita in questa task: usa la
   stessa funzione già qualificata per l'export.
 
+## Rework round 1
+
+Rapporto: `lintra-review-handoffs/U-CAD-04-CODEX-REVIEW.md`, round 1
+(CHANGES_REQUESTED). Tre rilievi, tutti fondati e accolti.
+
+| Rilievo | Correzione |
+| --- | --- |
+| R1-01 MAJOR: un NUL nella correlazione tronca la conferma nativa (`MessageBoxW` legge fino al NUL) | `correlation_display` restituisce `DiagnosticValue` reso con `render_diagnostic_value` nella codifica dello schema, il renderer delle diagnostiche: controlli (NUL compreso) e barre rovesciate escapati, byte esatti in esadecimale quando il testo è escapato o non decodificabile. La conferma mostra il valore escapato e, se presente, l'esadecimale. L'attestazione usa ancora i byte originali |
+| R1-02 MAJOR: un documento FIFO blocca il thread IPC in `File::open` | il tipo si controlla con `fs::metadata` prima di aprire: un non-file è `document_unavailable` subito. Resta il controllo sul file aperto. Un file scambiato fra controllo e apertura richiede lo stesso account dell'operatore, che può comunque fermare l'applicazione: non è un confine di sicurezza |
+| R1-03 MINOR: un `origin_ref` di una pubblicazione precedente ritira ancora l'attestazione | `publish` conia un riferimento nuovo per ogni evento attestato conservato e un `omission_ref` nuovo per il consenso conservato: i riferimenti precedenti sono `IPC_STALE_CONTEXT`. Attestazioni e consenso restano nello stesso scope |
+
+Regressioni:
+- `controls_in_the_event_are_escaped_in_the_native_confirmation`: fixture del
+  probe di Codex (evento UTF-8 `A\0B` senza vincolo lessicale). La conferma non
+  contiene NUL né altri controlli; mostra `A\0B`, `41 00 42`, responsabile e
+  SHA-256; la run successiva con l'attestazione risolve l'evento;
+- `a_non_regular_document_is_refused_without_blocking` (Unix): FIFO senza
+  scrittore, risposta entro 5 secondi, `document_unavailable`, nessuna
+  conferma aperta. Se la regressione tornasse, il test apre uno scrittore
+  dopo il timeout, così nessun thread resta bloccato;
+- test esistenti estesi: dopo la ripubblicazione, il vecchio `origin_ref` e il
+  vecchio `omission_ref` sono `IPC_STALE_CONTEXT`, i nuovi funzionano e
+  attestazione e consenso sono conservati.
+
+Mutazioni, tutte colte, poi sorgente ripristinato
+(`~/.cache/lintra-u-cad-04-tmp/r1-mutation-*.log`):
+- valori non escapati;
+- nessun controllo prima dell'apertura (il test fallisce per timeout, poi
+  rilascia la FIFO);
+- `origin_ref` conservato;
+- `omission_ref` conservato.
+
+CI locale del rework, sorgente finale (`r1-ci.zsh`, `r1-ci.summary`,
+log `r1-*.log`): tutto PASS come nella tabella «Verifiche»:
+- core 1075 test;
+- desktop 120 test, 4 ignorati preesistenti;
+- Node 216/216;
+- Clippy, build, `verify-artifact`, smoke, verificatori, piano, workspace e
+  `git diff --check 42c000d`.
+
+`verify_full_contract.py` dà lo stesso FAIL preesistente. CI remota e
+Windows: NOT_RUN.
+
 ## Prossima task
 
 U-CAD-05 (Preview e gating Unknown/Partial), dopo review e integrazione.

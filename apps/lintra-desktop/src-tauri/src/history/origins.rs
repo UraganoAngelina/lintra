@@ -248,7 +248,9 @@ impl Origins {
     /// period, as the run binds them) left open. Another archive or scope
     /// drops every attestation and consent first. Attestations of the same
     /// scope stay, since the run used them; a consent stays only while the
-    /// absent traces are exactly the same.
+    /// absent traces are exactly the same. Every reference is minted anew,
+    /// kept data included: a reference of an earlier publication is stale
+    /// (Codex U-CAD-04 R1-03).
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn publish(
         &mut self,
@@ -270,6 +272,9 @@ impl Origins {
             None => (Vec::new(), None),
         };
         entries.retain(|e| e.attested.is_some());
+        for entry in &mut entries {
+            entry.origin_ref = nonce()?;
+        }
         for missing in missing {
             entries.push(Entry {
                 origin_ref: nonce()?,
@@ -278,7 +283,10 @@ impl Origins {
             });
         }
         let omissions = match omissions.filter(|o| o.traces == absent) {
-            Some(kept) => Some(kept),
+            Some(kept) => Some(Omissions {
+                omission_ref: nonce()?,
+                ..kept
+            }),
             None if absent.is_empty() => None,
             None => Some(Omissions {
                 omission_ref: nonce()?,
@@ -459,6 +467,17 @@ fn read_evidence(path: &Path, is_key: &dyn Fn(&Path) -> bool) -> Result<Vec<u8>,
     if is_key(path) {
         return Err("document_is_key");
     }
+    // Before any open, which blocks on a FIFO without a writer and may on a
+    // device, on the GUI thread holding the IPC gate (Codex U-CAD-04 R1-02).
+    // A file swapped in after this check needs the operator's own account,
+    // which can stop the application anyway; the opened handle is checked
+    // again below.
+    if !std::fs::metadata(path)
+        .map_err(|_| "document_unavailable")?
+        .is_file()
+    {
+        return Err("document_unavailable");
+    }
     let file = std::fs::File::open(path).map_err(|_| "document_unavailable")?;
     if !file
         .metadata()
@@ -488,8 +507,14 @@ fn confirmation(missing: &MissingHistoricalOrigin, attested: &Attested) -> Strin
         missing.trace_id().0,
         lines.join(", ")
     );
+    // Escaped by the core: no control character, NUL included, reaches the
+    // native text API, which would truncate or hide the rest (R1-01).
     for (field, value) in missing.correlation_display() {
-        text.push_str(&format!("  {}: {value}\n", field.0));
+        text.push_str(&format!("  {}: {}", field.0, value.display));
+        if let Some(hex) = value.raw_hex {
+            text.push_str(&format!(" (byte esadecimali: {hex})"));
+        }
+        text.push('\n');
     }
     text.push_str(&format!(
         "\nOrigine dal {} trimestre {}\nRiferimento: {}\nResponsabile: {}\nDocumento SHA-256: {}\n\n\
@@ -567,11 +592,14 @@ mod tests {
     }
     impl Run {
         fn new() -> Self {
+            Self::with_schema(history_schema::raw())
+        }
+        fn with_schema(schema: Value) -> Self {
             let files = files();
             let provider = FilePersistenceKeyProvider::load(KEY_ID, &files.key).unwrap();
             let repository =
                 SQLitePersistenceAdapter::open(&files.archive, Some(KEY_ID), &provider).unwrap();
-            let mut raw: RawFlowSchema = serde_json::from_value(history_schema::raw()).unwrap();
+            let mut raw: RawFlowSchema = serde_json::from_value(schema).unwrap();
             raw.encoding.resolved = Some(RawResolvedEncoding::Utf8);
             let mut schemas = InMemorySchemaRepository::new();
             schemas.insert(raw).unwrap();
@@ -592,8 +620,17 @@ mod tests {
             origins: Vec<HistoricalOriginAttestation>,
             proceed_consent: Option<MissingTraceProceedConsent>,
         ) -> (ValidationCompleteness, Vec<MissingHistoricalOrigin>) {
+            self.run_owner(b"E01\n", target, origins, proceed_consent)
+        }
+        fn run_owner(
+            &self,
+            owner: &[u8],
+            target: Option<&str>,
+            origins: Vec<HistoricalOriginAttestation>,
+            proceed_consent: Option<MissingTraceProceedConsent>,
+        ) -> (ValidationCompleteness, Vec<MissingHistoricalOrigin>) {
             let mut traces = Vec::new();
-            for (trace, data) in [("O", Some("E01\n")), ("T", target)] {
+            for (trace, data) in [("O", Some(owner)), ("T", target.map(str::as_bytes))] {
                 if let Some(data) = data {
                     let path = self.files.dir.path().join(format!("{trace}.dat"));
                     std::fs::write(&path, data).unwrap();
@@ -949,6 +986,22 @@ mod tests {
             .publish(ARCHIVE, SCOPE, (2026, 1), missing, Vec::new())
             .unwrap();
         assert_eq!(origins.attestations(ARCHIVE, SCOPE).len(), 1);
+        // The attestation is kept under a new reference: the one of the
+        // earlier publication is stale (R1-03).
+        let stale = json!({"archive_ref":ARCHIVE,"origin_ref":origin_ref});
+        assert_eq!(
+            call(&mut origins, "history_origin_withdraw", stale, &none, None).err(),
+            Some(ErrorCode::StaleContext)
+        );
+        let listed = page(&mut origins);
+        assert_eq!(
+            listed["entries"][0]["attestation"]["evidence_sha256"],
+            sha.as_str()
+        );
+        let origin_ref = listed["entries"][0]["origin_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
 
         // Withdrawn once; a second withdrawal has nothing to withdraw.
         let withdraw = json!({"archive_ref":ARCHIVE,"origin_ref":origin_ref});
@@ -1065,6 +1118,14 @@ mod tests {
             )
             .unwrap();
         assert!(origins.consent(ARCHIVE, SCOPE).is_some());
+        // Kept under a new reference; the earlier one is stale (R1-03).
+        let renewed = state(&mut origins)["omission"].clone();
+        assert_eq!(renewed["consent"], true);
+        assert_ne!(renewed["omission_ref"], omission_ref.as_str());
+        assert_eq!(
+            consent(&mut origins, &omission_ref, "PROCEED").err(),
+            Some(ErrorCode::StaleContext)
+        );
         origins
             .publish(
                 ARCHIVE,
@@ -1079,5 +1140,137 @@ mod tests {
             .publish(ARCHIVE, SCOPE, (2026, 1), Vec::new(), Vec::new())
             .unwrap();
         assert_eq!(state(&mut origins)["omission"], Value::Null);
+    }
+
+    /// R1-01: a valid event whose correlation holds a NUL and other controls
+    /// reaches the native confirmation escaped and complete, with its exact
+    /// bytes in hex; the attestation still uses the raw value.
+    #[test]
+    fn controls_in_the_event_are_escaped_in_the_native_confirmation() {
+        let mut schema = history_schema::raw();
+        // As Codex's probe: owner and target correlation without lexical
+        // constraint, so the UTF-8 value `A\0B` is a valid event.
+        schema["traces"][0]["fields"][0]["constraints"] = json!([]);
+        schema["traces"][1]["fields"][0]["constraints"] = json!([]);
+        let run = Run::with_schema(schema);
+        let (_, missing) = run.run_owner(b"A\0B\n", Some(""), Vec::new(), None);
+        assert_eq!(missing.len(), 1, "{missing:?}");
+        let mut origins = Origins::default();
+        origins
+            .publish(ARCHIVE, SCOPE, (2026, 1), missing, Vec::new())
+            .unwrap();
+        let none = Dialogs::default();
+        let listed = call(
+            &mut origins,
+            "history_origins_page",
+            json!({"archive_ref":ARCHIVE,"offset":"0"}),
+            &none,
+            None,
+        )
+        .unwrap();
+        let origin_ref = listed["entries"][0]["origin_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let document = run.files.dir.path().join("evidence.txt");
+        std::fs::write(&document, DOCUMENT).unwrap();
+        let dialogs = Dialogs {
+            document: Some(document),
+            confirm: true,
+            ..Dialogs::default()
+        };
+        let sha = digest();
+        let answer = call(
+            &mut origins,
+            "history_origin_attest",
+            attest(&origin_ref, 1, &sha),
+            &dialogs,
+            None,
+        )
+        .unwrap();
+        assert_eq!(answer["outcome"], "attested");
+        let shown = dialogs.shown.borrow()[0].clone();
+        assert!(!shown.contains('\0'), "{shown:?}");
+        assert!(
+            !shown.chars().any(|c| c.is_control() && c != '\n'),
+            "{shown:?}"
+        );
+        for part in [
+            "A\\0B",
+            "41 00 42",
+            "Responsabile: synthetic-reviewer",
+            &format!("Documento SHA-256: {sha}"),
+        ] {
+            assert!(shown.contains(part), "{part} missing in {shown:?}");
+        }
+        // The attestation carried the raw bytes: the event is resolved.
+        let (_, missing) = run.run_owner(
+            b"A\0B\n",
+            Some(""),
+            origins.attestations(ARCHIVE, SCOPE),
+            None,
+        );
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
+    /// R1-02: a FIFO without a writer is refused at once, before any open
+    /// that would block the GUI thread. Bounded wait; a writer releases a
+    /// regression's blocked open so no thread is left behind.
+    #[cfg(unix)]
+    #[test]
+    fn a_non_regular_document_is_refused_without_blocking() {
+        use std::{sync::mpsc, time::Duration};
+        let run = Run::new();
+        let (_, missing) = run.run(Some("E01012A\n"), Vec::new(), None);
+        let mut origins = Origins::default();
+        origins
+            .publish(ARCHIVE, SCOPE, (2026, 1), missing, Vec::new())
+            .unwrap();
+        let listed = call(
+            &mut origins,
+            "history_origins_page",
+            json!({"archive_ref":ARCHIVE,"offset":"0"}),
+            &Dialogs::default(),
+            None,
+        )
+        .unwrap();
+        let origin_ref = listed["entries"][0]["origin_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let fifo = run.files.dir.path().join("evidence-fifo");
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let (done, answer) = mpsc::channel();
+        let picked = fifo.clone();
+        let worker = std::thread::spawn(move || {
+            let dialogs = Dialogs {
+                document: Some(picked),
+                confirm: true,
+                ..Dialogs::default()
+            };
+            let result = call(
+                &mut origins,
+                "history_origin_attest",
+                attest(&origin_ref, 1, &digest()),
+                &dialogs,
+                None,
+            );
+            done.send((result, dialogs.shown.borrow().len())).unwrap();
+        });
+        let received = answer.recv_timeout(Duration::from_secs(5));
+        if received.is_err() {
+            // Release the blocked open so the failure leaves no thread.
+            drop(std::fs::OpenOptions::new().write(true).open(&fifo));
+        }
+        worker.join().unwrap();
+        let (result, confirmations) = received.expect("a FIFO blocked the attestation");
+        assert_eq!(result.unwrap()["rejection"], "document_unavailable");
+        assert_eq!(confirmations, 0);
     }
 }

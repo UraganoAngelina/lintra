@@ -842,7 +842,8 @@ fn missing_origin_is_listed_by_the_same_run_and_its_attestation_resolves_it() {
     assert_eq!(event.lines(), [1]);
     let display = event.correlation_display();
     assert_eq!(display.len(), 1);
-    assert_eq!(display[0].1, EVENT);
+    assert_eq!(display[0].1.display, EVENT);
+    assert_eq!(display[0].1.raw_hex, None);
     assert!(!format!("{event:?}").contains(EVENT));
 
     let document = b"Public synthetic origin evidence, no patient data.";
