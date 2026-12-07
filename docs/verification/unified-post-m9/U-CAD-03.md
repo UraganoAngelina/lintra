@@ -99,25 +99,91 @@ fare lo stesso per la run: il percorso Full attuale non può ospitarla.
 
 | Criterio | Evidenza |
 | --- | --- |
-| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; `key_and_archive_are_verified_by_the_core_and_no_path_crosses` |
+| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario (rework R1-01); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
 | HMAC verificati | `open` verifica l'audit HMAC; `preflight_snapshot` lo riverifica prima di leggere la generazione; test core `snapshot_preflight_rejects_a_foreign_key_…` |
 | Nessun path arbitrario dal JS | nessun DTO ha un campo percorso (decoder esatti, test Rust, fuzz e Node); dialoghi aperti da Rust; nessun percorso nelle risposte (test che cerca la cartella temporanea nell'output); operazioni `history_archive_create/open`, `history_key_load` non registrate |
 
+## Rework round 1
+
+Rapporto Codex `U-CAD-03-CODEX-REVIEW.md`: CHANGES_REQUESTED. Entrambi i
+rilievi sono fondati e corretti.
+
+**R1-01 BLOCKER, il file della chiave poteva diventare un input ordinario.**
+Con la chiave caricata, lo stesso file scelto nel dialogo degli input veniva
+letto, eseguito e finiva a frammenti nei diagnostici e nei report.
+
+Correzione: il file della chiave è riconosciuto con la regola d'identità che
+l'export già usa per gli input. È esposta nel core come `ProtectedInput::names`:
+stesso percorso canonico (catturato o corrente) e, su Unix, stesso dispositivo
+e inode, quindi anche gli hard link. Il desktop la applica in tre punti, tutti
+prima di qualsiasi lettura ordinaria:
+- `plan_input_choose`: con una chiave caricata, quel file o un suo alias dà
+  `IPC_INVALID_STATE` prima dell'anteprima; il piano resta quello di prima;
+- `history_key_choose`: un file che è input del piano (bozza o preparato),
+  della run corrente o dell'ultimo report è rifiutato con il nuovo motivo
+  `key_is_input`, prima che il provider lo legga. I suoi byte possono già
+  essere in diagnostici o report;
+- `validation_start`: un input diventato alias della chiave dopo essere stato
+  scelto blocca l'avvio con `IPC_INVALID_STATE`.
+
+`Jobs` tiene ora i percorsi della run corrente (`input_paths`). Gli input
+dell'ultimo report c'erano già (`Report::inputs`). `scope_paths` sostituisce
+la chiusura duplicata in `Report::publish`.
+
+Regressione `the_key_file_is_never_an_ordinary_input`:
+- chiave caricata, poi la stessa come input, via symlink e via hard link
+  (Unix): rifiutata, piano invariato, nessun input assegnato;
+- input preparato e poi sostituito da un symlink alla chiave: avvio rifiutato
+  (Unix);
+- input preparato e poi scelto come chiave: `key_is_input`;
+- dopo una run su quel file e con un piano nuovo senza input:
+  `key_is_input`, grazie all'ultimo report;
+- una chiave estranea resta accettata.
+
+Il core ha il test `a_captured_file_is_named_by_its_aliases_only`.
+
+Mutazioni, ognuna colta dalla regressione e poi ripristinata e ricompilata
+(`r1-mutation-*.log`, `r1-restored*.log`):
+- `is_key` sempre falso;
+- controllo `key_is_input` disattivato;
+- guardia di `validation_start` disattivata.
+
+**R1-02 MAJOR, la fixture non compilava su Windows.** La fixture importava
+`std::os::unix` senza guardia. Ora segue lo schema dei test CLI del core, già
+qualificato sulla CI Windows: la cartella privata la crea
+`SQLitePersistenceAdapter::create` con un provider di bootstrap (ACL privata su
+Windows, 0700 su Unix). Il file della chiave ne eredita l'ACL; su Unix ha
+`mode(0o600)` sotto `#[cfg(unix)]`. Restano solo su Unix i controlli che
+dipendono dai bit dei permessi o da `symlink`:
+- cartella 0755 → `archive_unsafe`, cartella 0700 vuota → `archive_missing`;
+- alias e sostituzione con symlink della regressione R1-01.
+
+I test HMAC, preflight, `key_mismatch`, `key_inside_archive`, `key_is_input`
+e input chiave diretto restano su tutti i target.
+
+Prova mirata: il corpo di `Files::key_file`, estratto dal sorgente (unica
+sostituzione: la chiamata al core), compila con
+`rustc --target x86_64-pc-windows-gnu --emit metadata`, exit 0
+(`windows-fixture-probe.rs`). Ogni `std::os::unix` aggiunto nel desktop sta
+dentro `#[cfg(unix)]`. Non è una build Windows: quella resta alla CI remota.
+
 ## Verifiche
 
-Locali, Linux, sul sorgente consegnato. Log in `~/.cache/lintra-u-cad-03-tmp/`.
+Locali, Linux, rieseguite tutte sul sorgente del rework, con gli exit code letti
+subito dopo ogni comando (`r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
 Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 
 | Verifica | Esito |
 | --- | --- |
-| Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23 |
-| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 114 passati, 4 ignorati già esistenti |
+| Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23; `a_captured_file_is_named_by_its_aliases_only` PASS |
+| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01), 4 ignorati già esistenti, nessun warning |
 | `cargo xtask verify-artifact --product desktop` | PASS (`artifact_verified=true`) |
 | `tests/native_smoke.py` su Wayland (`xvfb-run` assente) | PASS (`NATIVE_DESKTOP_SMOKE_PASS`) |
 | `npm run lint`, `npm test`, `npm run build` | PASS; Node 214/214 |
 | `docs/migration/ipc-v1/verify_*.py` | 7 PASS; `verify_full_contract.py` FAIL, exit 1, preesistente (anche su `integration` `792ceee`, vedi U-CAD-02) |
 | `check_unified_plan.py`, `check_workspace.py`, unittest di `scripts/tests`, `git diff --check` | PASS |
-| `cargo check` per `x86_64-pc-windows-gnu` | NOT_RUN: il build script di `libsqlite3-sys` richiede `x86_64-w64-mingw32-gcc`, assente |
+| `cargo check` per `x86_64-pc-windows-gnu` | NOT_RUN: il build script di `libsqlite3-sys` richiede `x86_64-w64-mingw32-gcc`, assente (round 1) |
+| Prova mirata R1-02: `rustc --target x86_64-pc-windows-gnu --emit metadata` sul corpo di `Files::key_file` | PASS, exit 0 (non è una build Windows) |
 | Windows MSVC, CI remota, riproducibilità | NOT_RUN: push non autorizzato |
 
 ## Oracle precedenti
@@ -131,6 +197,15 @@ sul branch:
   rimosso.
 
 ## Limiti e rischi
+
+- Su Windows l'identità dei file non è confrontata (`ProtectedInput` non la
+  cattura fuori da Unix), quindi un hard link alla chiave creato dopo il
+  caricamento non viene riconosciuto. Il core rifiuta una chiave con più di un
+  link al caricamento. È lo stesso limite della protezione degli input
+  nell'export.
+- Fra il controllo di `validation_start` e l'apertura degli input da parte del
+  worker resta una finestra: un input sostituito proprio in quell'istante non
+  viene riverificato.
 
 - Codice Windows del dialogo delle cartelle non compilato né eseguito in
   locale: serve la CI remota (NOT_RUN).

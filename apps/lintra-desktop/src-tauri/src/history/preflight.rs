@@ -16,6 +16,12 @@
 //! Invariants:
 //! - an archive is held only together with the key that verified it: a new
 //!   key choice drops it, and a rejected choice leaves no archive;
+//! - the key file is never an ordinary input (Codex U-CAD-03 R1-01): a file
+//!   that is an input of the plan, of the current run or of the last report
+//!   is refused as key (`key_is_input`), and while a key is loaded the plan
+//!   refuses it as input and the run refuses to start on it
+//!   (`Configuration::choose_input`, `Configuration::job`). Aliases are
+//!   matched by `ProtectedInput::names`, the export's identity rule;
 //! - a rejection names the core error it comes from; nothing is inferred;
 //! - an archive is never created here: new archives belong to the per-account
 //!   root provisioning (U-OPS-03) or `lintra history init`.
@@ -25,8 +31,9 @@ use crate::ipc::{self, ErrorCode};
 use lintra::{
     FileKeyError, FilePersistenceKeyProvider, HistoricalValidationError,
     HistoricalValidationService, InMemorySchemaRepository, JoinParameterValue, NamespaceValue,
-    ParameterDefinition, PersistenceError, ProtectionError, RawFlowSchema, RawResolvedEncoding,
-    SQLitePersistenceAdapter, SchemaCompiler, SchemaKey, SchemaRegistry, ValidationService,
+    ParameterDefinition, PersistenceError, ProtectedInput, ProtectionError, RawFlowSchema,
+    RawResolvedEncoding, SQLitePersistenceAdapter, SchemaCompiler, SchemaKey, SchemaRegistry,
+    ValidationService,
 };
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
@@ -144,6 +151,8 @@ struct Key {
     key_id: String,
     /// Canonical path, kept only for the key-inside-archive check.
     path: PathBuf,
+    /// Identity of the key file, so no alias of it becomes an input.
+    file: ProtectedInput,
     provider: FilePersistenceKeyProvider,
 }
 struct Archive {
@@ -207,6 +216,11 @@ fn preflight_reason(error: &HistoricalValidationError) -> Result<&'static str, E
 }
 
 impl Preflight {
+    /// Whether `path` names the loaded key file.
+    pub(crate) fn is_key(&self, path: &std::path::Path) -> bool {
+        self.key.as_ref().is_some_and(|key| key.file.names(path))
+    }
+
     fn snapshot(&self, rejection: Option<&str>) -> Value {
         json!({"schemaVersion":1,
             "key":self.key.as_ref().map(|k| json!({"schemaVersion":1,"key_id":k.key_id})),
@@ -221,6 +235,7 @@ impl Preflight {
         request_id: &str,
         pickers: &dyn Pickers,
         schema: Option<(SchemaKey, RawFlowSchema)>,
+        inputs: &[PathBuf],
     ) -> Result<Vec<u8>, ErrorCode> {
         let payload = match request {
             PreflightRequest::State => self.snapshot(None),
@@ -231,6 +246,12 @@ impl Preflight {
                 // The archive was verified with the previous key only.
                 self.archive = None;
                 self.key = None;
+                // Before any read: a file whose bytes may already be in
+                // diagnostics or reports is no secret.
+                let file = ProtectedInput::capture(&path);
+                if inputs.iter().any(|input| file.names(input)) {
+                    return ipc::response(request_id, self.snapshot(Some("key_is_input")));
+                }
                 let loaded = fs::canonicalize(&path)
                     .map_err(|_| FileKeyError::Unavailable)
                     .and_then(|canonical| {
@@ -241,6 +262,7 @@ impl Preflight {
                         self.key = Some(Key {
                             key_id,
                             path,
+                            file,
                             provider,
                         });
                         self.snapshot(None)
@@ -391,13 +413,11 @@ fn namespace(
 pub(crate) mod fixture {
     use super::Pickers;
     use crate::ipc::ErrorCode;
-    use lintra::{FilePersistenceKeyProvider, SQLitePersistenceAdapter};
-    use std::{
-        fs,
-        io::Write,
-        os::unix::fs::{DirBuilderExt, OpenOptionsExt},
-        path::PathBuf,
+    use lintra::{
+        FilePersistenceKeyProvider, PersistenceKey, PersistenceKeyProvider, ProtectionError,
+        SQLitePersistenceAdapter,
     };
+    use std::{fs, io::Write, path::PathBuf, sync::Arc};
 
     pub(crate) const KEY_ID: &str = "synthetic-history-key";
     pub(crate) const KEY: &[u8; 32] = b"PUBLIC-SYNTHETIC-HISTORY-KEY-001";
@@ -407,20 +427,27 @@ pub(crate) mod fixture {
         pub key: PathBuf,
         pub archive: PathBuf,
     }
+    /// Only makes the private folder of a key file; never the tested key.
+    struct Bootstrap;
+    impl PersistenceKeyProvider for Bootstrap {
+        fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
+            Ok(Arc::new(PersistenceKey::new(vec![0xaa; 32])?))
+        }
+    }
     impl Files {
-        /// A private folder holding one file with these bytes.
+        /// A private folder holding one file with these bytes. As in the core
+        /// CLI tests, the folder is made by the core so it has the private
+        /// ACL on Windows and 0700 on Unix; its bootstrap database is not a
+        /// tested archive. The file inherits the ACL; Unix needs 0600.
         pub(crate) fn key_file(&self, name: &str, bytes: &[u8]) -> PathBuf {
             let folder = self.dir.path().join(name);
-            fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
+            drop(SQLitePersistenceAdapter::create(&folder, Some("bootstrap"), &Bootstrap).unwrap());
             let path = folder.join("hmac.key");
-            fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&path)
-                .unwrap()
-                .write_all(bytes)
-                .unwrap();
+            let mut options = fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            options.open(&path).unwrap().write_all(bytes).unwrap();
             path
         }
     }
@@ -463,7 +490,7 @@ mod tests {
         PreflightRequest::decode(operation, payload.as_object().unwrap())
     }
     fn run(slot: &mut Preflight, request: PreflightRequest, picks: &Picks) -> Value {
-        let bytes = slot.dispatch(request, "t", picks, None).unwrap();
+        let bytes = slot.dispatch(request, "t", picks, None, &[]).unwrap();
         serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone()
     }
     fn key(slot: &mut Preflight, id: &str, path: Option<PathBuf>) -> Value {
@@ -482,7 +509,7 @@ mod tests {
             key: None,
             archive: path,
         };
-        let bytes = slot.dispatch(PreflightRequest::ChooseArchive, "t", &picks, None)?;
+        let bytes = slot.dispatch(PreflightRequest::ChooseArchive, "t", &picks, None, &[])?;
         Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
     }
 
@@ -675,22 +702,26 @@ mod tests {
         let loaded = key(&mut slot, KEY_ID, Some(files.key.clone()));
         assert_eq!(loaded["key"], json!({"schemaVersion":1,"key_id":KEY_ID}));
         assert_eq!(loaded["rejection"], Value::Null);
-        // A folder that is not an archive, and the key folder itself.
-        // A folder that is not private, then a private one with no archive.
-        let open = files.dir.path().join("open");
-        fs::create_dir(&open).unwrap();
-        assert_eq!(
-            archive(&mut slot, Some(open)).unwrap()["rejection"],
-            "archive_unsafe"
-        );
-        let plain = files.dir.path().join("plain");
-        std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700)
-            .create(&plain)
-            .unwrap();
-        assert_eq!(
-            archive(&mut slot, Some(plain)).unwrap()["rejection"],
-            "archive_missing"
-        );
+        // Unix permission bits: a folder that is not private (0755 under
+        // the usual umask), then a private one with no archive.
+        #[cfg(unix)]
+        {
+            let open = files.dir.path().join("open");
+            fs::create_dir(&open).unwrap();
+            assert_eq!(
+                archive(&mut slot, Some(open)).unwrap()["rejection"],
+                "archive_unsafe"
+            );
+            let plain = files.dir.path().join("plain");
+            std::os::unix::fs::DirBuilderExt::mode(&mut fs::DirBuilder::new(), 0o700)
+                .create(&plain)
+                .unwrap();
+            assert_eq!(
+                archive(&mut slot, Some(plain)).unwrap()["rejection"],
+                "archive_missing"
+            );
+        }
+        // The key folder itself.
         let key_folder = files.key.parent().unwrap().to_owned();
         assert_eq!(
             archive(&mut slot, Some(key_folder)).unwrap()["rejection"],

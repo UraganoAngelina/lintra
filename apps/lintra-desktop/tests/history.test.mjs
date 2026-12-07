@@ -118,6 +118,7 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock(keyState, r => assert.deepEqual(r.payload, { schemaVersion: 1, key_id: "synthetic-key" }));
   assert.deepEqual(await historyKeyChoose("synthetic-key"), keyState);
   mock({ ...nothing, rejection: "key_length" }); assert.equal((await historyKeyChoose("synthetic-key")).rejection, "key_length");
+  mock({ ...nothing, rejection: "key_is_input" }); assert.equal((await historyKeyChoose("synthetic-key")).rejection, "key_is_input");
   mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
   assert.deepEqual(await historyArchiveChoose(), verified);
   mock({ ...keyState, rejection: "key_mismatch" }); assert.equal((await historyArchiveChoose()).rejection, "key_mismatch");

@@ -134,7 +134,10 @@ Stato, a forma fissa:
 - `archive_ref` è un nonce di 128 bit, nuovo a ogni verifica.
 - `rejection` è valorizzato solo nella risposta alla scelta rifiutata:
   - chiave: `key_id_invalid`, `key_source_invalid`, `key_unavailable`,
-    `key_unsafe`, `key_changed`, `key_length`;
+    `key_unsafe`, `key_changed`, `key_length`, `key_is_input` (il file è un
+    input del piano, della run corrente o dell'ultimo report, quindi i suoi
+    byte possono già essere in diagnostici o report: rifiutato prima di
+    leggerlo);
   - archivio: `key_inside_archive` (il file della chiave sta dentro la
     cartella, regola della CLI), `archive_missing`, `archive_unrecognized`,
     `archive_corrupt`, `archive_unsafe` (cartella non privata o percorso non
@@ -142,7 +145,14 @@ Stato, a forma fissa:
     `archive_upgrade_required`, `archive_busy`, `archive_unavailable`,
     `key_mismatch` (stesso Key ID, byte diversi), `protection_incompatible`.
 
-  Ogni motivo è un errore del core, uno a uno.
+  Ogni motivo è un errore del core, uno a uno, tranne `key_is_input`.
+
+Il file della chiave non è mai un input ordinario. Finché una chiave è
+caricata, `plan_input_choose` rifiuta quel file con `IPC_INVALID_STATE` prima
+di leggerlo, e `validation_start` rifiuta un piano che ha un input diventato
+nel frattempo un suo alias. Gli alias si riconoscono con la regola che
+l'export usa per gli input (`ProtectedInput::names`): stesso percorso canonico
+e, su Unix, stesso dispositivo e inode, quindi anche gli hard link.
 
 Il namespace parte dallo schema del catalogo (`schema_ref` di `catalog_page`),
 risolto come snapshot storico. Il compilatore ordinario di un piano Full

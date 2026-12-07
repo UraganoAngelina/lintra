@@ -974,6 +974,156 @@ mod tests {
         );
     }
 
+    /// Codex U-CAD-03 R1-01: the file loaded as persistence key never becomes
+    /// an ordinary input, in either order and through no alias, and is
+    /// refused before any ordinary read (no preview, no plan, no run).
+    #[test]
+    fn the_key_file_is_never_an_ordinary_input() {
+        use crate::history::preflight::{
+            PreflightRequest as P,
+            fixture::{KEY_ID, Picks, files},
+        };
+        use crate::jobs::JobRequest;
+        let files = files();
+        let load = |state: &mut Configuration, key: &std::path::Path| -> Value {
+            let picks = Picks {
+                key: Some(key.to_owned()),
+                archive: None,
+            };
+            let bytes = state
+                .history_preflight(
+                    P::ChooseKey {
+                        key_id: KEY_ID.into(),
+                    },
+                    "t",
+                    &picks,
+                )
+                .unwrap();
+            serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone()
+        };
+        let choose =
+            |state: &mut Configuration, plan: &str, trace: &str, path: &std::path::Path| {
+                let path = path.to_owned();
+                state
+                    .dispatch(
+                        ConfigurationRequest::ChooseInput {
+                            plan_ref: plan.into(),
+                            trace_ref: trace.into(),
+                        },
+                        "choose",
+                        &move || Ok(Some(path.clone())),
+                    )
+                    .map(|bytes| {
+                        serde_json::from_slice::<Value>(&bytes).unwrap()["payload"]["plan_ref"]
+                            .as_str()
+                            .unwrap()
+                            .to_owned()
+                    })
+            };
+
+        // Key first: the key and its aliases are refused as input.
+        let (_directory, mut state) = fixture(1);
+        assert_eq!(load(&mut state, &files.key)["rejection"], Value::Null);
+        let (plan, trace) = local_plan(&mut state);
+        let mut aliases = vec![files.key.clone()];
+        #[cfg(unix)]
+        {
+            let soft = files.dir.path().join("soft-alias");
+            std::os::unix::fs::symlink(&files.key, &soft).unwrap();
+            // The core refuses a key with two links at load, not a link made later.
+            let hard = files.dir.path().join("hard-alias");
+            fs::hard_link(&files.key, &hard).unwrap();
+            aliases.extend([soft, hard]);
+        }
+        for alias in &aliases {
+            assert_eq!(
+                choose(&mut state, &plan, &trace, alias),
+                Err(ErrorCode::InvalidState)
+            );
+        }
+        let current = state.plan.as_ref().unwrap();
+        assert_eq!(current.reference, plan);
+        assert!(current.inputs.iter().all(Option::is_none));
+        // An input that becomes an alias of the key after it was prepared is
+        // refused right before the run.
+        #[cfg(unix)]
+        {
+            let input = files.dir.path().join("input.txt");
+            fs::write(&input, b"001A  \n").unwrap();
+            let plan = choose(&mut state, &plan, &trace, &input).unwrap();
+            call(
+                &mut state,
+                ConfigurationRequest::Prepare {
+                    plan_ref: plan.clone(),
+                },
+            );
+            fs::remove_file(&input).unwrap();
+            std::os::unix::fs::symlink(&files.key, &input).unwrap();
+            assert_eq!(
+                state.job(
+                    JobRequest::Start {
+                        plan,
+                        mode: ValidationMode::LocalOnly
+                    },
+                    "start"
+                ),
+                Err(ErrorCode::InvalidState)
+            );
+        }
+
+        // Input first: a prepared input is refused as key, and so is the
+        // input of a run already executed, after the plan moved on.
+        let (_directory, mut state) = fixture(1);
+        let data = files.key_file("data", b"001A  \n001A  \n001A  \n001A  \n001A");
+        let (plan, trace) = local_plan(&mut state);
+        let plan = choose(&mut state, &plan, &trace, &data).unwrap();
+        call(
+            &mut state,
+            ConfigurationRequest::Prepare {
+                plan_ref: plan.clone(),
+            },
+        );
+        let refused = load(&mut state, &data);
+        assert_eq!(
+            refused,
+            json!({"schemaVersion":1,"key":null,"archive":null,"rejection":"key_is_input"})
+        );
+        state
+            .job(
+                JobRequest::Start {
+                    plan,
+                    mode: ValidationMode::LocalOnly,
+                },
+                "start",
+            )
+            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        loop {
+            let bytes = state.job(JobRequest::State { run: None }, "state").unwrap();
+            let response: Value = serde_json::from_slice(&bytes).unwrap();
+            if response["payload"]["state"] == "terminal" {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+        local_plan(&mut state);
+        assert!(
+            state
+                .plan
+                .as_ref()
+                .unwrap()
+                .inputs
+                .iter()
+                .all(Option::is_none)
+        );
+        assert_eq!(load(&mut state, &data)["rejection"], "key_is_input");
+        // An unrelated key file is still accepted (a fresh one: the hard link
+        // made above keeps `files.key` unloadable, as the core requires).
+        let fresh = files.key_file("fresh", crate::history::preflight::fixture::KEY);
+        assert_eq!(load(&mut state, &fresh)["rejection"], Value::Null);
+    }
+
     #[test]
     fn typed_parameter_domains_reuse_core_validation_and_keep_large_integers_exact() {
         let mut raw = full_schema::raw();
@@ -1396,6 +1546,14 @@ impl Configuration {
                 if intent.request.mode != mode {
                     return Err(ErrorCode::InvalidState);
                 }
+                // U-CAD-03: an input may have become an alias of the key
+                // after it was chosen; checked again right before the run.
+                if crate::jobs::scope_paths(&intent.request.scope)
+                    .iter()
+                    .any(|path| self.history_preflight.is_key(path))
+                {
+                    return Err(ErrorCode::InvalidState);
+                }
                 // D09: the budget is read at each start. An invalid file
                 // blocks the start (never skipped); none means no soft check.
                 let preflight =
@@ -1468,8 +1626,13 @@ impl Configuration {
                 Some((key.clone(), raw))
             }
         };
+        // Every file this instance may already have read as data.
+        let mut inputs = self.jobs.input_paths();
+        if let Some(plan) = &self.plan {
+            inputs.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
+        }
         self.history_preflight
-            .dispatch(request, request_id, pickers, schema)
+            .dispatch(request, request_id, pickers, schema, &inputs)
     }
     /// Selected diagnostic and captured domains; see `results/detail.rs`.
     pub(crate) fn detail(
@@ -1718,6 +1881,10 @@ impl Configuration {
                 "disposition":"cancelled","assigned_input_count":plan.assigned().to_string(),"preview":null}),
             );
         };
+        // U-CAD-03: the loaded persistence key is never read as data.
+        if self.history_preflight.is_key(&path) {
+            return Err(ErrorCode::InvalidState);
+        }
         let preview = InputPreview::inspect(&path).map_err(|_| ErrorCode::TechnicalFailure)?;
         let mut next = plan.clone();
         next.reference = format!("{}_plan_{number}", self.instance);

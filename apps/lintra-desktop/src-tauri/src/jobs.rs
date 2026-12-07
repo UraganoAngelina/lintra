@@ -288,6 +288,17 @@ pub(crate) struct Captured {
     pub(crate) schema: Arc<CompiledFlowSchema>,
     pub(crate) references: Option<Arc<PreparedReferenceEvidence>>,
 }
+/// Input paths of a validation scope, in scope order.
+pub(crate) fn scope_paths(scope: &ValidationScope) -> Vec<std::path::PathBuf> {
+    let path = |input: &TraceValidationInput| match &input.source {
+        InputSource::Path(path) => path.clone(),
+    };
+    match scope {
+        ValidationScope::Trace(input) => vec![path(input)],
+        ValidationScope::Flow(flow) => flow.traces.iter().map(path).collect(),
+    }
+}
+
 impl Report {
     const FILE: &'static str = "errors.jsonl";
 
@@ -303,13 +314,10 @@ impl Report {
             .map_err(|_| ErrorCode::TechnicalFailure)?;
         let index = JsonlReportIndex::scan(file, &summary, &ReportFilter::default(), || false)
             .map_err(|_| ErrorCode::TechnicalFailure)?;
-        let path = |input: &TraceValidationInput| match &input.source {
-            InputSource::Path(path) => ProtectedInput::capture(path),
-        };
-        let inputs = match &intent.request.scope {
-            ValidationScope::Trace(input) => vec![path(input)],
-            ValidationScope::Flow(flow) => flow.traces.iter().map(path).collect(),
-        };
+        let inputs = scope_paths(&intent.request.scope)
+            .iter()
+            .map(|path| ProtectedInput::capture(path))
+            .collect();
         Ok(Self {
             index: Mutex::new(index),
             directory,
@@ -573,6 +581,8 @@ struct Job {
     thread: Option<JoinHandle<WorkerResult>>,
     result: Option<WorkerResult>,
     acknowledged: bool,
+    // Paths this run reads, for the key exclusion of U-CAD-03.
+    inputs: Vec<std::path::PathBuf>,
 }
 impl Job {
     fn poll(&mut self) {
@@ -781,6 +791,7 @@ impl Jobs {
         let token = CancellationToken::default();
         let cancellation = token.clone();
         let mode = intent.request.mode;
+        let inputs = scope_paths(&intent.request.scope);
         #[cfg(test)]
         let (probe, spool_root) = (self.probe.clone(), self.spool_root.clone());
         #[cfg(not(test))]
@@ -860,8 +871,22 @@ impl Jobs {
             thread: Some(thread),
             result: None,
             acknowledged: false,
+            inputs,
         });
         Ok(bytes)
+    }
+    /// Inputs of the current run and of the last published report: files
+    /// whose bytes may already be in diagnostics, reports or exports.
+    pub(crate) fn input_paths(&self) -> Vec<std::path::PathBuf> {
+        let mut paths: Vec<_> = self
+            .current
+            .iter()
+            .flat_map(|job| job.inputs.clone())
+            .collect();
+        if let Some((_, report)) = &self.last_report {
+            paths.extend(report.inputs().iter().map(|i| i.path().to_owned()));
+        }
+        paths
     }
     pub(crate) fn dispatch(&mut self, request: JobRequest, id: &str) -> Result<Vec<u8>, ErrorCode> {
         let requested = match &request {
@@ -1429,6 +1454,7 @@ pub(crate) mod tests {
             thread: Some(thread::spawn(move || rx.recv().unwrap())),
             result: None,
             acknowledged: false,
+            inputs: Vec::new(),
         };
         (
             Jobs {

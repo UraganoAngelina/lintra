@@ -1028,7 +1028,7 @@ export async function historyCandidateDecide(candidate: CandidateRef, confirmati
 // chosen in native dialogs opened by Rust: the renderer sends the non-secret
 // Key ID, opaque references and namespace values, and never handles a path.
 // Every check (key, archive HMAC audit, namespace binding) is the core's.
-const KEY_REJECTIONS = ["key_id_invalid", "key_source_invalid", "key_unavailable", "key_unsafe", "key_changed", "key_length"] as const;
+const KEY_REJECTIONS = ["key_id_invalid", "key_source_invalid", "key_unavailable", "key_unsafe", "key_changed", "key_length", "key_is_input"] as const;
 const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_corrupt", "archive_unsafe", "archive_filesystem",
   "archive_version", "archive_upgrade_required", "archive_busy", "archive_unavailable", "key_mismatch", "protection_incompatible"] as const;
 const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;

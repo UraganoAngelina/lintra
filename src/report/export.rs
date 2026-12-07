@@ -57,6 +57,19 @@ impl ProtectedInput {
     pub fn path(&self) -> &Path {
         &self.path
     }
+    /// Whether `path` names this captured file now, by the rule the export
+    /// applies to destinations: the same canonical path (captured or current)
+    /// or, on Unix, the same device and inode, which covers hard links. A
+    /// path that cannot be resolved names nothing. Used to keep a secret
+    /// file (the persistence key) out of ordinary inputs (U-CAD-03).
+    pub fn names(&self, path: &Path) -> bool {
+        let other = Self::capture(path);
+        let current = fs::canonicalize(&self.path).ok();
+        other
+            .canonical
+            .is_some_and(|c| Some(&c) == self.canonical.as_ref() || Some(&c) == current.as_ref())
+            || other.identity.is_some() && other.identity == self.identity
+    }
 }
 
 /// The captured report an export reads, and every path it must never write.
@@ -669,6 +682,27 @@ mod tests {
 
     /// A hard link to an input, a re-created file at the captured canonical
     /// path of a deleted input and a never-resolved input are all refused.
+    #[test]
+    fn a_captured_file_is_named_by_its_aliases_only() {
+        let root = tempfile::tempdir().unwrap();
+        let (file, other) = (root.path().join("a.bin"), root.path().join("b.bin"));
+        fs::write(&file, b"a").unwrap();
+        fs::write(&other, b"b").unwrap();
+        let captured = ProtectedInput::capture(&file);
+        assert!(captured.names(&file));
+        assert!(captured.names(&root.path().join(".").join("a.bin")));
+        assert!(!captured.names(&other));
+        assert!(!captured.names(&root.path().join("missing.bin")));
+        #[cfg(unix)]
+        {
+            let (soft, hard) = (root.path().join("soft"), root.path().join("hard"));
+            std::os::unix::fs::symlink(&file, &soft).unwrap();
+            fs::hard_link(&file, &hard).unwrap();
+            assert!(captured.names(&soft));
+            assert!(captured.names(&hard));
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn hard_links_deleted_and_never_resolved_inputs_are_handled_closed() {
