@@ -59,7 +59,11 @@ campione progresso, terminale conservato fino all’ack e report temporanei
 legati al RunRef. La chiusura richiede cancel e attende il thread prima del
 cleanup. Risultati (`results_overview`, `results_page`, `results_query`,
 `results_query_state`, `report_about`) ed export (`export_prepare`,
-`export_execute`, `export_state`, `export_cancel`) completano il registry;
+`export_execute`, `export_state`, `export_cancel`) completano il registry,
+insieme al candidato storico CAD (`history_candidate_state`,
+`history_candidate_decide`, U-CAD-02, contratto
+[HISTORY.md](../../docs/migration/ipc-v1/HISTORY.md)), il cui producer arriva
+con U-CAD-05;
 il dispatcher è `src-tauri/src/ipc.rs`. LocalOnly e Full multi-tracciato
 (P4-11, P5-09) passano dallo stesso worker; il signoff Full dell'autore è in
 [T-MIG-P9-08](../../docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md). Il selettore nativo conserva PathBuf in Rust; il client riceve

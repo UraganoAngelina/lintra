@@ -276,6 +276,8 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
     let about = s.ok("report_about", &json!({"schemaVersion":1,"run":run}));
     let report_ref = about["report_ref"].clone();
     let unknown = |prefix: &str| json!(format!("{prefix}_{}", "5".repeat(32)));
+    let candidate =
+        json!({"schemaVersion":1,"instance_id":"5".repeat(32),"candidate_id":"5".repeat(32)});
     let seeds = vec![
         ("app_info", json!({"schemaVersion":1})),
         ("client_ready", json!({"schemaVersion":1})),
@@ -375,6 +377,16 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
             "export_cancel",
             json!({"schemaVersion":1,"export_ref":unknown("export")}),
         ),
+        // U-CAD-02: no candidate is ever published here, so a well-formed
+        // reference is stale; mutations must still be typed protocol errors.
+        (
+            "history_candidate_state",
+            json!({"schemaVersion":1,"candidate":candidate}),
+        ),
+        (
+            "history_candidate_decide",
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":"APPROVE 1 00","decision":"approve"}),
+        ),
     ];
     (s, seeds)
 }
@@ -431,8 +443,9 @@ fn json_type(value: &Value) -> u8 {
 }
 
 /// Nullable fields in IPC v1 (a null there is a valid request).
-const NULLABLE: [(&str, &str); 3] = [
+const NULLABLE: [(&str, &str); 4] = [
     ("validation_state", "run"),
+    ("history_candidate_state", "candidate"),
     ("results_domain", "cursor_ref"),
     ("plan_create", "trace_ref"),
 ];
@@ -544,7 +557,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 32, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 34, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

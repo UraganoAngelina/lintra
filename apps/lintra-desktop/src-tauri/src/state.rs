@@ -217,6 +217,27 @@ impl AppState {
         }
         if matches!(
             request.operation.as_str(),
+            "history_candidate_state" | "history_candidate_decide"
+        ) {
+            let command = match crate::history::HistoryRequest::decode(
+                &request.operation,
+                &request.payload,
+            ) {
+                Ok(command) => command,
+                Err(code) => return ipc::error(Some(id), code),
+            };
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            return match permit.as_mut() {
+                Some(configuration) => configuration
+                    .history(command, id)
+                    .unwrap_or_else(|code| ipc::error(Some(id), code)),
+                None => ipc::error(Some(id), ErrorCode::InvalidState),
+            };
+        }
+        if matches!(
+            request.operation.as_str(),
             "catalog_page"
                 | "configuration_select"
                 | "configuration_page"
@@ -500,6 +521,61 @@ mod tests {
             true
         );
         assert!(state.ready());
+    }
+
+    /// U-CAD-02 through the real entry point: same gating as the other
+    /// backend operations, an empty slot in production (no producer before
+    /// U-CAD-05) and no way to name, forge or approve a candidate.
+    #[test]
+    fn history_candidate_operations_are_gated_and_cannot_forge_a_candidate() {
+        let state = state();
+        let empty = json!({"schemaVersion":1,"candidate":null});
+        let forged =
+            json!({"schemaVersion":1,"instance_id":"a".repeat(32),"candidate_id":"b".repeat(32)});
+        let decide = json!({"schemaVersion":1,"candidate":forged,"confirmation":"APPROVE 1 00","decision":"approve"});
+        let code = |operation: &str, payload: &Value| {
+            call(&state, Some(&request(operation, payload.clone())))["error"]["code"].clone()
+        };
+        assert_eq!(code("history_candidate_state", &empty), "IPC_INVALID_STATE");
+        call(
+            &state,
+            Some(&request("app_info", json!({"schemaVersion":1}))),
+        );
+        // Handshake done, configuration not yet acquired.
+        assert_eq!(
+            code("history_candidate_decide", &decide),
+            "IPC_INVALID_STATE"
+        );
+        *state.gate.lock().unwrap() =
+            Some(Configuration::new(lintra::AnalysisBundle::builtin().unwrap()).unwrap());
+        assert_eq!(
+            call(&state, Some(&request("history_candidate_state", empty)))["payload"],
+            json!({"schemaVersion":1,"candidate":null,"state":null,"review":null})
+        );
+        assert_eq!(
+            code(
+                "history_candidate_state",
+                &json!({"schemaVersion":1,"candidate":forged})
+            ),
+            "IPC_STALE_CONTEXT"
+        );
+        assert_eq!(
+            code("history_candidate_decide", &decide),
+            "IPC_STALE_CONTEXT"
+        );
+        let mut with_review = decide.clone();
+        with_review["review"] = json!({"candidate_revision":"1"});
+        assert_eq!(
+            code("history_candidate_decide", &with_review),
+            "IPC_INVALID_MESSAGE"
+        );
+        for operation in [
+            "history_approve",
+            "history_commit",
+            "history_candidate_publish",
+        ] {
+            assert_eq!(code(operation, &decide), "IPC_UNKNOWN_OPERATION");
+        }
     }
 
     #[test]

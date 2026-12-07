@@ -46,6 +46,8 @@ type RequestPayloads = {
   export_execute: { schemaVersion: 1; export_ref: string };
   export_state: { schemaVersion: 1; export_ref: string };
   export_cancel: { schemaVersion: 1; export_ref: string };
+  history_candidate_state: { schemaVersion: 1; candidate: CandidateRef | null };
+  history_candidate_decide: { schemaVersion: 1; candidate: CandidateRef; confirmation: string; decision: "approve" | "abandon" };
 };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
@@ -155,7 +157,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -962,4 +964,56 @@ export function errorText(error: unknown): string {
     if (error.code === "IPC_BUSY") return "Il servizio è occupato. Chiudi Lintra e riapri l’applicazione.";
   }
   return "Non è stato possibile avviare il servizio. Chiudi Lintra e riapri l’applicazione.";
+}
+// Historical CAD candidate (U-CAD-02, additive IPC v1 extension HISTORY.md).
+// The candidate and its review stay in Rust; the renderer shows the review
+// fields and returns only the opaque reference with the confirmation it
+// displayed. Nothing here decides approvability: Rust publishes a candidate
+// only for a Preview of the core.
+export type CandidateRef = { schemaVersion: 1; instance_id: string; candidate_id: string };
+export type CandidateReview = { schemaVersion: 1; base_generation: string | null; candidate_revision: string; confirmation: string };
+export type CandidateState = "awaiting_decision" | "already_committed" | "approve_requested" | "abandon_requested";
+export type HistoryCandidate =
+  | { schemaVersion: 1; candidate: null; state: null; review: null }
+  | { schemaVersion: 1; candidate: CandidateRef; state: CandidateState; review: CandidateReview };
+function readCandidate(value: unknown): CandidateRef {
+  const dto = versioned(value, ["schemaVersion", "instance_id", "candidate_id"]);
+  const hex = (item: unknown) => { if (typeof item !== "string" || !/^[0-9a-f]{32}$/.test(item)) invalid(); return item; };
+  return { schemaVersion: 1, instance_id: hex(dto.instance_id), candidate_id: hex(dto.candidate_id) };
+}
+function sameCandidate(left: CandidateRef, right: CandidateRef): boolean {
+  return left.instance_id === right.instance_id && left.candidate_id === right.candidate_id;
+}
+function readReview(value: unknown): CandidateReview {
+  const dto = versioned(value, ["schemaVersion", "base_generation", "candidate_revision", "confirmation"]);
+  const revision = unsigned(dto.candidate_revision);
+  const confirmation = text(dto.confirmation);
+  // The confirmation names the revision shown next to it (core form, hex fingerprint).
+  if (revision === "0" || !new RegExp(`^APPROVE ${revision} (?:[0-9a-f]{2}){1,64}$`).test(confirmation)) invalid();
+  return { schemaVersion: 1, base_generation: nullable(dto.base_generation, unsigned), candidate_revision: revision, confirmation };
+}
+function readHistoryCandidate(value: unknown): HistoryCandidate {
+  const dto = versioned(value, ["schemaVersion", "candidate", "state", "review"]);
+  if (dto.candidate === null) {
+    if (dto.state !== null || dto.review !== null) invalid();
+    return { schemaVersion: 1, candidate: null, state: null, review: null };
+  }
+  return { schemaVersion: 1, candidate: readCandidate(dto.candidate),
+    state: oneOf(dto.state, ["awaiting_decision", "already_committed", "approve_requested", "abandon_requested"] as const),
+    review: readReview(dto.review) };
+}
+export async function historyCandidateState(candidate: CandidateRef | null = null): Promise<HistoryCandidate> {
+  if (candidate !== null) readCandidate(candidate);
+  const result = readHistoryCandidate(await exchange("history_candidate_state", { schemaVersion: 1, candidate }));
+  if (candidate !== null && (result.candidate === null || !sameCandidate(candidate, result.candidate))) invalid();
+  return result;
+}
+export async function historyCandidateDecide(candidate: CandidateRef, confirmation: string, decision: "approve" | "abandon"): Promise<HistoryCandidate> {
+  readCandidate(candidate); oneOf(decision, ["approve", "abandon"] as const);
+  if (!/^[\x20-\x7e]{1,256}$/.test(confirmation)) invalid();
+  const result = readHistoryCandidate(await exchange("history_candidate_decide", { schemaVersion: 1, candidate, confirmation, decision }));
+  if (result.candidate === null || !sameCandidate(candidate, result.candidate)
+      || result.state !== (decision === "approve" ? "approve_requested" : "abandon_requested")
+      || result.review.confirmation !== confirmation) invalid();
+  return result;
 }

@@ -3,6 +3,7 @@
 mod budget;
 mod configuration;
 mod exports;
+mod history;
 mod ipc;
 mod jobs;
 mod native_picker;

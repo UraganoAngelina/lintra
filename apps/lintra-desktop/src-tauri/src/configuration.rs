@@ -1181,6 +1181,8 @@ pub(crate) struct Configuration {
     plan_number: u64,
     plan: Option<DraftPlan>,
     jobs: crate::jobs::Jobs,
+    // Historical CAD candidate of this instance (U-CAD-02).
+    history: crate::history::Candidates,
 }
 
 impl Configuration {
@@ -1258,6 +1260,14 @@ impl Configuration {
     ) -> Result<Vec<u8>, ErrorCode> {
         self.jobs.export(request, dialogs, request_id)
     }
+    /// Historical CAD candidate state and decision; see `history.rs`.
+    pub(crate) fn history(
+        &mut self,
+        request: crate::history::HistoryRequest,
+        request_id: &str,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        self.history.dispatch(request, request_id)
+    }
     /// Selected diagnostic and captured domains; see `results/detail.rs`.
     pub(crate) fn detail(
         &mut self,
@@ -1305,6 +1315,7 @@ impl Configuration {
             plan_number: 0,
             plan: None,
             jobs: crate::jobs::Jobs::default(),
+            history: crate::history::Candidates::default(),
         })
     }
 
