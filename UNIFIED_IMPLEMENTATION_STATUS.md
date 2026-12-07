@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **113/128 DONE;15 rimanenti** (15U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **114/128 DONE;14 rimanenti** (14U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -59,7 +59,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-UI-02 | T-MIG-P9-07 | DONE | [Scorecard e handoff CAD](docs/verification/unified-post-m9/U-UI-02.md) | scorecard delle 16 righe di parità su 39c1ffa (LocalOnly P9-01, Full P9-08/P9-06, installer rc.5 offline in Windows 11); handoff a CAD da validate_snapshot (nessuna operazione storica nell'IPC); oracle scorecard_oracle.py, 7 controlli; solo documentazione; f08323b; review Codex round 2 APPROVED | Acceptance PASS; non collega-ready: G-CADUI0..3, G-SIOC1, G-OPS, G-REL aperti |
 | U-CAD-01 | U-UI-02, U-OPS-02 | DONE | [Scope storico Tauri](docs/verification/unified-post-m9/U-CAD-01.md) | analisi, nessun file di prodotto; producer validate_snapshot, funzioni library con replay ed esito incerto, permessi invariati; sonda compilata con le feature dell'app, oracle 5/5, 36 citazioni; 3 test del core PASS; 84bd4d7, b02ea6c; review Codex round 2 APPROVED; CI NOT_RUN | Acceptance PASS; G-CADUI0 PASS documentale di scope |
 | U-CAD-02 | U-CAD-01 | DONE | [DTO storici e preview non forgiabile](docs/verification/unified-post-m9/U-CAD-02.md) | handle opaco del candidato nel backend (history.rs) con ritiro al termine del worker, DTO versionati history_candidate_state/decide (HISTORY.md), client TS; producer in U-CAD-05; desktop 110 PASS, clippy, build, smoke Wayland, Node 211 PASS; dc0ca2a, a1965cc; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI1 NOT_VERIFIED (aggregato con U-CAD-03/04) |
-| U-CAD-03 | U-CAD-02, U-OPS-05 | IN_REVIEW | [Preflight archivio, chiave e namespace](docs/verification/unified-post-m9/U-CAD-03.md) | API core in sola lettura preflight_snapshot; 5 operazioni additive (HISTORY.md), chiave e archivio da dialoghi nativi Rust, nessun percorso al client, nessuna creazione di archivi; test core, desktop, fuzz 39 operazioni, Node; rework round 1: chiave mai input ordinario (R1-01), fixture portabile (R1-02); rework round 2: protezione di ogni chiave già caricata (R2-01), test senza `unused_mut` su Windows (R2-02); rework round 3: nessun export sopra un file chiave (R3-01), identità dei file su Windows per gli hard link (R3-02), prova mirata nella VM Windows 11 PASS; rework round 4: nessuna chiave caricata mentre un export scrive (R4-01, `IPC_BUSY`); CI remota NOT_RUN | G-CADUI1 NOT_VERIFIED (aggregato con U-CAD-04) |
+| U-CAD-03 | U-CAD-02, U-OPS-05 | DONE | [Preflight archivio, chiave e namespace](docs/verification/unified-post-m9/U-CAD-03.md) | API core in sola lettura preflight_snapshot; 5 operazioni additive (HISTORY.md), chiave e archivio da dialoghi nativi Rust, nessun percorso al client, nessuna creazione di archivi; file chiave mai input ordinario né destinazione dell'export, anche via hard link (identità Windows nel core) e durante un export (`IPC_BUSY`); desktop 115 PASS, clippy, build, smoke Wayland, Node 214 PASS; prova mirata Windows 11 su fd032c4 PASS; 9bc207c…ee68313; review Codex round 5 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI1 NOT_VERIFIED (aggregato con U-CAD-04) |
 | U-CAD-04 | U-CAD-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-04.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-05 | U-CAD-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-05.md) | —; Non eseguite | G-CADUI2 NOT_VERIFIED |
 | U-CAD-06 | U-CAD-05, U-OPS-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-06.md) | —; Non eseguite | G-CADUI2 NOT_VERIFIED |
@@ -1176,3 +1176,24 @@ in 1b00499), fuori dalla CI e dallo scope. Integrazione autorizzata:
 fast-forward di integration, nessun push. Prossima tecnicamente disponibile
 U-CAD-03 (preflight archivio, chiave e namespace, G-CADUI1; dipendenze U-CAD-02
 e U-OPS-05 DONE); già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-CAD-03, 7 dicembre 2026: **DONE**, **114/128 (89,1%)**, 14
+rimanenti, tutte U-*. Autore Claude Code, commit 9bc207c, e78dd62, eec6c88,
+fd032c4, 26ce13e ed ee68313 su base 792ceee. Decisione dell'autore: API del
+core in sola lettura `HistoricalValidationService::preflight_snapshot`.
+Preflight di archivio, chiave e namespace con dialoghi nativi Rust e cinque
+operazioni additive IPC v1 ([HISTORY.md](docs/migration/ipc-v1/HISTORY.md)).
+Il file della chiave non diventa mai un input ordinario o una destinazione
+dell'export: protezione per tutta l'istanza, alias riconosciuti anche su
+Windows (volume e indice del file in `ProtectedInput`, che rafforza anche
+l'export) e nessuna scelta di chiave mentre un export scrive. Review Codex in
+cinque round: R1-01/02, R2-01/02, R3-01/02 e R4-01 corretti, round 5
+APPROVED (`lintra-review-handoffs/U-CAD-03-CODEX-REVIEW.md`). Prova mirata in
+Windows 11 su fd032c4 PASS; CI remota, suite Windows completa e
+riproducibilità NOT_RUN. Rischio NOT_VERIFIED: sostituzione esterna di un
+input fra `validation_start` e l'apertura nel worker (qualificata nel
+dossier, nessuna eccezione approvata). `verify_full_contract.py` resta FAIL
+preesistente. G-CADUI1 NOT_VERIFIED. Integrazione autorizzata: fast-forward
+di integration, nessun push. Prossima tecnicamente disponibile U-CAD-04
+(dipendenza U-CAD-03 DONE, G-CADUI1); già disponibili U-OPS-03, U-NORM-04 e
+U-PERF-02.

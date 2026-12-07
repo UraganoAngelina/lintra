@@ -1,6 +1,7 @@
 # U-CAD-03 — Preflight di archivio, chiave e namespace
 
-Data 7 dicembre 2026. Stato: **IN_REVIEW**. Gate G-CADUI1 NOT_VERIFIED,
+Data 7 dicembre 2026. Stato: **DONE** (review Codex round 5 APPROVED su
+`ee68313`, integrazione autorizzata). Gate G-CADUI1 NOT_VERIFIED,
 aggregato con U-CAD-04. Prerequisiti U-CAD-02 (chiusura `792ceee`) e U-OPS-05
 DONE. Branch `work/U-CAD-03` da `integration` `792ceee`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-cad-03`.
@@ -367,6 +368,28 @@ sul branch:
   riporta di nuovo (U-CAD-02).
 - Nessuna UI: la presentazione del preflight arriva con U-CAD-04/05.
 
+## Chiusura
+
+Review Codex round 5 **APPROVED** su `ee68313`: R4-01 risolto, nessun nuovo
+BLOCKER, MAJOR o MINOR; R1-01/02, R2-01/02 e R3-01/02 restano chiusi.
+Verifiche indipendenti di Codex: harness dei moduli nativi 18 PASS, Node 7/7,
+probe di produzione `key-export-probe` (anche `--late-key`) e
+`key-export-running-probe` PASS, `verify_contract.py` e `git diff --check`
+PASS. La prova Windows 11 mirata su `fd032c4` è stata verificata da Codex
+nella provenienza; non copre il delta `ee68313`, che non dipende dalla
+piattaforma.
+
+Restano:
+- NOT_VERIFIED: sostituzione esterna di un input fra `validation_start` e
+  l'apertura nel worker (qualificata nel rework round 3, nessuna eccezione
+  di sicurezza approvata);
+- `verify_full_contract.py` FAIL preesistente, fuori dalla CI e dallo scope;
+- CI remota, suite Windows completa, riproducibilità e dialogo reale delle
+  cartelle NOT_RUN.
+
+Integrazione autorizzata dall'autore il 7 dicembre: fast-forward di
+`integration` da `792ceee` a `ee68313`, nessun push.
+
 ## Prossima task
 
-U-CAD-04 (dipende da U-CAD-03), dopo review e integrazione.
+U-CAD-04 (dipende da U-CAD-03, ora DONE).
