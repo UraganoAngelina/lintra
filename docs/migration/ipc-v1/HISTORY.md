@@ -158,7 +158,10 @@ come report né come file di riepilogo (`.summary.json`), anche quando l'export
 era stato preparato prima di caricare la chiave: `export_prepare` risponde
 `rejected` con `destination_not_allowed`, prima di ogni conferma, ed
 `export_execute` termina `failed` senza pubblicare nulla. Vale anche per le
-chiavi caricate in precedenza.
+chiavi caricate in precedenza. Mentre un export sta scrivendo,
+`history_key_choose` risponde `IPC_BUSY` senza aprire il dialogo: il worker ha
+già fissato i file da proteggere e non conoscerebbe una chiave caricata dopo.
+Quando l'export termina o viene annullato, la scelta torna disponibile.
 
 Gli alias si riconoscono con la regola che l'export usa per gli input
 (`ProtectedInput::names`): stesso percorso canonico oppure stessa identità del
@@ -200,6 +203,7 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 | Campo mancante o in più, tipo sbagliato, testo vuoto, troppo lungo o con controlli, ID ripetuto, più di 32 valori, intero non decimale | `IPC_INVALID_MESSAGE` |
 | `schemaVersion` ≠ 1, anche in un valore | `IPC_UNSUPPORTED_VERSION` |
 | `history_archive_choose` senza chiave caricata | `IPC_INVALID_STATE` |
+| `history_key_choose` mentre un export sta scrivendo | `IPC_BUSY` |
 | `schema_ref` o `archive_ref` diversi da quelli correnti | `IPC_STALE_CONTEXT` |
 | Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |
 | Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |

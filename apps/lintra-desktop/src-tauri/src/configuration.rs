@@ -1212,6 +1212,63 @@ mod tests {
         for secret in [&late, &side] {
             assert_eq!(fs::read(secret).unwrap(), key);
         }
+
+        // R4-01: while an export worker may still write, no key is chosen,
+        // so its destination can never become a key it then replaces. The
+        // block ends with the export, whether it completes or is cancelled.
+        let running = files.key_file_named("running", "hmac.jsonl", key);
+        let choose_key = |state: &mut Configuration, path: &std::path::Path| {
+            let picks = Picks {
+                key: Some(path.to_owned()),
+                archive: None,
+            };
+            state.history_preflight(
+                P::ChooseKey {
+                    key_id: KEY_ID.into(),
+                },
+                "t",
+                &picks,
+            )
+        };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let finish = |state: &mut Configuration, reference: &Value| loop {
+            let receipt = export(state, "export_state", reference.clone(), None);
+            if receipt["state"] != "writing" {
+                break receipt;
+            }
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        };
+        // Cancelled first, so the file is still the 32 key bytes; then a
+        // completed export, which replaces a file that never became a key.
+        for cancel in [true, false] {
+            let ready = prepare(&mut state, &running);
+            assert_eq!(ready["state"], "ready", "{ready}");
+            let (release, hold) = std::sync::mpsc::channel();
+            state.jobs.exports_mut().hold = Some(hold);
+            let reference = json!({"schemaVersion":1,"export_ref":ready["export_ref"]});
+            let started = export(&mut state, "export_execute", reference.clone(), None);
+            assert_eq!(started["state"], "writing");
+            assert_eq!(choose_key(&mut state, &running), Err(ErrorCode::Busy));
+            if cancel {
+                let asked = export(&mut state, "export_cancel", reference.clone(), None);
+                assert_eq!(asked["disposition"], "requested");
+                // Cancel requested, worker still alive: still busy.
+                assert_eq!(choose_key(&mut state, &running), Err(ErrorCode::Busy));
+            }
+            release.send(()).unwrap();
+            let receipt = finish(&mut state, &reference);
+            let expected = if cancel { "cancelled" } else { "succeeded" };
+            assert_eq!(receipt["state"], expected, "{receipt}");
+            if cancel {
+                assert_eq!(fs::read(&running).unwrap(), key);
+            }
+        }
+        // No permanent block: once the export is over a key is chosen again.
+        let after = files.key_file("after", key);
+        let loaded = choose_key(&mut state, &after).unwrap();
+        let loaded = serde_json::from_slice::<Value>(&loaded).unwrap()["payload"].clone();
+        assert_eq!(loaded["rejection"], Value::Null, "{loaded}");
     }
 
     #[test]
@@ -1718,6 +1775,16 @@ impl Configuration {
                 Some((key.clone(), raw))
             }
         };
+        // An export worker took its protected files at `export_execute`: a key
+        // loaded while it writes could be its destination (Codex R4-01). The
+        // gate is held through the dialog, so no export starts meanwhile.
+        if matches!(
+            request,
+            crate::history::preflight::PreflightRequest::ChooseKey { .. }
+        ) && self.jobs.export_writing()
+        {
+            return Err(ErrorCode::Busy);
+        }
         // Every file this instance may already have read as data.
         let mut inputs = self.jobs.input_paths();
         if let Some(plan) = &self.plan {

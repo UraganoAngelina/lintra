@@ -99,7 +99,7 @@ fare lo stesso per la run: il percorso Full attuale non può ospitarla.
 
 | Criterio | Evidenza |
 | --- | --- |
-| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario, neppure dopo un cambio di chiave o tramite hard link su Windows, né una destinazione dell'export (rework R1-01, R2-01, R3-01, R3-02); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
+| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario, neppure dopo un cambio di chiave o tramite hard link su Windows, né una destinazione dell'export, neppure caricandola durante un export (rework R1-01, R2-01, R3-01, R3-02, R4-01); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
 | HMAC verificati | `open` verifica l'audit HMAC; `preflight_snapshot` lo riverifica prima di leggere la generazione; test core `snapshot_preflight_rejects_a_foreign_key_…` |
 | Nessun path arbitrario dal JS | nessun DTO ha un campo percorso (decoder esatti, test Rust, fuzz e Node); dialoghi aperti da Rust; nessun percorso nelle risposte (test che cerca la cartella temporanea nell'output); operazioni `history_archive_create/open`, `history_key_load` non registrate |
 
@@ -273,17 +273,62 @@ con gli stessi permessi. Chiuderla del tutto richiede il controllo
 d'identità sul file già aperto dal worker del core, fuori da questo scope. La
 decisione resta all'autore.
 
+## Rework round 4
+
+Rapporto Codex round 4 (`U-CAD-03-CODEX-REVIEW.md`): CHANGES_REQUESTED. R3-02
+chiuso con le prove native; R3-01 chiuso prima di `export_execute`. Il nuovo
+rilievo è fondato e corretto.
+
+**R4-01 BLOCKER, una chiave caricata durante l'export veniva accettata e poi
+sovrascritta.** `export_execute` passa al worker una copia dei file protetti,
+fissata in quel momento. Codex ha avviato un export XLSX verso `hmac.xlsx`,
+non ancora chiave. Mentre l'export era `writing` ha caricato quel file come
+chiave e il caricamento è riuscito. Poi il worker l'ha sostituito con il
+report.
+
+Correzione: finché un worker di export può ancora scrivere,
+`history_key_choose` risponde `IPC_BUSY` prima di aprire il dialogo. Le due
+operazioni sono così serializzate. Lo stato dello slot desktop è sotto un
+unico lock, tenuto anche mentre il dialogo della chiave è aperto, quindi
+nessun export parte nel frattempo. `Exports::writing` legge prima l'esito del
+worker: un export finito o annullato non blocca più nulla. Le correzioni dei
+round precedenti restano invariate: chiave già nota a `export_prepare`, chiave
+caricata fra preparazione ed esecuzione, chiavi precedenti, file di
+riepilogo, alias.
+
+Per tenere il worker in `writing` in modo deterministico, i test hanno un
+aggancio `#[cfg(test)]` (`Exports::hold`): il worker aspetta un segnale prima
+di scrivere. Il codice compilato fuori dai test non cambia.
+
+Regressione `the_key_file_is_never_an_ordinary_input`, export verso
+`running/hmac.jsonl` fermo in `writing`:
+- `history_key_choose` su quel file: `IPC_BUSY`;
+- dopo `export_cancel`, con il worker ancora vivo: ancora `IPC_BUSY`;
+- export annullato: file ancora con i 32 byte originali;
+- secondo export, completato: `succeeded`, su un file che non è mai
+  diventato chiave;
+- a export concluso una chiave nuova si carica: nessun blocco permanente.
+
+Mutazioni, entrambe colte, poi sorgente ripristinato e verificato con `cmp`
+(`r4-mutation-*.log`):
+- guardia disattivata: la chiave viene accettata durante `writing`;
+- blocco finché esiste un job, anche concluso: dopo il primo export nessuna
+  chiave si carica più.
+
+La modifica non dipende dalla piattaforma. La prova Windows del round 3 vale
+per `fd032c4`. Su questo delta non ho rifatto la VM (NOT_RUN).
+
 ## Verifiche
 
-Locali, Linux, rieseguite tutte sul sorgente del rework round 3 (`fd032c4`),
-con gli exit code letti subito dopo ogni comando (`r3-ci.summary`; round
-precedenti: `r2-ci.summary`, `r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
+Locali, Linux, rieseguite tutte sul sorgente del rework round 4, con gli exit
+code letti subito dopo ogni comando (`r4-ci.summary`; round precedenti:
+`r3-ci.summary`, `r2-ci.summary`, `r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
 Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 
 | Verifica | Esito |
 | --- | --- |
 | Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23; `a_captured_file_is_named_by_its_aliases_only` e `hard_links_deleted_and_never_resolved_inputs_are_handled_closed` PASS |
-| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01, estesa per R2-01 e R3-01/02), 4 ignorati già esistenti, nessun warning |
+| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01, estesa per R2-01, R3-01/02 e R4-01), 4 ignorati già esistenti, nessun warning |
 | `cargo xtask verify-artifact --product desktop` | PASS (`artifact_verified=true`) |
 | `tests/native_smoke.py` su Wayland (`xvfb-run` assente) | PASS (`NATIVE_DESKTOP_SMOKE_PASS`) |
 | `npm run lint`, `npm test`, `npm run build` | PASS; Node 214/214 |
@@ -292,7 +337,7 @@ Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 | `cargo check` per `x86_64-pc-windows-gnu` | NOT_RUN: il build script di `libsqlite3-sys` richiede `x86_64-w64-mingw32-gcc`, assente (round 1) |
 | Prova mirata R1-02: `rustc --target x86_64-pc-windows-gnu --emit metadata` sul corpo di `Files::key_file` | PASS, exit 0 (non è una build Windows) |
 | Prova mirata R2-02: `rustc --edition 2024 --emit metadata -D warnings` sul blocco degli alias, `x86_64-pc-windows-gnu` e Linux | PASS, exit 0; il blocco di `e78dd62` dà `unused_mut`, exit 1 (non è Clippy Windows) |
-| Prova mirata Windows 11 (VM `Windows11-Lintra-Test`, account standard, toolchain 1.99.1 MSVC, `git archive fd032c4` in un root nuovo, hash verificati dopo il trasferimento): `cargo test --lib -- report::export::tests` del core; `cargo test` desktop con i flag di `desktop.yml` filtrato su `key_file_is_never` e `history::preflight`; `cargo clippy` desktop `--all-targets -D warnings` | PASS, tre exit 0, `CHECK_DONE`: core 4/4 (compresi i due test degli hard link), desktop 3/3 (`the_key_file_is_never_an_ordinary_input` con hard link ed export), Clippy senza warning. VM poi riportata allo snapshot `LINTRA-P8-04-PRETEST-20261202` |
+| Prova mirata Windows 11 del round 3, su `fd032c4` (VM `Windows11-Lintra-Test`, account standard, toolchain 1.99.1 MSVC, `git archive fd032c4` in un root nuovo, hash verificati dopo il trasferimento): `cargo test --lib -- report::export::tests` del core; `cargo test` desktop con i flag di `desktop.yml` filtrato su `key_file_is_never` e `history::preflight`; `cargo clippy` desktop `--all-targets -D warnings` | PASS, tre exit 0, `CHECK_DONE`: core 4/4 (compresi i due test degli hard link), desktop 3/3 (`the_key_file_is_never_an_ordinary_input` con hard link ed export), Clippy senza warning. VM poi riportata allo snapshot `LINTRA-P8-04-PRETEST-20261202` |
 | Suite completa Windows MSVC, CI remota, riproducibilità | NOT_RUN: push non autorizzato |
 
 ## Oracle precedenti

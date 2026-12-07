@@ -26,7 +26,8 @@
 //!   rule;
 //! - a file once loaded as key is never an export destination, report or
 //!   summary sidecar, even when the export was prepared before the key was
-//!   loaded (`Exports::dispatch`, Codex U-CAD-03 R3-01);
+//!   loaded (`Exports::dispatch`, Codex U-CAD-03 R3-01); while an export
+//!   worker may still write, no key is chosen at all (`IPC_BUSY`, R4-01);
 //! - a rejection names the core error it comes from; nothing is inferred;
 //! - an archive is never created here: new archives belong to the per-account
 //!   root provisioning (U-OPS-03) or `lintra history init`.

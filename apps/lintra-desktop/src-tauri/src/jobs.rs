@@ -710,6 +710,15 @@ impl Jobs {
         self.spool_root = Some(root);
     }
     /// Provenance and native export of the published report (P4-10).
+    /// Whether an export worker may still write; see `Exports::writing`.
+    pub(crate) fn export_writing(&mut self) -> bool {
+        self.exports.writing()
+    }
+    /// Tests only: the export state, to hold its next worker.
+    #[cfg(test)]
+    pub(crate) fn exports_mut(&mut self) -> &mut crate::exports::Exports {
+        &mut self.exports
+    }
     pub(crate) fn export(
         &mut self,
         request: crate::exports::ExportRequest,

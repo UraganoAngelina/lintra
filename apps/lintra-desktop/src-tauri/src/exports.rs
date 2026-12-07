@@ -250,8 +250,23 @@ pub(crate) struct Exports {
     plan: Option<Plan>,
     // Opaque handle of the published report, minted by `report_about`.
     report: Option<(String, RunRef, Arc<Report>)>,
+    /// Tests only: the next export worker waits for this before writing, so
+    /// a test can act while the export is `writing`.
+    #[cfg(test)]
+    pub(crate) hold: Option<std::sync::mpsc::Receiver<()>>,
 }
 impl Exports {
+    /// Whether an export worker may still write. Its result is read first,
+    /// so a finished or cancelled export blocks nothing. The worker took its
+    /// protected files at `export_execute`; a key loaded later would not be
+    /// among them, so no key is accepted meanwhile (Codex U-CAD-03 R4-01).
+    pub(crate) fn writing(&mut self) -> bool {
+        if let Some(job) = &mut self.job {
+            job.poll();
+        }
+        self.job.as_ref().is_some_and(|job| job.result.is_none())
+    }
+
     pub(crate) fn cancel_on_close(&self) {
         if let Some(job) = &self.job {
             job.token.cancel();
@@ -504,9 +519,15 @@ impl Exports {
             plan.authorization,
         );
         let protected = protected(&report, secrets);
+        #[cfg(test)]
+        let hold = self.hold.take();
         let thread = thread::Builder::new()
             .name("lintra-desktop-export".into())
             .spawn(move || {
+                #[cfg(test)]
+                if let Some(hold) = hold {
+                    let _ = hold.recv();
+                }
                 let spool = report.spool();
                 let source = ExportSource {
                     jsonl: &spool,
