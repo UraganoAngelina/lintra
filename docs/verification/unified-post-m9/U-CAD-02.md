@@ -1,6 +1,7 @@
 # U-CAD-02 — DTO storici e preview non forgiabile
 
-Data 7 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Gate G-CADUI1.
+Data 7 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED su
+`a1965cc`, integrazione autorizzata). Gate G-CADUI1 NOT_VERIFIED, aggregato.
 Prerequisito U-CAD-01 DONE (chiusura `6608c5c`, G-CADUI0 PASS documentale di
 scope). Branch `work/U-CAD-02` da `integration` `6608c5c`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-cad-02`.
@@ -119,7 +120,7 @@ di `desktop.yml`, job Linux, con gli stessi `RUSTFLAGS` di remap e `--offline`.
 | `npm test` | PASS: 211/211, nuovi 4 test in `tests/history.test.mjs` |
 | `npm run build` | PASS |
 | Mutazione: tolto il controllo «la conferma nomina la revisione» in `ipc.ts` | `history.test.mjs` 1 fallimento su 4; ripristinato, 4/4 |
-| Mutazione (round 1): `withdraw_orphan` che non ritira mai e invio fallito che lascia il candidato | 2 test rossi (`a_worker_that_is_gone_makes_the_candidate_stale`, `a_closed_channel_with_a_live_owner_is_withdrawn_on_send`); ripristinato, 11/11 |
+| Mutazione (round 1): `withdraw_orphan` che non ritira mai e invio fallito che lascia il candidato | 2 test rossi (`a_worker_that_is_gone_makes_the_candidate_stale`, `a_closed_channel_with_a_live_owner_is_withdrawn_on_send`); sorgente ripristinato. Il binario di test in cache è rimasto quello mutato fino alla ricompilazione: non vale come prova del sorgente finale. Ricompilato da `a1965cc` con albero pulito: filtro `history` 11 passati, exit 0 (`~/.cache/lintra-u-cad-02-tmp/r2-history-restored.log`) |
 | `docs/migration/ipc-v1/verify_*.py` | 7 PASS (exit 0). `verify_full_contract.py` FAIL, exit 1, **preesistente**: confronta `tests/cli_full.rs` con `3aa0d14`, ma il file è cambiato in `1b00499` (30 novembre, test Windows di `native_path`). Fallisce uguale su `dc0ca2a` e sulla base `6608c5c`; non è nella CI e questa task non tocca né il test né il verificatore. Nel round 1 avevo dichiarato 8 PASS per errore: il ciclo stampava l'exit code di `basename`, non quello del verificatore |
 | CI core replicabile senza codice core cambiato: `python -m unittest discover -s scripts/tests`, `scripts/check_workspace.py`, `cargo fmt --all -- --check` | PASS |
 | `scripts/check_unified_plan.py`, `git diff --check` | PASS |
@@ -178,6 +179,24 @@ CHANGES_REQUESTED.
   termine del worker) e l'errore del worker sparito.
 - Correzione di un dato del round 1: il verificatore `verify_full_contract.py`
   falliva già, vedi la tabella sopra.
+
+## Chiusura
+
+Review Codex round 2 **APPROVED** su `a1965cc`: R1 e R2 risolti, nessun nuovo
+BLOCKER o MAJOR. Verifica indipendente di Codex: sonda Cargo isolata sul
+sorgente consegnato, 16/16, con una regressione aggiuntiva (pubblicazione
+immediata dopo la caduta del worker); test del dispatcher; 7 verificatori
+IPC; `check_unified_plan.py`; `git diff --check`.
+
+Note sulle evidenze, accolte:
+- il target di test in cache era rimasto quello della mutazione; la prova
+  dell'11/11 è ora il log ricompilato citato nella tabella;
+- `verify_full_contract.py` resta FAIL preesistente (exit 1 identico su
+  `a1965cc`, `dc0ca2a` e `6608c5c`), fuori dalla CI e dallo scope.
+
+Integrazione autorizzata dall'autore il 7 dicembre: fast-forward di
+`integration` da `6608c5c` a `a1965cc`, nessun push. CI remota, Windows
+MSVC/VM e riproducibilità restano NOT_RUN su questo SHA.
 
 ## Prossima task READY
 

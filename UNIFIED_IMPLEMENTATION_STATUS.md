@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **112/128 DONE;16 rimanenti** (16U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **113/128 DONE;15 rimanenti** (15U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -58,7 +58,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-UI-01 | U-GOV-04 | DONE | [Ponte 89 MIG/post-audit](docs/verification/unified-post-m9/U-UI-01.md) | Overlay master §6, sorgenti76fa08a distinti dalla HEAD/CI; controlli grafo/documenti | Acceptance ponte PASS; G-MIG-0 PASS governance |
 | U-UI-02 | T-MIG-P9-07 | DONE | [Scorecard e handoff CAD](docs/verification/unified-post-m9/U-UI-02.md) | scorecard delle 16 righe di parità su 39c1ffa (LocalOnly P9-01, Full P9-08/P9-06, installer rc.5 offline in Windows 11); handoff a CAD da validate_snapshot (nessuna operazione storica nell'IPC); oracle scorecard_oracle.py, 7 controlli; solo documentazione; f08323b; review Codex round 2 APPROVED | Acceptance PASS; non collega-ready: G-CADUI0..3, G-SIOC1, G-OPS, G-REL aperti |
 | U-CAD-01 | U-UI-02, U-OPS-02 | DONE | [Scope storico Tauri](docs/verification/unified-post-m9/U-CAD-01.md) | analisi, nessun file di prodotto; producer validate_snapshot, funzioni library con replay ed esito incerto, permessi invariati; sonda compilata con le feature dell'app, oracle 5/5, 36 citazioni; 3 test del core PASS; 84bd4d7, b02ea6c; review Codex round 2 APPROVED; CI NOT_RUN | Acceptance PASS; G-CADUI0 PASS documentale di scope |
-| U-CAD-02 | U-CAD-01 | IN_REVIEW | [DTO storici e preview non forgiabile](docs/verification/unified-post-m9/U-CAD-02.md) | handle opaco del candidato nel backend (history.rs), DTO versionati history_candidate_state/decide (HISTORY.md), client TS; ritiro del candidato al termine del worker (rework R1); producer in U-CAD-05; desktop 110 PASS, clippy, build, smoke Wayland, Node 211 PASS; CI remota NOT_RUN | G-CADUI1 NOT_VERIFIED |
+| U-CAD-02 | U-CAD-01 | DONE | [DTO storici e preview non forgiabile](docs/verification/unified-post-m9/U-CAD-02.md) | handle opaco del candidato nel backend (history.rs) con ritiro al termine del worker, DTO versionati history_candidate_state/decide (HISTORY.md), client TS; producer in U-CAD-05; desktop 110 PASS, clippy, build, smoke Wayland, Node 211 PASS; dc0ca2a, a1965cc; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI1 NOT_VERIFIED (aggregato con U-CAD-03/04) |
 | U-CAD-03 | U-CAD-02, U-OPS-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-03.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-04 | U-CAD-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-04.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-05 | U-CAD-04 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-05.md) | —; Non eseguite | G-CADUI2 NOT_VERIFIED |
@@ -1159,3 +1159,20 @@ replay e commit incerto) e R2 MINOR (stato) corretti, round 2 APPROVED
 fast-forward di integration, nessun push. Prossima tecnicamente disponibile
 U-CAD-02 (DTO storici e preview non forgiabile, G-CADUI1); già disponibili
 U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-CAD-02, 7 dicembre 2026: **DONE**, **113/128 (88,3%)**, 15
+rimanenti, tutte U-*. Autore Claude Code, commit dc0ca2a e a1965cc su base
+6608c5c. Handle opaco del candidato storico nel backend, decisione monouso
+verso il worker senza review dal renderer, ritiro del candidato quando il
+worker termina; estensione additiva IPC v1 `history_candidate_state` e
+`history_candidate_decide` ([HISTORY.md](docs/migration/ipc-v1/HISTORY.md)).
+Producer della preview in U-CAD-05, esiti dell'approvazione in U-CAD-06: in
+produzione lo slot resta vuoto. G-CADUI1 NOT_VERIFIED. Review Codex round 1
+R1 MAJOR (slot bloccato dopo la scomparsa del worker) e R2 MINOR (gating
+documentato) corretti, round 2 APPROVED
+(`lintra-review-handoffs/U-CAD-02-CODEX-REVIEW.md`). `verify_full_contract.py`
+resta FAIL preesistente (baseline `3aa0d14` di `tests/cli_full.rs`, cambiato
+in 1b00499), fuori dalla CI e dallo scope. Integrazione autorizzata:
+fast-forward di integration, nessun push. Prossima tecnicamente disponibile
+U-CAD-03 (preflight archivio, chiave e namespace, G-CADUI1; dipendenze U-CAD-02
+e U-OPS-05 DONE); già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
