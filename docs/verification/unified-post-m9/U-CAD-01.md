@@ -1,7 +1,8 @@
 # U-CAD-01 — Scope storico Tauri
 
-Data 4 dicembre 2026, rework del round 1 il 7 dicembre. Stato: **IN_REVIEW**
-(non DONE). Gate G-CADUI0.
+Data 4 dicembre 2026, rework del round 1 il 7 dicembre. Stato: **DONE**
+(review Codex round 2 APPROVED su `b02ea6c`, integrazione autorizzata il
+7 dicembre). Gate G-CADUI0 PASS documentale di scope.
 Prerequisiti U-UI-02 DONE (chiusura `3113962`) e U-OPS-02 DONE. Branch
 `work/U-CAD-01` da `integration` `3113962`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-cad-01`.
@@ -213,8 +214,8 @@ condivisione dello storico fra PC.
 
 - Non modifica core, adapter, frontend, schemi o test; non aggiunge
   operazioni IPC.
-- Non dichiara G-CADUI0 PASS: il gate si chiude con la review e
-  l'integrazione.
+- G-CADUI0 si chiude con la review e l'integrazione (vedi «Chiusura»), come
+  gate documentale di scope: non prova lo storico nella GUI.
 - Non autorizza dati reali e non dichiara l'app pronta per i colleghi.
 
 ## Verifiche
@@ -231,7 +232,7 @@ condivisione dello storico fra PC.
 
 ## Prossima task READY
 
-Dopo l'integrazione: **U-CAD-02** (DTO storici e preview non forgiabile,
+**U-CAD-02** (DTO storici e preview non forgiabile,
 G-CADUI1). Già disponibili U-OPS-03, U-NORM-04 e U-PERF-02. U-CAD-03 richiede
 anche U-OPS-05 (DONE).
 
@@ -259,7 +260,7 @@ Nessun file di prodotto cambia.
 | Verifica del rework (Linux, cargo 1.99.1, target condiviso su disco) | Esito |
 |---|---|
 | `run_probe.sh <out> <target>` sulla HEAD `84bd4d7` | PASS: la sonda estesa compila con le feature dell'app; output uguale al precedente più `preview_branch_calls` |
-| `scope_oracle.py <out>` | PASS, exit 0, cinque controlli veri, 37 citazioni valide |
+| `scope_oracle.py <out>` | PASS, exit 0, cinque controlli veri, 36 citazioni valide |
 | `cargo test --locked --offline --no-default-features --features embedded-bundle --test cad_progressives exact_old_quarter_retry_after_later_updates_does_not_publish_again -- --exact` | PASS, exit 0, 1 test |
 | idem `--test history_existence report_abort_cas_and_repeat_approval_preserve_the_exact_unit` | PASS, exit 0, 1 test |
 | idem `--test session_approval storage_failure_and_ambiguous_commit_require_explicit_read_only_resolution` | PASS, exit 0, 1 test |
@@ -268,3 +269,12 @@ Nessun file di prodotto cambia.
 I test vanno lanciati dalla radice di un checkout che contiene `target/`: i
 test creano lì le cartelle temporanee. Senza, falliscono con `NotFound` prima
 di qualsiasi asserzione.
+
+## Chiusura
+
+Review Codex round 1 CHANGES_REQUESTED (R1 MAJOR, R2 MINOR), round 2
+**APPROVED** su `b02ea6c` (`lintra-review-handoffs/U-CAD-01-CODEX-REVIEW.md`),
+con una nota editoriale: le citazioni sono 36, non 37, corretto qui.
+Integrazione autorizzata dall'autore il 7 dicembre: fast-forward di
+`integration` da `3113962` a `b02ea6c`, nessun push. **DONE**; G-CADUI0 PASS
+documentale di scope. G-CADUI1..3, G-SIOC1, G-OPS e G-REL restano aperti.

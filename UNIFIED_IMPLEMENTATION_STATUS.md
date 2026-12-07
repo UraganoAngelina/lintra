@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **111/128 DONE;17 rimanenti** (17U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **112/128 DONE;16 rimanenti** (16U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -23,7 +23,8 @@ G-MIG-6 PASS: [checkpoint P6](docs/verification/unified-post-m9/G-MIG-6.md), CI4
 G-MIG-7 PASS per decisione dell'autore del 1/12: [gate P7-08](docs/verification/unified-post-m9/T-MIG-P7-08.md), CI46632946691 e desktop46632953655 su 51d56d9; Windows 11 VM MSVC/WebView2 e Linux; intervalli di frame Windows esclusi dall'autore (NOT_MEASURED, VM senza GPU).
 G-MIG-8 PASS: [gate P8-08](docs/verification/unified-post-m9/G-MIG-8.md), CI47133309429 e desktop47133317441 (installer) su 2edfe80; Windows 11 VM (installer, due account) su eseguibile precedente per decisione dell'autore; backup pre-upgrade non applicabile per decisione dell'autore.
 G-MIG-9 PASS: [gate P9-07](docs/verification/unified-post-m9/G-MIG-9.md), CI47354773784 e desktop47354781681 (installer) su 39c1ffa, app 0.1.1-rc.5; firme LocalOnly (P9-01) e Full (P9-08, riusata per decisione dell'autore); limiti nel gate. Migrazione tecnica conclusa, non distribuzione.
-G-OPS0/1/2, G-SIOC1, G-CADUI0..3, G-PERF e G-REL:
+G-CADUI0 PASS documentale di scope: [U-CAD-01](docs/verification/unified-post-m9/U-CAD-01.md), review Codex round 2 APPROVED su b02ea6c; non prova lo storico nella GUI.
+G-OPS0/1/2, G-SIOC1, G-CADUI1..3, G-PERF e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -56,7 +57,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-NORM-05 | U-NORM-01 | DONE | [Addendum autore e oracle](docs/verification/unified-post-m9/U-NORM-05.md) | DEC-SIOC-HIST-02-A01; fonte C20/C18 e PK4.19.1 confermata; check piano locale | G-SIOC0 documentale PASS; G-SIOC1 NOT_VERIFIED |
 | U-UI-01 | U-GOV-04 | DONE | [Ponte 89 MIG/post-audit](docs/verification/unified-post-m9/U-UI-01.md) | Overlay master §6, sorgenti76fa08a distinti dalla HEAD/CI; controlli grafo/documenti | Acceptance ponte PASS; G-MIG-0 PASS governance |
 | U-UI-02 | T-MIG-P9-07 | DONE | [Scorecard e handoff CAD](docs/verification/unified-post-m9/U-UI-02.md) | scorecard delle 16 righe di parità su 39c1ffa (LocalOnly P9-01, Full P9-08/P9-06, installer rc.5 offline in Windows 11); handoff a CAD da validate_snapshot (nessuna operazione storica nell'IPC); oracle scorecard_oracle.py, 7 controlli; solo documentazione; f08323b; review Codex round 2 APPROVED | Acceptance PASS; non collega-ready: G-CADUI0..3, G-SIOC1, G-OPS, G-REL aperti |
-| U-CAD-01 | U-UI-02, U-OPS-02 | IN_REVIEW | [Scope storico Tauri](docs/verification/unified-post-m9/U-CAD-01.md) | analisi, nessun file di prodotto; sonda compilata con le feature dell'app e oracle 5/5 su 84bd4d7; review Codex round 1 CHANGES_REQUESTED (R1 API replay/esito incerto, R2 stato), rework con 3 test del core PASS; CI NOT_RUN | G-CADUI0 NOT_VERIFIED |
+| U-CAD-01 | U-UI-02, U-OPS-02 | DONE | [Scope storico Tauri](docs/verification/unified-post-m9/U-CAD-01.md) | analisi, nessun file di prodotto; producer validate_snapshot, funzioni library con replay ed esito incerto, permessi invariati; sonda compilata con le feature dell'app, oracle 5/5, 36 citazioni; 3 test del core PASS; 84bd4d7, b02ea6c; review Codex round 2 APPROVED; CI NOT_RUN | Acceptance PASS; G-CADUI0 PASS documentale di scope |
 | U-CAD-02 | U-CAD-01 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-02.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-03 | U-CAD-02, U-OPS-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-03.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
 | U-CAD-04 | U-CAD-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-04.md) | —; Non eseguite | G-CADUI1 NOT_VERIFIED |
@@ -1146,3 +1147,15 @@ CAD) corretto, round 2 APPROVED (`lintra-review-handoffs/U-UI-02-CODEX-REVIEW.md
 Integrazione autorizzata: fast-forward di integration, nessun push. Prossima
 tecnicamente disponibile U-CAD-01 (scope storico Tauri, G-CADUI0; dipendenze
 U-UI-02 e U-OPS-02 DONE); già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-CAD-01, 7 dicembre 2026: **DONE**, **112/128 (87,5%)**, 16
+rimanenti, tutte U-*. Autore Claude Code, commit 84bd4d7 e b02ea6c su base
+3113962, solo documentazione ed evidenze. Scope storico Tauri: producer
+`validate_snapshot`, funzioni library esatte con stato, replay ed esito
+incerto, nessun permesso Tauri nuovo, nessuna norma fuori dal core.
+**G-CADUI0 PASS** documentale di scope. Review Codex round 1 R1 MAJOR (API di
+replay e commit incerto) e R2 MINOR (stato) corretti, round 2 APPROVED
+(`lintra-review-handoffs/U-CAD-01-CODEX-REVIEW.md`). Integrazione autorizzata:
+fast-forward di integration, nessun push. Prossima tecnicamente disponibile
+U-CAD-02 (DTO storici e preview non forgiabile, G-CADUI1); già disponibili
+U-OPS-03, U-NORM-04 e U-PERF-02.
