@@ -2,7 +2,9 @@
 //! their original scope; this path uses the same input/run and approval ports.
 use super::*;
 use crate::application::history_existence::HistoryCollectorSetup;
-use crate::application::history_existence::{HistoricalOriginAttestation, HistoryCollector};
+use crate::application::history_existence::{
+    HistoricalOriginAttestation, HistoryCollector, MissingHistoricalOrigin,
+};
 use sha2::{Digest, Sha256};
 
 pub struct HistoricalSnapshotValidationRequest {
@@ -104,7 +106,33 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         progress: &mut dyn ProgressObserver,
         cancellation: &CancellationToken,
     ) -> Result<HistoricalValidationOutcome<'repo>, HistoricalValidationError> {
+        self.validate_snapshot_with_missing_origins(
+            request,
+            sink,
+            audit_sink,
+            progress,
+            cancellation,
+            &mut Vec::new(),
+        )
+    }
+
+    /// [`Self::validate_snapshot`] that also fills `missing` with the source
+    /// entities left Unknown for lack of any C1 origin, once the input has
+    /// been evaluated, whatever the outcome (U-CAD-04). The list is a
+    /// by-product of this same run: it adds no evaluation and changes no
+    /// outcome. A later run with attestations built by
+    /// [`MissingHistoricalOrigin::attest`] evaluates them as usual.
+    pub fn validate_snapshot_with_missing_origins(
+        &self,
+        request: HistoricalSnapshotValidationRequest,
+        sink: &mut dyn ValidationSink,
+        audit_sink: &mut dyn HistoricalAuditSink,
+        progress: &mut dyn ProgressObserver,
+        cancellation: &CancellationToken,
+        missing: &mut Vec<MissingHistoricalOrigin>,
+    ) -> Result<HistoricalValidationOutcome<'repo>, HistoricalValidationError> {
         use HistoricalValidationError as E;
+        missing.clear();
         checkpoint(cancellation)?;
         let HistoricalSnapshotValidationRequest {
             validation: request,
@@ -191,6 +219,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
                 },
             )
             .map_err(E::Validation)?;
+        *missing = collector.missing_origins().map_err(E::Persistence)?;
         // Unknown/skipped rules never acquire an approval capability, even with
         // PROCEED. Missing trace consent cannot manufacture historical coverage.
         if outcome.status != RunStatus::CompletedValid

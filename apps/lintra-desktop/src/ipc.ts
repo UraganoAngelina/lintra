@@ -54,6 +54,12 @@ type RequestPayloads = {
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
     values: { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } }[] };
+  history_origins_page: { schemaVersion: 1; archive_ref: string; offset: string };
+  history_origin_attest: { schemaVersion: 1; archive_ref: string; origin_ref: string; year: number; quarter: number;
+    reference: string; responsible: string; evidence_sha256: string };
+  history_origin_withdraw: { schemaVersion: 1; archive_ref: string; origin_ref: string };
+  history_omissions_state: { schemaVersion: 1; archive_ref: string };
+  history_omissions_consent: { schemaVersion: 1; archive_ref: string; omission_ref: string; confirmation: string };
 };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
@@ -163,7 +169,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1121,4 +1127,119 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
   if (found.archive_ref !== archiveRef) invalid();
   return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef,
     base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter: small(found.quarter, 255) } };
+}
+
+// U-CAD-04: C1 origins, omissions and PROCEED consent of the next run. An
+// event is cited by an opaque origin_ref, the schema's join and trace IDs and
+// the input lines; its correlation values never cross the IPC and appear only
+// in the native confirmation Rust opens. Every check is the core's.
+export type OriginAttestation = { schemaVersion: 1; year: number; quarter: number; reference: string; responsible: string; evidence_sha256: string };
+export type MissingOrigin = { schemaVersion: 1; origin_ref: string; join_id: string; trace_id: string; lines: string[]; line_count: string;
+  attestation: OriginAttestation | null };
+export type OriginsPage = { schemaVersion: 1; archive_ref: string; period: { schemaVersion: 1; year: number; quarter: number } | null;
+  offset: string; entries: MissingOrigin[]; next_offset: string; has_more: boolean };
+const ATTEST_REJECTIONS = ["period_after_run", "document_is_key", "document_unavailable", "document_empty", "document_too_large", "evidence_mismatch"] as const;
+export type OriginAnswer = { schemaVersion: 1; origin_ref: string } & (
+  | { outcome: "attested" | "cancelled" | "withdrawn"; rejection: null }
+  | { outcome: "rejected"; rejection: typeof ATTEST_REJECTIONS[number] });
+export type Omissions = { schemaVersion: 1; archive_ref: string;
+  omission: { schemaVersion: 1; omission_ref: string; traces: string[]; consent: boolean } | null; rejection: "confirmation_mismatch" | null };
+/** Evidence reference or responsible: 1..256 UTF-8 bytes, not blank, no control character. */
+function attestationText(value: unknown): string {
+  // eslint-disable-next-line no-control-regex
+  if (typeof value !== "string" || value.trim() === "" || new TextEncoder().encode(value).length > 256 || /[\u0000-\u001f\u007f-\u009f]/.test(value)) invalid();
+  return value;
+}
+function period(value: unknown, min: number, max: number): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) invalid();
+  return value;
+}
+function hex64(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value)) invalid();
+  return value;
+}
+function schemaId(value: unknown): string {
+  if (typeof value !== "string") invalid();
+  return boundedText(value);
+}
+export async function historyOriginsPage(archiveRef: string, offset = "0"): Promise<OriginsPage> {
+  hex32(archiveRef); unsigned(offset);
+  const dto = versioned(await exchange("history_origins_page", { schemaVersion: 1, archive_ref: archiveRef, offset }),
+    ["schemaVersion", "archive_ref", "period", "offset", "entries", "next_offset", "has_more"]);
+  if (dto.archive_ref !== archiveRef || dto.offset !== offset || !Array.isArray(dto.entries) || dto.entries.length > 64
+      || typeof dto.has_more !== "boolean") invalid();
+  const at = nullable(dto.period, item => {
+    const found = versioned(item, ["schemaVersion", "year", "quarter"]);
+    return { schemaVersion: 1 as const, year: period(found.year, 1, 9999), quarter: period(found.quarter, 1, 4) };
+  });
+  const seen = new Set<string>();
+  const entries = dto.entries.map((value): MissingOrigin => {
+    const item = versioned(value, ["schemaVersion", "origin_ref", "join_id", "trace_id", "lines", "line_count", "attestation"]);
+    const reference = hex32(item.origin_ref);
+    if (seen.has(reference) || !Array.isArray(item.lines) || item.lines.length < 1 || item.lines.length > 8) invalid();
+    seen.add(reference);
+    const lines = item.lines.map(line => { const text = unsigned(line); if (text === "0") invalid(); return text; });
+    const count = unsigned(item.line_count);
+    if (BigInt(count) < BigInt(lines.length)) invalid();
+    const attestation = nullable(item.attestation, raw => {
+      const a = versioned(raw, ["schemaVersion", "year", "quarter", "reference", "responsible", "evidence_sha256"]);
+      return { schemaVersion: 1 as const, year: period(a.year, 1, 9999), quarter: period(a.quarter, 1, 4),
+        reference: attestationText(a.reference), responsible: attestationText(a.responsible), evidence_sha256: hex64(a.evidence_sha256) };
+    });
+    return { schemaVersion: 1, origin_ref: reference, join_id: schemaId(item.join_id), trace_id: schemaId(item.trace_id), lines, line_count: count, attestation };
+  });
+  const next = unsigned(dto.next_offset);
+  // Entries exist only for a run that published them.
+  if ((at === null && (entries.length > 0 || dto.has_more)) || BigInt(next) !== BigInt(offset) + BigInt(entries.length)
+      || (dto.has_more && entries.length === 0)) invalid();
+  return { schemaVersion: 1, archive_ref: archiveRef, period: at, offset, entries, next_offset: next, has_more: dto.has_more };
+}
+function readOriginAnswer(value: unknown, originRef: string, outcomes: readonly string[]): OriginAnswer {
+  const dto = versioned(value, ["schemaVersion", "origin_ref", "outcome", "rejection"]);
+  const outcome = oneOf(dto.outcome, ["attested", "cancelled", "withdrawn", "rejected"] as const);
+  if (dto.origin_ref !== originRef || !outcomes.includes(outcome)) invalid();
+  if (outcome === "rejected") return { schemaVersion: 1, origin_ref: originRef, outcome, rejection: oneOf(dto.rejection, ATTEST_REJECTIONS) };
+  if (dto.rejection !== null) invalid();
+  return { schemaVersion: 1, origin_ref: originRef, outcome, rejection: null };
+}
+/** Opens the native document dialog, then the native confirmation that
+ * shows the event; Rust builds the attestation from the listed event. */
+export async function historyOriginAttest(archiveRef: string, originRef: string, attestation: Omit<OriginAttestation, "schemaVersion">): Promise<OriginAnswer> {
+  hex32(archiveRef); hex32(originRef);
+  exact(object(attestation), ["year", "quarter", "reference", "responsible", "evidence_sha256"]);
+  const { year, quarter, reference, responsible, evidence_sha256 } = attestation;
+  period(year, 1, 9999); period(quarter, 1, 4); attestationText(reference); attestationText(responsible); hex64(evidence_sha256);
+  return readOriginAnswer(await exchange("history_origin_attest", { schemaVersion: 1, archive_ref: archiveRef, origin_ref: originRef,
+    year, quarter, reference, responsible, evidence_sha256 }), originRef, ["attested", "cancelled", "rejected"]);
+}
+export async function historyOriginWithdraw(archiveRef: string, originRef: string): Promise<OriginAnswer> {
+  hex32(archiveRef); hex32(originRef);
+  return readOriginAnswer(await exchange("history_origin_withdraw", { schemaVersion: 1, archive_ref: archiveRef, origin_ref: originRef }),
+    originRef, ["withdrawn"]);
+}
+function readOmissions(value: unknown, archiveRef: string, rejections: readonly "confirmation_mismatch"[]): Omissions {
+  const dto = versioned(value, ["schemaVersion", "archive_ref", "omission", "rejection"]);
+  if (dto.archive_ref !== archiveRef) invalid();
+  const omission = nullable(dto.omission, item => {
+    const o = versioned(item, ["schemaVersion", "omission_ref", "traces", "consent"]);
+    if (!Array.isArray(o.traces) || o.traces.length === 0 || typeof o.consent !== "boolean") invalid();
+    const traces = o.traces.map(schemaId);
+    if (new Set(traces).size !== traces.length) invalid();
+    return { schemaVersion: 1 as const, omission_ref: hex32(o.omission_ref), traces, consent: o.consent };
+  });
+  return { schemaVersion: 1, archive_ref: archiveRef, omission, rejection: nullable(dto.rejection, item => oneOf(item, rejections)) };
+}
+/** The traces the run found absent, as Rust computed them. */
+export async function historyOmissionsState(archiveRef: string): Promise<Omissions> {
+  hex32(archiveRef);
+  return readOmissions(await exchange("history_omissions_state", { schemaVersion: 1, archive_ref: archiveRef }), archiveRef, []);
+}
+/** PROCEED for exactly those traces. The run stays Partial: never Complete. */
+export async function historyOmissionsConsent(archiveRef: string, omissionRef: string, confirmation: string): Promise<Omissions> {
+  hex32(archiveRef); hex32(omissionRef);
+  if (typeof confirmation !== "string" || new TextEncoder().encode(confirmation).length > 256) invalid();
+  const result = readOmissions(await exchange("history_omissions_consent", { schemaVersion: 1, archive_ref: archiveRef,
+    omission_ref: omissionRef, confirmation }), archiveRef, ["confirmation_mismatch"]);
+  if (result.omission?.omission_ref !== omissionRef || (result.rejection === null && !result.omission.consent)) invalid();
+  return result;
 }

@@ -173,6 +173,8 @@ pub(crate) struct Preflight {
     /// Every file loaded as key in this instance, so no alias of any of them
     /// becomes an input. It grows only with distinct files the user picks.
     secrets: Vec<ProtectedInput>,
+    /// Origins and consent of the next run, bound to the archive above.
+    origins: super::origins::Origins,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
@@ -235,6 +237,22 @@ impl Preflight {
         &self.secrets
     }
 
+    /// Origins and omissions of the next run on the verified archive
+    /// (U-CAD-04); no file loaded as key is read as evidence.
+    pub(crate) fn origins(
+        &mut self,
+        request: super::origins::OriginsRequest,
+        request_id: &str,
+        dialogs: &dyn super::origins::EvidenceDialogs,
+        now: std::time::SystemTime,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        let current = self.archive.as_ref().map(|a| a.reference.as_str());
+        let secrets = &self.secrets;
+        let is_key = |path: &std::path::Path| secrets.iter().any(|s| s.names(path));
+        self.origins
+            .dispatch(request, request_id, current, dialogs, &is_key, now)
+    }
+
     fn snapshot(&self, rejection: Option<&str>) -> Value {
         json!({"schemaVersion":1,
             "key":self.key.as_ref().map(|k| json!({"schemaVersion":1,"key_id":k.key_id})),
@@ -260,6 +278,7 @@ impl Preflight {
                 // The archive was verified with the previous key only.
                 self.archive = None;
                 self.key = None;
+                self.origins = Default::default();
                 // Before any read: a file whose bytes may already be in
                 // diagnostics or reports is no secret.
                 let file = ProtectedInput::capture(&path);
@@ -292,6 +311,7 @@ impl Preflight {
                     return ipc::response(request_id, self.snapshot(None));
                 };
                 self.archive = None;
+                self.origins = Default::default();
                 let opened = (|| {
                     // As the CLI: the key file must not live inside the archive.
                     let canonical = fs::canonicalize(&root).map_err(|_| "archive_unavailable")?;

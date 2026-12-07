@@ -1793,6 +1793,17 @@ impl Configuration {
         self.history_preflight
             .dispatch(request, request_id, pickers, schema, &inputs)
     }
+    /// Origins, omissions and consent of the next historical run
+    /// (U-CAD-04); see `history/origins.rs`.
+    pub(crate) fn history_origins(
+        &mut self,
+        request: crate::history::origins::OriginsRequest,
+        request_id: &str,
+        dialogs: &dyn crate::history::origins::EvidenceDialogs,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        self.history_preflight
+            .origins(request, request_id, dialogs, std::time::SystemTime::now())
+    }
     /// Selected diagnostic and captured domains; see `results/detail.rs`.
     pub(crate) fn detail(
         &mut self,

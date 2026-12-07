@@ -67,7 +67,11 @@ con U-CAD-05, e al preflight storico (`history_archive_state`,
 `history_key_choose`, `history_archive_choose`,
 `history_namespace_parameters`, `history_namespace_check`, U-CAD-03: chiave e
 archivio scelti in dialoghi nativi, nessun percorso al client, nessuna
-creazione di archivi);
+creazione di archivi), e alle origini C1 e al consenso PROCEED della run
+successiva (`history_origins_page`, `history_origin_attest`,
+`history_origin_withdraw`, `history_omissions_state`,
+`history_omissions_consent`, U-CAD-04: eventi citati per riferimento opaco e
+righe, valori di correlazione solo nella conferma nativa);
 il dispatcher è `src-tauri/src/ipc.rs`. LocalOnly e Full multi-tracciato
 (P4-11, P5-09) passano dallo stesso worker; il signoff Full dell'autore è in
 [T-MIG-P9-08](../../docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md). Il selettore nativo conserva PathBuf in Rust; il client riceve

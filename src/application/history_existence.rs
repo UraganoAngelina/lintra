@@ -88,6 +88,106 @@ impl HistoricalOriginAttestation {
     }
 }
 
+/// An entity that source records of one snapshot run correlate with, whose
+/// historical existence stayed Unknown for lack of any C1 origin: no live
+/// initial in the qualified inventory, no origin in the archive, none
+/// attested with the run (U-CAD-04). Listing it changes no outcome.
+///
+/// The correlation values stay here. A caller cites the entity by join,
+/// source trace and source lines; [`Self::correlation_display`] exists only
+/// for a native confirmation outside any webview, and [`Self::attest`] builds
+/// the claim from the record's own values, so an attestation can never name
+/// another entity than the one listed.
+#[derive(Clone)]
+pub struct MissingHistoricalOrigin {
+    join_id: JoinId,
+    trace_id: TraceId,
+    lines: Vec<u64>,
+    fields: Vec<FieldId>,
+    correlation: JoinKey,
+}
+impl fmt::Debug for MissingHistoricalOrigin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MissingHistoricalOrigin")
+            .field("join_id", &self.join_id)
+            .field("trace_id", &self.trace_id)
+            .field("lines", &self.lines)
+            .finish_non_exhaustive()
+    }
+}
+impl MissingHistoricalOrigin {
+    pub fn join_id(&self) -> &JoinId {
+        &self.join_id
+    }
+    /// Trace of the source records that cite the entity.
+    pub fn trace_id(&self) -> &TraceId {
+        &self.trace_id
+    }
+    /// Input lines of those records, in input order, at least one.
+    pub fn lines(&self) -> &[u64] {
+        &self.lines
+    }
+    fn components(&self) -> Vec<&[u8]> {
+        // The v1 frames this key was built with: 8-byte big-endian length,
+        // then the bytes; build_join_key_from_components guarantees them.
+        let mut rest = self.correlation.as_bytes();
+        let mut components = Vec::with_capacity(self.fields.len());
+        while let Some((length, tail)) = rest.split_first_chunk::<8>() {
+            let length = usize::try_from(u64::from_be_bytes(*length)).unwrap_or(usize::MAX);
+            let Some((value, tail)) = tail.split_at_checked(length) else {
+                break;
+            };
+            components.push(value);
+            rest = tail;
+        }
+        components
+    }
+    /// Field IDs and logical values of the correlation, lossy UTF-8, for the
+    /// operator's native confirmation only. Never for logs, reports or IPC.
+    pub fn correlation_display(&self) -> Vec<(FieldId, String)> {
+        self.fields
+            .iter()
+            .cloned()
+            .zip(
+                self.components()
+                    .into_iter()
+                    .map(|v| String::from_utf8_lossy(v).into_owned()),
+            )
+            .collect()
+    }
+    /// C1 attestation of exactly this entity, with the same checks as
+    /// [`HistoricalOriginAttestation::from_document`]; the run still checks
+    /// the origin period against its own. `recorded_at` is the caller's
+    /// clock, kept as RFC 3339 UTC to the second.
+    #[allow(clippy::too_many_arguments)]
+    pub fn attest(
+        &self,
+        year: u16,
+        quarter: u8,
+        reference: String,
+        responsible: String,
+        recorded_at: std::time::SystemTime,
+        document: &[u8],
+        expected: Sha256Digest,
+    ) -> Result<HistoricalOriginAttestation, PersistenceError> {
+        let recorded_at = chrono::DateTime::<chrono::Utc>::from(recorded_at)
+            .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        HistoricalOriginAttestation::from_document(
+            HistoricalOriginClaim {
+                join_id: self.join_id.clone(),
+                correlation: self.components().into_iter().map(<[u8]>::to_vec).collect(),
+                year,
+                quarter,
+                reference,
+                responsible,
+                recorded_at,
+            },
+            document,
+            expected,
+        )
+    }
+}
+
 #[derive(Default)]
 struct Lifecycle {
     live: HashMap<Fingerprint, bool>,
@@ -180,6 +280,9 @@ pub(crate) struct HistoryCollector<'a> {
     views: Vec<Lifecycle>,
     current: Vec<Vec<HistoryFactRow>>,
     sources: Vec<(usize, TraceId, u64, Option<Fingerprint>)>,
+    /// First correlation key seen per (predicate, source entity): only what
+    /// `missing_origins` needs to attest that exact entity.
+    keys: HashMap<(usize, Fingerprint), JoinKey>,
     source_validity: HashMap<(TraceId, u64), Box<[OperandValidity]>>,
     results: HashMap<(usize, TraceId, u64), TruthValue>,
     pub(crate) projections: Vec<ProjectedHistoricalRecord>,
@@ -228,6 +331,7 @@ impl<'a> HistoryCollector<'a> {
                 .collect(),
             current: vec![Vec::new(); schema.history_existence().len()],
             sources: Vec::new(),
+            keys: HashMap::new(),
             source_validity: HashMap::new(),
             results: HashMap::new(),
             projections: Vec::new(),
@@ -551,6 +655,9 @@ impl FlowRecordObserver for HistoryCollector<'_> {
                     .as_ref()
                     .map(|key| self.entity(index, key))
                     .transpose()?;
+                if let (Some(key), Some(entity)) = (key, &entity) {
+                    self.keys.entry((index, entity.clone())).or_insert(key);
+                }
                 self.sources.push((
                     plan.join_index(),
                     trace.id().clone(),
@@ -653,5 +760,56 @@ impl FlowRecordObserver for HistoryCollector<'_> {
         self.checkpoint()?;
         self.finished = true;
         Ok(())
+    }
+}
+impl HistoryCollector<'_> {
+    /// Source entities with neither a live initial nor any origin, archived
+    /// or attested with this run, in order of their first source record;
+    /// empty before PASS1 completes. Exactly the entities `exists` answers
+    /// Unknown for without looking at periods: an origin alone may change it.
+    pub(crate) fn missing_origins(&self) -> Result<Vec<MissingHistoricalOrigin>, PersistenceError> {
+        let mut missing: Vec<MissingHistoricalOrigin> = Vec::new();
+        let mut seen: HashMap<(usize, &Fingerprint), usize> = HashMap::new();
+        if !self.finished {
+            return Ok(missing);
+        }
+        for (join, trace, line, entity) in &self.sources {
+            let Some(entity) = entity else { continue };
+            let index = self
+                .schema
+                .history_existence()
+                .iter()
+                .position(|p| p.join_index() == *join)
+                .ok_or(PersistenceError::CorruptStorage)?;
+            let view = &self.views[index];
+            if view.live.get(entity).copied().unwrap_or(false) || view.origins.contains_key(entity)
+            {
+                continue;
+            }
+            if let Some(&position) = seen.get(&(index, entity)) {
+                missing[position].lines.push(*line);
+                continue;
+            }
+            let plan = &self.schema.cross_record_plan().joins[*join];
+            let source = &self.schema.traces()[plan.source_trace];
+            seen.insert((index, entity), missing.len());
+            missing.push(MissingHistoricalOrigin {
+                join_id: plan.id.clone(),
+                trace_id: trace.clone(),
+                lines: vec![*line],
+                fields: plan
+                    .source_fields
+                    .iter()
+                    .map(|&i| source.fields().get(i).map(|f| f.id().clone()))
+                    .collect::<Option<_>>()
+                    .ok_or(PersistenceError::CorruptStorage)?,
+                correlation: self
+                    .keys
+                    .get(&(index, entity.clone()))
+                    .cloned()
+                    .ok_or(PersistenceError::CorruptStorage)?,
+            });
+        }
+        Ok(missing)
     }
 }

@@ -406,6 +406,31 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
                 "submission_id":"T1","values":[{"schemaVersion":1,"parameter_id":"year",
                 "value":{"schemaVersion":1,"kind":"integer","text":"2026"}}]}),
         ),
+        // U-CAD-04: no archive is verified and no run publishes here, so a
+        // well-formed reference is stale; every answer stays typed.
+        (
+            "history_origins_page",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32),"offset":"0"}),
+        ),
+        (
+            "history_origin_attest",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32),"origin_ref":"6".repeat(32),
+                "year":2026,"quarter":1,"reference":"r","responsible":"p",
+                "evidence_sha256":"7".repeat(64)}),
+        ),
+        (
+            "history_origin_withdraw",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32),"origin_ref":"6".repeat(32)}),
+        ),
+        (
+            "history_omissions_state",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32)}),
+        ),
+        (
+            "history_omissions_consent",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32),"omission_ref":"6".repeat(32),
+                "confirmation":"PROCEED"}),
+        ),
     ];
     (s, seeds)
 }
@@ -576,7 +601,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 39, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 44, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

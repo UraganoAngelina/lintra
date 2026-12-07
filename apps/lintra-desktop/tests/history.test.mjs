@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { historyCandidateState, historyCandidateDecide, encodeRequest, IpcError,
-  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck } from "../src/ipc.ts";
+  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck,
+  historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent } from "../src/ipc.ts";
 
 // U-CAD-02: historical candidate DTOs (docs/migration/ipc-v1/HISTORY.md).
 globalThis.window = { crypto: globalThis.crypto };
@@ -182,4 +183,77 @@ test("malformed preflight requests never leave the renderer", async () => {
   ]) await rejects(historyNamespaceCheck(schemaRef, ref, id, list));
   assert.equal(sent, 0);
   assert.throws(() => encodeRequest("history_archive_create", "r1", { schemaVersion: 1 }), IpcError);
+});
+
+// U-CAD-04: origins, omissions and PROCEED consent of the next run.
+const originRef = "e".repeat(32);
+const omissionRef = "f".repeat(32);
+const sha = "0".repeat(64);
+const entry = { schemaVersion: 1, origin_ref: originRef, join_id: "initial", trace_id: "O", lines: ["1", "7"], line_count: "2", attestation: null };
+const attested = { schemaVersion: 1, year: 2026, quarter: 1, reference: "protocol-1", responsible: "synthetic-reviewer", evidence_sha256: sha };
+const listed = { schemaVersion: 1, archive_ref: archiveRef, period: { schemaVersion: 1, year: 2026, quarter: 1 }, offset: "0",
+  entries: [entry], next_offset: "1", has_more: false };
+const claim = { year: 2026, quarter: 1, reference: "protocol-1", responsible: "synthetic-reviewer", evidence_sha256: sha };
+const omission = { schemaVersion: 1, omission_ref: omissionRef, traces: ["T"], consent: false };
+const omissions = { schemaVersion: 1, archive_ref: archiveRef, omission, rejection: null };
+
+test("origins and consent carry references, never event values", async () => {
+  mock(listed, r => assert.deepEqual(r.payload, { schemaVersion: 1, archive_ref: archiveRef, offset: "0" }));
+  assert.deepEqual(await historyOriginsPage(archiveRef), listed);
+  const none = { ...listed, period: null, entries: [], next_offset: "0" };
+  mock(none); assert.deepEqual(await historyOriginsPage(archiveRef), none);
+  const withAttestation = { ...listed, entries: [{ ...entry, attestation: attested }] };
+  mock(withAttestation); assert.deepEqual(await historyOriginsPage(archiveRef), withAttestation);
+  // The renderer sends the reference and the declared claim, no correlation.
+  mock({ schemaVersion: 1, origin_ref: originRef, outcome: "attested", rejection: null },
+    r => assert.deepEqual(r.payload, { schemaVersion: 1, archive_ref: archiveRef, origin_ref: originRef, ...claim }));
+  assert.equal((await historyOriginAttest(archiveRef, originRef, claim)).outcome, "attested");
+  for (const rejection of ["period_after_run", "document_is_key", "evidence_mismatch"]) {
+    mock({ schemaVersion: 1, origin_ref: originRef, outcome: "rejected", rejection });
+    assert.equal((await historyOriginAttest(archiveRef, originRef, claim)).rejection, rejection);
+  }
+  mock({ schemaVersion: 1, origin_ref: originRef, outcome: "withdrawn", rejection: null });
+  assert.equal((await historyOriginWithdraw(archiveRef, originRef)).outcome, "withdrawn");
+  mock(omissions, r => assert.deepEqual(r.payload, { schemaVersion: 1, archive_ref: archiveRef }));
+  assert.deepEqual(await historyOmissionsState(archiveRef), omissions);
+  const given = { ...omissions, omission: { ...omission, consent: true } };
+  mock(given, r => assert.deepEqual(r.payload, { schemaVersion: 1, archive_ref: archiveRef, omission_ref: omissionRef, confirmation: "PROCEED" }));
+  assert.equal((await historyOmissionsConsent(archiveRef, omissionRef, "PROCEED")).omission.consent, true);
+  mock({ ...omissions, rejection: "confirmation_mismatch" });
+  assert.equal((await historyOmissionsConsent(archiveRef, omissionRef, "proceed")).rejection, "confirmation_mismatch");
+});
+
+test("malformed origin replies and requests are refused", async () => {
+  for (const bad of [
+    { ...listed, entries: [{ ...entry, correlation: ["E01"] }] },
+    { ...listed, entries: [{ ...entry, lines: [] }] },
+    { ...listed, entries: [{ ...entry, lines: ["0"] }] },
+    { ...listed, entries: [{ ...entry, line_count: "1" }] },
+    { ...listed, entries: [entry, entry], next_offset: "2" },
+    { ...listed, next_offset: "2" },
+    { ...listed, period: null },
+    { ...listed, archive_ref: "d".repeat(32) },
+    { ...listed, entries: [{ ...entry, attestation: { ...attested, evidence_sha256: "A".repeat(64) } }] },
+  ]) { mock(bad); await rejects(historyOriginsPage(archiveRef)); }
+  for (const bad of [
+    { schemaVersion: 1, origin_ref: "d".repeat(32), outcome: "attested", rejection: null },
+    { schemaVersion: 1, origin_ref: originRef, outcome: "withdrawn", rejection: null },
+    { schemaVersion: 1, origin_ref: originRef, outcome: "rejected", rejection: null },
+    { schemaVersion: 1, origin_ref: originRef, outcome: "attested", rejection: "evidence_mismatch" },
+  ]) { mock(bad); await rejects(historyOriginAttest(archiveRef, originRef, claim)); }
+  for (const bad of [
+    { ...omissions, omission: { ...omission, traces: [] } },
+    { ...omissions, omission: { ...omission, traces: ["T", "T"] } },
+    { ...omissions, omission: { ...omission, consent: "yes" } },
+    { ...omissions, omission: { ...omission, consent: false } },
+    { ...omissions, omission: { ...omission, omission_ref: "d".repeat(32), consent: true } },
+  ]) { mock(bad); await rejects(historyOmissionsConsent(archiveRef, omissionRef, "PROCEED")); }
+  let sent = 0;
+  mock(listed, () => sent++);
+  for (const changed of [{ year: 0 }, { quarter: 5 }, { reference: " " }, { responsible: "a\nb" }, { evidence_sha256: "x" }, { correlation: ["E01"] }]) {
+    await rejects(historyOriginAttest(archiveRef, originRef, { ...claim, ...changed }));
+  }
+  await rejects(historyOriginsPage("C".repeat(32)));
+  await rejects(historyOmissionsConsent(archiveRef, "x", "PROCEED"));
+  assert.equal(sent, 0);
 });

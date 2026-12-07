@@ -208,12 +208,123 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 | Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |
 | Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
 
+## Origini C1, omissioni e consenso PROCEED (U-CAD-04)
+
+Decisioni dell'autore, 7 dicembre 2026:
+- l'elenco degli eventi da attestare è un sottoprodotto della stessa run;
+- l'operatore riconosce l'evento in un dialogo nativo aperto da Rust.
+
+**Core.** `validate_snapshot_with_missing_origins` è `validate_snapshot` che
+riempie anche l'elenco delle entità rimaste Unknown per mancanza di origine
+(`MissingHistoricalOrigin`). Un'entità vi compare se è citata da record
+sorgente della run e non ha né un'iniziale viva nell'inventario qualificato,
+né un'origine nell'archivio, né un'attestazione passata alla run.
+
+L'elenco non aggiunge valutazioni e non cambia esiti: `validate_snapshot`
+delega a questa funzione con un elenco scartato. I valori di correlazione
+restano nel tipo del core. `attest` costruisce l'attestazione C1 dai valori
+del record stesso, con i controlli di `from_document`: documento non vuoto il
+cui SHA-256 è quello dichiarato, riferimento e responsabile non vuoti, periodo
+valido. Un'attestazione non può quindi nominare un evento diverso da quello
+elencato. La run controlla ancora che l'origine non sia successiva al proprio
+periodo (`InvalidRequest`).
+
+**Ciclo di vita.** La run (U-CAD-05) pubblica nel backend:
+- l'elenco degli eventi senza origine;
+- le tracce che ha trovato assenti, calcolate da Rust sugli input.
+
+Tutto è legato all'archivio verificato (`archive_ref`) e allo scope della run,
+cioè namespace e periodo. La run successiva dello stesso scope riprende le
+attestazioni e il consenso. Un altro archivio, una nuova chiave o un altro
+scope li scartano. Lo stesso scope conserva le attestazioni; il consenso
+resta solo se le tracce assenti sono esattamente le stesse. Fino a U-CAD-05
+nessuna run pubblica in produzione: le pagine sono vuote (`period: null`,
+`omission: null`).
+
+| Operazione | Payload | Risposta |
+| --- | --- | --- |
+| `history_origins_page` | `archive_ref`, `offset` (testo u64) | pagina di eventi |
+| `history_origin_attest` | `archive_ref`, `origin_ref`, `year`, `quarter`, `reference`, `responsible`, `evidence_sha256` | esito |
+| `history_origin_withdraw` | `archive_ref`, `origin_ref` | esito |
+| `history_omissions_state` | `archive_ref` | omissioni |
+| `history_omissions_consent` | `archive_ref`, `omission_ref`, `confirmation` | omissioni |
+
+Pagina, al massimo 64 eventi:
+
+```json
+{"schemaVersion":1,"archive_ref":"…","period":{"schemaVersion":1,"year":2026,"quarter":1},
+ "offset":"0","entries":[{"schemaVersion":1,"origin_ref":"…","join_id":"initial","trace_id":"O",
+ "lines":["1"],"line_count":"1","attestation":null}],"next_offset":"1","has_more":false}
+```
+
+Un evento è citato da:
+- un `origin_ref` opaco (32 hex, nonce nuovo a ogni pubblicazione);
+- gli ID di collegamento e tracciato dello schema;
+- le prime 8 righe dell'input che lo citano, più il totale.
+
+Le righe sono già ammesse nell'IPC delle diagnostiche. `attestation` è `null`
+oppure `{schemaVersion, year, quarter, reference, responsible,
+evidence_sha256}`.
+
+**Attestazione.** Il renderer invia il riferimento e i dati dichiarati:
+- periodo d'origine (anno 1–9999, trimestre 1–4);
+- riferimento e responsabile (1–256 byte, non vuoti, senza controlli);
+- SHA-256 atteso del documento (64 hex minuscoli).
+
+Rust poi, in quest'ordine:
+1. rifiuta un'origine successiva al periodo della run (`period_after_run`),
+   prima di ogni dialogo;
+2. apre il dialogo nativo del documento (annullato: `cancelled`);
+3. rifiuta un file caricato come chiave in questa istanza
+   (`document_is_key`), prima di leggerlo;
+4. legge il documento:
+   - `document_unavailable` se non è leggibile o non è un file;
+   - `document_empty` se è vuoto;
+   - `document_too_large` oltre 64 MiB;
+5. costruisce l'attestazione con il core; un hash diverso da quello
+   dichiarato dà `evidence_mismatch`;
+6. apre la conferma nativa, con Annulla come scelta predefinita. È l'unico
+   punto in cui compaiono i valori di correlazione: nomi e valori dei campi
+   dell'evento, collegamento, tracciato, righe, periodo, riferimento,
+   responsabile, SHA-256. Annullata: `cancelled`.
+
+L'orario dell'attestazione è quello di Rust. L'esito è:
+
+```json
+{"schemaVersion":1,"origin_ref":"…","outcome":"attested","rejection":null}
+{"schemaVersion":1,"origin_ref":"…","outcome":"rejected","rejection":"evidence_mismatch"}
+```
+
+`outcome` è `attested`, `cancelled`, `rejected` o, per il ritiro,
+`withdrawn`. Il ritiro rimette l'evento fra quelli da attestare.
+
+**Omissioni e PROCEED.** `history_omissions_state` restituisce
+`{schemaVersion, archive_ref, omission, rejection: null}`. `omission` è
+`null` se non manca alcuna traccia, altrimenti `{schemaVersion, omission_ref,
+traces, consent}`: le tracce assenti come le ha calcolate Rust.
+
+Il consenso richiede la conferma letterale `PROCEED` (maiuscole, senza
+spazi); ogni altro testo dà `rejection: "confirmation_mismatch"` e non
+registra nulla. Rust costruisce `MissingTraceProceedConsent` con le tracce
+che ha calcolato, mai con un elenco del JS, quindi le omissioni sono esatte.
+Il consenso non rende la run Complete: il core la tiene Partial, e le regole
+Unknown o saltate non diventano mai approvabili.
+
+| Caso | Codice |
+| --- | --- |
+| Campo mancante o in più, anno o trimestre fuori dominio, testo vuoto o con controlli, hash non esadecimale minuscolo | `IPC_INVALID_MESSAGE` |
+| `archive_ref` diverso dall'archivio verificato; `origin_ref` o `omission_ref` mai pubblicati o di una pubblicazione precedente | `IPC_STALE_CONTEXT` |
+| Attestare un evento già attestato; ritirare un'attestazione inesistente | `IPC_INVALID_STATE` |
+| Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
+
 ## Cosa non attraversa l'IPC
 
-Record, valori di correlazione delle origini C1, percorsi, chiave, report,
-contenuto dello snapshot, `history_commitment`, esito o audit della run. I
-byte del fingerprint compaiono solo dentro la conferma, come nella CLI.
-Origini, esito e gating della preview sono di U-CAD-04/05.
+Record, valori di correlazione delle origini C1, percorsi (anche del
+documento di prova), byte del documento, chiave, report, contenuto dello
+snapshot, `history_commitment`, esito o audit della run. I byte del
+fingerprint compaiono solo dentro la conferma, come nella CLI. I valori di
+correlazione compaiono solo nella conferma nativa dell'attestazione, fuori
+dalla webview. Esito e gating della preview sono di U-CAD-05.
 
 ## Stato dell'implementazione
 
@@ -223,6 +334,11 @@ Origini, esito e gating della preview sono di U-CAD-04/05.
 - Implementato (U-CAD-03): `apps/lintra-desktop/src-tauri/src/history/preflight.rs`,
   `HistoricalValidationService::preflight_snapshot` nel core, selettore
   nativo di cartelle in `native_picker.rs`, client in `ipc.ts`.
+- Implementato (U-CAD-04): `apps/lintra-desktop/src-tauri/src/history/origins.rs`,
+  `validate_snapshot_with_missing_origins` e `MissingHistoricalOrigin` nel
+  core, client in `ipc.ts`. La pubblicazione (`Origins::publish`) e la
+  ripresa di attestazioni e consenso (`attestations`, `consent`) sono pronte
+  per la run di U-CAD-05.
 - Non ancora presente: il producer, cioè il worker che esegue
   `validate_snapshot` e pubblica il candidato. Arriva con U-CAD-05 dopo il
   preflight di archivio e chiave (U-CAD-03) e le origini (U-CAD-04). Fino ad

@@ -804,3 +804,86 @@ fn missing_d_with_proceed_is_partial_validation_only_and_not_a_fake_empty_file()
     ));
     assert_eq!(repo.current_generation(&namespace("501")).unwrap(), None);
 }
+
+/// U-CAD-04: a reevaluation with no initial and no origin is listed as a
+/// missing origin of that same run; the attestation built from the listing
+/// names exactly that entity, so the next run reaches the C1 verdict.
+#[test]
+fn missing_origin_is_listed_by_the_same_run_and_its_attestation_resolves_it() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let service = HistoricalValidationService::new(&f.service, &repo, &protector);
+    let run = |origins: Vec<HistoricalOriginAttestation>,
+               missing: &mut Vec<MissingHistoricalOrigin>| {
+        let mut records = rows("501", 1);
+        records.insert("B1".into(), vec![evaluation("2", "01032026", 2)]);
+        let mut request = f.request("missing-origin", "501", 1, &records);
+        request.origins = origins;
+        let mut sink = VecSink::default();
+        let outcome = service.validate_snapshot_with_missing_origins(
+            request,
+            &mut sink,
+            &mut Audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+            missing,
+        );
+        outcome.map(|o| (summary(&o).clone(), sink))
+    };
+    let mut missing = Vec::new();
+    let (first, sink) = run(Vec::new(), &mut missing).unwrap();
+    assert_eq!(first.completeness(), ValidationCompleteness::Partial);
+    assert!(!has_code(&sink, "E_CAD_INITIAL_EVALUATION_REQUIRED"));
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    let event = missing[0].clone();
+    assert_eq!(event.join_id(), &JoinId("B1_INITIAL_HISTORY".into()));
+    assert_eq!(event.trace_id(), &TraceId("B1".into()));
+    assert_eq!(event.lines(), [1]);
+    let display = event.correlation_display();
+    assert_eq!(display.len(), 1);
+    assert_eq!(display[0].1, EVENT);
+    assert!(!format!("{event:?}").contains(EVENT));
+
+    let document = b"Public synthetic origin evidence, no patient data.";
+    let digest = Sha256Digest(Sha256::digest(document).into());
+    let attest = |quarter, expected: &Sha256Digest| {
+        event.attest(
+            2026,
+            quarter,
+            "cad83-public-origin-document".into(),
+            "public-synthetic-curator".into(),
+            FixedClock.now(),
+            document,
+            expected.clone(),
+        )
+    };
+    // The document must be the one whose hash the operator declared.
+    assert!(attest(1, &Sha256Digest([0; 32])).is_err());
+    // An origin after the run's period is refused by the run, not trusted.
+    assert!(matches!(
+        run(vec![attest(2, &digest).unwrap()], &mut missing),
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
+    assert!(missing.is_empty());
+
+    let (second, sink) = run(vec![attest(1, &digest).unwrap()], &mut missing).unwrap();
+    assert_eq!(second.run_status, RunStatus::CompletedInvalid);
+    assert!(has_code(&sink, "E_CAD_INITIAL_EVALUATION_REQUIRED"));
+    assert!(missing.is_empty(), "{missing:?}");
+
+    // A live initial needs no origin: nothing is listed.
+    let mut request = f.request("complete", "501", 1, &rows("501", 1));
+    request.origins = Vec::new();
+    service
+        .validate_snapshot_with_missing_origins(
+            request,
+            &mut VecSink::default(),
+            &mut Audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+            &mut missing,
+        )
+        .unwrap();
+    assert!(missing.is_empty());
+}

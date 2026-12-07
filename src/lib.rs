@@ -423,7 +423,9 @@ pub use engine::namespace_context::VerifiedRunContext;
 pub use application::historical_validation::{
     HistoricalOriginReview, HistoricalSnapshotPreflight, HistoricalSnapshotValidationRequest,
 };
-pub use application::history_existence::{HistoricalOriginAttestation, HistoricalOriginClaim};
+pub use application::history_existence::{
+    HistoricalOriginAttestation, HistoricalOriginClaim, MissingHistoricalOrigin,
+};
 /// Checked historical predicate metadata.
 pub use schema::compiled::plans::HistoryExistencePlan;
 

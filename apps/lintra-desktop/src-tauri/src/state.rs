@@ -20,9 +20,12 @@ pub(crate) struct GuardCounters {
 
 /// Native capabilities of the owning window, called only on its GUI thread:
 /// the input picker of configuration, the export dialogs (T-MIG-P4-10) and
-/// the key and archive pickers of the historical preflight (U-CAD-03).
+/// the key and archive pickers of the historical preflight (U-CAD-03) and
+/// the evidence dialogs of a C1 origin (U-CAD-04).
 pub(crate) trait Native:
-    crate::exports::ExportDialogs + crate::history::preflight::Pickers
+    crate::exports::ExportDialogs
+    + crate::history::preflight::Pickers
+    + crate::history::origins::EvidenceDialogs
 {
     fn choose_input(&self) -> Result<Option<std::path::PathBuf>, ErrorCode>;
 }
@@ -44,6 +47,16 @@ impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> crate::history::p
     }
     fn archive_folder(&self) -> Result<Option<std::path::PathBuf>, ErrorCode> {
         self()
+    }
+}
+impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>>
+    crate::history::origins::EvidenceDialogs for F
+{
+    fn evidence_document(&self) -> Result<Option<std::path::PathBuf>, ErrorCode> {
+        self()
+    }
+    fn confirm_origin(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
+        Err(ErrorCode::TechnicalFailure)
     }
 }
 impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> Native for F {
@@ -245,6 +258,31 @@ impl AppState {
             return match permit.as_mut() {
                 Some(configuration) => configuration
                     .history(command, id)
+                    .unwrap_or_else(|code| ipc::error(Some(id), code)),
+                None => ipc::error(Some(id), ErrorCode::InvalidState),
+            };
+        }
+        if matches!(
+            request.operation.as_str(),
+            "history_origins_page"
+                | "history_origin_attest"
+                | "history_origin_withdraw"
+                | "history_omissions_state"
+                | "history_omissions_consent"
+        ) {
+            let command = match crate::history::origins::OriginsRequest::decode(
+                &request.operation,
+                &request.payload,
+            ) {
+                Ok(command) => command,
+                Err(code) => return ipc::error(Some(id), code),
+            };
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            return match permit.as_mut() {
+                Some(configuration) => configuration
+                    .history_origins(command, id, native)
                     .unwrap_or_else(|code| ipc::error(Some(id), code)),
                 None => ipc::error(Some(id), ErrorCode::InvalidState),
             };

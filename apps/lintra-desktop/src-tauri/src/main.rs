@@ -61,6 +61,18 @@ impl history::preflight::Pickers for WindowNative<'_> {
         )?)
     }
 }
+impl history::origins::EvidenceDialogs for WindowNative<'_> {
+    fn evidence_document(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
+        self.live(native_picker::pick(
+            self.window,
+            "Seleziona il documento che attesta l'origine",
+            false,
+        )?)
+    }
+    fn confirm_origin(&self, title: &str, message: &str) -> Result<bool, ipc::ErrorCode> {
+        self.live(native_picker::confirm(self.window, title, message)?)
+    }
+}
 impl exports::ExportDialogs for WindowNative<'_> {
     fn save(&self, extension: &str) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
         self.live(native_picker::save(self.window, extension)?)
