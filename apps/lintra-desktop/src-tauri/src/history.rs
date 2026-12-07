@@ -24,7 +24,7 @@ use crate::{
 };
 use lintra::{HistoricalReview, SessionState, SnapshotRevision};
 use serde_json::{Map, Value, json};
-use std::sync::mpsc;
+use std::sync::{Arc, Weak, mpsc};
 
 /// Longest confirmation accepted on the wire. The core form is
 /// `APPROVE <u64> <fingerprint hex>`; this bound only rejects oversized text
@@ -153,15 +153,29 @@ impl ReviewSummary {
     }
 }
 
+/// Worker side of a candidate awaiting a decision. The worker keeps it for
+/// as long as it holds the preview; dropping it (cancel, close, a failed
+/// worker) withdraws that candidate, and only that one, from the slot.
+// shortcut: only tests read `receiver` until the producer arrives with U-CAD-05.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct DecisionReceiver {
+    // Declared first so it drops first: the slot sees the worker gone
+    // before a send could hit the closed channel.
+    owner: Arc<()>,
+    pub(crate) receiver: mpsc::Receiver<Decision>,
+}
+
 enum Phase {
-    AwaitingDecision(mpsc::Sender<Decision>),
+    /// The sender of the decision and the liveness of the worker that owns
+    /// the preview.
+    AwaitingDecision(mpsc::Sender<Decision>, Weak<()>),
     AlreadyCommitted,
     Requested(Decision),
 }
 impl Phase {
     fn wire(&self) -> &'static str {
         match self {
-            Self::AwaitingDecision(_) => "awaiting_decision",
+            Self::AwaitingDecision(..) => "awaiting_decision",
             Self::AlreadyCommitted => "already_committed",
             Self::Requested(Decision::Approve) => "approve_requested",
             Self::Requested(Decision::Abandon) => "abandon_requested",
@@ -185,7 +199,8 @@ impl Candidates {
     /// core reported (`HistoricalValidationPreview::state`). `Validated`
     /// awaits a decision and returns its receiver; `ApprovedImmutable` is a
     /// replay that accepts none. Any other state has nothing to review.
-    /// A candidate still awaiting a decision is never replaced (`Busy`).
+    /// A candidate still awaiting a live worker is never replaced (`Busy`);
+    /// one whose worker is gone is withdrawn first.
     // shortcut: only tests publish until the producer arrives with U-CAD-05.
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn publish(
@@ -193,11 +208,12 @@ impl Candidates {
         instance: &str,
         review: ReviewSummary,
         state: Option<SessionState>,
-    ) -> Result<(CandidateRef, Option<mpsc::Receiver<Decision>>), ErrorCode> {
+    ) -> Result<(CandidateRef, Option<DecisionReceiver>), ErrorCode> {
+        self.withdraw_orphan();
         if matches!(
             self.current,
             Some(Candidate {
-                phase: Phase::AwaitingDecision(_),
+                phase: Phase::AwaitingDecision(..),
                 ..
             })
         ) {
@@ -206,7 +222,9 @@ impl Candidates {
         let (phase, decisions) = match state {
             Some(SessionState::Validated) => {
                 let (sender, receiver) = mpsc::channel();
-                (Phase::AwaitingDecision(sender), Some(receiver))
+                let owner = Arc::new(());
+                let phase = Phase::AwaitingDecision(sender, Arc::downgrade(&owner));
+                (phase, Some(DecisionReceiver { owner, receiver }))
             }
             Some(SessionState::ApprovedImmutable) => (Phase::AlreadyCommitted, None),
             _ => return Err(ErrorCode::InvalidState),
@@ -225,6 +243,22 @@ impl Candidates {
         Ok((reference, decisions))
     }
 
+    /// Drops a candidate still awaiting a decision whose worker no longer
+    /// holds its `DecisionReceiver`: nobody could act on that decision, and
+    /// keeping it would block every later candidate with `Busy`. The check
+    /// reads the candidate's own `Weak`, so a late drop of an older worker
+    /// never touches a newer candidate.
+    fn withdraw_orphan(&mut self) {
+        if let Some(Candidate {
+            phase: Phase::AwaitingDecision(_, owner),
+            ..
+        }) = &self.current
+            && owner.strong_count() == 0
+        {
+            self.current = None;
+        }
+    }
+
     fn snapshot(&self) -> Value {
         match &self.current {
             None => json!({"schemaVersion":1,"candidate":null,"state":null,"review":null}),
@@ -238,6 +272,7 @@ impl Candidates {
         request: HistoryRequest,
         request_id: &str,
     ) -> Result<Vec<u8>, ErrorCode> {
+        self.withdraw_orphan();
         let named = match &request {
             HistoryRequest::State { candidate } => candidate.as_ref(),
             HistoryRequest::Decide { candidate, .. } => Some(candidate),
@@ -253,7 +288,7 @@ impl Candidates {
         {
             let candidate = self.current.as_mut().ok_or(ErrorCode::StaleContext)?;
             let sender = match &candidate.phase {
-                Phase::AwaitingDecision(sender) => sender,
+                Phase::AwaitingDecision(sender, _) => sender,
                 // A replay keeps its receipt: no approval and nothing to abandon.
                 Phase::AlreadyCommitted => return Err(ErrorCode::InvalidState),
                 // One-time decision, as the soft-budget handle.
@@ -263,8 +298,12 @@ impl Candidates {
             if confirmation != candidate.review.confirmation {
                 return Err(ErrorCode::StaleContext);
             }
-            // A worker that is gone (cancel, close) holds no preview any more.
-            sender.send(decision).map_err(|_| ErrorCode::StaleContext)?;
+            // A worker that is gone (cancel, close) holds no preview any more:
+            // withdraw its candidate, as `withdraw_orphan` would.
+            if sender.send(decision).is_err() {
+                self.current = None;
+                return Err(ErrorCode::StaleContext);
+            }
             candidate.phase = Phase::Requested(decision);
         }
         ipc::response(request_id, self.snapshot())
@@ -444,7 +483,7 @@ mod tests {
                 Err(ErrorCode::StaleContext)
             );
         }
-        assert!(decisions.try_recv().is_err());
+        assert!(decisions.receiver.try_recv().is_err());
         assert_eq!(
             state(&mut slot, None).unwrap()["state"],
             "awaiting_decision"
@@ -453,7 +492,7 @@ mod tests {
         let decided = decide(&mut slot, &reference, CONFIRMATION, Decision::Approve).unwrap();
         assert_eq!(decided["state"], "approve_requested");
         assert_eq!(decided["candidate"], reference.dto());
-        assert_eq!(decisions.try_recv(), Ok(Decision::Approve));
+        assert_eq!(decisions.receiver.try_recv(), Ok(Decision::Approve));
         // One-time: a repeated or opposite decision is stale and never sent.
         for decision in [Decision::Approve, Decision::Abandon] {
             assert_eq!(
@@ -461,7 +500,7 @@ mod tests {
                 Err(ErrorCode::StaleContext)
             );
         }
-        assert!(decisions.try_recv().is_err());
+        assert!(decisions.receiver.try_recv().is_err());
         assert_eq!(
             state(&mut slot, None).unwrap()["state"],
             "approve_requested"
@@ -478,7 +517,10 @@ mod tests {
             decide(&mut slot, &reference, CONFIRMATION, Decision::Abandon).unwrap()["state"],
             "abandon_requested"
         );
-        assert_eq!(decisions.unwrap().try_recv(), Ok(Decision::Abandon));
+        assert_eq!(
+            decisions.unwrap().receiver.try_recv(),
+            Ok(Decision::Abandon)
+        );
     }
 
     #[test]
@@ -537,15 +579,75 @@ mod tests {
         let (reference, decisions) = slot
             .publish(INSTANCE, review(), Some(SessionState::Validated))
             .unwrap();
+        // Cancel or close: the worker drops its handle with the preview.
         drop(decisions);
         assert_eq!(
             decide(&mut slot, &reference, CONFIRMATION, Decision::Approve),
             Err(ErrorCode::StaleContext)
         );
         assert_eq!(
+            state(&mut slot, Some(&reference)),
+            Err(ErrorCode::StaleContext)
+        );
+        assert_eq!(state(&mut slot, None).unwrap()["candidate"], Value::Null);
+        // The slot is free again for the next candidate, with a new reference.
+        let (next, next_decisions) = slot
+            .publish(INSTANCE, review(), Some(SessionState::Validated))
+            .unwrap();
+        assert_ne!(next, reference);
+        assert_eq!(
             state(&mut slot, None).unwrap()["state"],
             "awaiting_decision"
         );
+        // A live worker still cannot be replaced.
+        assert_eq!(
+            slot.publish(INSTANCE, review(), Some(SessionState::Validated))
+                .err(),
+            Some(ErrorCode::Busy)
+        );
+        decide(&mut slot, &next, CONFIRMATION, Decision::Approve).unwrap();
+        assert_eq!(
+            next_decisions.unwrap().receiver.try_recv(),
+            Ok(Decision::Approve)
+        );
+    }
+
+    #[test]
+    fn a_closed_channel_with_a_live_owner_is_withdrawn_on_send() {
+        let mut slot = Candidates::default();
+        let (reference, decisions) = slot
+            .publish(INSTANCE, review(), Some(SessionState::Validated))
+            .unwrap();
+        // Drop order window: the channel is closed while the owner lives.
+        let DecisionReceiver { owner, receiver } = decisions.unwrap();
+        drop(receiver);
+        assert_eq!(
+            decide(&mut slot, &reference, CONFIRMATION, Decision::Abandon),
+            Err(ErrorCode::StaleContext)
+        );
+        assert_eq!(state(&mut slot, None).unwrap()["candidate"], Value::Null);
+        assert!(
+            slot.publish(INSTANCE, review(), Some(SessionState::Validated))
+                .is_ok()
+        );
+        drop(owner);
+    }
+
+    #[test]
+    fn a_late_drop_of_an_older_worker_never_withdraws_a_newer_candidate() {
+        let mut slot = Candidates::default();
+        let (first, old_worker) = slot
+            .publish(INSTANCE, review(), Some(SessionState::Validated))
+            .unwrap();
+        decide(&mut slot, &first, CONFIRMATION, Decision::Approve).unwrap();
+        // The old worker still runs its approval while a new candidate appears.
+        let (second, _new_worker) = slot
+            .publish(INSTANCE, review(), Some(SessionState::Validated))
+            .unwrap();
+        drop(old_worker);
+        let shown = state(&mut slot, Some(&second)).unwrap();
+        assert_eq!(shown["state"], "awaiting_decision");
+        assert_eq!(state(&mut slot, Some(&first)), Err(ErrorCode::StaleContext));
     }
 
     #[test]
@@ -556,7 +658,9 @@ mod tests {
             candidate_revision: SnapshotRevision::new(u64::MAX),
             confirmation: format!("APPROVE {} {}", u64::MAX, "0".repeat(64)),
         };
-        slot.publish(INSTANCE, summary, Some(SessionState::Validated))
+        // The worker keeps its handle, or the candidate would be withdrawn.
+        let _worker = slot
+            .publish(INSTANCE, summary, Some(SessionState::Validated))
             .unwrap();
         let review = &state(&mut slot, None).unwrap()["review"];
         assert_eq!(review["base_generation"], Value::Null);

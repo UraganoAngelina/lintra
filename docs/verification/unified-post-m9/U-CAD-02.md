@@ -51,9 +51,15 @@ additiva di IPC v1 citata in `CONTRACT.md`:
   - `dispatch`: riferimento diverso, inventato o di un'altra istanza →
     `IPC_STALE_CONTEXT`; conferma diversa → `IPC_STALE_CONTEXT` senza inviare
     nulla; decisione una sola volta; replay → `IPC_INVALID_STATE`; worker
-    sparito → `IPC_STALE_CONTEXT`.
+    sparito → `IPC_STALE_CONTEXT` e candidato ritirato;
+  - ciclo di vita (rework round 1): un candidato in attesa è legato al
+    `DecisionReceiver` che il worker tiene insieme alla preview. Lo slot ne
+    guarda un `Weak`: quando il worker lo lascia cadere (cancel, chiusura,
+    errore), il candidato viene ritirato, il suo riferimento diventa stale e
+    lo slot accetta il successivo. Il ritiro legge il `Weak` di quel
+    candidato, quindi un worker vecchio non tocca un candidato più nuovo.
 - Dispatcher (`state.rs`): stesso gating delle altre operazioni del backend
-  (handshake, configurazione); seed del fuzz IPC per le due operazioni (34
+  (`app_info` inviato e configurazione presente; non `client_ready`); seed del fuzz IPC per le due operazioni (34
   operazioni).
 
 **Frontend** `apps/lintra-desktop/src/ipc.ts`: tipi, allowlist,
@@ -105,7 +111,7 @@ di `desktop.yml`, job Linux, con gli stessi `RUSTFLAGS` di remap e `--offline`.
 | Verifica | Esito |
 |---|---|
 | `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` | PASS |
-| `cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2` | PASS, exit 0: 108 passati, 4 ignorati (gli stessi `#[ignore]` di misura già presenti), nessun warning; nuovi: 8 test in `history::tests`, `state::tests::history_candidate_operations_are_gated_and_cannot_forge_a_candidate`, fuzz IPC con 34 operazioni |
+| `cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2` | PASS, exit 0: 110 passati, 4 ignorati (gli stessi `#[ignore]` di misura già presenti), nessun warning; nuovi: 10 test in `history::tests`, `state::tests::history_candidate_operations_are_gated_and_cannot_forge_a_candidate`, fuzz IPC con 34 operazioni |
 | `cargo clippy … --all-targets … -- -D warnings` (stessi flag) | PASS, exit 0 |
 | `cargo build … --release` e `cargo xtask verify-artifact --product desktop` | PASS: `artifact_verified=true`, `openssl_sys=absent` |
 | `tests/native_smoke.py` sul binario release, Wayland (`GDK_BACKEND=wayland`, senza `DISPLAY`; `xvfb-run` non disponibile qui) | PASS: `LINTRA_DESKTOP_READY`, exit 0, stderr vuoto, nessun processo residuo |
@@ -113,7 +119,8 @@ di `desktop.yml`, job Linux, con gli stessi `RUSTFLAGS` di remap e `--offline`.
 | `npm test` | PASS: 211/211, nuovi 4 test in `tests/history.test.mjs` |
 | `npm run build` | PASS |
 | Mutazione: tolto il controllo «la conferma nomina la revisione» in `ipc.ts` | `history.test.mjs` 1 fallimento su 4; ripristinato, 4/4 |
-| `docs/migration/ipc-v1/verify_*.py` (8 verificatori) | PASS, exit 0 |
+| Mutazione (round 1): `withdraw_orphan` che non ritira mai e invio fallito che lascia il candidato | 2 test rossi (`a_worker_that_is_gone_makes_the_candidate_stale`, `a_closed_channel_with_a_live_owner_is_withdrawn_on_send`); ripristinato, 11/11 |
+| `docs/migration/ipc-v1/verify_*.py` | 7 PASS (exit 0). `verify_full_contract.py` FAIL, exit 1, **preesistente**: confronta `tests/cli_full.rs` con `3aa0d14`, ma il file è cambiato in `1b00499` (30 novembre, test Windows di `native_path`). Fallisce uguale su `dc0ca2a` e sulla base `6608c5c`; non è nella CI e questa task non tocca né il test né il verificatore. Nel round 1 avevo dichiarato 8 PASS per errore: il ciclo stampava l'exit code di `basename`, non quello del verificatore |
 | CI core replicabile senza codice core cambiato: `python -m unittest discover -s scripts/tests`, `scripts/check_workspace.py`, `cargo fmt --all -- --check` | PASS |
 | `scripts/check_unified_plan.py`, `git diff --check` | PASS |
 | Riproducibilità (`desktop_reproducible.py`), suite cargo del workspace core, job Windows MSVC | NOT_RUN: richiedono CI remota (push non autorizzato) o una seconda build pulita; il core non cambia |
@@ -123,12 +130,54 @@ Casi negativi coperti dai test Rust: riferimento inventato, di un'altra
 istanza, di un candidato precedente; conferma con revisione, fingerprint o
 maiuscole diverse; doppia decisione e decisione opposta dopo la prima; replay
 che rifiuta approva e abbandona; worker sparito; candidato in attesa non
-sostituibile; stati del core non pubblicabili (`Draft`, nessuno stato); campi
+sostituibile; worker sparito che libera lo slot per il candidato successivo,
+anche quando il canale si chiude prima del proprietario; worker vecchio che
+termina dopo la pubblicazione di un candidato nuovo senza ritirarlo; stati del
+core non pubblicabili (`Draft`, nessuno stato); campi
 extra a ogni livello (incluso un tentativo di inviare la review), `decision`
 fuori enum, conferma vuota, oltre 256 byte, con a capo o non ASCII, versioni 2
 nel payload e nel riferimento, operazioni non registrate (`history_approve`,
 `history_commit`, `history_candidate_publish`); gating prima dell'handshake e
 della configurazione.
+
+## Rework round 1
+
+Review Codex round 1 (`lintra-review-handoffs/U-CAD-02-CODEX-REVIEW.md`):
+CHANGES_REQUESTED.
+
+- **R1 MAJOR, accolto.** Con il receiver del worker distrutto, la decisione
+  dava `IPC_STALE_CONTEXT` ma il candidato restava `awaiting_decision` e ogni
+  `publish` successiva rispondeva `IPC_BUSY`. Correzione in `history.rs`:
+  - `publish` restituisce un `DecisionReceiver` (receiver più un `Arc`
+    proprietario). Il worker lo tiene finché possiede la preview;
+  - lo slot conserva il `Weak` di quel candidato. `withdraw_orphan`, chiamata
+    all'inizio di `publish` e `dispatch`, ritira il candidato in attesa senza
+    proprietario;
+  - un invio fallito ritira anch'esso il candidato. Copre la finestra in cui
+    il canale è chiuso e il proprietario esiste ancora: `owner` è dichiarato
+    per primo e cade per primo, quindi in pratica la finestra non si apre;
+  - un candidato con un worker vivo resta non sostituibile (`IPC_BUSY`).
+
+  Non serve un'operazione IPC nuova, né un collegamento al producer: in
+  U-CAD-05 il worker dovrà solo tenere il `DecisionReceiver` accanto alla
+  preview. Regressioni:
+  - `a_worker_that_is_gone_makes_the_candidate_stale`, ora estesa: vecchio
+    riferimento stale, slot vuoto, candidato nuovo pubblicabile, ancora
+    `IPC_BUSY` mentre il nuovo worker è vivo;
+  - `a_closed_channel_with_a_live_owner_is_withdrawn_on_send`;
+  - `a_late_drop_of_an_older_worker_never_withdraws_a_newer_candidate`.
+
+  `snapshot_without_base_and_with_u64_revision_stays_text` scartava subito
+  l'handle del worker: ora lo tiene, come farà il producer.
+- **R2 MINOR, accolto.** Il codice applica lo stesso gating di
+  `catalog_page` e delle altre operazioni del backend: `app_info` più
+  configurazione. `HISTORY.md` ora lo dice (prima nominava `client_ready`).
+  Il commento del test nel dispatcher distingue `app_info` da `client_ready`.
+  Il comportamento non cambia.
+- `HISTORY.md` descrive anche il ciclo di vita del candidato (ritiro al
+  termine del worker) e l'errore del worker sparito.
+- Correzione di un dato del round 1: il verificatore `verify_full_contract.py`
+  falliva già, vedi la tabella sopra.
 
 ## Prossima task READY
 

@@ -35,7 +35,12 @@ che il core riporta: approvabile o no lo decide il core, non lo slot né il JS
 `instance_id` è il nonce dell'istanza applicativa (lo stesso di RunRef),
 `candidate_id` un nonce di 128 bit nuovo per ogni candidato. La sintassi valida
 non concede nulla: il riferimento deve coincidere con quello del candidato
-corrente. Un candidato per istanza.
+corrente. Un candidato per istanza: quello che attende la decisione di un
+worker vivo non viene sostituito (`IPC_BUSY` verso il producer). Il worker
+tiene un handle per tutto il tempo in cui possiede la preview. Se il worker
+termina (cancel, chiusura, errore), il candidato viene ritirato: il suo
+riferimento diventa stale e lo slot accetta il candidato successivo. Il
+ritiro riguarda solo il candidato di quel worker.
 
 ## Operazioni
 
@@ -82,9 +87,9 @@ CAS, esito incerto e riconciliazione) sono il contratto di U-CAD-06.
 | Nessun candidato, riferimento di un'altra istanza, di un candidato precedente o inventato | `IPC_STALE_CONTEXT` |
 | Conferma diversa da quella del candidato | `IPC_STALE_CONTEXT`, nessuna decisione inviata |
 | Seconda decisione | `IPC_STALE_CONTEXT` |
-| Worker non più in attesa (cancel, chiusura): la preview non esiste più | `IPC_STALE_CONTEXT` |
+| Worker non più in attesa (cancel, chiusura): la preview non esiste più. Il candidato viene ritirato dallo slot, che torna `candidate: null` e accetta il candidato successivo | `IPC_STALE_CONTEXT` |
 | Decisione su `already_committed` | `IPC_INVALID_STATE` |
-| Prima di `client_ready`, o prima che esista la configurazione | `IPC_INVALID_STATE` |
+| Prima di `app_info`, o prima che esista la configurazione (lo stesso gating delle altre operazioni del backend, come `catalog_page`) | `IPC_INVALID_STATE` |
 
 ## Cosa non attraversa l'IPC
 

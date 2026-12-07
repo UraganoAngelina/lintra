@@ -541,7 +541,8 @@ mod tests {
             &state,
             Some(&request("app_info", json!({"schemaVersion":1}))),
         );
-        // Handshake done, configuration not yet acquired.
+        // `app_info` sent (the gate of every backend operation, not
+        // `client_ready`), configuration not yet acquired.
         assert_eq!(
             code("history_candidate_decide", &decide),
             "IPC_INVALID_STATE"
