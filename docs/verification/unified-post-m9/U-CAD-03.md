@@ -99,7 +99,7 @@ fare lo stesso per la run: il percorso Full attuale non può ospitarla.
 
 | Criterio | Evidenza |
 | --- | --- |
-| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario, neppure dopo un cambio di chiave (rework R1-01, R2-01); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
+| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario, neppure dopo un cambio di chiave o tramite hard link su Windows, né una destinazione dell'export (rework R1-01, R2-01, R3-01, R3-02); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
 | HMAC verificati | `open` verifica l'audit HMAC; `preflight_snapshot` lo riverifica prima di leggere la generazione; test core `snapshot_preflight_rejects_a_foreign_key_…` |
 | Nessun path arbitrario dal JS | nessun DTO ha un campo percorso (decoder esatti, test Rust, fuzz e Node); dialoghi aperti da Rust; nessun percorso nelle risposte (test che cerca la cartella temporanea nell'output); operazioni `history_archive_create/open`, `history_key_load` non registrate |
 
@@ -209,16 +209,81 @@ distingue i due casi (`r2-windows-alias-*.log`). Gli altri blocchi
 `#[cfg(unix)]` del desktop non lasciano variabili usate solo su Unix. Non è
 Clippy Windows: quello resta alla CI remota.
 
+## Rework round 3
+
+Rapporto Codex round 3 (`U-CAD-03-CODEX-REVIEW.md`): CHANGES_REQUESTED.
+R2-01 e R2-02 risultano chiusi; entrambi i nuovi rilievi sono fondati e
+corretti. Commit `fd032c4`.
+
+**R3-01 BLOCKER, un export ordinario poteva sovrascrivere il file della
+chiave.** Codex ha caricato come chiave un file chiamato `hmac.jsonl` e l'ha
+scelto come destinazione di un export JSONL: dopo la conferma di
+sostituzione, i 32 byte erano rimpiazzati dal report. Il provider non guarda
+il nome del file.
+
+Correzione: l'export protegge come destinazioni, oltre agli input della run,
+i file caricati come chiave nell'istanza. `Exports::dispatch` riceve
+`Preflight::secrets` a ogni chiamata e li aggiunge a `protected_inputs` del
+core, sia in `export_prepare` sia in `export_execute`: il preflight del core
+li ricontrolla prima di scrivere, quindi anche una chiave caricata dopo la
+preparazione blocca l'esecuzione. Il preflight confronta report e file di
+riepilogo con percorso canonico e identità, come per gli input. I controlli
+di sovrascrittura e di destinazione condivisa restano invariati.
+
+**R3-02 BLOCKER, su Windows un hard link alla chiave non era un alias.**
+`ProtectedInput` non catturava l'identità fuori da Unix. Ora la legge anche su
+Windows: numero di serie del volume e indice del file con
+`GetFileInformationByHandle`, come fanno già il provider della chiave e
+`resource_budget`. L'handle non chiede accesso ai dati e condivide tutto,
+quindi funziona anche su un file aperto altrove e su una cartella. Su ReFS
+l'indice a 64 bit può non essere univoco: due file diversi possono sembrare lo
+stesso, e il caso finisce in un rifiuto in più, mai in un alias perso. La
+regola vale anche per la protezione degli input nell'export, che su Windows
+ora riconosce gli hard link.
+
+Regressioni:
+- `the_key_file_is_never_an_ordinary_input`:
+  - l'hard link creato dopo il caricamento è un alias su tutti i target,
+    mentre il symlink resta su Unix;
+  - export preparato verso un file poi caricato come chiave: l'esecuzione
+    termina `failed`, nessun file pubblicato;
+  - chiave che coincide con il file di riepilogo del report scelto:
+    `destination_not_allowed`, report non creato;
+  - chiave precedente, non più caricata: ancora `destination_not_allowed`;
+  - i byte di tutte le chiavi restano identici.
+- Core: `a_captured_file_is_named_by_its_aliases_only` e
+  `hard_links_deleted_and_never_resolved_inputs_are_handled_closed` girano ora
+  anche su Windows.
+
+Mutazioni, entrambe colte, poi sorgente ripristinato e verificato con `cmp`
+(`r3-mutation-*.log`):
+- `Configuration::export` passa un elenco vuoto: l'export preparato prima
+  della chiave riesce;
+- `export_execute` protegge solo gli input della run: stesso esito.
+
+**Finestra fra avvio e apertura dell'input (Codex round 3, §8).** Il controllo
+di `validation_start` e l'apertura del file nel worker non sono atomici. Per
+infilare un alias della chiave in quell'intervallo serve poter scrivere nella
+cartella dell'input. Lo può fare l'utente stesso, o un processo con i suoi
+permessi, che però legge già la chiave direttamente: il file è privato
+(0600, ACL privata) proprio per quell'utente. La finestra quindi non dà
+accesso a nulla che l'attore non abbia già. Le guardie servono a evitare che
+la chiave diventi input o destinazione per errore, non a fermare un processo
+con gli stessi permessi. Chiuderla del tutto richiede il controllo
+d'identità sul file già aperto dal worker del core, fuori da questo scope. La
+decisione resta all'autore.
+
 ## Verifiche
 
-Locali, Linux, rieseguite tutte sul sorgente del rework round 2, con gli exit
-code letti subito dopo ogni comando (`r2-ci.summary`; round 1: `r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
+Locali, Linux, rieseguite tutte sul sorgente del rework round 3 (`fd032c4`),
+con gli exit code letti subito dopo ogni comando (`r3-ci.summary`; round
+precedenti: `r2-ci.summary`, `r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
 Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 
 | Verifica | Esito |
 | --- | --- |
-| Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23; `a_captured_file_is_named_by_its_aliases_only` PASS |
-| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01, estesa per R2-01), 4 ignorati già esistenti, nessun warning |
+| Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23; `a_captured_file_is_named_by_its_aliases_only` e `hard_links_deleted_and_never_resolved_inputs_are_handled_closed` PASS |
+| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01, estesa per R2-01 e R3-01/02), 4 ignorati già esistenti, nessun warning |
 | `cargo xtask verify-artifact --product desktop` | PASS (`artifact_verified=true`) |
 | `tests/native_smoke.py` su Wayland (`xvfb-run` assente) | PASS (`NATIVE_DESKTOP_SMOKE_PASS`) |
 | `npm run lint`, `npm test`, `npm run build` | PASS; Node 214/214 |
@@ -227,7 +292,8 @@ Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 | `cargo check` per `x86_64-pc-windows-gnu` | NOT_RUN: il build script di `libsqlite3-sys` richiede `x86_64-w64-mingw32-gcc`, assente (round 1) |
 | Prova mirata R1-02: `rustc --target x86_64-pc-windows-gnu --emit metadata` sul corpo di `Files::key_file` | PASS, exit 0 (non è una build Windows) |
 | Prova mirata R2-02: `rustc --edition 2024 --emit metadata -D warnings` sul blocco degli alias, `x86_64-pc-windows-gnu` e Linux | PASS, exit 0; il blocco di `e78dd62` dà `unused_mut`, exit 1 (non è Clippy Windows) |
-| Windows MSVC, CI remota, riproducibilità | NOT_RUN: push non autorizzato |
+| Prova mirata Windows 11 (VM `Windows11-Lintra-Test`, account standard, toolchain 1.99.1 MSVC, `git archive fd032c4` in un root nuovo, hash verificati dopo il trasferimento): `cargo test --lib -- report::export::tests` del core; `cargo test` desktop con i flag di `desktop.yml` filtrato su `key_file_is_never` e `history::preflight`; `cargo clippy` desktop `--all-targets -D warnings` | PASS, tre exit 0, `CHECK_DONE`: core 4/4 (compresi i due test degli hard link), desktop 3/3 (`the_key_file_is_never_an_ordinary_input` con hard link ed export), Clippy senza warning. VM poi riportata allo snapshot `LINTRA-P8-04-PRETEST-20261202` |
+| Suite completa Windows MSVC, CI remota, riproducibilità | NOT_RUN: push non autorizzato |
 
 ## Oracle precedenti
 
@@ -241,14 +307,12 @@ sul branch:
 
 ## Limiti e rischi
 
-- Su Windows l'identità dei file non è confrontata (`ProtectedInput` non la
-  cattura fuori da Unix), quindi un hard link alla chiave creato dopo il
-  caricamento non viene riconosciuto. Il core rifiuta una chiave con più di un
-  link al caricamento. È lo stesso limite della protezione degli input
-  nell'export.
 - Fra il controllo di `validation_start` e l'apertura degli input da parte del
   worker resta una finestra: un input sostituito proprio in quell'istante non
-  viene riverificato.
+  viene riverificato. Qualificata sopra (rework round 3); non è un'eccezione
+  approvata.
+- Su ReFS l'indice del file a 64 bit può non essere univoco: il rischio è un
+  rifiuto in più, non un alias perso.
 
 - Codice Windows del dialogo delle cartelle non compilato né eseguito in
   locale: serve la CI remota (NOT_RUN).
