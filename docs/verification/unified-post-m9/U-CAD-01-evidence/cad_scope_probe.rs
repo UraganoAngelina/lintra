@@ -27,6 +27,7 @@ fn snapshot_preview_review_approve<'r>(
     audit: &mut dyn HistoricalAuditSink,
     progress: &mut dyn ProgressObserver,
     token: &CancellationToken,
+    abandon: bool,
 ) {
     let service = HistoricalValidationService::new(validation, repository, repository.protector());
     let outcome: Result<HistoricalValidationOutcome<'r>, HistoricalValidationError> =
@@ -39,8 +40,30 @@ fn snapshot_preview_review_approve<'r>(
             let _: SnapshotRevision = review.candidate_revision();
             let _: &[HistoricalOriginReview] = preview.history_origins();
             let _: &ValidationRunOutcome = preview.outcome();
-            let _: Result<CommitReceipt, SessionApprovalError> =
-                preview.approve_reviewed(&review, token, |_outcome, _audit, _snapshot| Ok(()));
+            // D-3: read the state before asking for an approval.
+            match preview.state() {
+                Some(SessionState::Validated) => {}
+                // Replay: the existing receipt, never a new approval or commit.
+                Some(SessionState::ApprovedImmutable) => return,
+                Some(_) | None => return,
+            }
+            if abandon {
+                let _: Result<(), SessionApprovalError> = preview.cancel();
+                return;
+            }
+            match preview.approve_reviewed(&review, token, |_outcome, _audit, _snapshot| Ok(())) {
+                Ok(_receipt) => {}
+                Err(SessionApprovalError::Persistence(PersistenceError::CommitOutcomeUnknown { .. })) => {
+                    // One read-only reconciliation; no write retry.
+                    let _: &'static str = match preview.resolve_outcome() {
+                        Ok(CommitResolution::Published(_receipt)) => "published",
+                        Ok(CommitResolution::NotPublished) => "not_published",
+                        Ok(CommitResolution::ConflictingSubmission) => "conflicting_submission",
+                        Err(_) => "unavailable",
+                    };
+                }
+                Err(_) => {}
+            }
         }
         Ok(HistoricalValidationOutcome::ValidationOnly(outcome)) => {
             let _: Box<ValidationRunOutcome> = outcome;
@@ -155,6 +178,7 @@ fn main() {
     let report = serde_json::json!({
         "format": "lintra.u-cad-01.scope-probe.v1",
         "features": "default-features=false, embedded-bundle",
+        "preview_branch_calls": ["state", "cancel", "approve_reviewed", "resolve_outcome"],
         "send_sync_asserted": ["SQLitePersistenceAdapter: Send+Sync", "HistoricalValidationPreview: Send",
             "HistoricalReview: Send+Sync", "FilePersistenceKeyProvider: Send", "ValidationService: Send+Sync"],
         "embedded_bundle": catalog(builtin.repository(), builtin.entries()),

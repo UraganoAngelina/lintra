@@ -20,6 +20,12 @@
   ],
   "features": "default-features=false, embedded-bundle",
   "format": "lintra.u-cad-01.scope-probe.v1",
+  "preview_branch_calls": [
+    "state",
+    "cancel",
+    "approve_reviewed",
+    "resolve_outcome"
+  ],
   "schemas_operational": [
     {
       "historical_producer": "snapshot",

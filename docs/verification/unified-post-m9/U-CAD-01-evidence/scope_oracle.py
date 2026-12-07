@@ -24,7 +24,8 @@ checks["probe_scope"] = (probe["format"] == "lintra.u-cad-01.scope-probe.v1"
     and {"schema": "CAD/2024-06.runtime-candidate.1", "historical_producer": "snapshot"} in probe["schemas_operational"]
     and arch["create"] and arch["open_after_create"] and arch["open_missing_is_error"]
     and len(arch["empty_namespace_reads"]) == 6 and set(arch["empty_namespace_reads"].values()) == {"ok"}
-    and "HistoricalValidationPreview: Send" in probe["send_sync_asserted"])
+    and "HistoricalValidationPreview: Send" in probe["send_sync_asserted"]
+    and probe["preview_branch_calls"] == ["state", "cancel", "approve_reviewed", "resolve_outcome"])
 
 # 2. The probe's feature set is the one the desktop adapter really uses.
 cargo = (APP / "Cargo.toml").read_text()
@@ -56,7 +57,21 @@ CITES = [
     ("src/application/historical_validation.rs", 140, "pub fn review("),
     ("src/application/historical_validation.rs", 152, "pub fn approve_reviewed("),
     ("src/application/historical_validation.rs", 170, "pub fn history_origins("),
+    ("src/application/historical_validation.rs", 179, "pub fn state("),
+    ("src/application/historical_validation.rs", 182, "pub fn cancel("),
+    ("src/application/historical_validation.rs", 201, "pub fn resolve_outcome("),
     ("src/application/historical_validation.rs", 214, "pub fn new("),
+    ("src/application/session.rs", 1151, "ApprovalPhase::Approved(receipt) => return Ok(receipt.clone())"),
+    ("src/application/session.rs", 1153, "ApprovalPhase::Uncertain =>"),
+    ("src/application/session.rs", 1201, "CommitResolution::NotPublished => self.phase = ApprovalPhase::Validated"),
+    ("src/persistence/mod.rs", 354, "fn resolve_commit("),
+    ("src/cli/historical.rs", 361, "let already_committed = preview.state() == Some(SessionState::ApprovedImmutable)"),
+    ("src/cli/historical.rs", 370, "if !args.review || already_committed"),
+    ("src/cli/historical.rs", 426, "preview.resolve_outcome()"),
+    ("docs/HISTORICAL_CLI.md", 78, "already_committed=true"),
+    ("tests/cad_progressives.rs", 896, "fn exact_old_quarter_retry_after_later_updates_does_not_publish_again("),
+    ("tests/history_existence.rs", 696, "fn report_abort_cas_and_repeat_approval_preserve_the_exact_unit("),
+    ("tests/session_approval.rs", 591, "fn storage_failure_and_ambiguous_commit_require_explicit_read_only_resolution("),
     ("src/application/history_existence.rs", 51, "pub fn from_document("),
     ("src/domain/persistence/consent.rs", 26, "pub fn new("),
     ("src/schema/registry.rs", 115, "pub fn resolve_historical_snapshot("),

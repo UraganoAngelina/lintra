@@ -1,6 +1,7 @@
 # U-CAD-01 — Scope storico Tauri
 
-Data 4 dicembre 2026. Stato: **IN_REVIEW** (non DONE). Gate G-CADUI0.
+Data 4 dicembre 2026, rework del round 1 il 7 dicembre. Stato: **IN_REVIEW**
+(non DONE). Gate G-CADUI0.
 Prerequisiti U-UI-02 DONE (chiusura `3113962`) e U-OPS-02 DONE. Branch
 `work/U-CAD-01` da `integration` `3113962`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-cad-01`.
@@ -91,11 +92,18 @@ L'adapter chiama solo queste funzioni pubbliche, nell'ordine del flusso:
 | Consenso alle omissioni | `MissingTraceProceedConsent::new(traces, recorded_at)` | `consent.rs:26` |
 | Preview | `validate_snapshot(request, sink, audit_sink, progress, token)` | `snapshot_validation.rs:28` |
 | Review | `HistoricalValidationPreview::review()`, `HistoricalReview::confirmation()`, `base_generation()`, `candidate_revision()`, `history_origins()`, `outcome()` | `historical_validation.rs:140`, `historical_validation.rs:119`, `historical_validation.rs:170` |
+| Stato della preview (nuovo candidato o replay) | `HistoricalValidationPreview::state() -> Option<SessionState>` | `historical_validation.rs:179` |
+| Abbandono di un candidato `Validated` | `HistoricalValidationPreview::cancel()` | `historical_validation.rs:182` |
 | Approvazione | `approve_reviewed(&review, token, publish_reports)` | `historical_validation.rs:152` |
+| Riconciliazione dopo esito incerto (sola lettura) | `HistoricalValidationPreview::resolve_outcome() -> Result<CommitResolution, _>` | `historical_validation.rs:201` |
 | Storico | `PersistentContextRepository`: `load_current_snapshot`, `load_snapshot`, `load_submission`, `load_submission_page`, `load_history_facts`, `current_generation` | `persistence/mod.rs:303` |
 
 L'adapter non apre transazioni (`begin_transaction`), non scrive nello
 storico e non ricostruisce identità: l'unica scrittura è `approve_reviewed`.
+Non chiama direttamente `PersistentContextRepository::resolve_commit`
+(`persistence/mod.rs:354`, presente nella mappa di U-UI-02): `resolve_outcome`
+lo usa e aggiorna lo stato della preview, mentre una chiamata diretta
+lascerebbe la preview in `Uncertain`.
 
 ### D-3 Ciclo di vita nel backend
 
@@ -112,6 +120,42 @@ storico e non ricostruisce identità: l'unica scrittura è `approve_reviewed`.
 - Cancellazione con `CancellationToken`; dopo il checkpoint finale del commit
   la cancellazione non annulla una pubblicazione già avvenuta
   (`HISTORICAL_CLI.md`).
+
+**Diramazioni dopo `Preview`.** L'adapter legge `state()` prima di chiedere
+un'approvazione, come fa la CLI (`historical.rs:361`):
+
+| `state()` | Significato nel core | Adapter |
+|---|---|---|
+| `Some(Validated)` | candidato nuovo | mostra la review; su conferma `approve_reviewed` con il callback che pubblica i report; su abbandono `cancel()` |
+| `Some(ApprovedImmutable)` | replay di un invio già approvato: il core restituisce la ricevuta esistente | nessuna nuova richiesta di approvazione. Mostra `already_committed` con la revisione esistente, mai come nuovo commit. I report si pubblicano come report di preview (`new_commit=false`), fuori dal callback, come la CLI (`historical.rs:370`). Non chiama `approve_reviewed`: in questo stato restituirebbe la vecchia ricevuta senza invocare il callback (`session.rs:1151`), lasciando i report in staging |
+| `None` | preview cancellata o esito tecnico non risolto | nessuna azione di approvazione |
+
+**Esito incerto.** Se la risposta al commit si perde, `approve_reviewed`
+restituisce `SessionApprovalError::Persistence(CommitOutcomeUnknown)` e la
+preview resta in `Uncertain`: un nuovo `approve_reviewed` restituisce lo stesso
+errore senza scrivere (`session.rs:1153`). L'adapter esegue una sola
+`resolve_outcome()`, in sola lettura, come la CLI (`historical.rs:426`), e la
+run termina comunque con errore tecnico (`HISTORICAL_CLI.md:78`):
+
+| Risoluzione del core | Stato della preview | Adapter |
+|---|---|---|
+| `Published(receipt)` | `ApprovedImmutable` | mostra `published` con la revisione; non lo presenta come commit riuscito della run |
+| `NotPublished` | torna `Validated` (`session.rs:1201`) | mostra `not_published`; un nuovo tentativo solo su nuova decisione esplicita dell'utente, mai automatico. I report sono già stati pubblicati nel callback precedente: come trattarli al secondo tentativo va deciso in U-CAD-06 |
+| `ConflictingSubmission` | resta `Uncertain` | mostra `conflicting_submission`; nessuna scrittura |
+| errore | invariato | mostra `unavailable` |
+
+Nessun rollback dichiarato e nessun retry di scrittura. Evidenze nel core, già
+esistenti e rieseguite per questo rework:
+- `cad_progressives::exact_old_quarter_retry_after_later_updates_does_not_publish_again`
+  (`cad_progressives.rs:896`): la preview di un replay nasce
+  `ApprovedImmutable` e restituisce la ricevuta originale senza avanzare lo
+  storico;
+- `history_existence::report_abort_cas_and_repeat_approval_preserve_the_exact_unit`
+  (`history_existence.rs:696`): la seconda approvazione non richiama il
+  callback dei report; un candidato concorrente riceve `GenerationConflict`;
+- `session_approval::storage_failure_and_ambiguous_commit_require_explicit_read_only_resolution`
+  (`session_approval.rs:591`): commit incerto pubblicato e non pubblicato,
+  riconciliazione esplicita in sola lettura.
 
 ### D-4 Permessi
 
@@ -143,8 +187,10 @@ storico e non ricostruisce identità: l'unica scrittura è `approve_reviewed`.
 - Regole CAD (C1, L1, temporali, progressivi, sospensioni) restano nei
   profili e nel core; l'adapter traduce DTO e non legge il contenuto dei
   record.
-- Gli esiti CAS (`already_committed`, `commit_outcome_unknown`, conflitto)
-  vengono mostrati come li dà il core; nessun retry automatico.
+- Gli esiti CAS vengono mostrati come li dà il core, con le API di D-2 e le
+  diramazioni di D-3: `already_committed` da `state()`,
+  `commit_outcome_unknown` con la risoluzione di `resolve_outcome()`,
+  conflitto da `GenerationConflict`. Nessun retry automatico.
 
 ### D-6 Fuori scope di U-CAD
 
@@ -160,7 +206,7 @@ condivisione dello storico fra PC.
 | Policy dei dati di riferimento | L'app usa `ContinueWithAvailableEvidence` (`jobs.rs:480`); la CLI la chiede esplicitamente (`--reference-policy`); i test CAD usano `Strict`. L'approvazione resta comunque legata a `Preview` | U-CAD-03 |
 | Valori di correlazione delle origini C1 | `HistoricalOriginClaim.correlation` contiene identificativi di evento: non devono passare dal JS | U-CAD-04 |
 | Profilo CAD nell'app | Solo da bundle esterno; i dati di riferimento del profilo stanno nella sua cartella, non sotto `reference-data/` | U-CAD-03 |
-| Pubblicazione dei report all'approvazione | `approve_reviewed` pubblica tramite callback prima del commit; va collegata allo spool e all'export dell'app | U-CAD-06 |
+| Pubblicazione dei report all'approvazione | `approve_reviewed` pubblica tramite callback prima del commit; va collegata allo spool e all'export dell'app, con i report del replay e quelli già pubblicati prima di un `NotPublished` (D-3) | U-CAD-06 |
 | DTO e paging dello storico | Tutte le letture rispondono su SQLite; manca il DTO | U-CAD-07 |
 
 ## Cosa NON fa
@@ -180,6 +226,7 @@ condivisione dello storico fra PC.
 | Casi negativi dell'oracle (worktree usa e getta): `dialog:default` aggiunto alla capability; una riga in testa a `snapshot_validation.rs`; producer del profilo CAD cambiato nel JSON della sonda | falsi rispettivamente `tauri_permissions_minimal`, `citations`, `probe_scope` |
 | Caso negativo della sonda: richiesta snapshot passata a `validate_text` | non compila (`expected HistoricalTextValidationRequest, found HistoricalSnapshotValidationRequest`), nessun output |
 | `python3 scripts/check_unified_plan.py`, `git diff --check`, link relativi | PASS |
+| Rework R1: i tre test di D-3, `cargo test --locked --offline --no-default-features --features embedded-bundle --test <file> <nome> -- --exact` | vedi «Rework round 1» |
 | Suite Rust/Node, CI | NOT_RUN: nessun file di prodotto cambiato |
 
 ## Prossima task READY
@@ -196,3 +243,28 @@ anche U-OPS-05 (DONE).
 - `adapter_has_no_historical_code` fotografa lo stato prima di U-CAD-02 e
   diventerà falso per costruzione.
 - Le citazioni valgono per `3113962`; l'oracle le ricontrolla.
+
+## Rework round 1
+
+Review Codex del 7 dicembre: CHANGES_REQUESTED
+(`lintra-review-handoffs/U-CAD-01-CODEX-REVIEW.md`).
+
+| Rilievo | Verifica sul codice | Correzione |
+|---|---|---|
+| R1 MAJOR: API di replay e commit incerto mancanti | Fondato. In `Approved` `approve_commit` restituisce la vecchia ricevuta prima del callback (`session.rs:1151`); in `Uncertain` restituisce di nuovo `CommitOutcomeUnknown` (`session.rs:1153`); solo `resolve_outcome` riconcilia e aggiorna lo stato | D-2 con `state()`, `cancel()`, `resolve_outcome()` e il motivo per cui `resolve_commit` non è chiamato direttamente; D-3 con le diramazioni di replay ed esito incerto; D-5 collegato; sonda e oracle estesi |
+| R2 MINOR: stato canonico `NOT_STARTED` | Fondato | Riga U-CAD-01 di `UNIFIED_IMPLEMENTATION_STATUS.md` portata a `IN_REVIEW` con dossier e verifiche; G-CADUI0 resta aperto |
+
+Nessun file di prodotto cambia.
+
+| Verifica del rework (Linux, cargo 1.99.1, target condiviso su disco) | Esito |
+|---|---|
+| `run_probe.sh <out> <target>` sulla HEAD `84bd4d7` | PASS: la sonda estesa compila con le feature dell'app; output uguale al precedente più `preview_branch_calls` |
+| `scope_oracle.py <out>` | PASS, exit 0, cinque controlli veri, 37 citazioni valide |
+| `cargo test --locked --offline --no-default-features --features embedded-bundle --test cad_progressives exact_old_quarter_retry_after_later_updates_does_not_publish_again -- --exact` | PASS, exit 0, 1 test |
+| idem `--test history_existence report_abort_cas_and_repeat_approval_preserve_the_exact_unit` | PASS, exit 0, 1 test |
+| idem `--test session_approval storage_failure_and_ambiguous_commit_require_explicit_read_only_resolution` | PASS, exit 0, 1 test |
+| Negativi dell'oracle (worktree usa e getta): riga `session.rs:1151` alterata; una riga in testa a `cli/historical.rs`; `resolve_outcome` tolto da `preview_branch_calls` | exit 1; falsi rispettivamente `citations` (1151), `citations` (361, 370, 426, 288), `probe_scope` |
+
+I test vanno lanciati dalla radice di un checkout che contiene `target/`: i
+test creano lì le cartelle temporanee. Senza, falliscono con `NotFound` prima
+di qualsiasi asserzione.
