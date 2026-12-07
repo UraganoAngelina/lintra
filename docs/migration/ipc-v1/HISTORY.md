@@ -147,10 +147,11 @@ Stato, a forma fissa:
 
   Ogni motivo è un errore del core, uno a uno, tranne `key_is_input`.
 
-Il file della chiave non è mai un input ordinario. Finché una chiave è
-caricata, `plan_input_choose` rifiuta quel file con `IPC_INVALID_STATE` prima
-di leggerlo, e `validation_start` rifiuta un piano che ha un input diventato
-nel frattempo un suo alias. Gli alias si riconoscono con la regola che
+Il file della chiave non è mai un input ordinario. Un file caricato come
+chiave resta escluso per tutta la vita dell'istanza, anche dopo una scelta di
+chiave rifiutata o la scelta di un'altra chiave: `plan_input_choose` lo
+rifiuta con `IPC_INVALID_STATE` prima di leggerlo, e `validation_start`
+rifiuta un piano che ha un input diventato nel frattempo un suo alias. Gli alias si riconoscono con la regola che
 l'export usa per gli input (`ProtectedInput::names`): stesso percorso canonico
 e, su Unix, stesso dispositivo e inode, quindi anche gli hard link.
 

@@ -1025,16 +1025,18 @@ mod tests {
         let (_directory, mut state) = fixture(1);
         assert_eq!(load(&mut state, &files.key)["rejection"], Value::Null);
         let (plan, trace) = local_plan(&mut state);
-        let mut aliases = vec![files.key.clone()];
+        // Built per target, so no binding is mutable only on Unix (R2-02).
+        #[cfg(not(unix))]
+        let aliases = [files.key.clone()];
         #[cfg(unix)]
-        {
+        let aliases = {
             let soft = files.dir.path().join("soft-alias");
             std::os::unix::fs::symlink(&files.key, &soft).unwrap();
             // The core refuses a key with two links at load, not a link made later.
             let hard = files.dir.path().join("hard-alias");
             fs::hard_link(&files.key, &hard).unwrap();
-            aliases.extend([soft, hard]);
-        }
+            [files.key.clone(), soft, hard]
+        };
         for alias in &aliases {
             assert_eq!(
                 choose(&mut state, &plan, &trace, alias),
@@ -1044,6 +1046,20 @@ mod tests {
         let current = state.plan.as_ref().unwrap();
         assert_eq!(current.reference, plan);
         assert!(current.inputs.iter().all(Option::is_none));
+        // A rejected key choice and a successful one both drop the loaded
+        // key, never the protection of a file once loaded as key (R2-01).
+        let missing = files.dir.path().join("missing.key");
+        let rejected = load(&mut state, &missing);
+        assert_eq!(rejected["rejection"], "key_unavailable");
+        assert_eq!(rejected["key"], Value::Null);
+        let other = files.key_file("other", crate::history::preflight::fixture::KEY);
+        assert_eq!(load(&mut state, &other)["rejection"], Value::Null);
+        for path in [&files.key, &other] {
+            assert_eq!(
+                choose(&mut state, &plan, &trace, path),
+                Err(ErrorCode::InvalidState)
+            );
+        }
         // An input that becomes an alias of the key after it was prepared is
         // refused right before the run.
         #[cfg(unix)]

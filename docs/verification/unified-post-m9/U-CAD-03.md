@@ -99,7 +99,7 @@ fare lo stesso per la run: il percorso Full attuale non può ospitarla.
 
 | Criterio | Evidenza |
 | --- | --- |
-| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario (rework R1-01); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
+| Identità unica | archivio legato alla chiave che l'ha verificato (nuova chiave lo fa cadere); stesso Key ID con byte diversi → `key_mismatch`; `archive_ref` nonce nuovo a ogni verifica; il file della chiave non è mai un input ordinario, neppure dopo un cambio di chiave (rework R1-01, R2-01); `key_and_archive_are_verified_by_the_core_and_no_path_crosses`, `the_key_file_is_never_an_ordinary_input` |
 | HMAC verificati | `open` verifica l'audit HMAC; `preflight_snapshot` lo riverifica prima di leggere la generazione; test core `snapshot_preflight_rejects_a_foreign_key_…` |
 | Nessun path arbitrario dal JS | nessun DTO ha un campo percorso (decoder esatti, test Rust, fuzz e Node); dialoghi aperti da Rust; nessun percorso nelle risposte (test che cerca la cartella temporanea nell'output); operazioni `history_archive_create/open`, `history_key_load` non registrate |
 
@@ -167,16 +167,58 @@ sostituzione: la chiamata al core), compila con
 (`windows-fixture-probe.rs`). Ogni `std::os::unix` aggiunto nel desktop sta
 dentro `#[cfg(unix)]`. Non è una build Windows: quella resta alla CI remota.
 
+## Rework round 2
+
+Rapporto Codex round 2 (`U-CAD-03-CODEX-REVIEW.md`): CHANGES_REQUESTED.
+Entrambi i rilievi sono fondati e corretti.
+
+**R2-01 BLOCKER, una scelta di chiave rifiutata toglieva la protezione al
+vecchio file.** `history_key_choose` azzera la chiave attiva prima di
+controllare il file nuovo, e `is_key` guardava solo la chiave attiva. Dopo una
+scelta fallita, o dopo un'altra chiave, il vecchio file tornava accettabile
+come input e i suoi frammenti arrivavano a diagnostici e report.
+
+Correzione: `Preflight` tiene l'identità (`ProtectedInput`) di ogni file
+caricato con successo come chiave nell'istanza, e `is_key` le controlla
+tutte. L'elenco cresce solo con file distinti scelti dall'utente nel dialogo
+nativo. Le guardie del round 1 restano: scelta dell'input, avvio della run,
+`key_is_input`. Un file rifiutato dal provider non è una chiave e non entra
+nell'elenco.
+
+La regressione `the_key_file_is_never_an_ordinary_input` ora, dopo aver
+caricato la chiave, sceglie un percorso inesistente (`key_unavailable`, chiave
+`null`), poi carica un'altra chiave. Il vecchio file e la nuova chiave sono
+entrambi rifiutati come input. La guardia di avvio (Unix) gira dopo il cambio
+e quindi copre anche una chiave non più attiva.
+
+Mutazioni, entrambe colte dalla regressione (`src/configuration.rs:1058`),
+poi sorgente ripristinato e verificato con `cmp`
+(`r2-mutation-*.log`):
+- `is_key` limitato alla chiave attiva (comportamento del round 1);
+- elenco svuotato a ogni scelta di chiave.
+
+**R2-02 MAJOR, `unused_mut` nel test su Windows.** `let mut aliases` era
+modificato solo nel ramo `#[cfg(unix)]`. Ora l'elenco è costruito per target,
+senza `mut`: solo la chiave fuori da Unix, chiave, symlink e hard link su Unix.
+
+Prova mirata come quella di Codex: il blocco estratto dal sorgente compila con
+`rustc --edition 2024 --emit metadata -D warnings` per
+`x86_64-pc-windows-gnu` e `x86_64-unknown-linux-gnu`, exit 0. Lo stesso
+blocco preso da `e78dd62` dà ancora `unused_mut`, exit 1, quindi la prova
+distingue i due casi (`r2-windows-alias-*.log`). Gli altri blocchi
+`#[cfg(unix)]` del desktop non lasciano variabili usate solo su Unix. Non è
+Clippy Windows: quello resta alla CI remota.
+
 ## Verifiche
 
-Locali, Linux, rieseguite tutte sul sorgente del rework, con gli exit code letti
-subito dopo ogni comando (`r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
+Locali, Linux, rieseguite tutte sul sorgente del rework round 2, con gli exit
+code letti subito dopo ogni comando (`r2-ci.summary`; round 1: `r1-ci.summary`). Log in `~/.cache/lintra-u-cad-03-tmp/`.
 Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 
 | Verifica | Esito |
 | --- | --- |
 | Core: `cargo fmt --all --check`, clippy `-D warnings` (default e `--all-features`), test del workspace (default, `--all-features`, `--no-default-features`) | PASS, tutti exit 0; `history_existence` 23/23; `a_captured_file_is_named_by_its_aliases_only` PASS |
-| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01), 4 ignorati già esistenti, nessun warning |
+| Desktop (comandi di `desktop.yml`, job Linux, stessi `RUSTFLAGS`): fmt, test, clippy `--all-targets -D warnings`, build | PASS; test 115 passati (114 del round 1 più la regressione R1-01, estesa per R2-01), 4 ignorati già esistenti, nessun warning |
 | `cargo xtask verify-artifact --product desktop` | PASS (`artifact_verified=true`) |
 | `tests/native_smoke.py` su Wayland (`xvfb-run` assente) | PASS (`NATIVE_DESKTOP_SMOKE_PASS`) |
 | `npm run lint`, `npm test`, `npm run build` | PASS; Node 214/214 |
@@ -184,6 +226,7 @@ Comandi completi ed exit code nel handoff `lintra-review-handoffs/U-CAD-03.md`.
 | `check_unified_plan.py`, `check_workspace.py`, unittest di `scripts/tests`, `git diff --check` | PASS |
 | `cargo check` per `x86_64-pc-windows-gnu` | NOT_RUN: il build script di `libsqlite3-sys` richiede `x86_64-w64-mingw32-gcc`, assente (round 1) |
 | Prova mirata R1-02: `rustc --target x86_64-pc-windows-gnu --emit metadata` sul corpo di `Files::key_file` | PASS, exit 0 (non è una build Windows) |
+| Prova mirata R2-02: `rustc --edition 2024 --emit metadata -D warnings` sul blocco degli alias, `x86_64-pc-windows-gnu` e Linux | PASS, exit 0; il blocco di `e78dd62` dà `unused_mut`, exit 1 (non è Clippy Windows) |
 | Windows MSVC, CI remota, riproducibilità | NOT_RUN: push non autorizzato |
 
 ## Oracle precedenti

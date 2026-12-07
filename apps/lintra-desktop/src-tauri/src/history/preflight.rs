@@ -18,10 +18,12 @@
 //!   key choice drops it, and a rejected choice leaves no archive;
 //! - the key file is never an ordinary input (Codex U-CAD-03 R1-01): a file
 //!   that is an input of the plan, of the current run or of the last report
-//!   is refused as key (`key_is_input`), and while a key is loaded the plan
-//!   refuses it as input and the run refuses to start on it
-//!   (`Configuration::choose_input`, `Configuration::job`). Aliases are
-//!   matched by `ProtectedInput::names`, the export's identity rule;
+//!   is refused as key (`key_is_input`), and a file once loaded as key is
+//!   refused as input by the plan and by the run start for the whole
+//!   instance (`Configuration::choose_input`, `Configuration::job`), even
+//!   after a later key choice, rejected or not (Codex U-CAD-03 R2-01).
+//!   Aliases are matched by `ProtectedInput::names`, the export's identity
+//!   rule;
 //! - a rejection names the core error it comes from; nothing is inferred;
 //! - an archive is never created here: new archives belong to the per-account
 //!   root provisioning (U-OPS-03) or `lintra history init`.
@@ -151,8 +153,6 @@ struct Key {
     key_id: String,
     /// Canonical path, kept only for the key-inside-archive check.
     path: PathBuf,
-    /// Identity of the key file, so no alias of it becomes an input.
-    file: ProtectedInput,
     provider: FilePersistenceKeyProvider,
 }
 struct Archive {
@@ -166,6 +166,9 @@ struct Archive {
 pub(crate) struct Preflight {
     key: Option<Key>,
     archive: Option<Archive>,
+    /// Every file loaded as key in this instance, so no alias of any of them
+    /// becomes an input. It grows only with distinct files the user picks.
+    secrets: Vec<ProtectedInput>,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
@@ -216,9 +219,10 @@ fn preflight_reason(error: &HistoricalValidationError) -> Result<&'static str, E
 }
 
 impl Preflight {
-    /// Whether `path` names the loaded key file.
+    /// Whether `path` names a file loaded as key in this instance, the
+    /// current key or any earlier one.
     pub(crate) fn is_key(&self, path: &std::path::Path) -> bool {
-        self.key.as_ref().is_some_and(|key| key.file.names(path))
+        self.secrets.iter().any(|secret| secret.names(path))
     }
 
     fn snapshot(&self, rejection: Option<&str>) -> Value {
@@ -259,10 +263,12 @@ impl Preflight {
                     });
                 match loaded {
                     Ok((path, provider)) => {
+                        if !self.secrets.contains(&file) {
+                            self.secrets.push(file);
+                        }
                         self.key = Some(Key {
                             key_id,
                             path,
-                            file,
                             provider,
                         });
                         self.snapshot(None)
