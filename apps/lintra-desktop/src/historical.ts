@@ -3,7 +3,7 @@
 // `approvable` is the core's verdict (only a Preview is a candidate); the
 // reasons listed next to a non-approvable outcome only restate facts Rust
 // reported, so the operator sees why without React inventing a rule.
-import type { HistoryDecision, HistoryOutcome, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
+import type { HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryOutcome, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
 
 /** Rejections of key, archive, namespace, start, run and attestation, in Italian. */
 const REJECTIONS: Record<string, string> = {
@@ -31,6 +31,7 @@ const REJECTIONS: Record<string, string> = {
   invalid_binding: "I valori non corrispondono al namespace dello schema.",
   consent_required: "Mancano dei tracciati: registra il consenso PROCEED per quei tracciati, poi avvia di nuovo.",
   generation_conflict: "L’archivio è cambiato durante la run: la base letta non è più quella attuale.",
+  submission_already_approved: "L’ID di presentazione appartiene già a uno snapshot approvato: per una nuova presentazione usa un nuovo ID.",
   period_after_run: "L’origine indicata è successiva al periodo della run.",
   document_is_key: "Il documento scelto è il file della chiave.",
   document_unavailable: "Il documento non è un file leggibile.",
@@ -99,8 +100,47 @@ export function blockingFacts(outcome: HistoryOutcome): string[] {
 export const DECISIONS: Record<HistoryDecision, string> = {
   abandoned: "Candidato abbandonato: l’archivio non è stato modificato.",
   cancelled: "Run chiusa senza decisione: l’archivio non è stato modificato.",
-  approval_unavailable: "Approvazione non disponibile in questa versione: il candidato è stato chiuso senza scrivere.",
+  approved: "Candidato approvato.",
+  not_approved: "Candidato non approvato: l’archivio non è stato modificato.",
+  outcome_unknown: "Esito della scrittura incerto: verifica l’archivio prima di procedere.",
 };
+
+/** Answer of `history_candidate_approve` when nothing was requested. */
+export const APPROVAL_DISPOSITIONS: Record<Exclude<HistoryApprovalDisposition, "requested">, string> = {
+  native_confirmation_declined: "Approvazione non confermata: nulla è stato scritto.",
+  native_selection_cancelled: "Scelta della destinazione annullata: nulla è stato scritto.",
+  destination_not_allowed: "Destinazione non ammessa: i file non possono stare nell’archivio, sopra un input o la chiave, "
+    + "né sostituire una cartella o un collegamento. Nulla è stato scritto.",
+};
+
+const ROLE_LABELS = { report: "report", summary: "riepilogo", audit: "diff di audit", audit_summary: "riepilogo dell’audit" } as const;
+
+/** What the last approval attempt did, restating Rust's settled outcome:
+ * no rollback is claimed and an ambiguous commit is never called a success
+ * or a failure beyond what the read-only reconciliation found. */
+export function approvalText(approval: HistoryApproval): { text: string; alert: boolean; files: string | null } {
+  const roles = approval.files?.published_roles ?? null;
+  const files = roles === null ? null : roles.length === 0 ? "Nessun file dell’approvazione è stato salvato."
+    : `File salvati: ${roles.map(role => ROLE_LABELS[role]).join(", ")}.`;
+  const unknown = "Esito della scrittura incerto";
+  const text = (() => {
+    switch (approval.outcome) {
+      case "committed": return `Candidato approvato: l’archivio è alla revisione ${approval.revision}.`;
+      case "cancelled": return "Approvazione annullata prima della scrittura: l’archivio non è stato modificato.";
+      case "publication_failed": return "Non tutti i file dell’approvazione sono stati salvati: l’archivio non è stato modificato.";
+      case "generation_conflict": return "L’archivio è cambiato dopo la revisione: il candidato non è stato scritto. Avvia una nuova run sulla base attuale.";
+      case "technical_failure": return "Approvazione non riuscita per un errore tecnico: il candidato non è stato scritto.";
+      case "commit_outcome_unknown": switch (approval.resolution) {
+        case "published": return `${unknown}; la verifica in sola lettura ha trovato il candidato nell’archivio alla revisione ${approval.revision}.`;
+        case "not_published": return `${unknown}; la verifica in sola lettura non ha trovato il candidato nell’archivio. `
+          + "Nessun nuovo tentativo automatico: per approvarlo serve una nuova decisione, con nuova conferma e nuova destinazione.";
+        case "conflicting_submission": return `${unknown}; nell’archivio c’è un’altra presentazione con lo stesso ID. Nessun nuovo tentativo: verifica l’archivio.`;
+        default: return `${unknown} e verifica non riuscita: l’archivio potrebbe contenere il candidato. Nessun nuovo tentativo: verifica l’archivio.`;
+      }
+    }
+  })();
+  return { text, alert: approval.outcome !== "committed" && approval.resolution !== "published", files };
+}
 
 /** The job's terminal when it is not an evaluation: technical failure or a
  * run that never reached the evaluation. Never a result or a candidate. */

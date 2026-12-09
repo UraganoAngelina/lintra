@@ -3,19 +3,22 @@
 // at every run, start and progress, preview with gating, C1 origins and the
 // PROCEED consent. Every check is Rust's: the renderer sends identifiers and
 // typed values, shows the DTOs it receives and never handles a path, a key,
-// a record or a correlation value. No approval exists before U-CAD-06: the
-// only decision offered is to abandon the candidate.
+// a record or a correlation value. Approval (U-CAD-06): the renderer sends
+// the candidate reference, the confirmation Rust showed and a format; Rust
+// opens the native confirmation and save dialog, publishes report, summary
+// and audit, then commits. The outcome is shown exactly as Rust settled it.
 import { useEffect, useRef, useState } from "react";
 import {
-  IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateDecide, historyCandidateState, historyInputChoose,
+  IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyRunStart, historyRunState, historyRunTraces,
   validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
-  type BudgetGate, type CatalogPage, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
+  type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
   type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
   type ReferencePolicy, type RunRef, type SchemaDescriptor,
 } from "./ipc";
-import { DECISIONS, POLICIES, STATUS_LABELS, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive, terminalText } from "./historical";
+import { REPORT_FORMATS } from "./analysis";
+import { APPROVAL_DISPOSITIONS, DECISIONS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive, terminalText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
 import { Badge, Button, Card } from "./ui";
@@ -61,6 +64,7 @@ export type HistoryActions = {
   interrupt: () => void;
   decideBudget: (decision: "proceed" | "cancel") => void;
   abandon: () => void;
+  approve: (format: ExportFormat) => void;
   moreOrigins: (offset: string) => void;
   attest: (origin: MissingOrigin, form: AttestForm) => void;
   withdraw: (origin: MissingOrigin) => void;
@@ -134,7 +138,9 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       // The worker counts the inputs before the evaluation; over the soft
       // budget it waits for the operator's explicit choice (D09).
       if (state.phase === "running" && state.run !== null) update.gate = await validationBudget(state.run);
-      if (state.phase === "awaiting_decision" && current.current.candidate?.candidate == null) update.candidate = await historyCandidateState();
+      // Also while an approval is requested: a commit the core found not
+      // written publishes the candidate again under a fresh reference.
+      if (state.phase === "awaiting_decision" && current.current.candidate?.state !== "awaiting_decision") update.candidate = await historyCandidateState();
       // Finished means the job is terminal (Rust ties the two): acknowledge it
       // so the slot is free for the next run, ordinary or historical.
       if (state.phase === "finished" && state.run !== null && state.terminal !== null && runKey(state.run) === runKey(polled)) {
@@ -213,6 +219,13 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const shown = current.current.candidate;
       if (shown === null || shown.candidate === null) return;
       return { candidate: await historyCandidateDecide(shown.candidate, shown.review.confirmation, "abandon") };
+    }),
+    approve: format => request(async () => {
+      const shown = current.current.candidate;
+      if (shown === null || shown.candidate === null) return;
+      const answer = await historyCandidateApprove(shown.candidate, shown.review.confirmation, format);
+      return { candidate: answer.candidate, message: answer.disposition === "requested" ? null
+        : { text: APPROVAL_DISPOSITIONS[answer.disposition], alert: answer.disposition === "destination_not_allowed" } };
     }),
     moreOrigins: offset => request(async () => {
       const archive = archiveRef();
@@ -398,7 +411,7 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
       <BudgetDialog gate={model.gate} deciding={model.pending} onDecide={actions.decideBudget} />}
 
     <div className="history-detail">
-      <RunPanel model={model} onAbandon={actions.abandon} />
+      <RunPanel model={model} onAbandon={actions.abandon} onApprove={actions.approve} />
       <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
       <OriginsPanel origins={model.origins} pending={model.pending} onMore={actions.moreOrigins} onAttest={actions.attest} onWithdraw={actions.withdraw} />
     </div>
@@ -411,7 +424,9 @@ function inputText(input: InputPreviewDto): string {
 }
 
 /** Outcome and gating of the run. The approvable flag is the core's. */
-function RunPanel({ model, onAbandon }: { model: HistoryModel; onAbandon: () => void }) {
+function RunPanel({ model, onAbandon, onApprove }: { model: HistoryModel; onAbandon: () => void; onApprove: (format: ExportFormat) => void }) {
+  // Nothing requested for this run: the export's own proposal (preferredFormat).
+  const [format, setFormat] = useState<ExportFormat>("jsonl");
   const run = model.run;
   if (run === null || run.run === null) return <Card className="history-card" aria-labelledby="history-run">
     <h2 id="history-run">Esito della run</h2>
@@ -420,6 +435,10 @@ function RunPanel({ model, onAbandon }: { model: HistoryModel; onAbandon: () => 
   const outcome = run.outcome;
   const review = model.candidate?.review ?? null;
   const awaiting = run.phase === "awaiting_decision";
+  const shown = model.candidate?.candidate != null && model.candidate.state === "awaiting_decision";
+  const requested = model.candidate?.state === "approve_requested";
+  const decidable = awaiting && shown && !model.pending;
+  const settled = run.approval === null ? null : approvalText(run.approval);
   // The job's own end when it left no facts of its own (a specific rejection says more).
   const ended = run.terminal === null || run.rejection !== null ? null : terminalText(run.terminal);
   return <Card className="history-card" aria-labelledby="history-run">
@@ -459,14 +478,29 @@ function RunPanel({ model, onAbandon }: { model: HistoryModel; onAbandon: () => 
         {outcome.candidate.state === "already_committed" && <p>Questo snapshot è già nell’archivio: nulla da approvare.</p>}
       </>}
     </>}
-    {awaiting && <>
-      <p className="selection-status">L’approvazione non è disponibile in questa versione: il candidato può solo essere abbandonato, e l’archivio resta com’è.</p>
-      <div className="history-actions">
-        <Button aria-disabled={model.pending || model.candidate?.candidate == null}
-          onClick={() => { if (!model.pending && model.candidate?.candidate) onAbandon(); }}>Abbandona candidato</Button>
-      </div>
-    </>}
-    {run.decision && <p role="status" className="selection-status">{DECISIONS[run.decision]}</p>}
+    {settled && <div className="selection-status" role={settled.alert ? "alert" : "status"}>
+      <p>{settled.text}</p>{settled.files && <p>{settled.files}</p>}
+    </div>}
+    {awaiting && (requested
+      ? <><p role="status">Approvazione in corso: Lintra salva report, riepilogo e audit, poi scrive l’archivio.</p>
+        <progress aria-label="Approvazione in corso" /></>
+      : <>
+        <p id="history-approve-note">Approva apre una conferma e la scelta del file. Lintra salva report, riepilogo, diff di audit e riepilogo
+          dell’audit; scrive l’archivio solo se tutti e quattro sono salvati.</p>
+        <fieldset className="export-formats" disabled={!decidable}>
+          <legend>Formato del report</legend>
+          {REPORT_FORMATS.map(item => <label key={item.id}>
+            <input type="radio" name="history-approve-format" value={item.id} checked={format === item.id} onChange={() => setFormat(item.id)} />
+            {item.label}
+          </label>)}
+        </fieldset>
+        <div className="history-actions">
+          <Button variant="primary" aria-disabled={!decidable} aria-describedby="history-approve-note"
+            onClick={() => { if (decidable) onApprove(format); }}>Approva…</Button>
+          <Button aria-disabled={!decidable} onClick={() => { if (decidable) onAbandon(); }}>Abbandona candidato</Button>
+        </div>
+      </>)}
+    {run.decision && settled === null && <p role="status" className="selection-status">{DECISIONS[run.decision]}</p>}
   </Card>;
 }
 

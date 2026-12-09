@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
-import { historyCandidateState, historyCandidateDecide, encodeRequest, IpcError,
+import { historyCandidateState, historyCandidateDecide, historyCandidateApprove, encodeRequest, IpcError,
   historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
   historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
@@ -34,11 +34,36 @@ test("candidate state and decision send exact DTOs and keep revisions as text", 
   mock(replay); assert.deepEqual(await historyCandidateState(), replay);
   const max = { ...shown, review: { ...review, candidate_revision: "18446744073709551615", confirmation: `APPROVE 18446744073709551615 ${"00".repeat(32)}` } };
   mock(max); assert.equal((await historyCandidateState()).review.candidate_revision, "18446744073709551615");
-  for (const [decision, state] of [["approve", "approve_requested"], ["abandon", "abandon_requested"]]) {
-    // The renderer sends the reference and the confirmation it showed, nothing else.
-    mock({ ...shown, state }, r => assert.deepEqual(r.payload, { schemaVersion: 1, candidate, confirmation, decision }));
-    assert.equal((await historyCandidateDecide(candidate, confirmation, decision)).state, state);
+  // The renderer sends the reference and the confirmation it showed, nothing else.
+  mock({ ...shown, state: "abandon_requested" }, r => assert.deepEqual(r.payload, { schemaVersion: 1, candidate, confirmation, decision: "abandon" }));
+  assert.equal((await historyCandidateDecide(candidate, confirmation, "abandon")).state, "abandon_requested");
+});
+
+// U-CAD-06: approval has its own operation. The renderer sends the format
+// only; Rust opens the native confirmation and save dialog.
+test("approval sends the reference, the confirmation and the format, never a path", async () => {
+  for (const format of ["jsonl", "csv", "xlsx"]) {
+    const reply = { schemaVersion: 1, disposition: "requested", candidate: { ...shown, state: "approve_requested" } };
+    mock(reply, r => assert.deepEqual(r.payload, { schemaVersion: 1, candidate, confirmation, format }));
+    assert.deepEqual(await historyCandidateApprove(candidate, confirmation, format), reply);
   }
+  for (const disposition of ["native_confirmation_declined", "native_selection_cancelled", "destination_not_allowed"]) {
+    mock({ schemaVersion: 1, disposition, candidate: shown });
+    assert.equal((await historyCandidateApprove(candidate, confirmation, "jsonl")).disposition, disposition);
+  }
+  // The candidate may have gone during the dialogs: the slot is shown as is.
+  mock({ schemaVersion: 1, disposition: "native_selection_cancelled", candidate: empty });
+  assert.equal((await historyCandidateApprove(candidate, confirmation, "jsonl")).candidate.candidate, null);
+  const other = { ...candidate, candidate_id: "c".repeat(32) };
+  const requested = { ...shown, state: "approve_requested" };
+  for (const bad of [
+    { schemaVersion: 1, disposition: "requested", candidate: shown },
+    { schemaVersion: 1, disposition: "requested", candidate: empty },
+    { schemaVersion: 1, disposition: "requested", candidate: { ...requested, candidate: other } },
+    { schemaVersion: 1, disposition: "requested", candidate: { ...requested, review: { ...review, confirmation: `APPROVE 4 ${"1f".repeat(32)}` } } },
+    { schemaVersion: 1, disposition: "approved", candidate: requested },
+    { schemaVersion: 1, disposition: "requested", candidate: requested, path: "/x" },
+  ]) { mock(bad); await rejects(historyCandidateApprove(candidate, confirmation, "jsonl")); }
 });
 
 test("candidate replies outside the contract are protocol errors", async () => {
@@ -69,26 +94,34 @@ test("candidate replies outside the contract are protocol errors", async () => {
   // A reply for another candidate, or a decision state that does not match.
   mock({ ...shown, candidate: other }); await rejects(historyCandidateState(candidate));
   mock(empty); await rejects(historyCandidateState(candidate));
-  mock({ ...shown, state: "abandon_requested" }); await rejects(historyCandidateDecide(candidate, confirmation, "approve"));
-  mock({ ...shown, state: "approve_requested", candidate: other }); await rejects(historyCandidateDecide(candidate, confirmation, "approve"));
-  mock({ ...shown, state: "approve_requested", review: { ...review, confirmation: `APPROVE 4 ${"1f".repeat(32)}` } });
-  await rejects(historyCandidateDecide(candidate, confirmation, "approve"));
+  mock({ ...shown, state: "approve_requested" }); await rejects(historyCandidateDecide(candidate, confirmation, "abandon"));
+  mock({ ...shown, state: "abandon_requested", candidate: other }); await rejects(historyCandidateDecide(candidate, confirmation, "abandon"));
+  mock({ ...shown, state: "abandon_requested", review: { ...review, confirmation: `APPROVE 4 ${"1f".repeat(32)}` } });
+  await rejects(historyCandidateDecide(candidate, confirmation, "abandon"));
 });
 
 test("malformed candidate requests never leave the renderer", async () => {
   let sent = 0;
   mock(shown, () => sent++);
   for (const [ref, text, decision] of [
-    [{ ...candidate, candidate_id: "x" }, confirmation, "approve"],
-    [{ ...candidate, review }, confirmation, "approve"],
-    [candidate, "", "approve"],
-    [candidate, "x".repeat(257), "approve"],
-    [candidate, "APPROVE\n4", "approve"],
-    [candidate, "APPROVÉ 4", "approve"],
+    [{ ...candidate, candidate_id: "x" }, confirmation, "abandon"],
+    [{ ...candidate, review }, confirmation, "abandon"],
+    [candidate, "", "abandon"],
+    [candidate, "x".repeat(257), "abandon"],
+    [candidate, "APPROVE\n4", "abandon"],
+    [candidate, "APPROVÉ 4", "abandon"],
     [candidate, confirmation, "proceed"],
+    // U-CAD-06: no approval through decide.
+    [candidate, confirmation, "approve"],
   ]) {
     await rejects(historyCandidateDecide(ref, text, decision));
   }
+  for (const [ref, text, format] of [
+    [{ ...candidate, candidate_id: "x" }, confirmation, "jsonl"],
+    [candidate, "", "jsonl"],
+    [candidate, confirmation, "pdf"],
+    [candidate, confirmation, null],
+  ]) await rejects(historyCandidateApprove(ref, text, format));
   await rejects(historyCandidateState({ ...candidate, instance_id: "A".repeat(32) }));
   assert.equal(sent, 0);
   assert.throws(() => encodeRequest("history_approve", "r1", { schemaVersion: 1 }), IpcError);
@@ -102,7 +135,7 @@ test("Rust errors on a candidate keep their technical codes", async () => {
       return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "error",
         error: { schemaVersion: 1, category: "technical", code } })).buffer;
     });
-    await rejects(historyCandidateDecide(candidate, confirmation, "approve"), code);
+    await rejects(historyCandidateApprove(candidate, confirmation, "jsonl"), code);
   }
 });
 
@@ -269,13 +302,17 @@ const facts = { schemaVersion: 1, approvable: true, status: "completed_valid", c
   unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0",
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", records: "1" }],
   candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
-const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null, terminal: null };
+const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null, approval: null, terminal: null };
 const valid = { schemaVersion: 1, kind: "validation", status: "completed_valid", completeness: "complete", truncated: false, report_available: true };
 const technical = { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
 const notStarted = { schemaVersion: 1, kind: "not_started", reason: "cancelled" };
 const partial = { ...facts, approvable: false, completeness: "partial", unknown_evaluations: "3", candidate: null,
   traces: [...facts.traces, { schemaVersion: 1, trace_id: "B1", presence: "absent", records: null }] };
-const idle = { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, terminal: null };
+const idle = { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, approval: null, terminal: null };
+const files = { schemaVersion: 1, published_roles: ["report", "summary", "audit", "audit_summary"],
+  destination: { schemaVersion: 1, local_files: "4", remote_files: "0", undetermined_files: "0", warning_acknowledged: false } };
+const approval = (outcome, revision = null, resolution = null, published = files) => ({ schemaVersion: 1, outcome, revision, resolution, files: published });
+const none = { ...files, published_roles: [] };
 
 test("run requests name traces and values, never paths", async () => {
   mock(traceList, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
@@ -299,6 +336,7 @@ test("run requests name traces and values, never paths", async () => {
   }
 });
 
+const failedRun = () => ({ ...awaiting, phase: "finished", outcome: null, rejection: "generation_conflict", terminal: technical });
 test("the run state carries the core's gating and nothing else", async () => {
   mock(idle, r => assert.deepEqual(r.payload, { schemaVersion: 1 })); assert.deepEqual(await historyRunState(), idle);
   mock(awaiting); assert.deepEqual(await historyRunState(), awaiting);
@@ -306,9 +344,28 @@ test("the run state carries the core's gating and nothing else", async () => {
   mock(running); assert.deepEqual(await historyRunState(), running);
   const replay = { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, state: "already_committed" } } };
   mock(replay); assert.equal((await historyRunState()).outcome.candidate.state, "already_committed");
-  for (const decision of ["abandoned", "cancelled", "approval_unavailable"]) {
+  for (const decision of ["abandoned", "cancelled"]) {
     mock({ ...awaiting, phase: "finished", decision, terminal: valid }); assert.equal((await historyRunState()).decision, decision);
   }
+  // U-CAD-06: every approval outcome as Rust settled it.
+  for (const [decision, settled] of [
+    ["approved", approval("committed", "4")],
+    ["cancelled", approval("cancelled", null, null, null)],
+    ["not_approved", approval("publication_failed", null, null, none)],
+    ["not_approved", approval("generation_conflict")],
+    ["not_approved", approval("technical_failure", null, null, null)],
+    ["outcome_unknown", approval("commit_outcome_unknown", "4", "published")],
+    ["outcome_unknown", approval("commit_outcome_unknown", null, "conflicting_submission")],
+    ["outcome_unknown", approval("commit_outcome_unknown", null, "unavailable")],
+  ]) {
+    const state = { ...awaiting, phase: "finished", decision, approval: settled, terminal: valid };
+    mock(state); assert.deepEqual(await historyRunState(), state);
+  }
+  // Found not written: the candidate awaits a new explicit decision.
+  const again = { ...awaiting, approval: approval("commit_outcome_unknown", null, "not_published") };
+  mock(again); assert.deepEqual(await historyRunState(), again);
+  mock({ ...failedRun(), rejection: "submission_already_approved" });
+  assert.equal((await historyRunState()).rejection, "submission_already_approved");
   const unknown = { ...awaiting, phase: "finished", outcome: partial, terminal: valid };
   mock(unknown); assert.equal((await historyRunState()).outcome.approvable, false);
   const failed = { ...awaiting, phase: "finished", outcome: null, rejection: "generation_conflict", terminal: technical };
@@ -358,6 +415,25 @@ test("run replies outside the contract are protocol errors", async () => {
     { ...awaiting, phase: "finished", outcome: partial, decision: "abandoned", terminal: valid },
     { ...awaiting, phase: "running", outcome: null, decision: "cancelled" },
     { ...awaiting, decision: "approved" },
+    // U-CAD-06: approved exactly when committed, a revision only for a
+    // confirmed commit, a reconciliation only after an ambiguous one, all
+    // four files before any commit.
+    { ...awaiting, phase: "finished", decision: "approved", terminal: valid },
+    { ...awaiting, phase: "finished", decision: "abandoned", approval: approval("committed", "4"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "approved", approval: approval("committed"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "approved", approval: approval("committed", "4", null, none), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", approval: approval("generation_conflict", "4"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", approval: approval("commit_outcome_unknown", null, "unavailable"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "outcome_unknown", approval: approval("commit_outcome_unknown"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "outcome_unknown", approval: approval("committed", "4", "published"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "outcome_unknown", approval: approval("commit_outcome_unknown", "4", "published", none), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", terminal: valid },
+    { ...awaiting, approval: approval("commit_outcome_unknown", null, "unavailable") },
+    { ...awaiting, approval: approval("committed", "4") },
+    { ...awaiting, phase: "finished", outcome: partial, decision: null, approval: approval("generation_conflict"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", approval: { ...approval("generation_conflict"), path: "/x" }, terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", approval: approval("generation_conflict", null, null, { ...files, published_roles: ["report", "report"] }), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "approval_unavailable", terminal: valid },
     { ...awaiting, phase: "finished", outcome: { ...partial, traces: [{ ...partial.traces[1], records: "4" }] }, terminal: valid },
     { ...awaiting, outcome: { ...facts, unknown_evaluations: 3 } },
     { ...awaiting, outcome: { ...facts, traces: [] } },

@@ -385,7 +385,12 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
         ),
         (
             "history_candidate_decide",
-            json!({"schemaVersion":1,"candidate":candidate,"confirmation":"APPROVE 1 00","decision":"approve"}),
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":"APPROVE 1 00","decision":"abandon"}),
+        ),
+        // U-CAD-06: a stale reference is refused before any native dialog.
+        (
+            "history_candidate_approve",
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":"APPROVE 1 00","format":"jsonl"}),
         ),
         // U-CAD-03: the picker answers the input file, which is no key; no
         // archive is ever verified here and the synthetic schema has no
@@ -620,7 +625,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 48, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 49, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

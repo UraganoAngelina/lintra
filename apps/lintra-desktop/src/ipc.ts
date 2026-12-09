@@ -47,7 +47,8 @@ type RequestPayloads = {
   export_state: { schemaVersion: 1; export_ref: string };
   export_cancel: { schemaVersion: 1; export_ref: string };
   history_candidate_state: { schemaVersion: 1; candidate: CandidateRef | null };
-  history_candidate_decide: { schemaVersion: 1; candidate: CandidateRef; confirmation: string; decision: "approve" | "abandon" };
+  history_candidate_decide: { schemaVersion: 1; candidate: CandidateRef; confirmation: string; decision: "abandon" };
+  history_candidate_approve: { schemaVersion: 1; candidate: CandidateRef; confirmation: string; format: ExportFormat };
   history_archive_state: { schemaVersion: 1 };
   history_key_choose: { schemaVersion: 1; key_id: string };
   history_archive_choose: { schemaVersion: 1 };
@@ -174,7 +175,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1031,14 +1032,32 @@ export async function historyCandidateState(candidate: CandidateRef | null = nul
   if (candidate !== null && (result.candidate === null || !sameCandidate(candidate, result.candidate))) invalid();
   return result;
 }
-export async function historyCandidateDecide(candidate: CandidateRef, confirmation: string, decision: "approve" | "abandon"): Promise<HistoryCandidate> {
-  readCandidate(candidate); oneOf(decision, ["approve", "abandon"] as const);
+/** Abandons the candidate. Approval has its own operation (U-CAD-06). */
+export async function historyCandidateDecide(candidate: CandidateRef, confirmation: string, decision: "abandon"): Promise<HistoryCandidate> {
+  readCandidate(candidate); oneOf(decision, ["abandon"] as const);
   if (!/^[\x20-\x7e]{1,256}$/.test(confirmation)) invalid();
   const result = readHistoryCandidate(await exchange("history_candidate_decide", { schemaVersion: 1, candidate, confirmation, decision }));
   if (result.candidate === null || !sameCandidate(candidate, result.candidate)
-      || result.state !== (decision === "approve" ? "approve_requested" : "abandon_requested")
-      || result.review.confirmation !== confirmation) invalid();
+      || result.state !== "abandon_requested" || result.review.confirmation !== confirmation) invalid();
   return result;
+}
+const APPROVAL_DISPOSITIONS = ["requested", "native_confirmation_declined", "native_selection_cancelled", "destination_not_allowed"] as const;
+export type HistoryApprovalDisposition = typeof APPROVAL_DISPOSITIONS[number];
+/** Asks Rust to approve the candidate (U-CAD-06): Rust opens the native
+ * confirmation and save dialog and checks the destination; the renderer
+ * sends only the format. `requested` means the worker publishes the four
+ * files, then commits; the outcome arrives in `history_run_state`. */
+export async function historyCandidateApprove(candidate: CandidateRef, confirmation: string, format: ExportFormat)
+  : Promise<{ schemaVersion: 1; disposition: HistoryApprovalDisposition; candidate: HistoryCandidate }> {
+  readCandidate(candidate); oneOf(format, ["jsonl", "csv", "xlsx"] as const);
+  if (!/^[\x20-\x7e]{1,256}$/.test(confirmation)) invalid();
+  const dto = versioned(await exchange("history_candidate_approve", { schemaVersion: 1, candidate, confirmation, format }),
+    ["schemaVersion", "disposition", "candidate"]);
+  const disposition = oneOf(dto.disposition, APPROVAL_DISPOSITIONS);
+  const slot = readHistoryCandidate(dto.candidate);
+  if (disposition === "requested" && (slot.candidate === null || !sameCandidate(candidate, slot.candidate)
+      || slot.state !== "approve_requested" || slot.review.confirmation !== confirmation)) invalid();
+  return { schemaVersion: 1, disposition, candidate: slot };
 }
 
 // Historical preflight (U-CAD-03, HISTORY.md). Key file and archive folder are
@@ -1273,7 +1292,7 @@ export type HistoryInputChoice = { schemaVersion: 1; schema_ref: string; trace_i
 const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required"] as const;
 export type HistoryStartRejection = typeof START_REJECTIONS[number];
 export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
-const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict"] as const;
+const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict", "submission_already_approved"] as const;
 export type HistoryRunRejection = typeof RUN_REJECTIONS[number];
 export type HistoryAudit = { schemaVersion: 1; inserted: string; updated: string; disappeared: string; reactivated: string; unchanged: string };
 export type HistoryOriginReview = { schemaVersion: 1; year: number; quarter: number; reference: string; responsible: string; evidence_sha256: string; recorded_at: string };
@@ -1285,11 +1304,46 @@ export type HistoryOutcome = {
   reference_completeness: "complete" | "partial" | null; missing_origins: string; traces: HistoryTraceFacts[];
   candidate: HistoryCandidateFacts | null;
 };
-export type HistoryDecision = "abandoned" | "cancelled" | "approval_unavailable";
+const DECISIONS = ["abandoned", "cancelled", "approved", "not_approved", "outcome_unknown"] as const;
+export type HistoryDecision = typeof DECISIONS[number];
+const APPROVAL_OUTCOMES = ["committed", "cancelled", "publication_failed", "generation_conflict", "commit_outcome_unknown", "technical_failure"] as const;
+const APPROVAL_ROLES = ["report", "summary", "audit", "audit_summary"] as const;
+/** The last approval attempt, exactly as Rust settled the core's result. */
+export type HistoryApproval = {
+  schemaVersion: 1; outcome: typeof APPROVAL_OUTCOMES[number]; revision: string | null;
+  resolution: "published" | "not_published" | "conflicting_submission" | "unavailable" | null;
+  files: { schemaVersion: 1; published_roles: (typeof APPROVAL_ROLES[number])[];
+    destination: { schemaVersion: 1; local_files: string; remote_files: string; undetermined_files: string; warning_acknowledged: boolean } } | null;
+};
+function readApproval(value: unknown): HistoryApproval {
+  const dto = versioned(value, ["schemaVersion", "outcome", "revision", "resolution", "files"]);
+  const outcome = oneOf(dto.outcome, APPROVAL_OUTCOMES);
+  const revision = nullable(dto.revision, unsigned);
+  const resolution = nullable(dto.resolution, item => oneOf(item, ["published", "not_published", "conflicting_submission", "unavailable"] as const));
+  // Only a reconciliation follows an ambiguous commit; a revision is shown
+  // only for a commit the core confirmed.
+  if ((outcome === "commit_outcome_unknown") !== (resolution !== null)
+      || (revision !== null) !== (outcome === "committed" || resolution === "published")) invalid();
+  const files = nullable(dto.files, item => {
+    const f = versioned(item, ["schemaVersion", "published_roles", "destination"]);
+    const d = versioned(f.destination, ["schemaVersion", "local_files", "remote_files", "undetermined_files", "warning_acknowledged"]);
+    if (!Array.isArray(f.published_roles) || typeof d.warning_acknowledged !== "boolean") invalid();
+    const roles = f.published_roles.map(role => oneOf(role, APPROVAL_ROLES));
+    if (new Set(roles).size !== roles.length) invalid();
+    return { schemaVersion: 1 as const, published_roles: roles, destination: { schemaVersion: 1 as const,
+      local_files: unsigned(d.local_files), remote_files: unsigned(d.remote_files), undetermined_files: unsigned(d.undetermined_files),
+      warning_acknowledged: d.warning_acknowledged } };
+  });
+  // The callback publishes all four files before any commit.
+  if ((outcome === "committed" || resolution === "published") && files?.published_roles.length !== APPROVAL_ROLES.length) invalid();
+  return { schemaVersion: 1, outcome, revision, resolution, files };
+}
 export type HistoryRunState =
-  | { schemaVersion: 1; run: null; archive_ref: null; phase: null; rejection: null; outcome: null; decision: null; terminal: null }
+  | { schemaVersion: 1; run: null; archive_ref: null; phase: null; rejection: null; outcome: null; decision: null; approval: null; terminal: null }
   | { schemaVersion: 1; run: RunRef; archive_ref: string; phase: "running" | "awaiting_decision" | "finished";
       rejection: HistoryRunRejection | null; outcome: HistoryOutcome | null; decision: HistoryDecision | null;
+      /** The last approval attempt (U-CAD-06); null before any. */
+      approval: HistoryApproval | null;
       /** The job's terminal, as validation_state reports it; present exactly when finished. */
       terminal: RunOutcome | null };
 
@@ -1368,21 +1422,30 @@ function readHistoryOutcome(value: unknown): HistoryOutcome {
 /** The current historical run: phase, facts of its outcome and what ended it. */
 export async function historyRunState(): Promise<HistoryRunState> {
   const dto = versioned(await exchange("history_run_state", { schemaVersion: 1 }),
-    ["schemaVersion", "run", "archive_ref", "phase", "rejection", "outcome", "decision", "terminal"]);
+    ["schemaVersion", "run", "archive_ref", "phase", "rejection", "outcome", "decision", "approval", "terminal"]);
   if (dto.run === null) {
     if (dto.archive_ref !== null || dto.phase !== null || dto.rejection !== null || dto.outcome !== null || dto.decision !== null
-        || dto.terminal !== null) invalid();
-    return { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, terminal: null };
+        || dto.approval !== null || dto.terminal !== null) invalid();
+    return { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, approval: null, terminal: null };
   }
   const phase = oneOf(dto.phase, ["running", "awaiting_decision", "finished"] as const);
   const outcome = nullable(dto.outcome, readHistoryOutcome);
-  const decision = nullable(dto.decision, item => oneOf(item, ["abandoned", "cancelled", "approval_unavailable"] as const));
+  const decision = nullable(dto.decision, item => oneOf(item, DECISIONS));
+  const approval = nullable(dto.approval, readApproval);
   const terminal = nullable(dto.terminal, readOutcome);
   // The run ends with its job: finished exactly when the job is terminal.
   if ((phase === "finished") !== (terminal !== null)) invalid();
   // A decision ends a finished preview; a run awaits one only with a candidate.
   if ((decision !== null && (phase !== "finished" || outcome?.candidate == null))
       || (phase === "awaiting_decision" && outcome?.candidate == null)) invalid();
+  // Approval only of a candidate; approved exactly when the core committed,
+  // and an awaited decision after an attempt only once the core found it
+  // not written (a new explicit decision, author 9/12).
+  if (approval !== null && outcome?.candidate == null) invalid();
+  if ((decision === "approved") !== (approval?.outcome === "committed")) invalid();
+  if (decision === "outcome_unknown" && approval?.outcome !== "commit_outcome_unknown") invalid();
+  if (decision === "not_approved" && (approval === null || !["publication_failed", "generation_conflict", "technical_failure"].includes(approval.outcome))) invalid();
+  if (phase === "awaiting_decision" && approval !== null && approval.resolution !== "not_published") invalid();
   return { schemaVersion: 1, run: readRun(dto.run), archive_ref: hex32(dto.archive_ref), phase,
-    rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision, terminal };
+    rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision, approval, terminal };
 }

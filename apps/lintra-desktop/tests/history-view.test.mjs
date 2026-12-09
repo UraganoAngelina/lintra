@@ -1,6 +1,7 @@
-// U-CAD-05: the «Storico» section. Gating is shown exactly as Rust reported
-// it, nothing offers an approval before U-CAD-06, and the reference policy
-// has no default. Every render also goes through the a11y oracle.
+// U-CAD-05/U-CAD-06: the «Storico» section. Gating is shown exactly as Rust
+// reported it, approval only for a candidate awaiting a decision, its
+// outcome as Rust settled it, and the reference policy has no default.
+// Every render also goes through the a11y oracle.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
@@ -46,45 +47,53 @@ test("the reference policy has no default and gates the start", () => {
   assert.match(render({ policy: "strict", archive: null }), /Scegli chiave e archivio\./);
 });
 
-test("an admissible candidate is shown exactly and only abandon is offered", () => {
-  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, terminal: null }, candidate });
+test("an admissible candidate is shown exactly with approve and abandon", () => {
+  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, approval: null, terminal: null }, candidate });
   assert.match(html, /Candidato ammissibile/);
   assert.match(html, /<dt>Inseriti<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Invariati<\/dt><dd>4<\/dd>/);
   assert.match(html, /<dt>Revisione<\/dt><dd>1 \(base nessuna\)<\/dd>/);
   assert.ok(buttons(html).includes("Abbandona candidato"));
-  // No approval before U-CAD-06, and the APPROVE confirmation is never shown.
-  assert.equal(buttons(html).filter(text => /approv/i.test(text)).length, 0);
+  // U-CAD-06: one approval button and a format; the confirmation and the
+  // destination are native (Rust), the APPROVE token is never shown.
+  assert.deepEqual(buttons(html).filter(text => /approv/i.test(text)), ["Approva…"]);
+  assert.match(html, /aria-disabled="false"[^>]*>Approva…/);
+  assert.equal((html.match(/name="history-approve-format"/g) ?? []).length, 3);
+  assert.match(html, /checked="" value="jsonl"/);
+  assert.match(html, /scrive l’archivio solo se tutti e quattro sono salvati/);
   assert.doesNotMatch(html, /APPROVE/);
+  // No candidate shown yet: nothing to decide on.
+  const unloaded = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, approval: null, terminal: null } });
+  assert.match(unloaded, /aria-disabled="true"[^>]*>Approva…/);
   // While a decision is awaited the set-up is locked.
   assert.match(html, /aria-disabled="true"[^>]*>Avvia run storica/);
   assert.match(html, /<select id="history-schema" disabled=""/);
 });
 
 test("an inadmissible outcome says why, from Rust's facts, and offers no decision", () => {
-  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: partial, decision: null, terminal: valid } });
+  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: partial, decision: null, approval: null, terminal: valid } });
   assert.match(html, /Non approvabile/);
   for (const fact of ["La run è parziale.", "Tracciati assenti: B1.", "Valutazioni Unknown: 3.", "Eventi senza origine: 2."]) assert.ok(html.includes(fact), fact);
   assert.doesNotMatch(html, /Candidato ammissibile|Abbandona candidato/);
   assert.match(html, /<td>B1<\/td><td><span[^>]*>Assente<\/span><\/td><td>—<\/td>/);
   // The verdict is the core's flag, not a completeness the view infers.
   const complete = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null,
-    outcome: { ...admissible, approvable: false, candidate: null, missing_origins: "1" }, decision: null, terminal: valid } });
+    outcome: { ...admissible, approvable: false, candidate: null, missing_origins: "1" }, decision: null, approval: null, terminal: valid } });
   assert.match(complete, /Non approvabile/);
   assert.doesNotMatch(complete, /Candidato ammissibile/);
   assert.ok(complete.includes("Eventi senza origine: 1."));
-  const failed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: "generation_conflict", outcome: null, decision: null, terminal: technical } });
+  const failed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: "generation_conflict", outcome: null, decision: null, approval: null, terminal: technical } });
   assert.match(failed, /role="alert"[^>]*>L’archivio è cambiato durante la run/);
   // The specific rejection says more than the generic technical end.
   assert.doesNotMatch(failed, /La run si è fermata/);
-  const closed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: admissible, decision: "abandoned", terminal: valid } });
+  const closed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: admissible, decision: "abandoned", approval: null, terminal: valid } });
   assert.match(closed, /Candidato abbandonato: l’archivio non è stato modificato\./);
   assert.doesNotMatch(closed, /Abbandona candidato/);
 });
 
 test("a job that ended without facts says so, never as an empty panel", () => {
   // R1-03: Strict without full reference evidence, a technical end.
-  const ended = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: null, decision: null };
+  const ended = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: null, decision: null, approval: null };
   const html = render({ run: { ...ended, terminal: technical } });
   assert.match(html, /role="alert"[^>]*>La run si è fermata per un errore tecnico: nessun esito e nessun candidato\./);
   assert.ok(html.includes("Con la politica «Rigorosa» succede anche quando le evidenze di riferimento non sono complete."));
@@ -99,7 +108,7 @@ test("a job that ended without facts says so, never as an empty panel", () => {
 
 test("an over-budget historical run asks the D09 choice, with Rust's counters", () => {
   // R1-02: the worker waits at the gate before any evaluation.
-  const running = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "running", rejection: null, outcome: null, decision: null, terminal: null };
+  const running = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "running", rejection: null, outcome: null, decision: null, approval: null, terminal: null };
   const audit = { schemaVersion: 1, input_bytes: "12", reference_bytes: "0", missing_reference_files: "0", input_budget: "1", reference_budget: "1",
     input_budget_exceeded: true, reference_budget_exceeded: false };
   const gate = { schemaVersion: 1, run, state: "confirmation_required", audit, confirmation_ref: "g".repeat(32) };
@@ -146,5 +155,48 @@ test("form syntax is checked next to the field; domains stay Rust's", () => {
     traces: [{ schemaVersion: 1, trace_id: "A", input: null }], policy: "strict" }), "Scegli almeno un file di input.");
   assert.deepEqual(blockingFacts({ ...admissible, approvable: false, candidate: null }), ["Il core non ha prodotto un candidato per questa run."]);
   assert.equal(runActive(null), false);
-  assert.equal(runActive({ schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, terminal: null }), true);
+  assert.equal(runActive({ schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, approval: null, terminal: null }), true);
+});
+
+const awaitingRun = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, approval: null, terminal: null };
+const files = roles => ({ schemaVersion: 1, published_roles: roles,
+  destination: { schemaVersion: 1, local_files: "4", remote_files: "0", undetermined_files: "0", warning_acknowledged: false } });
+const all = files(["report", "summary", "audit", "audit_summary"]);
+
+test("a requested approval shows progress and offers no second decision", () => {
+  const html = render({ run: awaitingRun, candidate: { ...candidate, state: "approve_requested" } });
+  assert.match(html, /role="status"[^>]*>Approvazione in corso/);
+  assert.doesNotMatch(html, /Approva…|Abbandona candidato/);
+});
+
+test("approval outcomes restate Rust's settlement, never more", () => {
+  const finished = (decision, approval) => render({ run: { ...awaitingRun, phase: "finished", decision, approval, terminal: valid } });
+  const committed = finished("approved", { schemaVersion: 1, outcome: "committed", revision: "1", resolution: null, files: all });
+  assert.match(committed, /role="status"[^>]*><p>Candidato approvato: l’archivio è alla revisione 1\.<\/p>/);
+  assert.match(committed, /File salvati: report, riepilogo, diff di audit, riepilogo dell’audit\./);
+  assert.doesNotMatch(committed, /Approva…|Abbandona candidato/);
+  const failed = finished("not_approved", { schemaVersion: 1, outcome: "publication_failed", revision: null, resolution: null, files: files([]) });
+  assert.match(failed, /role="alert"[^>]*><p>Non tutti i file dell’approvazione sono stati salvati: l’archivio non è stato modificato\./);
+  assert.match(failed, /Nessun file dell’approvazione è stato salvato\./);
+  const conflict = finished("not_approved", { schemaVersion: 1, outcome: "generation_conflict", revision: null, resolution: null, files: all });
+  assert.match(conflict, /L’archivio è cambiato dopo la revisione: il candidato non è stato scritto\./);
+  // A conflict after the files were saved says so: they are not hidden.
+  assert.match(conflict, /File salvati: report/);
+  const unknown = finished("outcome_unknown", { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: null, resolution: "unavailable", files: all });
+  assert.match(unknown, /role="alert"[^>]*><p>Esito della scrittura incerto e verifica non riuscita: l’archivio potrebbe contenere il candidato\./);
+  assert.doesNotMatch(unknown, /approvato|non è stato modificato/);
+  const found = finished("outcome_unknown", { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: "1", resolution: "published", files: all });
+  assert.match(found, /role="status"[^>]*><p>Esito della scrittura incerto; la verifica in sola lettura ha trovato il candidato nell’archivio alla revisione 1\./);
+  // Found not written: the error stays visible and a new explicit decision is offered.
+  const again = render({ run: { ...awaitingRun, approval: { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: null, resolution: "not_published", files: all } }, candidate });
+  assert.match(again, /role="alert"[^>]*><p>Esito della scrittura incerto; la verifica in sola lettura non ha trovato il candidato/);
+  assert.match(again, /serve una nuova decisione, con nuova conferma e nuova destinazione/);
+  assert.match(again, /aria-disabled="false"[^>]*>Approva…/);
+});
+
+test("an approval the operator did not complete says nothing was written", async () => {
+  const { APPROVAL_DISPOSITIONS } = await import("../src/historical.ts");
+  for (const text of Object.values(APPROVAL_DISPOSITIONS)) assert.match(text, /Nulla è stato scritto\.|nulla è stato scritto\./);
+  const html = render({ run: awaitingRun, candidate, message: { text: APPROVAL_DISPOSITIONS.destination_not_allowed, alert: true } });
+  assert.match(html, /role="alert"[^>]*>Destinazione non ammessa/);
 });

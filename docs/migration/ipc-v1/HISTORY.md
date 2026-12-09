@@ -47,7 +47,12 @@ ritiro riguarda solo il candidato di quel worker.
 | Operazione | Payload | Risposta |
 | --- | --- | --- |
 | `history_candidate_state` | `{schemaVersion, candidate: riferimento \| null}` | stato del candidato |
-| `history_candidate_decide` | `{schemaVersion, candidate, confirmation, decision: approve\|abandon}` | stato del candidato dopo la decisione |
+| `history_candidate_decide` | `{schemaVersion, candidate, confirmation, decision: abandon}` | stato del candidato dopo l'abbandono |
+| `history_candidate_approve` | `{schemaVersion, candidate, confirmation, format: jsonl\|csv\|xlsx}` | esito dei dialoghi nativi e stato del candidato (U-CAD-06) |
+
+Da U-CAD-06 `decision: "approve"` in `history_candidate_decide` è
+`IPC_INVALID_MESSAGE`: l'approvazione ha la sua operazione, con conferma e
+destinazione native.
 
 `candidate: null` risincronizza dopo un reload o una risposta persa.
 `confirmation` è testo ASCII stampabile (spazio compreso), da 1 a 256 byte: il
@@ -76,7 +81,8 @@ accanto a essa.
 
 `approve_requested` vuol dire che il worker ha ricevuto la decisione, non che
 lo storico sia stato scritto. Gli esiti dell'approvazione (commit, conflitto
-CAS, esito incerto e riconciliazione) sono il contratto di U-CAD-06.
+CAS, esito incerto e riconciliazione) arrivano in `history_run_state`
+(sezione U-CAD-06).
 
 ## Errori
 
@@ -330,8 +336,8 @@ Unknown o saltate non diventano mai approvabili.
 ## Run storica, preview e gating (U-CAD-05)
 
 Decisioni dell'autore, 9 dicembre 2026:
-1. nessuna approvazione prima di U-CAD-06: la GUI offre solo l'abbandono, e
-   il worker non scrive mai nell'archivio;
+1. nessuna approvazione prima di U-CAD-06 (superata da U-CAD-06: vedi la
+   sezione sull'approvazione);
 2. gli input della run hanno un percorso storico separato: piano e
    `configuration_select` restano invariati (uno schema CAD non diventa mai
    un piano, U-CAD-03);
@@ -395,9 +401,8 @@ verificato dal preflight, con attestazioni e consenso dello stesso scope.
 Alla fine pubblica gli eventi senza origine e le tracce assenti per la run
 successiva. Una `Preview` del core va nello slot del candidato
 (`history_candidate_state`) e attende l'operatore. Abbandono, annullamento
-e chiusura dell'app cancellano la preview. Una richiesta di approvazione
-chiude il candidato con `approval_unavailable` e non scrive nulla fino a
-U-CAD-06.
+e chiusura dell'app cancellano la preview. L'approvazione è descritta nella
+sezione U-CAD-06.
 
 **Stato.** `history_run_state` restituisce la run corrente, oppure tutti i
 campi `null` se non ce n'è:
@@ -411,7 +416,7 @@ campi `null` se non ce n'è:
   "candidate":{"schemaVersion":1,"state":"validated",
    "audit":{"schemaVersion":1,"inserted":"1","updated":"0","disappeared":"0","reactivated":"0","unchanged":"4"},
    "origins":[]}},
- "decision":null,"terminal":null}
+ "decision":null,"approval":null,"terminal":null}
 ```
 
 - `phase`: `running`, `awaiting_decision` (preview in attesa della
@@ -426,7 +431,10 @@ campi `null` se non ce n'è:
   `technical_failure`, con `rejection`, `outcome` e `decision` a `null`;
   la sezione «Storico» lo mostra come avviso e il report precedente resta.
 - `rejection`: un errore del core dopo l'avvio, con i motivi del preflight
-  più `generation_conflict`; il job termina come errore tecnico.
+  più `generation_conflict` e `submission_already_approved` (l'ID di invio
+  nomina già uno snapshot approvato con un'altra sorgente:
+  `E_APPROVED_SESSION_IMMUTABLE` del core); il job termina come errore
+  tecnico.
 - `outcome`: fatti aggregati della run, mai record o valori. `approvable` è
   `true` solo per una `Preview` del core, e solo allora `candidate` non è
   `null`. Il gating è quindi del core: Unknown, Partial, PROCEED, evidenze
@@ -435,8 +443,10 @@ campi `null` se non ce n'è:
   assente ha `records: null`.
 - `candidate.origins`: le origini attestate che la preview registrerebbe;
   `state: "already_committed"` per uno snapshot già nell'archivio.
-- `decision`: `abandoned`, `cancelled` o `approval_unavailable`, solo per
-  una preview conclusa.
+- `decision`: `abandoned`, `cancelled`, `approved`, `not_approved` o
+  `outcome_unknown`, solo per una preview conclusa.
+- `approval`: l'ultimo tentativo di approvazione (U-CAD-06), `null` prima
+  del primo.
 
 Il client rifiuta come `IPC_INVALID_MESSAGE` una risposta in cui
 `approvable` e `candidate` non concordano, una decisione senza candidato o
@@ -459,6 +469,94 @@ termine (dopo la decisione, per una preview).
 | Nessun input, input che è la chiave, schema senza profilo in `history_input_choose` o all'avvio, job precedente terminato ma non confermato, `resource-budget.json` non valido | `IPC_INVALID_STATE` |
 | Run storica o validazione ancora in corso | `IPC_BUSY` |
 | Input non più leggibile, dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
+
+## Approvazione (U-CAD-06)
+
+Decisioni dell'autore, 9 dicembre 2026:
+1. export nativo: «Approva» apre una conferma nativa e il dialogo di
+   salvataggio. Nel callback di `approve_reviewed`, prima del commit, il
+   worker pubblica report, riepilogo, diff di audit (JSONL) e riepilogo
+   dell'audit con le regole di U-OPS-04: destinazione locale libera,
+   condivisa con avviso e consenso, sovrascrittura come scelta separata.
+   Ogni file è atomico; se uno fallisce non c'è commit;
+2. dopo `CommitOutcomeUnknown` riconciliato come `NotPublished` l'errore resta
+   visibile; una nuova approvazione richiede una nuova conferma e una nuova
+   destinazione. Nessun nuovo tentativo automatico.
+
+**Richiesta.** Il renderer invia il riferimento, la conferma che ha ricevuto
+e il formato del report. Nessun percorso, nessun consenso, nessun flag di
+sovrascrittura. Rust, in quest'ordine e senza lock durante i dialoghi:
+1. controlla riferimento, stato `awaiting_decision` e conferma come
+   `history_candidate_decide` (stessi codici, prima di aprire un dialogo);
+2. chiede la conferma nativa «Approvare il candidato?» con revisione e base;
+3. apre il dialogo di salvataggio per l'estensione del formato;
+4. ricava i quattro file: `<file>`, `<file>.summary.json` (come l'export),
+   `<file>.audit.jsonl` e `<file>.audit-summary.json`;
+5. rifiuta, senza chiedere altro, una destinazione relativa, con la cartella
+   inesistente, una cartella o un collegamento al posto di un file, un file
+   dentro la cartella dell'archivio o negli spool privati, un input della
+   run, la chiave o un input di attestazione (`ProtectedInput`);
+6. valuta le destinazioni (`ReportDestinationAssessment`): se una è
+   condivisa o indeterminata chiede il consenso con il testo dell'export;
+7. se un file esiste chiede la sostituzione, separatamente;
+8. affida il piano al worker e invia la decisione.
+
+```json
+{"schemaVersion":1,"disposition":"requested","candidate":{…,"state":"approve_requested",…}}
+{"schemaVersion":1,"disposition":"native_confirmation_declined","candidate":{…}}
+```
+
+`disposition` è `requested`, `native_confirmation_declined`,
+`native_selection_cancelled` o `destination_not_allowed`. Senza `requested`
+non è stato chiesto né scritto nulla e `candidate` è lo stato attuale dello
+slot (può essere cambiato durante i dialoghi). Con `requested` il client
+esige lo stesso candidato in `approve_requested` con la stessa conferma.
+
+**Worker.** Il worker chiama `approve_reviewed` sulla review che ha tenuto.
+Nel callback pubblica i quattro file: prima prepara i due file di audit
+(diff copiati dallo spool privato in `0700`, riepilogo nella busta della CLI
+`{"format_version":1,"phase":"historical_preview","audit":…}`), poi il report
+e il suo riepilogo con il motore di export e l'autorizzazione delle
+destinazioni, infine completa i due file di audit. Prima e dopo il report
+ricontrolla destinazioni e autorizzazione (`verify_unchanged`). Se un file
+non viene pubblicato il callback fallisce e il core non apre la
+transazione. L'esito è quello del core, senza rollback dichiarati:
+
+| Esito del core | `approval.outcome` | `decision` |
+| --- | --- | --- |
+| commit | `committed`, con `revision` | `approved` |
+| annullamento | `cancelled` | `cancelled` |
+| file non pubblicati tutti | `publication_failed` | `not_approved` |
+| `GenerationConflict` (CAS) | `generation_conflict` | `not_approved` |
+| altro errore del core | `technical_failure` | `not_approved` |
+| `CommitOutcomeUnknown` | `commit_outcome_unknown` e una sola riconciliazione in sola lettura (`resolve_outcome`) | vedi sotto |
+
+`resolution` vale `published` (con `revision`), `conflicting_submission` o
+`unavailable`, e la decisione è `outcome_unknown`; oppure `not_published`:
+in quel caso la preview torna `Validated`, il candidato viene ripubblicato con
+un riferimento nuovo e la run resta `awaiting_decision` con l'errore in
+`approval`. Nessun tentativo automatico.
+
+```json
+"approval":{"schemaVersion":1,"outcome":"committed","revision":"4","resolution":null,
+ "files":{"schemaVersion":1,"published_roles":["report","summary","audit","audit_summary"],
+  "destination":{"schemaVersion":1,"local_files":"4","remote_files":"0","undetermined_files":"0","warning_acknowledged":false}}}
+```
+
+`files` è `null` se il callback non è stato chiamato; altrimenti elenca i
+ruoli pubblicati, anche dopo un conflitto (i file restano dove sono e lo si
+dice). Il client rifiuta una `revision` senza commit confermato,
+`resolution` fuori da `commit_outcome_unknown`, un commit con meno di quattro
+file, `approved` senza `committed`, `not_approved` o `outcome_unknown` senza
+il loro esito, e un `awaiting_decision` dopo un tentativo che non sia
+`not_published`.
+
+| Caso | Codice |
+| --- | --- |
+| Campo mancante o in più (anche un percorso), formato fuori enum, conferma non valida | `IPC_INVALID_MESSAGE` |
+| Riferimento stale, conferma diversa, decisione già inviata | `IPC_STALE_CONTEXT`, nessun dialogo |
+| `already_committed`, nessuna run con candidato | `IPC_INVALID_STATE` |
+| Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
 
 ## Cosa non attraversa l'IPC
 
@@ -486,4 +584,8 @@ dalla webview. Della run attraversano solo i fatti aggregati di
   gating, pubblicazione di origini e omissioni), le quattro operazioni della
   run, client in `ipc.ts` e la sezione «Storico» della GUI (`History.tsx`).
   Nel core solo il getter `ResolvedHistoricalSchema::schema`.
-- Non ancora presente: l'approvazione (`approve_reviewed`), con U-CAD-06.
+- Implementato (U-CAD-06): `apps/lintra-desktop/src-tauri/src/history/approval.rs`
+  (dialoghi, destinazioni, spool dell'audit, pubblicazione dei quattro
+  file), il ciclo di decisione in `history/run.rs` (`approve_reviewed`,
+  `settle`), `history_candidate_approve`, client in `ipc.ts` e «Approva»
+  nella sezione «Storico». Nessuna modifica al core.

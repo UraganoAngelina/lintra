@@ -3,8 +3,9 @@
 //!
 //! Decisions of the author (9 December 2026): the run has its own input
 //! choice, apart from the ordinary plan (a CAD schema never becomes a plan,
-//! U-CAD-03); the reference-data policy is chosen at each run; no approval
-//! before U-CAD-06.
+//! U-CAD-03); the reference-data policy is chosen at each run. Approval
+//! (U-CAD-06) publishes the reports by native export inside the core's
+//! approval callback (`history/approval.rs`).
 //!
 //! The worker runs `validate_snapshot_with_missing_origins` on the archive
 //! the preflight verified and owns the preview for its whole life
@@ -23,10 +24,17 @@
 //!   body (a cancel before it ends the job too), and key and archive cannot
 //!   change while it is active;
 //! - a `Validated` preview is published in the candidate slot and waits for
-//!   the operator; abandon, cancel and app close cancel the preview. An
-//!   approval request writes nothing until U-CAD-06 wires `approve_reviewed`;
-//! - the archive is never written here.
-use super::{Candidates, Decision, DecisionReceiver, ReviewSummary};
+//!   the operator; abandon, cancel and app close cancel the preview;
+//! - the archive is written only by `approve_reviewed` on the review this
+//!   worker kept, after the four approval files were published; every CAS
+//!   outcome is reported as the core gives it (`settle`): a generation
+//!   conflict writes nothing, an ambiguous commit gets one read-only
+//!   reconciliation and no automatic retry, and only a reconciliation that
+//!   finds the candidate not written lets the operator decide again.
+use super::{
+    Candidates, Decision, DecisionReceiver, ReviewSummary,
+    approval::{self, AuditSpool, Pending},
+};
 use crate::{
     configuration::{PreparedIntent, fields, handle, parameter_value, preview_dto},
     ipc::{self, ErrorCode},
@@ -208,8 +216,16 @@ pub(crate) struct Facts {
     awaiting: bool,
     /// Evaluation facts, once the input was evaluated.
     outcome: Option<Value>,
-    /// What ended the preview: abandoned, cancelled, approval_unavailable.
+    /// What ended the preview: abandoned, cancelled, approved, not_approved
+    /// or outcome_unknown.
     decision: Option<&'static str>,
+    /// The last approval attempt (U-CAD-06), as `settle` reports it.
+    approval: Option<Value>,
+    /// Report and audit of the candidate awaiting a decision, for the
+    /// native part of `history_candidate_approve`.
+    pending: Option<Arc<Pending>>,
+    /// The plan that request prepared, taken by the worker with `Approve`.
+    plan: Option<approval::Plan>,
     /// A core rejection after the start (the job ends technical).
     rejection: Option<&'static str>,
     /// Missing origins and absent traces, to publish into `Origins`.
@@ -229,6 +245,24 @@ pub(crate) struct Current {
     facts: Arc<Mutex<Facts>>,
 }
 impl Current {
+    /// Report and audit of the candidate awaiting a decision.
+    pub(crate) fn pending(&self) -> Result<Arc<Pending>, ErrorCode> {
+        self.facts
+            .lock()
+            .map_err(|_| ErrorCode::TechnicalFailure)?
+            .pending
+            .clone()
+            .ok_or(ErrorCode::InvalidState)
+    }
+    /// Hands the worker the plan of the approval about to be requested, or
+    /// withdraws it (`None`) when the request did not reach the worker.
+    pub(crate) fn offer(&self, plan: Option<approval::Plan>) -> Result<(), ErrorCode> {
+        self.facts
+            .lock()
+            .map_err(|_| ErrorCode::TechnicalFailure)?
+            .plan = plan;
+        Ok(())
+    }
     /// Active until its job is terminal (`observe`).
     pub(crate) fn active(&self) -> bool {
         self.terminal.is_none()
@@ -276,7 +310,7 @@ impl Current {
         Ok(
             json!({"schemaVersion":1,"run":self.run.dto(),"archive_ref":self.archive_ref,
             "phase":phase,"rejection":facts.rejection,"outcome":facts.outcome,
-            "decision":facts.decision,"terminal":self.terminal}),
+            "decision":facts.decision,"approval":facts.approval,"terminal":self.terminal}),
         )
     }
 }
@@ -309,6 +343,8 @@ pub(crate) struct Launch {
     pub(crate) consent: Option<MissingTraceProceedConsent>,
     pub(crate) instance: String,
     pub(crate) candidates: Arc<Mutex<Candidates>>,
+    /// Canonical archive folder, never an approval destination.
+    pub(crate) archive: PathBuf,
 }
 impl Launch {
     /// The worker body and the state `history_run_state` reads.
@@ -357,21 +393,6 @@ fn scope_traces(intent: &PreparedIntent) -> Vec<TraceId> {
     }
 }
 
-/// The CLI declares a preview failed when the audit summary never reached
-/// its sink (`src/cli/historical.rs`); the adapter does the same. The diffs
-/// themselves are reports published with the approval (U-CAD-06).
-#[derive(Default)]
-struct AuditSeen(bool);
-impl HistoricalAuditSink for AuditSeen {
-    fn on_diff(&mut self, _: &HistoricalDiff) -> Result<(), ReportError> {
-        Ok(())
-    }
-    fn on_summary(&mut self, _: &HistoricalAuditSummary) -> Result<(), ReportError> {
-        self.0 = true;
-        Ok(())
-    }
-}
-
 /// Core rejections after the start that the operator can act on.
 fn run_reason(error: &HistoricalValidationError) -> Option<&'static str> {
     match error {
@@ -379,6 +400,11 @@ fn run_reason(error: &HistoricalValidationError) -> Option<&'static str> {
         | HistoricalValidationError::Approval(SessionApprovalError::Persistence(
             PersistenceError::GenerationConflict { .. },
         )) => Some("generation_conflict"),
+        // The submission ID already names an approved, different source
+        // (its creation time included): the core's immutable session.
+        HistoricalValidationError::Approval(SessionApprovalError::Rejected(
+            SessionRejection::ApprovedSessionImmutable,
+        )) => Some("submission_already_approved"),
         error => super::preflight::preflight_reason(error).ok(),
     }
 }
@@ -449,22 +475,171 @@ fn outcome_dto(
         "traces":traces,"candidate":candidate})
 }
 
-/// Waits for the operator's decision, still honouring cancel and app close.
-fn decision(decisions: &DecisionReceiver, token: &CancellationToken) -> &'static str {
+/// Waits for the operator's decision, still honouring cancel and app close
+/// (`None`).
+fn decision(decisions: &DecisionReceiver, token: &CancellationToken) -> Option<Decision> {
     loop {
         if token.is_cancelled() {
-            return "cancelled";
+            return None;
         }
         match decisions.receiver.recv_timeout(Duration::from_millis(50)) {
-            Ok(Decision::Abandon) => return "abandoned",
-            // shortcut: no approval before U-CAD-06 (author, 9/12); the
-            // request writes nothing and the preview is cancelled. U-CAD-06
-            // replaces this arm with `approve_reviewed` on the kept review.
-            Ok(Decision::Approve) => return "approval_unavailable",
+            Ok(decision) => return Some(decision),
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return "cancelled",
+            Err(RecvTimeoutError::Disconnected) => return None,
         }
     }
+}
+
+/// After an approval attempt: the preview is closed with this decision, or
+/// it awaits a new explicit one.
+#[derive(Debug, PartialEq, Eq)]
+enum Next {
+    End(&'static str),
+    Again,
+}
+
+/// What an approval attempt means, exactly as the core reported it. No
+/// rollback is claimed and nothing is retried: an ambiguous commit gets one
+/// read-only reconciliation (`resolve`), and only `NotPublished` reopens the
+/// decision (author, 9/12), never automatically.
+fn settle(
+    result: Result<CommitReceipt, SessionApprovalError>,
+    resolve: impl FnOnce() -> Result<CommitResolution, SessionApprovalError>,
+) -> (
+    &'static str,
+    Option<SnapshotRevision>,
+    Option<&'static str>,
+    Next,
+) {
+    match result {
+        Ok(receipt) => (
+            "committed",
+            Some(receipt.revision()),
+            None,
+            Next::End("approved"),
+        ),
+        Err(SessionApprovalError::Cancelled) => ("cancelled", None, None, Next::End("cancelled")),
+        // The callback refused: not every file was published, no transaction.
+        Err(SessionApprovalError::Report(_)) => {
+            ("publication_failed", None, None, Next::End("not_approved"))
+        }
+        Err(SessionApprovalError::Persistence(PersistenceError::GenerationConflict { .. })) => {
+            ("generation_conflict", None, None, Next::End("not_approved"))
+        }
+        Err(SessionApprovalError::Persistence(PersistenceError::CommitOutcomeUnknown {
+            ..
+        })) => {
+            let unknown = "commit_outcome_unknown";
+            match resolve() {
+                Ok(CommitResolution::Published(receipt)) => (
+                    unknown,
+                    Some(receipt.revision()),
+                    Some("published"),
+                    Next::End("outcome_unknown"),
+                ),
+                Ok(CommitResolution::NotPublished) => {
+                    (unknown, None, Some("not_published"), Next::Again)
+                }
+                Ok(CommitResolution::ConflictingSubmission) => (
+                    unknown,
+                    None,
+                    Some("conflicting_submission"),
+                    Next::End("outcome_unknown"),
+                ),
+                Err(_) => (
+                    unknown,
+                    None,
+                    Some("unavailable"),
+                    Next::End("outcome_unknown"),
+                ),
+            }
+        }
+        Err(_) => ("technical_failure", None, None, Next::End("not_approved")),
+    }
+}
+
+/// One approval of the kept review: the four files are published inside the
+/// core's callback, then the CAS commit. Returns what comes next.
+fn approve(
+    preview: &mut HistoricalValidationPreview<'_>,
+    plan: approval::Plan,
+    pending: &Pending,
+    facts: &Mutex<Facts>,
+    token: &CancellationToken,
+) -> Result<Next, ErrorCode> {
+    let review = preview.review();
+    let mut publication = None;
+    let result = preview.approve_reviewed(&review, token, |_, _, _| {
+        let done = approval::publish(plan, pending, token);
+        let complete = done.complete;
+        publication = Some(done);
+        if complete {
+            Ok(())
+        } else {
+            Err(ReportError::PreviousFailure)
+        }
+    });
+    let (outcome, revision, resolution, next) = settle(result, || preview.resolve_outcome());
+    facts
+        .lock()
+        .map_err(|_| ErrorCode::TechnicalFailure)?
+        .approval = Some(json!({"schemaVersion":1,"outcome":outcome,
+            "revision":revision.map(|r| r.value().to_string()),"resolution":resolution,
+            "files":publication.as_ref().map(approval::Publication::dto)}));
+    Ok(next)
+}
+
+/// Publishes the candidate and follows the operator until the preview is
+/// closed: abandon, cancel, an approval outcome; a commit the core found not
+/// written publishes the candidate again for a new explicit decision.
+fn review(
+    preview: &mut HistoricalValidationPreview<'_>,
+    launch: &Launch,
+    facts: &Mutex<Facts>,
+    pending: &Arc<Pending>,
+    token: &CancellationToken,
+) -> Result<(), ErrorCode> {
+    let lock = || facts.lock().map_err(|_| ErrorCode::TechnicalFailure);
+    let ended = loop {
+        let summary = ReviewSummary::of(&preview.review());
+        let (_, decisions) = launch
+            .candidates
+            .lock()
+            .map_err(|_| ErrorCode::TechnicalFailure)?
+            .publish(&launch.instance, summary, preview.state())?;
+        // A replay of an approved submission accepts no decision.
+        let Some(decisions) = decisions else {
+            return Ok(());
+        };
+        {
+            let mut facts = lock()?;
+            facts.awaiting = true;
+            facts.pending = Some(pending.clone());
+        }
+        let received = decision(&decisions, token);
+        let plan = {
+            let mut facts = lock()?;
+            facts.pending = None;
+            facts.plan.take()
+        };
+        match (received, plan) {
+            (None, _) => break "cancelled",
+            (Some(Decision::Abandon), _) => break "abandoned",
+            // The request handler offers the plan before sending `Approve`.
+            (Some(Decision::Approve), None) => return Err(ErrorCode::TechnicalFailure),
+            (Some(Decision::Approve), Some(plan)) => {
+                match approve(preview, plan, pending, facts, token)? {
+                    Next::End(ended) => break ended,
+                    Next::Again => {}
+                }
+            }
+        }
+    };
+    if preview.state() == Some(SessionState::Validated) {
+        preview.cancel().map_err(|_| ErrorCode::TechnicalFailure)?;
+    }
+    lock()?.decision = Some(ended);
+    Ok(())
 }
 
 fn execute(
@@ -512,7 +687,7 @@ fn execute(
         origins: launch.origins.clone(),
     };
     let mut missing = Vec::new();
-    let mut audit = AuditSeen::default();
+    let mut audit = AuditSpool::create(spool_root)?;
     let mut cancelled = false;
     let result = jobs::run_to_report(
         intent.clone(),
@@ -559,27 +734,19 @@ fn execute(
     let run = match outcome {
         HistoricalValidationOutcome::ValidationOnly(run) => *run,
         HistoricalValidationOutcome::Preview(mut preview) => {
-            if !audit.0 {
+            // As the CLI: no audit summary, no preview.
+            if !audit.completed() {
                 return Err(failed(None));
             }
-            let summary = ReviewSummary::of(&preview.review());
-            let (_, decisions) = launch
-                .candidates
-                .lock()
-                .map_err(|_| ErrorCode::TechnicalFailure)?
-                .publish(&launch.instance, summary, preview.state())?;
-            if let Some(decisions) = decisions {
-                facts
-                    .lock()
-                    .map_err(|_| ErrorCode::TechnicalFailure)?
-                    .awaiting = true;
-                let ended = decision(&decisions, token);
-                preview.cancel().map_err(|_| ErrorCode::TechnicalFailure)?;
-                facts
-                    .lock()
-                    .map_err(|_| ErrorCode::TechnicalFailure)?
-                    .decision = Some(ended);
-            }
+            let audit = audit.seal()?.ok_or(ErrorCode::TechnicalFailure)?;
+            // A preview is a completed run: its report was published.
+            let report = report.clone().ok_or(ErrorCode::TechnicalFailure)?;
+            let pending = Arc::new(Pending {
+                report,
+                audit: Arc::new(audit),
+                archive: launch.archive.clone(),
+            });
+            review(&mut preview, launch, facts, &pending, token)?;
             preview.outcome().clone()
         }
     };

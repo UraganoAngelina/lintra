@@ -166,11 +166,14 @@ struct Archive {
     /// of its preview (U-CAD-01 D-3); no key or archive choice happens while
     /// that run is active (`Configuration::history_preflight`).
     repository: Arc<SQLitePersistenceAdapter>,
+    /// Canonical archive folder: approval files never go inside (U-CAD-06).
+    root: std::path::PathBuf,
 }
 
 /// A snapshot run bound by the core on the verified archive (U-CAD-05).
 pub(crate) struct Bound {
     pub(crate) repository: Arc<SQLitePersistenceAdapter>,
+    pub(crate) archive: std::path::PathBuf,
     pub(crate) parameters: BTreeMap<String, NamespaceValue>,
     pub(crate) preflight: HistoricalSnapshotPreflight,
 }
@@ -302,6 +305,7 @@ impl Preflight {
             match service.preflight_snapshot(key, &parameters, submission_id) {
                 Ok(preflight) => Ok(Bound {
                     repository: archive.repository.clone(),
+                    archive: archive.root.clone(),
                     parameters,
                     preflight,
                 }),
@@ -398,16 +402,17 @@ impl Preflight {
                         .settings()
                         .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?
                         .format_version;
-                    Ok((repository, storage_format))
+                    Ok((repository, storage_format, canonical))
                 })();
                 match opened {
-                    Ok((repository, storage_format)) => {
+                    Ok((repository, storage_format, root)) => {
                         let mut nonce = [0u8; 16];
                         getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
                         self.archive = Some(Archive {
                             reference: nonce.iter().map(|b| format!("{b:02x}")).collect(),
                             storage_format,
                             repository: Arc::new(repository),
+                            root,
                         });
                         self.snapshot(None)
                     }

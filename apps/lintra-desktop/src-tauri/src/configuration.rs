@@ -1755,16 +1755,75 @@ impl Configuration {
         let secrets = self.history_preflight.secrets();
         self.jobs.export(request, dialogs, request_id, secrets)
     }
-    /// Historical CAD candidate state and decision; see `history.rs`.
+    /// Historical CAD candidate state, abandon and approval; see
+    /// `history.rs` and `history/approval.rs`. An approval runs its native
+    /// dialogs here, on the GUI thread, with no lock held, then offers the
+    /// plan to the worker and sends the decision.
     pub(crate) fn history(
         &mut self,
         request: crate::history::HistoryRequest,
         request_id: &str,
+        dialogs: &dyn crate::exports::ExportDialogs,
     ) -> Result<Vec<u8>, ErrorCode> {
-        self.history
+        use crate::history::{HistoryRequest, approval};
+        let HistoryRequest::Approve {
+            candidate,
+            confirmation,
+            format,
+        } = &request
+        else {
+            return self
+                .history
+                .lock()
+                .map_err(|_| ErrorCode::TechnicalFailure)?
+                .dispatch(request, request_id);
+        };
+        let review = self
+            .history
             .lock()
             .map_err(|_| ErrorCode::TechnicalFailure)?
-            .dispatch(request, request_id)
+            .awaiting(candidate, confirmation)?;
+        let current = self.history_run.as_ref().ok_or(ErrorCode::InvalidState)?;
+        let pending = current.pending()?;
+        let (revision, base) = review.revisions();
+        let prepared = approval::prepare(
+            dialogs,
+            &pending,
+            &revision,
+            base.as_deref(),
+            *format,
+            self.history_preflight.secrets(),
+        )?;
+        let answer = |disposition: &str, slot: Value| {
+            ipc::response(
+                request_id,
+                json!({"schemaVersion":1,"disposition":disposition,"candidate":slot}),
+            )
+        };
+        let plan = match prepared {
+            approval::Prepared::NotRequested(reason) => {
+                let slot = self
+                    .history
+                    .lock()
+                    .map_err(|_| ErrorCode::TechnicalFailure)?
+                    .snapshot();
+                return answer(reason, slot);
+            }
+            approval::Prepared::Ready(plan) => plan,
+        };
+        current.offer(Some(*plan))?;
+        let mut slot = self
+            .history
+            .lock()
+            .map_err(|_| ErrorCode::TechnicalFailure)?;
+        // The candidate may have changed during the dialogs (cancel, close):
+        // the dispatch checks it again and the plan is withdrawn on refusal.
+        if let Err(code) = slot.dispatch(request, request_id) {
+            drop(slot);
+            current.offer(None)?;
+            return Err(code);
+        }
+        answer("requested", slot.snapshot())
     }
     /// Archive, key and namespace preflight; see `history/preflight.rs`. A
     /// namespace request names a catalog schema, acquired once here.
@@ -2031,6 +2090,7 @@ impl Configuration {
             consent,
             instance: self.instance.clone(),
             candidates: self.history.clone(),
+            archive: bound.archive,
         };
         let preflight = self.budget_preflight(true)?;
         let (work, current) = launch.work(&archive_ref, scope, period, absent);

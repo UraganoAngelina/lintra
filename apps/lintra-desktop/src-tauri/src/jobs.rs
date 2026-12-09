@@ -490,7 +490,7 @@ fn execute(
 /// alone denies other accounts any traversal. On Windows the directory
 /// inherits the ACL of the per-user %TEMP% under the profile; its two-account
 /// proof belongs to the P8 Windows checkpoint, not to this function.
-fn run_spool(root: Option<&std::path::Path>) -> std::io::Result<tempfile::TempDir> {
+pub(crate) fn run_spool(root: Option<&std::path::Path>) -> std::io::Result<tempfile::TempDir> {
     let mut builder = tempfile::Builder::new();
     builder.prefix("lintra-desktop-run-");
     #[cfg(unix)]

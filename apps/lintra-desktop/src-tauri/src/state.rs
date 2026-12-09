@@ -243,7 +243,7 @@ impl AppState {
         }
         if matches!(
             request.operation.as_str(),
-            "history_candidate_state" | "history_candidate_decide"
+            "history_candidate_state" | "history_candidate_decide" | "history_candidate_approve"
         ) {
             let command = match crate::history::HistoryRequest::decode(
                 &request.operation,
@@ -257,7 +257,7 @@ impl AppState {
             }
             return match permit.as_mut() {
                 Some(configuration) => configuration
-                    .history(command, id)
+                    .history(command, id, native)
                     .unwrap_or_else(|code| ipc::error(Some(id), code)),
                 None => ipc::error(Some(id), ErrorCode::InvalidState),
             };
@@ -631,7 +631,8 @@ mod tests {
         let empty = json!({"schemaVersion":1,"candidate":null});
         let forged =
             json!({"schemaVersion":1,"instance_id":"a".repeat(32),"candidate_id":"b".repeat(32)});
-        let decide = json!({"schemaVersion":1,"candidate":forged,"confirmation":"APPROVE 1 00","decision":"approve"});
+        let decide = json!({"schemaVersion":1,"candidate":forged,"confirmation":"APPROVE 1 00","decision":"abandon"});
+        let approve = json!({"schemaVersion":1,"candidate":forged,"confirmation":"APPROVE 1 00","format":"jsonl"});
         let code = |operation: &str, payload: &Value| {
             call(&state, Some(&request(operation, payload.clone())))["error"]["code"].clone()
         };
@@ -644,6 +645,10 @@ mod tests {
         // `client_ready`), configuration not yet acquired.
         assert_eq!(
             code("history_candidate_decide", &decide),
+            "IPC_INVALID_STATE"
+        );
+        assert_eq!(
+            code("history_candidate_approve", &approve),
             "IPC_INVALID_STATE"
         );
         *state.gate.lock().unwrap() =
@@ -662,6 +667,23 @@ mod tests {
         assert_eq!(
             code("history_candidate_decide", &decide),
             "IPC_STALE_CONTEXT"
+        );
+        // A forged candidate is refused before any native dialog opens.
+        assert_eq!(
+            code("history_candidate_approve", &approve),
+            "IPC_STALE_CONTEXT"
+        );
+        let mut approve_by_decide = decide.clone();
+        approve_by_decide["decision"] = json!("approve");
+        assert_eq!(
+            code("history_candidate_decide", &approve_by_decide),
+            "IPC_INVALID_MESSAGE"
+        );
+        let mut with_path = approve.clone();
+        with_path["path"] = json!("/tmp/r.jsonl");
+        assert_eq!(
+            code("history_candidate_approve", &with_path),
+            "IPC_INVALID_MESSAGE"
         );
         let mut with_review = decide.clone();
         with_review["review"] = json!({"candidate_revision":"1"});

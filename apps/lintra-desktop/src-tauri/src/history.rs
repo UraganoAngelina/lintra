@@ -1,5 +1,5 @@
 //! Historical CAD candidate handle and its IPC DTOs (U-CAD-02, G-CADUI1;
-//! contract `docs/migration/ipc-v1/HISTORY.md`).
+//! approval U-CAD-06; contract `docs/migration/ipc-v1/HISTORY.md`).
 //!
 //! The preview and the `HistoricalReview` it produced stay on the worker that
 //! owns repository and preview (U-CAD-01 D-3). This slot keeps only what the
@@ -16,6 +16,9 @@
 //! - a decision is accepted once, only while the candidate awaits one, only
 //!   with the exact confirmation of that candidate; a replay of an approved
 //!   submission (`already_committed`) accepts no decision (U-CAD-01 D-3);
+//! - abandon goes through `history_candidate_decide`; approval goes through
+//!   `history_candidate_approve`, whose native dialogs and destination plan
+//!   (`history/approval.rs`) come before the decision is sent;
 //! - no record value, path, key, fingerprint bytes outside the confirmation,
 //!   or report crosses the IPC.
 use crate::{
@@ -26,6 +29,7 @@ use lintra::{HistoricalReview, SessionState, SnapshotRevision};
 use serde_json::{Map, Value, json};
 use std::sync::{Arc, Weak, mpsc};
 
+pub(crate) mod approval;
 pub(crate) mod origins;
 pub(crate) mod preflight;
 pub(crate) mod run;
@@ -78,6 +82,25 @@ pub(crate) enum HistoryRequest {
         confirmation: String,
         decision: Decision,
     },
+    /// U-CAD-06: native confirmation and destination, then `Approve`.
+    Approve {
+        candidate: CandidateRef,
+        confirmation: String,
+        format: lintra::ExportFormat,
+    },
+}
+
+/// Printable ASCII confirmation within the bound, as the core writes it.
+fn confirmation(dto: &Map<String, Value>) -> Result<String, ErrorCode> {
+    dto["confirmation"]
+        .as_str()
+        .filter(|text| {
+            !text.is_empty()
+                && text.len() <= MAX_CONFIRMATION
+                && text.bytes().all(|b| b.is_ascii_graphic() || b == b' ')
+        })
+        .map(str::to_owned)
+        .ok_or(ErrorCode::InvalidMessage)
 }
 impl HistoryRequest {
     /// Exact purpose-specific DTOs, decoded before any slot access.
@@ -96,24 +119,28 @@ impl HistoryRequest {
             }
             "history_candidate_decide" => {
                 fields(dto, &["candidate", "confirmation", "decision"])?;
-                let decision = match dto["decision"].as_str() {
-                    Some("approve") => Decision::Approve,
-                    Some("abandon") => Decision::Abandon,
-                    _ => return Err(ErrorCode::InvalidMessage),
-                };
-                let confirmation = dto["confirmation"]
-                    .as_str()
-                    .filter(|text| {
-                        !text.is_empty()
-                            && text.len() <= MAX_CONFIRMATION
-                            && text.bytes().all(|b| b.is_ascii_graphic() || b == b' ')
-                    })
-                    .ok_or(ErrorCode::InvalidMessage)?
-                    .to_owned();
+                // U-CAD-06: approval has its own operation, with its dialogs.
+                if dto["decision"].as_str() != Some("abandon") {
+                    return Err(ErrorCode::InvalidMessage);
+                }
                 Ok(Self::Decide {
                     candidate: CandidateRef::decode(&dto["candidate"])?,
-                    confirmation,
-                    decision,
+                    confirmation: confirmation(dto)?,
+                    decision: Decision::Abandon,
+                })
+            }
+            "history_candidate_approve" => {
+                fields(dto, &["candidate", "confirmation", "format"])?;
+                let format = match dto["format"].as_str() {
+                    Some("jsonl") => lintra::ExportFormat::Jsonl,
+                    Some("csv") => lintra::ExportFormat::Csv,
+                    Some("xlsx") => lintra::ExportFormat::Xlsx,
+                    _ => return Err(ErrorCode::InvalidMessage),
+                };
+                Ok(Self::Approve {
+                    candidate: CandidateRef::decode(&dto["candidate"])?,
+                    confirmation: confirmation(dto)?,
+                    format,
                 })
             }
             _ => Err(ErrorCode::UnknownOperation),
@@ -144,6 +171,14 @@ impl ReviewSummary {
             candidate_revision: review.candidate_revision(),
             confirmation: review.confirmation(),
         }
+    }
+    /// Candidate revision and base as decimal text, for the native
+    /// confirmation of an approval.
+    pub(crate) fn revisions(&self) -> (String, Option<String>) {
+        (
+            self.candidate_revision.value().to_string(),
+            self.base_generation.map(|r| r.value().to_string()),
+        )
     }
     fn dto(&self) -> Value {
         // Revisions are u64: canonical decimal text, never a JS number.
@@ -263,7 +298,31 @@ impl Candidates {
         }
     }
 
-    fn snapshot(&self) -> Value {
+    /// The review of `candidate` if it awaits a decision of a live worker
+    /// and `confirmation` is exactly its own; checked before any dialog.
+    pub(crate) fn awaiting(
+        &mut self,
+        candidate: &CandidateRef,
+        confirmation: &str,
+    ) -> Result<ReviewSummary, ErrorCode> {
+        self.withdraw_orphan();
+        let current = self
+            .current
+            .as_ref()
+            .filter(|c| &c.reference == candidate)
+            .ok_or(ErrorCode::StaleContext)?;
+        match current.phase {
+            Phase::AwaitingDecision(..) => {}
+            Phase::AlreadyCommitted => return Err(ErrorCode::InvalidState),
+            Phase::Requested(_) => return Err(ErrorCode::StaleContext),
+        }
+        if confirmation != current.review.confirmation {
+            return Err(ErrorCode::StaleContext);
+        }
+        Ok(current.review.clone())
+    }
+
+    pub(crate) fn snapshot(&self) -> Value {
         match &self.current {
             None => json!({"schemaVersion":1,"candidate":null,"state":null,"review":null}),
             Some(c) => json!({"schemaVersion":1,"candidate":c.reference.dto(),
@@ -279,17 +338,25 @@ impl Candidates {
         self.withdraw_orphan();
         let named = match &request {
             HistoryRequest::State { candidate } => candidate.as_ref(),
-            HistoryRequest::Decide { candidate, .. } => Some(candidate),
+            HistoryRequest::Decide { candidate, .. }
+            | HistoryRequest::Approve { candidate, .. } => Some(candidate),
         };
         if named.is_some_and(|r| self.current.as_ref().is_none_or(|c| &c.reference != r)) {
             return Err(ErrorCode::StaleContext);
         }
-        if let HistoryRequest::Decide {
-            confirmation,
-            decision,
-            ..
-        } = request
-        {
+        let (confirmation, decision) = match request {
+            HistoryRequest::State { .. } => (None, None),
+            HistoryRequest::Decide {
+                confirmation,
+                decision,
+                ..
+            } => (Some(confirmation), Some(decision)),
+            // Its plan is in the worker's hands already (`Configuration::history`).
+            HistoryRequest::Approve { confirmation, .. } => {
+                (Some(confirmation), Some(Decision::Approve))
+            }
+        };
+        if let (Some(confirmation), Some(decision)) = (confirmation, decision) {
             let candidate = self.current.as_mut().ok_or(ErrorCode::StaleContext)?;
             let sender = match &candidate.phase {
                 Phase::AwaitingDecision(sender, _) => sender,
@@ -375,14 +442,36 @@ mod tests {
         };
         assert!(state(json!({"schemaVersion":1,"candidate":null})).is_ok());
         assert!(state(json!({"schemaVersion":1,"candidate":candidate})).is_ok());
-        assert!(
+        // U-CAD-06: approval only through its own operation, with a format.
+        assert_eq!(
             decide(json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"decision":"approve"}))
-                .is_ok()
+                .err(),
+            Some(ErrorCode::InvalidMessage)
         );
         assert!(
             decide(json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"decision":"abandon"}))
                 .is_ok()
         );
+        let approve = |dto: Value| {
+            HistoryRequest::decode("history_candidate_approve", dto.as_object().unwrap())
+        };
+        for format in ["jsonl", "csv", "xlsx"] {
+            assert!(
+                approve(json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"format":format}))
+                    .is_ok()
+            );
+        }
+        for bad in [
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"format":"pdf"}),
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"format":null}),
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION}),
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":"","format":"jsonl"}),
+            // No path, destination or consent flag from the renderer.
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"format":"jsonl","path":"/tmp/r.jsonl"}),
+            json!({"schemaVersion":1,"candidate":candidate,"confirmation":CONFIRMATION,"format":"jsonl","shared_confirmed":true}),
+        ] {
+            assert_eq!(approve(bad).err(), Some(ErrorCode::InvalidMessage));
+        }
         let mut nested = candidate.clone();
         nested["schemaVersion"] = json!(2);
         assert_eq!(

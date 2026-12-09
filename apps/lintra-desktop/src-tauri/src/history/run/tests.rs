@@ -12,7 +12,7 @@ use crate::history::{
     },
 };
 use crate::jobs::JobRequest;
-use std::{cell::RefCell, fs, path::Path};
+use std::{cell::RefCell, collections::VecDeque, fs, path::Path, rc::Rc};
 
 mod history_schema {
     include!(concat!(
@@ -24,7 +24,10 @@ mod history_schema {
 /// One instance with a one-schema external bundle, key and archive loaded.
 struct Harness {
     _bundle: tempfile::TempDir,
-    files: Files,
+    /// Key and archive, shared by instances of the same test (`sharing`).
+    files: Rc<Files>,
+    /// Submission ID of the starts of this instance.
+    submission: &'static str,
     config: Configuration,
     schema_ref: String,
     archive_ref: String,
@@ -36,6 +39,22 @@ struct Harness {
 
 impl Harness {
     fn new(raw: &Value, flow: &str, version: &str) -> Self {
+        Self::on(raw, flow, version, Rc::new(files()))
+    }
+    /// A second instance on the same key and archive, with its own
+    /// submission ID: both see the namespace at the same generation.
+    fn sharing(other: &Self, submission: &'static str) -> Self {
+        Self {
+            submission,
+            ..Self::on(
+                &history_schema::raw(),
+                "HISTORY-SYNTHETIC",
+                "v1",
+                other.files.clone(),
+            )
+        }
+    }
+    fn on(raw: &Value, flow: &str, version: &str, files: Rc<Files>) -> Self {
         let bundle = tempfile::tempdir().unwrap();
         let folder = bundle.path().join("schemas").join(flow).join(version);
         fs::create_dir_all(&folder).unwrap();
@@ -62,7 +81,6 @@ impl Harness {
             .as_str()
             .unwrap()
             .to_owned();
-        let files = files();
         let picks = Picks {
             key: Some(files.key.clone()),
             archive: Some(files.archive.clone()),
@@ -89,6 +107,7 @@ impl Harness {
         Self {
             _bundle: bundle,
             files,
+            submission: "T1",
             config,
             schema_ref,
             archive_ref,
@@ -192,6 +211,7 @@ impl Harness {
     }
     fn start_with(&mut self, unit: &str, policy: &str) -> Result<Value, ErrorCode> {
         let (schema_ref, archive_ref) = (self.schema_ref.clone(), self.archive_ref.clone());
+        let submission = self.submission;
         let value = |id: &str, kind: &str, text: &str| {
             json!({"schemaVersion":1,"parameter_id":id,
                 "value":{"schemaVersion":1,"kind":kind,"text":text}})
@@ -199,7 +219,7 @@ impl Harness {
         self.run(
             "history_run_start",
             json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":archive_ref,
-                "submission_id":"T1","reference_policy":policy,
+                "submission_id":submission,"reference_policy":policy,
                 "values":[value("sending_ulss","text",unit),value("year","integer","2026"),
                     value("quarter","integer","1")]}),
         )
@@ -244,7 +264,19 @@ impl Harness {
         }
     }
     fn candidate(&mut self, request: HistoryRequest) -> Result<Value, ErrorCode> {
-        let bytes = self.config.history(request, "h")?;
+        let bytes = self.config.history(request, "h", &|| Ok(None))?;
+        Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+    }
+    /// `history_candidate_approve` on the candidate the slot shows, with
+    /// these native answers.
+    fn approve(&mut self, answers: &Answers) -> Result<Value, ErrorCode> {
+        let slot = self.candidate(HistoryRequest::State { candidate: None })?;
+        let request = HistoryRequest::Approve {
+            candidate: crate::history::CandidateRef::decode(&slot["candidate"]).unwrap(),
+            confirmation: slot["review"]["confirmation"].as_str().unwrap().into(),
+            format: ExportFormat::Jsonl,
+        };
+        let bytes = self.config.history(request, "a", answers)?;
         Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
     }
     fn origins(&mut self, request: OriginsRequest) -> Value {
@@ -303,6 +335,40 @@ impl Harness {
                 .contains(self.files.dir.path().to_str().unwrap()),
             "{reply}"
         );
+    }
+}
+
+/// Native answers of an approval: confirmations in the order asked, the
+/// save dialog's path, and an action run when the overwrite question comes.
+#[derive(Default)]
+struct Answers {
+    confirms: RefCell<VecDeque<bool>>,
+    asked: RefCell<Vec<String>>,
+    save: Option<PathBuf>,
+    at_overwrite: RefCell<Option<Box<dyn FnOnce()>>>,
+}
+impl Answers {
+    fn new(confirms: &[bool], save: Option<PathBuf>) -> Self {
+        Self {
+            confirms: RefCell::new(confirms.iter().copied().collect()),
+            save,
+            ..Self::default()
+        }
+    }
+}
+impl crate::exports::ExportDialogs for Answers {
+    fn save(&self, extension: &str) -> Result<Option<PathBuf>, ErrorCode> {
+        assert_eq!(extension, "jsonl");
+        Ok(self.save.clone())
+    }
+    fn confirm(&self, title: &str, _: &str) -> Result<bool, ErrorCode> {
+        self.asked.borrow_mut().push(title.to_owned());
+        if title.starts_with("Sostituire")
+            && let Some(action) = self.at_overwrite.borrow_mut().take()
+        {
+            action();
+        }
+        Ok(self.confirms.borrow_mut().pop_front().unwrap_or(false))
     }
 }
 
@@ -585,7 +651,7 @@ fn an_admissible_candidate_is_shown_exactly_and_abandon_writes_nothing() {
 }
 
 #[test]
-fn no_approval_before_u_cad_06_and_close_cancels_the_preview() {
+fn an_approval_without_its_native_plan_and_app_close_write_nothing() {
     let mut h = Harness::synthetic();
     h.choose("O", b"E01\n").unwrap();
     h.choose("T", INITIAL).unwrap();
@@ -594,13 +660,16 @@ fn no_approval_before_u_cad_06_and_close_cancels_the_preview() {
     let slot = h
         .candidate(HistoryRequest::State { candidate: None })
         .unwrap();
+    // The IPC never decodes an approval through `decide`; an `Approve` that
+    // reaches the worker without the plan of `history_candidate_approve`
+    // fails closed.
     h.candidate(HistoryRequest::Decide {
         candidate: crate::history::CandidateRef::decode(&slot["candidate"]).unwrap(),
         confirmation: slot["review"]["confirmation"].as_str().unwrap().into(),
         decision: Decision::Approve,
     })
     .unwrap();
-    assert_eq!(h.wait("finished")["decision"], "approval_unavailable");
+    assert_eq!(h.wait("finished")["terminal"]["kind"], "technical_failure");
     h.terminal();
     assert_eq!(h.base_generation(), Value::Null);
 
@@ -789,4 +858,239 @@ fn a_historical_input_is_never_loaded_as_key() {
     assert_eq!(answer["payload"]["rejection"], "key_is_input");
     assert_eq!(answer["payload"]["key"], Value::Null);
     assert_eq!(answer["payload"]["archive"], Value::Null);
+}
+
+/// A folder for approval files beside the archive, never inside it.
+fn out(h: &Harness, name: &str) -> PathBuf {
+    let dir = h.files.dir.path().join(name);
+    fs::create_dir(&dir).unwrap();
+    dir
+}
+
+/// U-CAD-06 acceptance: a verified candidate is approved. The four files
+/// are published before the commit, the commit is the reviewed candidate,
+/// and a repeat of the same submission is a replay, not a new commit.
+#[test]
+fn an_approval_publishes_the_four_files_then_commits_the_reviewed_candidate() {
+    let mut h = Harness::synthetic();
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    h.start().unwrap();
+    let awaiting = h.wait("awaiting_decision");
+    let inserted = awaiting["outcome"]["candidate"]["audit"]["inserted"].clone();
+    let dir = out(&h, "out");
+    let report = dir.join("report.jsonl");
+    let answers = Answers::new(&[true], Some(report.clone()));
+    let reply = h.approve(&answers).unwrap();
+    assert_eq!(reply["disposition"], "requested");
+    assert_eq!(reply["candidate"]["state"], "approve_requested");
+    // Local destination: only the approval itself is asked.
+    assert_eq!(*answers.asked.borrow(), ["Approvare il candidato?"]);
+    let state = h.wait("finished");
+    assert_eq!(state["decision"], "approved", "{state}");
+    let approval = &state["approval"];
+    assert_eq!(approval["outcome"], "committed");
+    assert_eq!(approval["revision"], "1");
+    assert_eq!(approval["resolution"], Value::Null);
+    assert_eq!(
+        approval["files"]["published_roles"],
+        json!(["report", "summary", "audit", "audit_summary"])
+    );
+    assert_eq!(approval["files"]["destination"]["local_files"], "4");
+    h.no_path(&state);
+    // The files are the run's report and the core's audit.
+    let lines = |path: &Path| -> Vec<Value> {
+        fs::read_to_string(path)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    };
+    let with = |suffix: &str| PathBuf::from(format!("{}{suffix}", report.display()));
+    assert!(report.is_file());
+    let summary: Value = serde_json::from_slice(&fs::read(with(".summary.json")).unwrap()).unwrap();
+    assert_eq!(summary["result"], "VALID", "{summary}");
+    assert_eq!(
+        lines(&with(".audit.jsonl")).len().to_string(),
+        inserted.as_str().unwrap()
+    );
+    let audit = &lines(&with(".audit-summary.json"))[0];
+    assert_eq!(audit["phase"], "historical_preview");
+    assert_eq!(
+        audit["audit"]["counts"]["inserted"].to_string(),
+        inserted.as_str().unwrap()
+    );
+    assert_eq!(h.terminal()["outcome"]["status"], "completed_valid");
+    assert_eq!(h.base_generation(), "1");
+    // The same submission ID again is a new source (its creation time
+    // differs): the core's approved-immutable rejection, no new commit.
+    h.start().unwrap();
+    let again = h.wait("finished");
+    assert_eq!(again["rejection"], "submission_already_approved", "{again}");
+    assert_eq!(again["outcome"], Value::Null);
+    assert_eq!(again["approval"], Value::Null);
+    h.terminal();
+    assert_eq!(h.base_generation(), "1");
+}
+
+/// Nothing is requested, written or committed unless the operator confirms,
+/// picks a destination and that destination is allowed for all four files.
+#[test]
+fn an_approval_needs_both_native_choices_and_an_allowed_destination() {
+    let mut h = Harness::synthetic();
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    h.start().unwrap();
+    h.wait("awaiting_decision");
+    let dir = out(&h, "out");
+    let report = dir.join("report.jsonl");
+    let declined = Answers::new(&[false], Some(report.clone()));
+    assert_eq!(
+        h.approve(&declined).unwrap()["disposition"],
+        "native_confirmation_declined"
+    );
+    assert_eq!(*declined.asked.borrow(), ["Approvare il candidato?"]);
+    let cancelled = Answers::new(&[true], None);
+    assert_eq!(
+        h.approve(&cancelled).unwrap()["disposition"],
+        "native_selection_cancelled"
+    );
+    // Inside the archive folder, a wrong extension, or an audit file that
+    // is not a regular file: refused before any consent.
+    fs::create_dir(PathBuf::from(format!("{}.audit.jsonl", report.display()))).unwrap();
+    for path in [
+        h.files.archive.join("report.jsonl"),
+        dir.join("report.txt"),
+        report.clone(),
+    ] {
+        let answers = Answers::new(&[true, true, true], Some(path));
+        let reply = h.approve(&answers).unwrap();
+        assert_eq!(reply["disposition"], "destination_not_allowed");
+        assert_eq!(reply["candidate"]["state"], "awaiting_decision");
+        assert_eq!(*answers.asked.borrow(), ["Approvare il candidato?"]);
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    assert_eq!(h.state()["phase"], "awaiting_decision");
+    h.abandon();
+    assert_eq!(h.wait("finished")["decision"], "abandoned");
+    h.terminal();
+    assert_eq!(h.base_generation(), Value::Null);
+}
+
+/// The callback publishes before the transaction: a failed publication
+/// opens none. Overwrite is a separate native choice.
+#[test]
+fn a_failed_publication_opens_no_transaction() {
+    let mut h = Harness::synthetic();
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    h.start().unwrap();
+    h.wait("awaiting_decision");
+    let dir = out(&h, "out");
+    let report = dir.join("report.jsonl");
+    fs::write(&report, b"older").unwrap();
+    // The folder disappears after the choices, before the worker writes.
+    let answers = Answers::new(&[true, true], Some(report));
+    let gone = dir.clone();
+    *answers.at_overwrite.borrow_mut() = Some(Box::new(move || fs::remove_dir_all(gone).unwrap()));
+    assert_eq!(h.approve(&answers).unwrap()["disposition"], "requested");
+    assert_eq!(
+        *answers.asked.borrow(),
+        ["Approvare il candidato?", "Sostituire i file esistenti?"]
+    );
+    let state = h.wait("finished");
+    assert_eq!(state["decision"], "not_approved", "{state}");
+    assert_eq!(state["approval"]["outcome"], "publication_failed");
+    assert_eq!(state["approval"]["files"]["published_roles"], json!([]));
+    assert_eq!(state["approval"]["revision"], Value::Null);
+    h.terminal();
+    assert_eq!(h.base_generation(), Value::Null);
+}
+
+/// CAS: two instances review the same namespace at the same generation;
+/// the second approval is a generation conflict and writes nothing. The
+/// files its callback may have published are reported, never hidden.
+#[test]
+fn a_concurrent_commit_is_a_generation_conflict_and_the_archive_keeps_it() {
+    let mut a = Harness::synthetic();
+    let mut b = Harness::sharing(&a, "T2");
+    for h in [&mut a, &mut b] {
+        h.choose("O", b"E01\n").unwrap();
+        h.choose("T", INITIAL).unwrap();
+        h.start().unwrap();
+        assert_eq!(h.wait("awaiting_decision")["outcome"]["approvable"], true);
+    }
+    let first = out(&b, "first").join("report.jsonl");
+    b.approve(&Answers::new(&[true], Some(first))).unwrap();
+    assert_eq!(b.wait("finished")["approval"]["outcome"], "committed");
+    b.terminal();
+    let second = out(&a, "second").join("report.jsonl");
+    a.approve(&Answers::new(&[true], Some(second))).unwrap();
+    let state = a.wait("finished");
+    assert_eq!(state["decision"], "not_approved", "{state}");
+    assert_eq!(state["approval"]["outcome"], "generation_conflict");
+    assert_eq!(state["approval"]["revision"], Value::Null);
+    assert!(state["approval"]["files"]["published_roles"].is_array());
+    a.terminal();
+    // The archive holds the first approval only.
+    assert_eq!(a.base_generation(), "1");
+}
+
+/// Every CAS outcome is reported as the core gives it. Only a read-only
+/// reconciliation that finds the candidate not written reopens the
+/// decision; nothing is retried here.
+#[test]
+fn settle_reports_cas_outcomes_without_retry_or_invented_rollback() {
+    let unknown = || {
+        Err(SessionApprovalError::Persistence(
+            PersistenceError::CommitOutcomeUnknown {
+                revision: SnapshotRevision::new(1),
+            },
+        ))
+    };
+    let never = || -> Result<CommitResolution, SessionApprovalError> {
+        panic!("no reconciliation outside an ambiguous commit")
+    };
+    assert_eq!(
+        settle(Err(SessionApprovalError::Cancelled), never),
+        ("cancelled", None, None, Next::End("cancelled"))
+    );
+    assert_eq!(
+        settle(
+            Err(SessionApprovalError::Report(ReportError::PreviousFailure)),
+            never
+        ),
+        ("publication_failed", None, None, Next::End("not_approved"))
+    );
+    assert_eq!(
+        settle(Err(SessionApprovalError::InvalidBinding), never).0,
+        "technical_failure"
+    );
+    assert_eq!(
+        settle(unknown(), || Ok(CommitResolution::NotPublished)),
+        (
+            "commit_outcome_unknown",
+            None,
+            Some("not_published"),
+            Next::Again
+        )
+    );
+    assert_eq!(
+        settle(unknown(), || Ok(CommitResolution::ConflictingSubmission)),
+        (
+            "commit_outcome_unknown",
+            None,
+            Some("conflicting_submission"),
+            Next::End("outcome_unknown")
+        )
+    );
+    assert_eq!(
+        settle(unknown(), || Err(SessionApprovalError::InvalidState)),
+        (
+            "commit_outcome_unknown",
+            None,
+            Some("unavailable"),
+            Next::End("outcome_unknown")
+        )
+    );
 }
