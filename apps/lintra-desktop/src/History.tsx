@@ -1,0 +1,524 @@
+// «Storico» section (U-CAD-05, author decisions of 9 December 2026): key and
+// archive, schema and namespace, inputs per trace, reference policy chosen
+// at every run, start and progress, preview with gating, C1 origins and the
+// PROCEED consent. Every check is Rust's: the renderer sends identifiers and
+// typed values, shows the DTOs it receives and never handles a path, a key,
+// a record or a correlation value. No approval exists before U-CAD-06: the
+// only decision offered is to abandon the candidate.
+import { useEffect, useRef, useState } from "react";
+import {
+  IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateDecide, historyCandidateState, historyInputChoose,
+  historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
+  historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyRunStart, historyRunState, historyRunTraces,
+  validationAcknowledge, validationCancel, validationState,
+  type CatalogPage, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
+  type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
+  type ReferencePolicy, type RunRef, type SchemaDescriptor,
+} from "./ipc";
+import { DECISIONS, POLICIES, STATUS_LABELS, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive } from "./historical";
+import { POLL_MS } from "./run";
+import { Badge, Button, Card } from "./ui";
+
+/** Everything the section shows; each value is a DTO Rust returned or text the operator typed. */
+export type HistoryModel = {
+  archive: HistoryArchiveState | null;
+  keyId: string;
+  schemas: SchemaDescriptor[] | null;
+  schemaRef: string | null;
+  parameters: NamespaceParameter[] | null;
+  traces: HistoryTrace[] | null;
+  /** Set when the chosen schema has no historical profile. */
+  notHistorical: boolean;
+  values: Record<string, string>;
+  submissionId: string;
+  preflight: NamespacePreflight | null;
+  /** No default: the policy is chosen again for every run (author decision 3). */
+  policy: ReferencePolicy | null;
+  startRejection: string | null;
+  run: HistoryRunState | null;
+  candidate: HistoryCandidate | null;
+  origins: OriginsPage | null;
+  omissions: Omissions | null;
+  /** Outcome of the last request, error or rejection, shown next to the section. */
+  message: { text: string; alert: boolean } | null;
+  pending: boolean;
+};
+
+export type HistoryActions = {
+  setKeyId: (value: string) => void;
+  chooseKey: () => void;
+  chooseArchive: () => void;
+  chooseSchema: (schemaRef: string) => void;
+  setValue: (parameterId: string, text: string) => void;
+  setSubmissionId: (value: string) => void;
+  check: () => void;
+  chooseInput: (traceId: string) => void;
+  setPolicy: (policy: ReferencePolicy) => void;
+  start: () => void;
+  interrupt: () => void;
+  abandon: () => void;
+  moreOrigins: (offset: string) => void;
+  attest: (origin: MissingOrigin, form: AttestForm) => void;
+  withdraw: (origin: MissingOrigin) => void;
+  consent: (confirmation: string) => void;
+};
+export type AttestForm = { year: string; quarter: string; reference: string; responsible: string; evidence_sha256: string };
+
+/** Start of the section: nothing chosen, no reference policy (author decision 3). */
+export const INITIAL_HISTORY: HistoryModel = {
+  archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
+  values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, candidate: null,
+  origins: null, omissions: null, message: null, pending: false,
+};
+const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}:${run.run_id}`;
+
+/**
+ * State and requests of the section. One request at a time (`pending`); a
+ * run is polled until it is finished and its job acknowledged, so the next
+ * ordinary or historical start finds the validation slot free. A report the
+ * run published is handed to Risultati through `onReport`.
+ */
+export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => void): [HistoryModel, HistoryActions] {
+  const [model, setModel] = useState<HistoryModel>(INITIAL_HISTORY);
+  const patch = (update: Partial<HistoryModel>) => setModel(current => ({ ...current, ...update }));
+  const current = useRef(model);
+  current.current = model;
+  const report = useRef(onReport);
+  report.current = onReport;
+  /** Runs one request; a failure keeps every value Rust last returned. */
+  const request = (work: () => Promise<Partial<HistoryModel> | undefined>) => {
+    if (current.current.pending) return;
+    patch({ pending: true, message: null });
+    void work().then(update => patch({ ...(update ?? {}), pending: false }),
+      reason => patch({ pending: false, message: { text: historyErrorText(reason), alert: true } }));
+  };
+  const listing = async (archiveRef: string) => ({
+    origins: await historyOriginsPage(archiveRef), omissions: await historyOmissionsState(archiveRef) });
+
+  useEffect(() => {
+    if (!serviceReady) return;
+    let alive = true;
+    void (async () => {
+      const archive = await historyArchiveState();
+      const schemas: SchemaDescriptor[] = [];
+      let offset: string | null = "0";
+      // The bundle catalog is small; 16 pages of 64 bound the loop.
+      for (let page = 0; offset !== null && page < 16; page += 1) {
+        const found: CatalogPage = await catalogPage(offset);
+        schemas.push(...found.entries);
+        offset = found.next_offset;
+      }
+      const run = await historyRunState();
+      if (alive) setModel(state => ({ ...state, archive, schemas, run, keyId: archive.key?.key_id ?? state.keyId }));
+    })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
+    return () => { alive = false; };
+  }, [serviceReady]);
+
+  // Polling of the run: phase and outcome from history_run_state, the
+  // candidate review while a decision is awaited, then the job terminal.
+  const polled = model.run?.run ?? null;
+  const acknowledged = useRef<string | null>(null);
+  const following = polled !== null && acknowledged.current !== runKey(polled);
+  useEffect(() => {
+    if (!following || polled === null) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const state = await historyRunState();
+      if (!alive) return;
+      const update: Partial<HistoryModel> = { run: state };
+      if (state.phase === "awaiting_decision" && current.current.candidate?.candidate == null) update.candidate = await historyCandidateState();
+      if (state.phase === "finished" && state.run !== null && runKey(state.run) === runKey(polled)) {
+        let snapshot: Awaited<ReturnType<typeof validationState>> | null = null;
+        try { snapshot = await validationState(state.run); }
+        catch (reason) {
+          // Acknowledged before a reload of the page: the job is no longer Rust's current one.
+          if (!(reason instanceof IpcError && reason.code === "IPC_STALE_CONTEXT")) throw reason;
+        }
+        if (snapshot === null || snapshot.state === "terminal") {
+          if (snapshot !== null) await validationAcknowledge(state.run);
+          acknowledged.current = runKey(state.run);
+          if (snapshot?.outcome?.kind === "validation" && snapshot.outcome.report_available) report.current(state.run);
+          Object.assign(update, { candidate: null }, await listing(state.archive_ref));
+        }
+      }
+      if (alive) patch(update);
+      return acknowledged.current !== runKey(polled);
+    };
+    const loop = () => void tick().then(again => { if (alive && again) timer = setTimeout(loop, POLL_MS); },
+      () => { if (alive) timer = setTimeout(loop, POLL_MS); });
+    loop();
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
+  }, [runKey(polled), following]);
+
+  const archiveRef = () => current.current.archive?.archive?.archive_ref ?? null;
+  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null,
+    message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
+  const actions: HistoryActions = {
+    setKeyId: keyId => patch({ keyId }),
+    chooseKey: () => request(async () => archiveAnswer(await historyKeyChoose(current.current.keyId))),
+    chooseArchive: () => request(async () => archiveAnswer(await historyArchiveChoose())),
+    chooseSchema: schemaRef => request(async () => {
+      const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
+      return { schemaRef, parameters: parameters.parameters, traces: traces.traces, values: {}, preflight: null, startRejection: null,
+        notHistorical: parameters.rejection !== null || traces.rejection !== null };
+    }),
+    setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null }),
+    setSubmissionId: submissionId => patch({ submissionId, preflight: null }),
+    check: () => request(async () => {
+      const { schemaRef, submissionId } = current.current;
+      const archive = archiveRef();
+      if (schemaRef === null || archive === null) return;
+      const preflight = await historyNamespaceCheck(schemaRef, archive, submissionId, namespaceValues(current.current));
+      return { preflight, message: preflight.rejection === null ? null : { text: rejectionText(preflight.rejection), alert: true } };
+    }),
+    chooseInput: traceId => request(async () => {
+      const { schemaRef, traces } = current.current;
+      if (schemaRef === null || traces === null) return;
+      const choice = await historyInputChoose(schemaRef, traceId);
+      if (choice.disposition === "cancelled") return { message: { text: "Scelta annullata: resta il file scelto prima, se c’era.", alert: false } };
+      return { traces: traces.map(trace => trace.trace_id === traceId ? { ...trace, input: choice.input } : trace) };
+    }),
+    setPolicy: policy => patch({ policy }),
+    start: () => request(async () => {
+      const state = current.current;
+      const archive = archiveRef();
+      if (state.schemaRef === null || archive === null || state.policy === null) return;
+      const started = await historyRunStart(state.schemaRef, archive, state.submissionId, namespaceValues(state), state.policy);
+      // The policy is not remembered: the next run asks for it again.
+      if (started.run === null) {
+        const listed = started.rejection === "consent_required" ? await listing(archive) : {};
+        return { ...listed, policy: null, startRejection: started.rejection, message: { text: rejectionText(started.rejection), alert: true } };
+      }
+      return { policy: null, startRejection: null, candidate: null, run: await historyRunState() };
+    }),
+    interrupt: () => request(async () => {
+      const run = current.current.run?.run;
+      if (run == null) return;
+      const answer = await validationCancel(run);
+      if (answer === "too_late") return { message: { text: "La run attende una decisione: per chiuderla abbandona il candidato.", alert: false } };
+    }),
+    abandon: () => request(async () => {
+      const shown = current.current.candidate;
+      if (shown === null || shown.candidate === null) return;
+      return { candidate: await historyCandidateDecide(shown.candidate, shown.review.confirmation, "abandon") };
+    }),
+    moreOrigins: offset => request(async () => {
+      const archive = archiveRef();
+      if (archive !== null) return { origins: await historyOriginsPage(archive, offset) };
+    }),
+    attest: (origin, form) => request(async () => {
+      const archive = archiveRef();
+      if (archive === null) return;
+      const answer = await historyOriginAttest(archive, origin.origin_ref, { year: Number(form.year), quarter: Number(form.quarter),
+        reference: form.reference, responsible: form.responsible, evidence_sha256: form.evidence_sha256 });
+      const message = answer.outcome === "rejected" ? { text: rejectionText(answer.rejection), alert: true }
+        : { text: answer.outcome === "attested" ? "Origine attestata: vale per la prossima run dello stesso ambito." : "Attestazione annullata.", alert: false };
+      return { message, origins: await historyOriginsPage(archive, current.current.origins?.offset ?? "0") };
+    }),
+    withdraw: origin => request(async () => {
+      const archive = archiveRef();
+      if (archive === null) return;
+      await historyOriginWithdraw(archive, origin.origin_ref);
+      return { origins: await historyOriginsPage(archive, current.current.origins?.offset ?? "0"),
+        message: { text: "Attestazione ritirata: l’evento torna da attestare.", alert: false } };
+    }),
+    consent: confirmation => request(async () => {
+      const archive = archiveRef();
+      const omission = current.current.omissions?.omission;
+      if (archive === null || omission == null) return;
+      const omissions = await historyOmissionsConsent(archive, omission.omission_ref, confirmation);
+      return { omissions, message: omissions.rejection === null
+        ? { text: "Consenso registrato per i tracciati elencati: avvia di nuovo la run, che resterà parziale.", alert: false }
+        : { text: rejectionText(omissions.rejection), alert: true } };
+    }),
+  };
+  return [model, actions];
+}
+
+/** Errors of a history request; a stale or refused request leaves Rust unchanged. */
+export function historyErrorText(error: unknown): string {
+  if (error instanceof IpcError) {
+    if (error.code === "IPC_BUSY") return "Il servizio è occupato (un’altra analisi o un dialogo aperto). Riprova quando ha finito.";
+    if (error.code === "IPC_STALE_CONTEXT") return "Il riferimento mostrato non è più quello del servizio: aggiorna la sezione e riprova.";
+    if (error.code === "IPC_INVALID_STATE") return "Operazione non consentita nello stato attuale: controlla archivio, input e run in corso.";
+    if (error.code === "IPC_TECHNICAL_FAILURE") return "Errore tecnico del servizio locale. Riprova; se il problema resta, chiudi e riapri Lintra.";
+  }
+  return errorText(error);
+}
+
+/** Namespace values and submission ID in the syntax of the wire; domains,
+ * period and binding are checked by Rust. */
+export function namespaceProblem(parameters: NamespaceParameter[], values: Record<string, string>, submissionId: string): string | null {
+  for (const parameter of parameters) {
+    const text = values[parameter.parameter_id] ?? "";
+    if (text === "") return "Compila tutti i parametri del namespace.";
+    if (parameter.value_kind === "integer" && !integerText(text)) return `«${parameter.parameter_id}» deve essere un numero intero.`;
+  }
+  return identifierProblem(submissionId, "l’ID di invio");
+}
+
+/** Fields the operator must fill before Rust is asked to start; Rust checks
+ * them again (binding, inputs, keys). Returns the first thing missing. */
+export function missingForStart(input: { archiveRef: string | null; parameters: NamespaceParameter[] | null; values: Record<string, string>;
+  submissionId: string; traces: HistoryTrace[] | null; policy: ReferencePolicy | null }): string | null {
+  if (input.archiveRef === null) return "Scegli chiave e archivio.";
+  if (input.parameters === null || input.traces === null) return "Scegli uno schema con profilo storico.";
+  const namespace = namespaceProblem(input.parameters, input.values, input.submissionId);
+  if (namespace !== null) return namespace;
+  if (!input.traces.some(trace => trace.input !== null)) return "Scegli almeno un file di input.";
+  if (input.policy === null) return "Scegli la politica per i dati di riferimento di questa run.";
+  return null;
+}
+
+function namespaceValues(model: HistoryModel) {
+  return (model.parameters ?? []).map(parameter => ({ parameter_id: parameter.parameter_id, kind: parameter.value_kind,
+    text: model.values[parameter.parameter_id] ?? "" }));
+}
+
+/** The section. Presentational: everything comes from the model. */
+export function HistoryView({ model, actions }: { model: HistoryModel; actions: HistoryActions }) {
+  const active = runActive(model.run);
+  const locked = model.pending || active;
+  const archive = model.archive?.archive ?? null;
+  const missing = missingForStart({ archiveRef: archive?.archive_ref ?? null, parameters: model.parameters, values: model.values,
+    submissionId: model.submissionId, traces: model.traces, policy: model.policy });
+  const keyProblem = identifierProblem(model.keyId, "il Key ID");
+  const namespace = model.parameters === null ? null : archive === null ? "Scegli prima chiave e archivio."
+    : namespaceProblem(model.parameters, model.values, model.submissionId);
+  return <div className="history-layout">
+    <div className="history-setup">
+      {model.message && <p className="selection-status" role={model.message.alert ? "alert" : "status"}>{model.message.text}</p>}
+      <Card className="history-card" aria-labelledby="history-archive">
+        <h2 id="history-archive">Chiave e archivio</h2>
+        <div className="fields">
+          <div className="field">
+            <label htmlFor="history-key-id">Key ID</label>
+            <input id="history-key-id" type="text" value={model.keyId} spellCheck={false} autoComplete="off" readOnly={locked}
+              aria-describedby="history-key-note" onChange={event => actions.setKeyId(event.target.value)} />
+            <p id="history-key-note" className="sample-note">{keyProblem ?? "Il nome della chiave, non la chiave: il file si sceglie nel dialogo di sistema."}</p>
+          </div>
+        </div>
+        <div className="history-actions">
+          <Button aria-disabled={locked || keyProblem !== null} onClick={() => { if (!locked && keyProblem === null) actions.chooseKey(); }}>
+            {model.archive?.key ? "Scegli un’altra chiave" : "Scegli il file della chiave"}</Button>
+          <Button aria-disabled={locked || !model.archive?.key} onClick={() => { if (!locked && model.archive?.key) actions.chooseArchive(); }}>
+            {archive ? "Scegli un altro archivio" : "Scegli l’archivio"}</Button>
+        </div>
+        <p className="selection-status" role="status">{archive
+          ? `Archivio verificato con la chiave «${model.archive?.key?.key_id}» (formato ${archive.storage_format}).`
+          : model.archive?.key ? `Chiave «${model.archive.key.key_id}» caricata: scegli l’archivio.` : "Nessuna chiave caricata."}</p>
+      </Card>
+
+      <Card className="history-card" aria-labelledby="history-namespace">
+        <h2 id="history-namespace">Schema e namespace</h2>
+        <div className="fields">
+          <div className="field">
+            <label htmlFor="history-schema">Schema</label>
+            <select id="history-schema" value={model.schemaRef ?? ""} disabled={locked || model.schemas === null}
+              onChange={event => { if (event.target.value !== "") actions.chooseSchema(event.target.value); }}>
+              <option value="">{model.schemas === null ? "Caricamento…" : "Scegli uno schema"}</option>
+              {(model.schemas ?? []).map(schema => <option key={schema.schema_ref} value={schema.schema_ref}>
+                {schema.flow_id} · {schema.schema_version}</option>)}
+            </select>
+          </div>
+          {(model.parameters ?? []).map(parameter => {
+            const id = `history-parameter-${parameter.parameter_id}`;
+            return <div className="field" key={parameter.parameter_id}>
+              <label htmlFor={id}>{parameter.parameter_id} ({parameter.value_kind === "integer" ? "numero intero" : "testo"})</label>
+              <input id={id} type="text" value={model.values[parameter.parameter_id] ?? ""} spellCheck={false} autoComplete="off"
+                inputMode={parameter.value_kind === "integer" ? "numeric" : "text"} readOnly={locked}
+                onChange={event => actions.setValue(parameter.parameter_id, event.target.value)} />
+            </div>;
+          })}
+          {model.parameters && <div className="field">
+            <label htmlFor="history-submission">ID di invio</label>
+            <input id="history-submission" type="text" value={model.submissionId} spellCheck={false} autoComplete="off" readOnly={locked}
+              onChange={event => actions.setSubmissionId(event.target.value)} />
+          </div>}
+        </div>
+        {model.notHistorical && <p className="selection-status" role="alert">{rejectionText("not_historical")}</p>}
+        {model.parameters && <div className="history-actions">
+          <Button aria-disabled={locked || namespace !== null} aria-describedby="history-namespace-note"
+            onClick={() => { if (!locked && namespace === null) actions.check(); }}>Verifica namespace</Button>
+          <p id="history-namespace-note" className="sample-note">{namespace ?? "Rust lega i valori al namespace e legge la generazione di base."}</p>
+        </div>}
+        {model.preflight?.preflight && <dl className="selection-summary" aria-label="Verifica del namespace">
+          <dt>Periodo</dt><dd>{model.preflight.preflight.year} · trimestre {model.preflight.preflight.quarter}</dd>
+          <dt>Generazione di base</dt><dd>{model.preflight.preflight.base_generation ?? "Primo snapshot del namespace"}</dd>
+        </dl>}
+      </Card>
+
+      {model.traces && <Card className="history-card" aria-labelledby="history-inputs">
+        <h2 id="history-inputs">Tracciati</h2>
+        <p>Un tracciato senza file è assente: la run lo chiede con il consenso PROCEED e resta parziale.</p>
+        <ul className="history-traces">
+          {model.traces.map(trace => <li key={trace.trace_id}>
+            <div>
+              <h3>Tracciato {trace.trace_id}</h3>
+              <p className="selection-status">{trace.input ? inputText(trace.input) : "Nessun file scelto."}</p>
+            </div>
+            <Button size="sm" aria-disabled={locked} aria-label={`${trace.input ? "Scegli un altro file" : "Scegli il file"} per il tracciato ${trace.trace_id}`}
+              onClick={() => { if (!locked) actions.chooseInput(trace.trace_id); }}>{trace.input ? "Cambia file" : "Scegli il file"}</Button>
+          </li>)}
+        </ul>
+      </Card>}
+
+      {model.traces && <Card className="history-card" aria-labelledby="history-start">
+        <h2 id="history-start">Avvio</h2>
+        <fieldset className="history-policy" disabled={locked}>
+          <legend>Dati di riferimento per questa run</legend>
+          {POLICIES.map(policy => <label key={policy.id}>
+            <input type="radio" name="history-policy" value={policy.id} checked={model.policy === policy.id}
+              onChange={() => actions.setPolicy(policy.id)} />
+            <span><strong>{policy.label}</strong> {policy.note}</span>
+          </label>)}
+        </fieldset>
+        <div className="history-actions">
+          <Button variant="primary" aria-disabled={locked || missing !== null} aria-describedby="history-start-note"
+            onClick={() => { if (!locked && missing === null) actions.start(); }}>Avvia run storica</Button>
+          {model.run?.phase === "running" && <Button onClick={actions.interrupt} aria-disabled={model.pending}>Interrompi</Button>}
+        </div>
+        <p id="history-start-note" className="selection-status" role="status">{active ? "Una run storica è in corso." : missing ?? "Pronta per l’avvio."}</p>
+      </Card>}
+    </div>
+
+    <div className="history-detail">
+      <RunPanel model={model} onAbandon={actions.abandon} />
+      <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
+      <OriginsPanel origins={model.origins} pending={model.pending} onMore={actions.moreOrigins} onAttest={actions.attest} onWithdraw={actions.withdraw} />
+    </div>
+  </div>;
+}
+
+function inputText(input: InputPreviewDto): string {
+  const size = `${BigInt(input.file_size).toLocaleString("it-IT")} byte`;
+  return input.reached_eof ? `File scelto: ${size}.` : `File scelto: ${size} (anteprima su un campione).`;
+}
+
+/** Outcome and gating of the run. The approvable flag is the core's. */
+function RunPanel({ model, onAbandon }: { model: HistoryModel; onAbandon: () => void }) {
+  const run = model.run;
+  if (run === null || run.run === null) return <Card className="history-card" aria-labelledby="history-run">
+    <h2 id="history-run">Esito della run</h2>
+    <p>Nessuna run storica in questa sessione.</p>
+  </Card>;
+  const outcome = run.outcome;
+  const review = model.candidate?.review ?? null;
+  const awaiting = run.phase === "awaiting_decision";
+  return <Card className="history-card" aria-labelledby="history-run">
+    <h2 id="history-run">Esito della run</h2>
+    {run.phase === "running" && <><p role="status">Run in corso…</p><progress aria-label="Run storica in corso" /></>}
+    {run.rejection && <p role="alert" className="selection-status">{rejectionText(run.rejection)}</p>}
+    {outcome && <>
+      <p className="history-verdict">
+        {outcome.approvable ? <Badge tone="success">Candidato ammissibile</Badge> : <Badge tone="error">Non approvabile</Badge>}
+        <Badge tone={outcome.status === "completed_invalid" ? "error" : outcome.status === "cancelled" ? "warn" : "neutral"}>{STATUS_LABELS[outcome.status]}</Badge>
+        <Badge tone={outcome.completeness === "complete" ? "neutral" : "warn"}>{outcome.completeness === "complete" ? "Completa" : "Parziale"}</Badge>
+      </p>
+      {!outcome.approvable && <ul className="history-facts" aria-label="Perché non è approvabile">
+        {blockingFacts(outcome).map(fact => <li key={fact}>{fact}</li>)}
+      </ul>}
+      <table className="history-table">
+        <caption>Tracciati della run</caption>
+        <thead><tr><th scope="col">Tracciato</th><th scope="col">Presenza</th><th scope="col">Record</th></tr></thead>
+        <tbody>{outcome.traces.map(trace => <tr key={trace.trace_id}>
+          <td>{trace.trace_id}</td>
+          <td><Badge tone={trace.presence === "present" ? "neutral" : "warn"}>{trace.presence === "present" ? "Presente" : "Assente"}</Badge></td>
+          <td>{trace.records ?? "—"}</td>
+        </tr>)}</tbody>
+      </table>
+      {outcome.candidate && <>
+        <h3>Candidato</h3>
+        <dl aria-label="Variazioni del candidato">
+          <dt>Inseriti</dt><dd>{outcome.candidate.audit.inserted}</dd>
+          <dt>Aggiornati</dt><dd>{outcome.candidate.audit.updated}</dd>
+          <dt>Scomparsi</dt><dd>{outcome.candidate.audit.disappeared}</dd>
+          <dt>Riattivati</dt><dd>{outcome.candidate.audit.reactivated}</dd>
+          <dt>Invariati</dt><dd>{outcome.candidate.audit.unchanged}</dd>
+          <dt>Origini attestate</dt><dd>{outcome.candidate.origins.length}</dd>
+          {review && <><dt>Revisione</dt><dd>{review.candidate_revision} (base {review.base_generation ?? "nessuna"})</dd></>}
+        </dl>
+        {outcome.candidate.state === "already_committed" && <p>Questo snapshot è già nell’archivio: nulla da approvare.</p>}
+      </>}
+    </>}
+    {awaiting && <>
+      <p className="selection-status">L’approvazione non è disponibile in questa versione: il candidato può solo essere abbandonato, e l’archivio resta com’è.</p>
+      <div className="history-actions">
+        <Button aria-disabled={model.pending || model.candidate?.candidate == null}
+          onClick={() => { if (!model.pending && model.candidate?.candidate) onAbandon(); }}>Abbandona candidato</Button>
+      </div>
+    </>}
+    {run.decision && <p role="status" className="selection-status">{DECISIONS[run.decision]}</p>}
+  </Card>;
+}
+
+/** Traces Rust found absent and the PROCEED consent for exactly those. */
+function OmissionsPanel({ omissions, pending, onConsent }: { omissions: Omissions | null; pending: boolean; onConsent: (confirmation: string) => void }) {
+  const [text, setText] = useState("");
+  const omission = omissions?.omission ?? null;
+  if (omission === null) return null;
+  return <Card className="history-card" aria-labelledby="history-omissions">
+    <h2 id="history-omissions">Tracciati assenti</h2>
+    <p>Rust ha trovato assenti: <strong>{omission.traces.join(", ")}</strong>. Con il consenso la run procede ma resta parziale e non approvabile.</p>
+    {omission.consent ? <p role="status"><Badge tone="accent">Consenso registrato</Badge></p> : <>
+      <div className="field">
+        <label htmlFor="history-proceed">Scrivi PROCEED per confermare</label>
+        <input id="history-proceed" type="text" value={text} spellCheck={false} autoComplete="off" onChange={event => setText(event.target.value)} />
+      </div>
+      <div className="history-actions">
+        <Button aria-disabled={pending || text === ""} onClick={() => { if (!pending && text !== "") { onConsent(text); setText(""); } }}>Registra consenso</Button>
+      </div>
+    </>}
+  </Card>;
+}
+
+const EMPTY_FORM: AttestForm = { year: "", quarter: "", reference: "", responsible: "", evidence_sha256: "" };
+
+/** Events without a C1 origin, published by the run, and their attestations. */
+function OriginsPanel({ origins, pending, onMore, onAttest, onWithdraw }: { origins: OriginsPage | null; pending: boolean;
+  onMore: (offset: string) => void; onAttest: (origin: MissingOrigin, form: AttestForm) => void; onWithdraw: (origin: MissingOrigin) => void }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [form, setForm] = useState<AttestForm>(EMPTY_FORM);
+  if (origins === null || origins.period === null) return null;
+  const chosen = origins.entries.find(entry => entry.origin_ref === selected) ?? null;
+  const field = (name: keyof AttestForm, label: string) => <div className="field">
+    <label htmlFor={`history-attest-${name}`}>{label}</label>
+    <input id={`history-attest-${name}`} type="text" value={form[name]} spellCheck={false} autoComplete="off"
+      inputMode={name === "year" || name === "quarter" ? "numeric" : "text"}
+      onChange={event => setForm({ ...form, [name]: event.target.value })} />
+  </div>;
+  const problem = attestProblem(form);
+  return <Card className="history-card" aria-labelledby="history-origins">
+    <h2 id="history-origins">Eventi senza origine</h2>
+    <p>Periodo della run: {origins.period.year} · trimestre {origins.period.quarter}. I valori dell’evento compaiono solo nella conferma nativa.</p>
+    {origins.entries.length === 0 ? <p>Nessun evento da attestare.</p> : <table className="history-table">
+      <caption>Eventi da {BigInt(origins.offset) + 1n}</caption>
+      <thead><tr><th scope="col">Collegamento</th><th scope="col">Tracciato</th><th scope="col">Righe</th><th scope="col">Stato</th><th scope="col"><span className="sr-only">Azioni</span></th></tr></thead>
+      <tbody>{origins.entries.map(entry => <tr key={entry.origin_ref}>
+        <td>{entry.join_id}</td><td>{entry.trace_id}</td>
+        <td>{entry.lines.join(", ")}{BigInt(entry.line_count) > BigInt(entry.lines.length) ? ` (${entry.line_count} in tutto)` : ""}</td>
+        <td>{entry.attestation ? <Badge tone="success">Attestato</Badge> : <Badge tone="warn">Da attestare</Badge>}</td>
+        <td>{entry.attestation
+          ? <Button size="sm" aria-disabled={pending} onClick={() => { if (!pending) onWithdraw(entry); }}>Ritira</Button>
+          : <Button size="sm" aria-pressed={entry.origin_ref === selected} onClick={() => { setSelected(entry.origin_ref); setForm(EMPTY_FORM); }}>Attesta</Button>}</td>
+      </tr>)}</tbody>
+    </table>}
+    {origins.has_more && <Button size="sm" aria-disabled={pending} onClick={() => { if (!pending) onMore(origins.next_offset); }}>Eventi successivi</Button>}
+    {chosen && !chosen.attestation && <form className="history-attest" aria-label={`Attestazione dell’evento alle righe ${chosen.lines.join(", ")}`}
+      onSubmit={event => { event.preventDefault(); if (!pending && problem === null) { onAttest(chosen, form); setSelected(null); } }}>
+      <div className="fields">
+        {field("year", "Anno d’origine")}
+        {field("quarter", "Trimestre d’origine (1–4)")}
+        {field("reference", "Riferimento del documento")}
+        {field("responsible", "Responsabile")}
+        {field("evidence_sha256", "SHA-256 del documento")}
+      </div>
+      <p id="history-attest-note">{problem ?? "Lintra apre la scelta del documento, ne controlla lo SHA-256 e mostra l’evento in una conferma nativa."}</p>
+      <div className="history-actions">
+        <Button type="submit" variant="primary" aria-disabled={pending || problem !== null} aria-describedby="history-attest-note">Scegli il documento e attesta</Button>
+        <Button type="button" variant="ghost" onClick={() => setSelected(null)}>Annulla</Button>
+      </div>
+    </form>}
+  </Card>;
+}

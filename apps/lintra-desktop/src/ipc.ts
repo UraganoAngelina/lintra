@@ -60,6 +60,11 @@ type RequestPayloads = {
   history_origin_withdraw: { schemaVersion: 1; archive_ref: string; origin_ref: string };
   history_omissions_state: { schemaVersion: 1; archive_ref: string };
   history_omissions_consent: { schemaVersion: 1; archive_ref: string; omission_ref: string; confirmation: string };
+  history_run_traces: { schemaVersion: 1; schema_ref: string };
+  history_input_choose: { schemaVersion: 1; schema_ref: string; trace_id: string };
+  history_run_start: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
+    values: NamespaceWire[]; reference_policy: ReferencePolicy };
+  history_run_state: { schemaVersion: 1 };
 };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
@@ -169,7 +174,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -325,14 +330,20 @@ export async function planInputChoose(planRef: string, traceRef: string): Promis
   if (dto.trace_ref !== traceRef || (dto.disposition !== "selected" && dto.disposition !== "cancelled")) invalid();
   let preview: InputPreviewDto | null = null;
   if (dto.disposition === "selected") {
-    const raw = object(dto.preview); version(raw);
-    exact(raw, ["schemaVersion", "file_size", "sampled_bytes", "lf", "crlf", "lone_cr", "reached_eof"]);
-    if (typeof raw.reached_eof !== "boolean" || dto.plan_ref === planRef) invalid();
-    preview = { schemaVersion: 1, file_size: unsigned(raw.file_size), sampled_bytes: unsigned(raw.sampled_bytes),
-      lf: unsigned(raw.lf), crlf: unsigned(raw.crlf), lone_cr: unsigned(raw.lone_cr), reached_eof: raw.reached_eof };
+    preview = readInputPreview(dto.preview);
+    if (dto.plan_ref === planRef) invalid();
   } else if (dto.preview !== null || dto.plan_ref !== planRef) invalid();
   return { schemaVersion: 1, plan_ref: opaque(dto.plan_ref), trace_ref: traceRef, disposition: dto.disposition,
     assigned_input_count: unsigned(dto.assigned_input_count), preview };
+}
+
+/** Counters of a chosen input (plan and historical run); never bytes or path. */
+function readInputPreview(value: unknown): InputPreviewDto {
+  const raw = object(value); version(raw);
+  exact(raw, ["schemaVersion", "file_size", "sampled_bytes", "lf", "crlf", "lone_cr", "reached_eof"]);
+  if (typeof raw.reached_eof !== "boolean") invalid();
+  return { schemaVersion: 1, file_size: unsigned(raw.file_size), sampled_bytes: unsigned(raw.sampled_bytes),
+    lf: unsigned(raw.lf), crlf: unsigned(raw.crlf), lone_cr: unsigned(raw.lone_cr), reached_eof: raw.reached_eof };
 }
 
 /** Wire syntax of an integer parameter (FULL.md: exact text, parsed by Rust
@@ -1107,16 +1118,21 @@ export async function historyNamespaceParameters(schemaRef: string): Promise<Nam
       value_kind: oneOf(parameter.value_kind, ["text", "integer"] as const) };
   }) };
 }
-export async function historyNamespaceCheck(schemaRef: string, archiveRef: string, submissionId: string, values: NamespaceValue[]): Promise<NamespacePreflight> {
-  opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
+type NamespaceWire = { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } };
+/** Namespace values as the wire carries them, each ID once; domains are Rust's. */
+function namespaceWire(values: NamespaceValue[]): NamespaceWire[] {
   if (!Array.isArray(values) || values.length > 32 || new Set(values.map(v => v.parameter_id)).size !== values.length) invalid();
-  const wire = values.map(value => {
+  return values.map(value => {
     exact(object(value), ["parameter_id", "kind", "text"]);
     boundedText(value.parameter_id);
     if ((value.kind !== "text" && value.kind !== "integer") || typeof value.text !== "string") invalid();
     if (value.kind === "integer" && !integerText(value.text)) invalid();
     return { schemaVersion: 1 as const, parameter_id: value.parameter_id, value: { schemaVersion: 1 as const, kind: value.kind, text: value.text } };
   });
+}
+export async function historyNamespaceCheck(schemaRef: string, archiveRef: string, submissionId: string, values: NamespaceValue[]): Promise<NamespacePreflight> {
+  opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
+  const wire = namespaceWire(values);
   const dto = versioned(await exchange("history_namespace_check", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
     submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"]);
   if (dto.preflight === null) return { schemaVersion: 1, preflight: null, rejection: oneOf(dto.rejection, NAMESPACE_REJECTIONS) };
@@ -1242,4 +1258,125 @@ export async function historyOmissionsConsent(archiveRef: string, omissionRef: s
     omission_ref: omissionRef, confirmation }), archiveRef, ["confirmation_mismatch"]);
   if (result.omission?.omission_ref !== omissionRef || (result.rejection === null && !result.omission.consent)) invalid();
   return result;
+}
+
+// U-CAD-05: inputs, run, preview facts and gating of the historical run.
+// Inputs come from the native picker Rust opens; the renderer names a trace
+// of the schema and never handles a path. Gating is the core's: only a
+// Preview is approvable, and approval itself arrives with U-CAD-06.
+export type ReferencePolicy = "strict" | "continue_with_available_evidence";
+export type HistoryTrace = { schemaVersion: 1; trace_id: string; input: InputPreviewDto | null };
+export type HistoryTraces =
+  | { schemaVersion: 1; schema_ref: string; traces: HistoryTrace[]; rejection: null }
+  | { schemaVersion: 1; schema_ref: string; traces: null; rejection: "not_historical" };
+export type HistoryInputChoice = { schemaVersion: 1; schema_ref: string; trace_id: string; disposition: "selected" | "cancelled"; input: InputPreviewDto | null };
+const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required"] as const;
+export type HistoryStartRejection = typeof START_REJECTIONS[number];
+export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
+const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict"] as const;
+export type HistoryRunRejection = typeof RUN_REJECTIONS[number];
+export type HistoryAudit = { schemaVersion: 1; inserted: string; updated: string; disappeared: string; reactivated: string; unchanged: string };
+export type HistoryOriginReview = { schemaVersion: 1; year: number; quarter: number; reference: string; responsible: string; evidence_sha256: string; recorded_at: string };
+export type HistoryCandidateFacts = { schemaVersion: 1; state: "validated" | "already_committed"; audit: HistoryAudit; origins: HistoryOriginReview[] };
+export type HistoryTraceFacts = { schemaVersion: 1; trace_id: string; presence: "present" | "absent"; records: string | null };
+export type HistoryOutcome = {
+  schemaVersion: 1; approvable: boolean; status: "completed_valid" | "completed_invalid" | "cancelled"; completeness: "complete" | "partial";
+  truncated: boolean; non_definitive: boolean; unknown_evaluations: string; skipped_evaluations: string;
+  reference_completeness: "complete" | "partial" | null; missing_origins: string; traces: HistoryTraceFacts[];
+  candidate: HistoryCandidateFacts | null;
+};
+export type HistoryDecision = "abandoned" | "cancelled" | "approval_unavailable";
+export type HistoryRunState =
+  | { schemaVersion: 1; run: null; archive_ref: null; phase: null; rejection: null; outcome: null; decision: null }
+  | { schemaVersion: 1; run: RunRef; archive_ref: string; phase: "running" | "awaiting_decision" | "finished";
+      rejection: HistoryRunRejection | null; outcome: HistoryOutcome | null; decision: HistoryDecision | null };
+
+/** Traces of the schema's historical profile and the input chosen for each. */
+export async function historyRunTraces(schemaRef: string): Promise<HistoryTraces> {
+  opaque(schemaRef);
+  const dto = versioned(await exchange("history_run_traces", { schemaVersion: 1, schema_ref: schemaRef }),
+    ["schemaVersion", "schema_ref", "traces", "rejection"]);
+  if (dto.schema_ref !== schemaRef) invalid();
+  if (dto.traces === null) return { schemaVersion: 1, schema_ref: schemaRef, traces: null, rejection: oneOf(dto.rejection, ["not_historical"] as const) };
+  if (dto.rejection !== null || !Array.isArray(dto.traces) || dto.traces.length === 0) invalid();
+  const traces = dto.traces.map(value => {
+    const trace = versioned(value, ["schemaVersion", "trace_id", "input"]);
+    return { schemaVersion: 1 as const, trace_id: schemaId(trace.trace_id), input: nullable(trace.input, readInputPreview) };
+  });
+  if (new Set(traces.map(t => t.trace_id)).size !== traces.length) invalid();
+  return { schemaVersion: 1, schema_ref: schemaRef, traces, rejection: null };
+}
+/** Opens the native file dialog for one trace; Annulla keeps the earlier choice. */
+export async function historyInputChoose(schemaRef: string, traceId: string): Promise<HistoryInputChoice> {
+  opaque(schemaRef); boundedText(traceId);
+  const dto = versioned(await exchange("history_input_choose", { schemaVersion: 1, schema_ref: schemaRef, trace_id: traceId }),
+    ["schemaVersion", "schema_ref", "trace_id", "disposition", "input"]);
+  if (dto.schema_ref !== schemaRef || dto.trace_id !== traceId) invalid();
+  const disposition = oneOf(dto.disposition, ["selected", "cancelled"] as const);
+  const input = disposition === "selected" ? readInputPreview(dto.input) : nullable(dto.input, () => invalid());
+  return { schemaVersion: 1, schema_ref: schemaRef, trace_id: traceId, disposition, input };
+}
+/** Binds the run like the namespace check, then starts it in Rust. Absent
+ * traces without the exact PROCEED consent start nothing: consent_required. */
+export async function historyRunStart(schemaRef: string, archiveRef: string, submissionId: string, values: NamespaceValue[],
+  policy: ReferencePolicy): Promise<HistoryRunStart> {
+  opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
+  if (policy !== "strict" && policy !== "continue_with_available_evidence") invalid();
+  const dto = versioned(await exchange("history_run_start", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
+    submission_id: submissionId, values: namespaceWire(values), reference_policy: policy }), ["schemaVersion", "run", "rejection"]);
+  if (dto.run === null) return { schemaVersion: 1, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
+  if (dto.rejection !== null) invalid();
+  return { schemaVersion: 1, run: readRun(dto.run), rejection: null };
+}
+function readHistoryOutcome(value: unknown): HistoryOutcome {
+  const dto = versioned(value, ["schemaVersion", "approvable", "status", "completeness", "truncated", "non_definitive",
+    "unknown_evaluations", "skipped_evaluations", "reference_completeness", "missing_origins", "traces", "candidate"]);
+  if (typeof dto.approvable !== "boolean" || typeof dto.truncated !== "boolean" || typeof dto.non_definitive !== "boolean"
+      || !Array.isArray(dto.traces) || dto.traces.length === 0) invalid();
+  const traces = dto.traces.map(item => {
+    const trace = versioned(item, ["schemaVersion", "trace_id", "presence", "records"]);
+    const presence = oneOf(trace.presence, ["present", "absent"] as const);
+    const records = nullable(trace.records, unsigned);
+    if (presence === "absent" && records !== null) invalid();
+    return { schemaVersion: 1 as const, trace_id: schemaId(trace.trace_id), presence, records };
+  });
+  const candidate = nullable(dto.candidate, item => {
+    const c = versioned(item, ["schemaVersion", "state", "audit", "origins"]);
+    const a = versioned(c.audit, ["schemaVersion", "inserted", "updated", "disappeared", "reactivated", "unchanged"]);
+    if (!Array.isArray(c.origins)) invalid();
+    return { schemaVersion: 1 as const, state: oneOf(c.state, ["validated", "already_committed"] as const),
+      audit: { schemaVersion: 1 as const, inserted: unsigned(a.inserted), updated: unsigned(a.updated), disappeared: unsigned(a.disappeared),
+        reactivated: unsigned(a.reactivated), unchanged: unsigned(a.unchanged) },
+      origins: c.origins.map(raw => {
+        const o = versioned(raw, ["schemaVersion", "year", "quarter", "reference", "responsible", "evidence_sha256", "recorded_at"]);
+        return { schemaVersion: 1 as const, year: period(o.year, 1, 9999), quarter: period(o.quarter, 1, 4),
+          reference: attestationText(o.reference), responsible: attestationText(o.responsible),
+          evidence_sha256: hex64(o.evidence_sha256), recorded_at: attestationText(o.recorded_at) };
+      }) };
+  });
+  // Only a core Preview is a candidate, and only a candidate is approvable.
+  if (dto.approvable !== (candidate !== null)) invalid();
+  return { schemaVersion: 1, approvable: dto.approvable,
+    status: oneOf(dto.status, ["completed_valid", "completed_invalid", "cancelled"] as const),
+    completeness: oneOf(dto.completeness, ["complete", "partial"] as const), truncated: dto.truncated,
+    non_definitive: dto.non_definitive, unknown_evaluations: unsigned(dto.unknown_evaluations), skipped_evaluations: unsigned(dto.skipped_evaluations),
+    reference_completeness: nullable(dto.reference_completeness, item => oneOf(item, ["complete", "partial"] as const)),
+    missing_origins: unsigned(dto.missing_origins), traces, candidate };
+}
+/** The current historical run: phase, facts of its outcome and what ended it. */
+export async function historyRunState(): Promise<HistoryRunState> {
+  const dto = versioned(await exchange("history_run_state", { schemaVersion: 1 }),
+    ["schemaVersion", "run", "archive_ref", "phase", "rejection", "outcome", "decision"]);
+  if (dto.run === null) {
+    if (dto.archive_ref !== null || dto.phase !== null || dto.rejection !== null || dto.outcome !== null || dto.decision !== null) invalid();
+    return { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null };
+  }
+  const phase = oneOf(dto.phase, ["running", "awaiting_decision", "finished"] as const);
+  const outcome = nullable(dto.outcome, readHistoryOutcome);
+  const decision = nullable(dto.decision, item => oneOf(item, ["abandoned", "cancelled", "approval_unavailable"] as const));
+  // A decision ends a finished preview; a run awaits one only with a candidate.
+  if ((decision !== null && (phase !== "finished" || outcome?.candidate == null))
+      || (phase === "awaiting_decision" && outcome?.candidate == null)) invalid();
+  return { schemaVersion: 1, run: readRun(dto.run), archive_ref: hex32(dto.archive_ref), phase,
+    rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision };
 }

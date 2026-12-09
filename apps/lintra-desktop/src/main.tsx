@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { appInfo, clientReady, errorText, type AppInfo } from "./ipc";
+import { appInfo, clientReady, errorText, type AppInfo, type RunRef } from "./ipc";
 import { AppShell, type ServiceState } from "./AppShell";
 import { AnalysisForm, useAnalysisSelection } from "./AnalysisForm";
 import { RunPanel, useRun } from "./RunPanel";
@@ -8,6 +8,7 @@ import { About, useReportAbout } from "./About";
 import { Results, useDetail, useOverview, useResults } from "./Results";
 import { splitNotices } from "./information";
 import { ExportCard, useExport } from "./Export";
+import { HistoryView, useHistory } from "./History";
 import { DEFAULT_REPORTS, preferredFormat } from "./analysis";
 import { sameRunRef } from "./pages";
 import fontLicense from "../public/fonts/OFL.md?raw";
@@ -54,8 +55,15 @@ function App() {
   // Rust keeps the last published report across cancelled or failed runs;
   // the run screen (T-MIG-P5-06) and Risultati (T-MIG-P7-05) say whose
   // report it is.
-  const reportAvailable = run.report !== null;
-  const report = service.kind === "ready" ? run.report : null;
+  // A historical run (U-CAD-05) publishes its report in the same Rust slot:
+  // Risultati follows whichever of the two was published last.
+  const [historyReport, setHistoryReport] = useState<RunRef | null>(null);
+  const [historyNewest, setHistoryNewest] = useState(false);
+  useEffect(() => { if (run.report !== null) setHistoryNewest(false); }, [run.report?.instance_id, run.report?.run_id]);
+  const [history, historyActions] = useHistory(service.kind === "ready", published => { setHistoryReport(published); setHistoryNewest(true); });
+  const published = historyNewest ? historyReport : run.report;
+  const reportAvailable = published !== null;
+  const report = service.kind === "ready" ? published : null;
   const about = useReportAbout(report, view === "informazioni" || view === "risultati");
   const [results, onPage, onRetry, filters, onFilter] = useResults(report, view === "risultati");
   const [detail, onSelect, onDetailRetry] = useDetail(results.status === "ready" ? results.query_ref : null);
@@ -79,6 +87,7 @@ function App() {
       <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}
+    history={service.kind === "ready" ? <HistoryView model={history} actions={historyActions} /> : null}
     information={<About version={service.kind === "ready" ? service.version : null} selection={selection} report={about} notices={NOTICES} />} />;
 }
 

@@ -301,6 +301,13 @@ impl ResolvedHistoricalSchema {
     pub fn warnings(&self) -> &[crate::SchemaIssue] {
         self.resolved.warnings()
     }
+    /// The executable schema of this resolution, read-only. A desktop adapter
+    /// indexes the report of a snapshot run with it (details, guides,
+    /// domains), as an ordinary run does with `ResolvedSchema::schema`
+    /// (U-CAD-05). It grants no way to replace schema, hash or profile.
+    pub fn schema(&self) -> &Arc<CompiledFlowSchema> {
+        self.resolved.schema()
+    }
     pub(crate) fn resolved(&self) -> &ResolvedSchema {
         &self.resolved
     }

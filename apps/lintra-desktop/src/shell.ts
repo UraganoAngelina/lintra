@@ -2,10 +2,12 @@
 // It holds no validation, report or normative state; those stay in Rust and
 // reach later views through the typed IPC client.
 
-/** Sections of the bar ratified by the Tauri brief; Analisi is the initial one. */
+/** Sections of the bar ratified by the Tauri brief; Analisi is the initial one.
+ * Storico is the historical run of U-CAD-05 (author decision, 9 December 2026). */
 export const VIEWS = [
   { id: "analisi", label: "Analisi" },
   { id: "risultati", label: "Risultati" },
+  { id: "storico", label: "Storico" },
   { id: "informazioni", label: "Informazioni" },
 ] as const;
 export type ViewId = (typeof VIEWS)[number]["id"];

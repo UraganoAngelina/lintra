@@ -12,7 +12,7 @@ import { INITIAL_THEME, INITIAL_VIEW, THEMES, VIEWS, applyTheme, isThemePreferen
 const base = new URL("../", import.meta.url);
 
 test("the bar keeps the ratified sections and starts on Analisi with the system theme", () => {
-  assert.deepEqual(VIEWS.map(view => view.label), ["Analisi", "Risultati", "Informazioni"]);
+  assert.deepEqual(VIEWS.map(view => view.label), ["Analisi", "Risultati", "Storico", "Informazioni"]);
   assert.equal(INITIAL_VIEW, "analisi");
   assert.deepEqual(THEMES.map(theme => theme.id), ["system", "light", "dark"]);
   assert.equal(INITIAL_THEME, "system");

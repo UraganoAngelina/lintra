@@ -327,14 +327,125 @@ Unknown o saltate non diventano mai approvabili.
 | Attestare un evento già attestato; ritirare un'attestazione inesistente | `IPC_INVALID_STATE` |
 | Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
 
+## Run storica, preview e gating (U-CAD-05)
+
+Decisioni dell'autore, 9 dicembre 2026:
+1. nessuna approvazione prima di U-CAD-06: la GUI offre solo l'abbandono, e
+   il worker non scrive mai nell'archivio;
+2. gli input della run hanno un percorso storico separato: piano e
+   `configuration_select` restano invariati (uno schema CAD non diventa mai
+   un piano, U-CAD-03);
+3. la politica dei dati di riferimento si sceglie a ogni run, senza default;
+4. la GUI ha una sezione «Storico» completa.
+
+| Operazione | Payload | Risposta |
+| --- | --- | --- |
+| `history_run_traces` | `schema_ref` | tracce del profilo e input scelti |
+| `history_input_choose` | `schema_ref`, `trace_id` | esito del dialogo nativo |
+| `history_run_start` | `schema_ref`, `archive_ref`, `submission_id`, `values`, `reference_policy` | run avviata o motivo |
+| `history_run_state` | nessun campo oltre `schemaVersion` | stato della run |
+
+**Tracce e input.** `history_run_traces` restituisce le tracce del profilo
+storico nell'ordine del profilo, ciascuna con l'anteprima dell'input scelto
+(gli stessi contatori di `plan_input_choose`) oppure `null`; uno schema
+senza profilo dà `traces: null, rejection: "not_historical"`.
+`history_input_choose` apre il dialogo nativo dei file; un file caricato
+come chiave è `IPC_INVALID_STATE`, Annulla dà `disposition: "cancelled"` e
+lascia la scelta precedente.
+
+```json
+{"schemaVersion":1,"schema_ref":"i_schema_0","traces":[{"schemaVersion":1,"trace_id":"A","input":{"schemaVersion":1,"file_size":"8","sampled_bytes":"8","lf":"1","crlf":"0","lone_cr":"0","reached_eof":true}},{"schemaVersion":1,"trace_id":"B1","input":null}],"rejection":null}
+```
+
+**Avvio.** `values` ha la forma di `history_namespace_check` (al massimo 32,
+ID unici). `reference_policy` è `strict` o
+`continue_with_available_evidence` (`DatasetPreparationPolicy`). Rust, in
+quest'ordine:
+1. rifiuta l'avvio con una run storica attiva (`IPC_BUSY`);
+2. divide le tracce del profilo in presenti (input scelto) e assenti;
+   nessun input è `IPC_INVALID_STATE`;
+3. ricontrolla che nessun input sia la chiave e che ogni input sia ancora
+   leggibile;
+4. lega i valori come `history_namespace_check` (stessi motivi di rifiuto);
+5. se mancano tracce senza il consenso PROCEED per esattamente quelle
+   tracce, pubblica le omissioni (U-CAD-04) e risponde `rejection:
+   "consent_required"` senza avviare nulla;
+6. avvia il worker nello slot di validazione unico dell'istanza (`Jobs`):
+   progresso, annullamento, ack e report come la validazione ordinaria.
+
+```json
+{"schemaVersion":1,"run":{"schemaVersion":1,"instance_id":"…","run_id":"2"},"rejection":null}
+{"schemaVersion":1,"run":null,"rejection":"consent_required"}
+```
+
+Il worker esegue `validate_snapshot_with_missing_origins` sull'archivio
+verificato dal preflight, con attestazioni e consenso dello stesso scope.
+Alla fine pubblica gli eventi senza origine e le tracce assenti per la run
+successiva. Una `Preview` del core va nello slot del candidato
+(`history_candidate_state`) e attende l'operatore. Abbandono, annullamento
+e chiusura dell'app cancellano la preview. Una richiesta di approvazione
+chiude il candidato con `approval_unavailable` e non scrive nulla fino a
+U-CAD-06.
+
+**Stato.** `history_run_state` restituisce la run corrente, oppure tutti i
+campi `null` se non ce n'è:
+
+```json
+{"schemaVersion":1,"run":{…},"archive_ref":"…","phase":"awaiting_decision","rejection":null,
+ "outcome":{"schemaVersion":1,"approvable":true,"status":"completed_valid","completeness":"complete",
+  "truncated":false,"non_definitive":false,"unknown_evaluations":"0","skipped_evaluations":"0",
+  "reference_completeness":"complete","missing_origins":"0",
+  "traces":[{"schemaVersion":1,"trace_id":"A","presence":"present","records":"5"}],
+  "candidate":{"schemaVersion":1,"state":"validated",
+   "audit":{"schemaVersion":1,"inserted":"1","updated":"0","disappeared":"0","reactivated":"0","unchanged":"4"},
+   "origins":[]}},
+ "decision":null}
+```
+
+- `phase`: `running`, `awaiting_decision` (preview in attesta della
+  decisione) o `finished`.
+- `rejection`: un errore del core dopo l'avvio, con i motivi del preflight
+  più `generation_conflict`; il job termina come errore tecnico.
+- `outcome`: fatti aggregati della run, mai record o valori. `approvable` è
+  `true` solo per una `Preview` del core, e solo allora `candidate` non è
+  `null`. Il gating è quindi del core: Unknown, Partial, PROCEED, evidenze
+  di riferimento incomplete e origini mancanti danno `ValidationOnly`, che
+  la GUI mostra con i suoi fatti e senza alcuna decisione. Una traccia
+  assente ha `records: null`.
+- `candidate.origins`: le origini attestate che la preview registrerebbe;
+  `state: "already_committed"` per uno snapshot già nell'archivio.
+- `decision`: `abandoned`, `cancelled` o `approval_unavailable`, solo per
+  una preview conclusa.
+
+Il client rifiuta come `IPC_INVALID_MESSAGE` una risposta in cui
+`approvable` e `candidate` non concordano, una decisione senza candidato o
+prima della fine, un `awaiting_decision` senza candidato.
+
+**Ciclo di vita.** Il job della run va confermato con
+`validation_acknowledge` come una validazione ordinaria, prima di un nuovo
+avvio. Mentre la preview attende una decisione lo stadio del job è
+`finalizing`: `validation_cancel` risponde `too_late`, e la run si chiude
+abbandonando il candidato. Con una run attiva, la scelta di chiave e
+archivio è `IPC_BUSY`. Il report della run è quello ordinario, pubblicato al
+termine (dopo la decisione, per una preview).
+
+| Caso | Codice |
+| --- | --- |
+| Campo mancante o in più, policy sconosciuta, valori duplicati o oltre 32, testo vuoto o con controlli | `IPC_INVALID_MESSAGE` |
+| `schema_ref` o `trace_id` sconosciuti, `archive_ref` diverso dall'archivio verificato | `IPC_STALE_CONTEXT` |
+| Nessun input, input che è la chiave, schema senza profilo in `history_input_choose` o all'avvio, job precedente terminato ma non confermato | `IPC_INVALID_STATE` |
+| Run storica o validazione ancora in corso | `IPC_BUSY` |
+| Input non più leggibile, dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
+
 ## Cosa non attraversa l'IPC
 
 Record, valori di correlazione delle origini C1, percorsi (anche del
 documento di prova), byte del documento, chiave, report, contenuto dello
-snapshot, `history_commitment`, esito o audit della run. I byte del
+snapshot, `history_commitment`, righe dell'audit della run. I byte del
 fingerprint compaiono solo dentro la conferma, come nella CLI. I valori di
 correlazione compaiono solo nella conferma nativa dell'attestazione, fuori
-dalla webview. Esito e gating della preview sono di U-CAD-05.
+dalla webview. Della run attraversano solo i fatti aggregati di
+`history_run_state` (U-CAD-05): conteggi, stati e il verdetto del core.
 
 ## Stato dell'implementazione
 
@@ -346,11 +457,10 @@ dalla webview. Esito e gating della preview sono di U-CAD-05.
   nativo di cartelle in `native_picker.rs`, client in `ipc.ts`.
 - Implementato (U-CAD-04): `apps/lintra-desktop/src-tauri/src/history/origins.rs`,
   `validate_snapshot_with_missing_origins` e `MissingHistoricalOrigin` nel
-  core, client in `ipc.ts`. La pubblicazione (`Origins::publish`) e la
-  ripresa di attestazioni e consenso (`attestations`, `consent`) sono pronte
-  per la run di U-CAD-05.
-- Non ancora presente: il producer, cioè il worker che esegue
-  `validate_snapshot` e pubblica il candidato. Arriva con U-CAD-05 dopo il
-  preflight di archivio e chiave (U-CAD-03) e le origini (U-CAD-04). Fino ad
-  allora lo slot resta vuoto in produzione: `history_candidate_state` risponde
-  `candidate: null` e ogni riferimento è `IPC_STALE_CONTEXT`.
+  core, client in `ipc.ts`.
+- Implementato (U-CAD-05): il producer in
+  `apps/lintra-desktop/src-tauri/src/history/run.rs` (worker, preview,
+  gating, pubblicazione di origini e omissioni), le quattro operazioni della
+  run, client in `ipc.ts` e la sezione «Storico» della GUI (`History.tsx`).
+  Nel core solo il getter `ResolvedHistoricalSchema::schema`.
+- Non ancora presente: l'approvazione (`approve_reviewed`), con U-CAD-06.

@@ -46,6 +46,14 @@ pub(crate) fn fields(payload: &Map<String, Value>, names: &[&str]) -> Result<(),
 
 /// Typed parameter value `{schemaVersion, kind: text|integer, text}`; an
 /// integer keeps its exact decimal literal (no float, no coercion).
+/// Counters of a chosen input as the renderer sees them, never its bytes or
+/// path; shared by the plan and the historical run (U-CAD-05).
+pub(crate) fn preview_dto(preview: &InputPreview) -> Value {
+    json!({"schemaVersion":1,"file_size":preview.file_size.to_string(),
+        "sampled_bytes":preview.sampled_bytes.to_string(),"lf":preview.lf.to_string(),"crlf":preview.crlf.to_string(),
+        "lone_cr":preview.lone_cr.to_string(),"reached_eof":preview.reached_eof})
+}
+
 pub(crate) fn parameter_value(value: &Value) -> Result<JoinParameterValue, ErrorCode> {
     let value = value.as_object().ok_or(ErrorCode::InvalidMessage)?;
     ipc::version(value)?;
@@ -1661,10 +1669,14 @@ pub(crate) struct Configuration {
     plan_number: u64,
     plan: Option<DraftPlan>,
     jobs: crate::jobs::Jobs,
-    // Historical CAD candidate of this instance (U-CAD-02).
-    history: crate::history::Candidates,
+    // Historical CAD candidate of this instance (U-CAD-02), shared with the
+    // run worker that publishes it (U-CAD-05).
+    history: Arc<std::sync::Mutex<crate::history::Candidates>>,
     // Key and archive checked for the historical CAD run (U-CAD-03).
     history_preflight: crate::history::preflight::Preflight,
+    // Inputs and current historical run (U-CAD-05).
+    history_inputs: crate::history::run::Inputs,
+    history_run: Option<crate::history::run::Current>,
 }
 
 impl Configuration {
@@ -1758,7 +1770,10 @@ impl Configuration {
         request: crate::history::HistoryRequest,
         request_id: &str,
     ) -> Result<Vec<u8>, ErrorCode> {
-        self.history.dispatch(request, request_id)
+        self.history
+            .lock()
+            .map_err(|_| ErrorCode::TechnicalFailure)?
+            .dispatch(request, request_id)
     }
     /// Archive, key and namespace preflight; see `history/preflight.rs`. A
     /// namespace request names a catalog schema, acquired once here.
@@ -1785,11 +1800,22 @@ impl Configuration {
         {
             return Err(ErrorCode::Busy);
         }
+        // The historical run borrows the archive its key verified (U-CAD-05).
+        self.publish_history_run()?;
+        if matches!(
+            request,
+            crate::history::preflight::PreflightRequest::ChooseKey { .. }
+                | crate::history::preflight::PreflightRequest::ChooseArchive
+        ) && self.history_run.as_ref().is_some_and(|r| r.active())
+        {
+            return Err(ErrorCode::Busy);
+        }
         // Every file this instance may already have read as data.
         let mut inputs = self.jobs.input_paths();
         if let Some(plan) = &self.plan {
             inputs.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
         }
+        inputs.extend(self.history_inputs.paths().cloned());
         self.history_preflight
             .dispatch(request, request_id, pickers, schema, &inputs)
     }
@@ -1801,8 +1827,221 @@ impl Configuration {
         request_id: &str,
         dialogs: &dyn crate::history::origins::EvidenceDialogs,
     ) -> Result<Vec<u8>, ErrorCode> {
+        self.publish_history_run()?;
         self.history_preflight
             .origins(request, request_id, dialogs, std::time::SystemTime::now())
+    }
+
+    /// Moves what the last historical run left open (missing origins, absent
+    /// traces) into the origins of the verified archive, once.
+    fn publish_history_run(&mut self) -> Result<(), ErrorCode> {
+        if let Some(current) = &self.history_run {
+            let live = self.history_preflight.is_current(current.archive_ref());
+            current.publish(self.history_preflight.origins_slot(), live)?;
+        }
+        Ok(())
+    }
+
+    /// Inputs, start and state of the historical run; see `history/run.rs`.
+    /// Inputs come from the native picker; a file loaded as key is refused
+    /// before any read, as in `choose_input`.
+    pub(crate) fn history_run(
+        &mut self,
+        request: crate::history::run::RunRequest,
+        request_id: &str,
+        choose: &dyn Fn() -> Result<Option<PathBuf>, ErrorCode>,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        use crate::history::run::{self as run, RunRequest};
+        self.publish_history_run()?;
+        let schema = match request.schema_ref() {
+            None => None,
+            Some(schema_ref) => {
+                let (key, raw) = self.catalog_raw(schema_ref)?;
+                Some((key.clone(), raw))
+            }
+        };
+        let payload = match request {
+            RunRequest::State => match &self.history_run {
+                None => json!({"schemaVersion":1,"run":null,"archive_ref":null,"phase":null,
+                    "rejection":null,"outcome":null,"decision":null}),
+                Some(current) => current.dto()?,
+            },
+            RunRequest::Traces { schema_ref } => {
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let traces = run::traces(raw, &key)?;
+                self.history_inputs.dto(&schema_ref, traces)
+            }
+            RunRequest::ChooseInput {
+                schema_ref,
+                trace_id,
+            } => {
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let traces = run::traces(raw, &key)?.ok_or(ErrorCode::InvalidState)?;
+                if !traces.iter().any(|t| t.0 == trace_id) {
+                    return Err(ErrorCode::StaleContext);
+                }
+                let Some(path) = choose()? else {
+                    return ipc::response(
+                        request_id,
+                        json!({"schemaVersion":1,"schema_ref":schema_ref,"trace_id":trace_id,
+                            "disposition":"cancelled","input":null}),
+                    );
+                };
+                // U-CAD-03: the loaded persistence key is never read as data.
+                if self.history_preflight.is_key(&path) {
+                    return Err(ErrorCode::InvalidState);
+                }
+                let preview =
+                    InputPreview::inspect(&path).map_err(|_| ErrorCode::TechnicalFailure)?;
+                let dto = preview_dto(&preview);
+                self.history_inputs
+                    .of(&schema_ref)
+                    .insert(trace_id.clone(), (path, preview));
+                json!({"schemaVersion":1,"schema_ref":schema_ref,"trace_id":trace_id,
+                    "disposition":"selected","input":dto})
+            }
+            RunRequest::Start {
+                schema_ref,
+                archive_ref,
+                submission_id,
+                values,
+                policy,
+            } => {
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                return self.start_history_run(
+                    request_id,
+                    schema_ref,
+                    key,
+                    raw,
+                    (archive_ref, submission_id, values),
+                    policy,
+                );
+            }
+        };
+        ipc::response(request_id, payload)
+    }
+
+    /// Binds the run with the core preflight, asks PROCEED first when traces
+    /// are absent, then starts the worker on the single validation slot.
+    fn start_history_run(
+        &mut self,
+        request_id: &str,
+        schema_ref: String,
+        key: SchemaKey,
+        raw: RawFlowSchema,
+        (archive_ref, submission_id, values): (
+            String,
+            String,
+            BTreeMap<String, JoinParameterValue>,
+        ),
+        policy: DatasetPreparationPolicy,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        use crate::history::run;
+        if self.history_run.as_ref().is_some_and(|r| r.active()) {
+            return Err(ErrorCode::Busy);
+        }
+        let rejected = |reason: &str| {
+            ipc::response(
+                request_id,
+                json!({"schemaVersion":1,"run":null,"rejection":reason}),
+            )
+        };
+        let traces = run::traces(raw.clone(), &key)?.ok_or(ErrorCode::InvalidState)?;
+        let chosen = self.history_inputs.of(&schema_ref).clone();
+        let (mut inputs, mut trace_refs, mut absent) = (Vec::new(), Vec::new(), Vec::new());
+        for (index, id) in traces.iter().enumerate() {
+            match chosen.get(&id.0) {
+                Some((path, _)) => {
+                    inputs.push(TraceValidationInput {
+                        trace_id: id.clone(),
+                        source: InputSource::Path(path.clone()),
+                    });
+                    trace_refs.push(format!("{schema_ref}_trace_{index}"));
+                }
+                None => absent.push(id.clone()),
+            }
+        }
+        if inputs.is_empty() {
+            return Err(ErrorCode::InvalidState);
+        }
+        // U-CAD-03: checked again right before the run, as `job` does.
+        for (path, _) in chosen.values() {
+            if self.history_preflight.is_key(path) {
+                return Err(ErrorCode::InvalidState);
+            }
+            InputPreview::inspect(path).map_err(|_| ErrorCode::TechnicalFailure)?;
+        }
+        let bound = match self.history_preflight.bind(
+            &archive_ref,
+            &key,
+            raw.clone(),
+            &values,
+            &submission_id,
+        )? {
+            Ok(bound) => bound,
+            Err(reason) => return rejected(reason),
+        };
+        let scope = run::scope(&key, &bound.parameters);
+        let period = (bound.preflight.year, bound.preflight.quarter);
+        absent.sort_by(|a, b| a.0.cmp(&b.0));
+        let origins = self.history_preflight.origins_slot();
+        let attestations = origins.attestations(&archive_ref, &scope);
+        let consent = origins.consent(&archive_ref, &scope);
+        // The core refuses absent traces without the exact consent; publish
+        // them first so the operator can give it (U-CAD-04), and run nothing.
+        if !absent.is_empty() && consent.as_ref().is_none_or(|c| c.traces() != absent) {
+            origins.publish(&archive_ref, &scope, period, Vec::new(), absent)?;
+            return rejected("consent_required");
+        }
+        let intent = Arc::new(PreparedIntent {
+            request: ValidationRequest {
+                schema_key: key,
+                scope: ValidationScope::Flow(FlowValidationInput { traces: inputs }),
+                mode: ValidationMode::Full,
+                options: ValidationOptions {
+                    record_length_policy: RecordLengthPolicy::StrictSkipRecord,
+                    newline_policy: NewlinePolicy::AutoLfOrCrlf,
+                    max_errors: None,
+                },
+            },
+            trace_refs,
+            parameters: values,
+            raw: Arc::new(raw),
+            audit: self.bundle.audit().clone(),
+        });
+        let launch = run::Launch {
+            intent: intent.clone(),
+            repository: bound.repository,
+            references: self.bundle.references(),
+            policy,
+            parameters: bound.parameters,
+            submission_id,
+            origins: attestations,
+            consent,
+            instance: self.instance.clone(),
+            candidates: self.history.clone(),
+        };
+        let (work, current) = launch.work(&archive_ref, scope, period, absent);
+        let mut started = None;
+        // D09 gate omitted: `resource_preflight` resolves the ordinary schema,
+        // which refuses every historical profile.
+        let bytes = self.jobs.spawn(
+            &self.instance,
+            request_id,
+            schema_ref,
+            intent,
+            None,
+            work,
+            |run| {
+                started = Some(run.dto());
+                ipc::response(
+                    request_id,
+                    json!({"schemaVersion":1,"run":run.dto(),"rejection":null}),
+                )
+            },
+        )?;
+        self.history_run = Some(current(started.ok_or(ErrorCode::TechnicalFailure)?));
+        Ok(bytes)
     }
     /// Selected diagnostic and captured domains; see `results/detail.rs`.
     pub(crate) fn detail(
@@ -1851,8 +2090,10 @@ impl Configuration {
             plan_number: 0,
             plan: None,
             jobs: crate::jobs::Jobs::default(),
-            history: crate::history::Candidates::default(),
+            history: Default::default(),
             history_preflight: Default::default(),
+            history_inputs: Default::default(),
+            history_run: None,
         })
     }
 
@@ -2065,9 +2306,7 @@ impl Configuration {
             .expect("confirmed input assigned")
             .preview;
         let dto = json!({"schemaVersion":1,"plan_ref":next.reference,"trace_ref":trace_ref,"disposition":"selected",
-            "assigned_input_count":next.assigned().to_string(),"preview":{"schemaVersion":1,"file_size":preview.file_size.to_string(),
-            "sampled_bytes":preview.sampled_bytes.to_string(),"lf":preview.lf.to_string(),"crlf":preview.crlf.to_string(),
-            "lone_cr":preview.lone_cr.to_string(),"reached_eof":preview.reached_eof}});
+            "assigned_input_count":next.assigned().to_string(),"preview":preview_dto(preview)});
         let bytes = ipc::response(request_id, dto)?;
         self.plan_number = number;
         self.plan = Some(next);

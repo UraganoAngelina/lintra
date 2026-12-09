@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ClipboardCheck, Info, Plus, Table2, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, History as HistoryIcon, Info, Plus, Table2, type LucideIcon } from "lucide-react";
 import { THEMES, VIEWS, isThemePreference, type ThemePreference, type ViewId } from "./shell";
 import { Button } from "./ui";
 
@@ -27,12 +27,15 @@ export type ShellProps = {
   results?: ReactNode;
   /** Informazioni section: provenance and licenses (T-MIG-P5-07). */
   information?: ReactNode;
+  /** Storico section: historical run, preview gating and origins (U-CAD-05). */
+  history?: ReactNode;
 };
 
-const ICONS: Record<ViewId, LucideIcon> = { analisi: ClipboardCheck, risultati: Table2, informazioni: Info };
+const ICONS: Record<ViewId, LucideIcon> = { analisi: ClipboardCheck, risultati: Table2, storico: HistoryIcon, informazioni: Info };
 const SUBTITLES: Record<ViewId, string> = {
   analisi: "Prepara una nuova analisi.",
   risultati: "Esito, ambito e diagnostiche dell’ultimo report.",
+  storico: "Validazione storica, anteprima del candidato e origini.",
   informazioni: "Versioni, provenienza e licenze.",
 };
 
@@ -43,7 +46,7 @@ const SUBTITLES: Record<ViewId, string> = {
  * From 960 px the bar is a fixed column, below it stacks above the content.
  * Purely presentational; every state shown comes from props.
  */
-export function AppShell({ view, onView, theme, onTheme, service, reportAvailable, running = false, activeFlow = null, analysis, results, information }: ShellProps) {
+export function AppShell({ view, onView, theme, onTheme, service, reportAvailable, running = false, activeFlow = null, analysis, results, information, history }: ShellProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   useEffect(() => {
@@ -105,7 +108,7 @@ export function AppShell({ view, onView, theme, onTheme, service, reportAvailabl
           <Plus aria-hidden="true" />Nuova analisi
         </Button>}
       </div>
-      <ViewBody view={view} service={service} reportAvailable={reportAvailable} running={running} analysis={analysis} results={results} information={information} />
+      <ViewBody view={view} service={service} reportAvailable={reportAvailable} running={running} analysis={analysis} results={results} information={information} history={history} />
     </main>
   </div>;
 }
@@ -121,8 +124,8 @@ function ServiceStatus({ service }: { service: ServiceState }) {
 }
 
 /** Section bodies show only real states. */
-function ViewBody({ view, service, reportAvailable, running, analysis, results, information }:
-  { view: ViewId; service: ServiceState; reportAvailable: boolean; running: boolean; analysis?: ReactNode; results?: ReactNode; information?: ReactNode }) {
+function ViewBody({ view, service, reportAvailable, running, analysis, results, information, history }:
+  { view: ViewId; service: ServiceState; reportAvailable: boolean; running: boolean; analysis?: ReactNode; results?: ReactNode; information?: ReactNode; history?: ReactNode }) {
   switch (view) {
     case "analisi":
       return <section aria-label="Stato dell'analisi">
@@ -135,6 +138,8 @@ function ViewBody({ view, service, reportAvailable, running, analysis, results, 
         <p className="lead">{reportAvailable ? "Report disponibile." : "Nessun report disponibile."}</p>
         <p>I risultati di un'analisi conclusa compaiono in questa sezione.</p>
       </section>;
+    case "storico":
+      return <section aria-label="Validazione storica">{history ?? <p>Il servizio locale non è ancora pronto.</p>}</section>;
     case "informazioni":
       if (information) return information;
       return <section aria-label="Versione">

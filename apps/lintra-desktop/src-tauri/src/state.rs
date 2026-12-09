@@ -289,6 +289,29 @@ impl AppState {
         }
         if matches!(
             request.operation.as_str(),
+            "history_run_traces"
+                | "history_input_choose"
+                | "history_run_start"
+                | "history_run_state"
+        ) {
+            let command =
+                match crate::history::run::RunRequest::decode(&request.operation, &request.payload)
+                {
+                    Ok(command) => command,
+                    Err(code) => return ipc::error(Some(id), code),
+                };
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            return match permit.as_mut() {
+                Some(configuration) => configuration
+                    .history_run(command, id, choose)
+                    .unwrap_or_else(|code| ipc::error(Some(id), code)),
+                None => ipc::error(Some(id), ErrorCode::InvalidState),
+            };
+        }
+        if matches!(
+            request.operation.as_str(),
             "history_archive_state"
                 | "history_key_choose"
                 | "history_archive_choose"

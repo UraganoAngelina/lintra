@@ -28,6 +28,7 @@ use std::sync::{Arc, Weak, mpsc};
 
 pub(crate) mod origins;
 pub(crate) mod preflight;
+pub(crate) mod run;
 
 /// Longest confirmation accepted on the wire. The core form is
 /// `APPROVE <u64> <fingerprint hex>`; this bound only rejects oversized text
@@ -136,10 +137,7 @@ pub(crate) struct ReviewSummary {
     confirmation: String,
 }
 impl ReviewSummary {
-    // shortcut: no caller until the producer (worker holding the preview)
-    // arrives with U-CAD-05; tests have no real review to pass, so this is
-    // only type-checked against the core API until then.
-    #[allow(dead_code)]
+    /// Copied from the review the run worker keeps (`history/run.rs`).
     pub(crate) fn of(review: &HistoricalReview) -> Self {
         Self {
             base_generation: review.base_generation(),
@@ -159,12 +157,11 @@ impl ReviewSummary {
 /// Worker side of a candidate awaiting a decision. The worker keeps it for
 /// as long as it holds the preview; dropping it (cancel, close, a failed
 /// worker) withdraws that candidate, and only that one, from the slot.
-// shortcut: only tests read `receiver` until the producer arrives with U-CAD-05.
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) struct DecisionReceiver {
     // Declared first so it drops first: the slot sees the worker gone
-    // before a send could hit the closed channel.
-    owner: Arc<()>,
+    // before a send could hit the closed channel. Held only for its drop,
+    // hence the leading underscore (never read).
+    _owner: Arc<()>,
     pub(crate) receiver: mpsc::Receiver<Decision>,
 }
 
@@ -204,8 +201,6 @@ impl Candidates {
     /// replay that accepts none. Any other state has nothing to review.
     /// A candidate still awaiting a live worker is never replaced (`Busy`);
     /// one whose worker is gone is withdrawn first.
-    // shortcut: only tests publish until the producer arrives with U-CAD-05.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn publish(
         &mut self,
         instance: &str,
@@ -227,7 +222,13 @@ impl Candidates {
                 let (sender, receiver) = mpsc::channel();
                 let owner = Arc::new(());
                 let phase = Phase::AwaitingDecision(sender, Arc::downgrade(&owner));
-                (phase, Some(DecisionReceiver { owner, receiver }))
+                (
+                    phase,
+                    Some(DecisionReceiver {
+                        _owner: owner,
+                        receiver,
+                    }),
+                )
             }
             Some(SessionState::ApprovedImmutable) => (Phase::AlreadyCommitted, None),
             _ => return Err(ErrorCode::InvalidState),
@@ -622,7 +623,10 @@ mod tests {
             .publish(INSTANCE, review(), Some(SessionState::Validated))
             .unwrap();
         // Drop order window: the channel is closed while the owner lives.
-        let DecisionReceiver { owner, receiver } = decisions.unwrap();
+        let DecisionReceiver {
+            _owner: owner,
+            receiver,
+        } = decisions.unwrap();
         drop(receiver);
         assert_eq!(
             decide(&mut slot, &reference, CONFIRMATION, Decision::Abandon),

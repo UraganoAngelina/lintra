@@ -3,7 +3,8 @@ import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { historyCandidateState, historyCandidateDecide, encodeRequest, IpcError,
   historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck,
-  historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent } from "../src/ipc.ts";
+  historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
+  historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
 
 // U-CAD-02: historical candidate DTOs (docs/migration/ipc-v1/HISTORY.md).
 globalThis.window = { crypto: globalThis.crypto };
@@ -255,5 +256,120 @@ test("malformed origin replies and requests are refused", async () => {
   }
   await rejects(historyOriginsPage("C".repeat(32)));
   await rejects(historyOmissionsConsent(archiveRef, "x", "PROCEED"));
+  assert.equal(sent, 0);
+});
+
+// U-CAD-05: inputs, start, run state and gating of the historical run.
+const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1", crlf: "0", lone_cr: "0", reached_eof: true };
+const traceList = { schemaVersion: 1, schema_ref: "i_schema_0", rejection: null,
+  traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }] };
+const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
+const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "0" };
+const facts = { schemaVersion: 1, approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false,
+  unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0",
+  traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", records: "1" }],
+  candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
+const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null };
+const partial = { ...facts, approvable: false, completeness: "partial", unknown_evaluations: "3", candidate: null,
+  traces: [...facts.traces, { schemaVersion: 1, trace_id: "B1", presence: "absent", records: null }] };
+const idle = { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null };
+
+test("run requests name traces and values, never paths", async () => {
+  mock(traceList, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
+  assert.deepEqual(await historyRunTraces("i_schema_0"), traceList);
+  const flat = { schemaVersion: 1, schema_ref: "i_schema_0", traces: null, rejection: "not_historical" };
+  mock(flat); assert.deepEqual(await historyRunTraces("i_schema_0"), flat);
+  const chosen = { schemaVersion: 1, schema_ref: "i_schema_0", trace_id: "B1", disposition: "selected", input: preview };
+  mock(chosen, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0", trace_id: "B1" }));
+  assert.deepEqual(await historyInputChoose("i_schema_0", "B1"), chosen);
+  mock({ ...chosen, disposition: "cancelled", input: null });
+  assert.equal((await historyInputChoose("i_schema_0", "B1")).input, null);
+  for (const policy of ["strict", "continue_with_available_evidence"]) {
+    mock({ schemaVersion: 1, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0",
+      archive_ref: archiveRef, submission_id: "T1", reference_policy: policy,
+      values: values.map(v => ({ schemaVersion: 1, parameter_id: v.parameter_id, value: { schemaVersion: 1, kind: v.kind, text: v.text } })) }));
+    assert.deepEqual((await historyRunStart("i_schema_0", archiveRef, "T1", values, policy)).run, run);
+  }
+  for (const rejection of ["consent_required", "invalid_binding", "archive_busy"]) {
+    mock({ schemaVersion: 1, run: null, rejection });
+    assert.equal((await historyRunStart("i_schema_0", archiveRef, "T1", values, "strict")).rejection, rejection);
+  }
+});
+
+test("the run state carries the core's gating and nothing else", async () => {
+  mock(idle, r => assert.deepEqual(r.payload, { schemaVersion: 1 })); assert.deepEqual(await historyRunState(), idle);
+  mock(awaiting); assert.deepEqual(await historyRunState(), awaiting);
+  const running = { ...awaiting, phase: "running", outcome: null };
+  mock(running); assert.deepEqual(await historyRunState(), running);
+  const replay = { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, state: "already_committed" } } };
+  mock(replay); assert.equal((await historyRunState()).outcome.candidate.state, "already_committed");
+  for (const decision of ["abandoned", "cancelled", "approval_unavailable"]) {
+    mock({ ...awaiting, phase: "finished", decision }); assert.equal((await historyRunState()).decision, decision);
+  }
+  const unknown = { ...awaiting, phase: "finished", outcome: partial };
+  mock(unknown); assert.equal((await historyRunState()).outcome.approvable, false);
+  const failed = { ...awaiting, phase: "finished", outcome: null, rejection: "generation_conflict" };
+  mock(failed); assert.equal((await historyRunState()).rejection, "generation_conflict");
+  const origin = { schemaVersion: 1, year: 2025, quarter: 4, reference: "protocol-1", responsible: "synthetic-reviewer",
+    evidence_sha256: sha, recorded_at: "2026-12-09T10:00:00Z" };
+  const withOrigin = { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, origins: [origin] } } };
+  mock(withOrigin); assert.deepEqual((await historyRunState()).outcome.candidate.origins, [origin]);
+});
+
+test("run replies outside the contract are protocol errors", async () => {
+  for (const bad of [
+    { ...traceList, schema_ref: "i_schema_1" },
+    { ...traceList, traces: [] },
+    { ...traceList, traces: [traceList.traces[0], traceList.traces[0]] },
+    { ...traceList, traces: [{ ...traceList.traces[0], input: { ...preview, path: "/x" } }] },
+    { ...traceList, traces: [{ ...traceList.traces[0], path: "/x" }] },
+    { ...traceList, rejection: "not_historical" },
+  ]) { mock(bad); await rejects(historyRunTraces("i_schema_0")); }
+  const chosen = { schemaVersion: 1, schema_ref: "i_schema_0", trace_id: "B1", disposition: "selected", input: preview };
+  for (const bad of [{ ...chosen, input: null }, { ...chosen, disposition: "cancelled" }, { ...chosen, trace_id: "A" }, { ...chosen, disposition: "chosen" }]) {
+    mock(bad); await rejects(historyInputChoose("i_schema_0", "B1"));
+  }
+  for (const bad of [{ schemaVersion: 1, run, rejection: "consent_required" }, { schemaVersion: 1, run: null, rejection: null },
+    { schemaVersion: 1, run: null, rejection: "approved" }, { schemaVersion: 1, run: { ...run, run_id: "0" }, rejection: null }]) {
+    mock(bad); await rejects(historyRunStart("i_schema_0", archiveRef, "T1", values, "strict"));
+  }
+  for (const bad of [
+    // Only a core Preview is a candidate, and only a candidate is approvable.
+    { ...awaiting, outcome: { ...facts, candidate: null } },
+    { ...awaiting, phase: "finished", outcome: { ...partial, approvable: true } },
+    { ...awaiting, phase: "finished", outcome: { ...partial, candidate: facts.candidate } },
+    // A decision ends a finished preview; nothing awaits one without a candidate.
+    { ...awaiting, decision: "abandoned" },
+    { ...awaiting, phase: "finished", outcome: partial, decision: "abandoned" },
+    { ...awaiting, phase: "running", outcome: null, decision: "cancelled" },
+    { ...awaiting, decision: "approved" },
+    { ...awaiting, phase: "finished", outcome: { ...partial, traces: [{ ...partial.traces[1], records: "4" }] } },
+    { ...awaiting, outcome: { ...facts, unknown_evaluations: 3 } },
+    { ...awaiting, outcome: { ...facts, traces: [] } },
+    { ...awaiting, outcome: { ...facts, records: [] } },
+    { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, audit: { ...audit, rows: [] } } } },
+    { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, state: "approved" } } },
+    { ...awaiting, rejection: "lost" },
+    { ...awaiting, archive_ref: "C".repeat(32) },
+    { ...awaiting, phase: "waiting" },
+    { ...idle, phase: "running" },
+    { ...idle, archive_ref: archiveRef },
+  ]) { mock(bad); await rejects(historyRunState()); }
+});
+
+test("malformed run requests never leave the renderer", async () => {
+  let sent = 0;
+  mock(traceList, () => sent++);
+  await rejects(historyRunTraces("../x"));
+  await rejects(historyInputChoose("i_schema_0", ""));
+  await rejects(historyInputChoose("i_schema_0", "a\nb"));
+  for (const [ref, id, list, policy] of [
+    ["C".repeat(32), "T1", values, "strict"],
+    [archiveRef, "", values, "strict"],
+    [archiveRef, "T1", [...values, values[0]], "strict"],
+    [archiveRef, "T1", [{ parameter_id: "year", kind: "integer", text: "2026.0" }], "strict"],
+    [archiveRef, "T1", values, "lenient"],
+    [archiveRef, "T1", values, null],
+  ]) await rejects(historyRunStart("i_schema_0", ref, id, list, policy));
   assert.equal(sent, 0);
 });

@@ -4,8 +4,8 @@
 //! The list of origins to attest is a by-product of a snapshot run
 //! (`validate_snapshot_with_missing_origins`): the run publishes it here with
 //! the traces it found absent, and the next run takes back the attestations
-//! and the consent. The run itself arrives with U-CAD-05; until then nothing
-//! is published in production and every list is empty.
+//! and the consent. The run is `history/run.rs` (U-CAD-05); before a run on
+//! the verified archive every list is empty.
 //!
 //! Invariants:
 //! - correlation values never cross the IPC: the renderer sees an opaque
@@ -251,7 +251,6 @@ impl Origins {
     /// absent traces are exactly the same. Every reference is minted anew,
     /// kept data included: a reference of an earlier publication is stale
     /// (Codex U-CAD-04 R1-03).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn publish(
         &mut self,
         archive_ref: &str,
@@ -312,7 +311,6 @@ impl Origins {
     }
 
     /// Attestations the next run of this archive and scope must carry.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn attestations(
         &self,
         archive_ref: &str,
@@ -326,7 +324,6 @@ impl Origins {
     }
 
     /// The PROCEED consent for the absent traces of that run, if given.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn consent(
         &self,
         archive_ref: &str,

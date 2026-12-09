@@ -35,11 +35,11 @@ use super::hex32;
 use crate::configuration::{fields, handle, parameter_value};
 use crate::ipc::{self, ErrorCode};
 use lintra::{
-    FileKeyError, FilePersistenceKeyProvider, HistoricalValidationError,
-    HistoricalValidationService, InMemorySchemaRepository, JoinParameterValue, NamespaceValue,
-    ParameterDefinition, PersistenceError, ProtectedInput, ProtectionError, RawFlowSchema,
-    RawResolvedEncoding, SQLitePersistenceAdapter, SchemaCompiler, SchemaKey, SchemaRegistry,
-    ValidationService,
+    FileKeyError, FilePersistenceKeyProvider, HistoricalSnapshotPreflight,
+    HistoricalValidationError, HistoricalValidationService, InMemorySchemaRepository,
+    JoinParameterValue, NamespaceValue, ParameterDefinition, PersistenceError, ProtectedInput,
+    ProtectionError, RawFlowSchema, RawResolvedEncoding, SQLitePersistenceAdapter, SchemaCompiler,
+    SchemaKey, SchemaRegistry, ValidationService,
 };
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
@@ -162,7 +162,17 @@ struct Key {
 struct Archive {
     reference: String,
     storage_format: u32,
-    repository: SQLitePersistenceAdapter,
+    /// Shared with the historical run worker, which borrows it for the life
+    /// of its preview (U-CAD-01 D-3); no key or archive choice happens while
+    /// that run is active (`Configuration::history_preflight`).
+    repository: Arc<SQLitePersistenceAdapter>,
+}
+
+/// A snapshot run bound by the core on the verified archive (U-CAD-05).
+pub(crate) struct Bound {
+    pub(crate) repository: Arc<SQLitePersistenceAdapter>,
+    pub(crate) parameters: BTreeMap<String, NamespaceValue>,
+    pub(crate) preflight: HistoricalSnapshotPreflight,
 }
 
 /// Key and archive of one application instance.
@@ -213,7 +223,9 @@ fn storage_reason(error: &PersistenceError) -> Result<&'static str, ErrorCode> {
     })
 }
 
-fn preflight_reason(error: &HistoricalValidationError) -> Result<&'static str, ErrorCode> {
+pub(super) fn preflight_reason(
+    error: &HistoricalValidationError,
+) -> Result<&'static str, ErrorCode> {
     Ok(match error {
         HistoricalValidationError::InvalidRequest => "invalid_request",
         HistoricalValidationError::Resolution(_) => "not_historical",
@@ -235,6 +247,67 @@ impl Preflight {
     /// export protects as destinations (R3-01).
     pub(crate) fn secrets(&self) -> &[ProtectedInput] {
         &self.secrets
+    }
+
+    /// Origins and consent kept for the next run (U-CAD-05 reads and
+    /// publishes them around a run).
+    pub(crate) fn origins_slot(&mut self) -> &mut super::origins::Origins {
+        &mut self.origins
+    }
+
+    /// Whether `archive_ref` names the archive verified now.
+    pub(crate) fn is_current(&self, archive_ref: &str) -> bool {
+        self.archive
+            .as_ref()
+            .is_some_and(|a| a.reference == archive_ref)
+    }
+
+    /// The core's preflight of a snapshot run on the archive `archive_ref`,
+    /// the same binding `history_namespace_check` shows: `Ok(Err(reason))`
+    /// for a rejection the operator can act on, `StaleContext` for another
+    /// archive.
+    pub(crate) fn bind(
+        &self,
+        archive_ref: &str,
+        key: &SchemaKey,
+        raw: RawFlowSchema,
+        values: &BTreeMap<String, JoinParameterValue>,
+        submission_id: &str,
+    ) -> Result<Result<Bound, &'static str>, ErrorCode> {
+        let archive = self
+            .archive
+            .as_ref()
+            .filter(|a| a.reference == archive_ref)
+            .ok_or(ErrorCode::StaleContext)?;
+        let mut parameters = BTreeMap::new();
+        for (id, value) in values {
+            let value = match value {
+                JoinParameterValue::Text(text) => NamespaceValue::String(text.clone()),
+                // Same conversion as the core text path; out of i64 is a
+                // binding the core refuses too.
+                JoinParameterValue::Integer(value) => match value.to_string().parse() {
+                    Ok(value) => NamespaceValue::Integer(value),
+                    Err(_) => return Ok(Err("invalid_binding")),
+                },
+            };
+            parameters.insert(id.clone(), value);
+        }
+        let validation = ValidationService::new(registry(raw)?);
+        let service = HistoricalValidationService::new(
+            &validation,
+            &*archive.repository,
+            archive.repository.protector(),
+        );
+        Ok(
+            match service.preflight_snapshot(key, &parameters, submission_id) {
+                Ok(preflight) => Ok(Bound {
+                    repository: archive.repository.clone(),
+                    parameters,
+                    preflight,
+                }),
+                Err(error) => Err(preflight_reason(&error)?),
+            },
+        )
     }
 
     /// Origins and omissions of the next run on the verified archive
@@ -334,7 +407,7 @@ impl Preflight {
                         self.archive = Some(Archive {
                             reference: nonce.iter().map(|b| format!("{b:02x}")).collect(),
                             storage_format,
-                            repository,
+                            repository: Arc::new(repository),
                         });
                         self.snapshot(None)
                     }
@@ -352,13 +425,17 @@ impl Preflight {
                 values,
                 ..
             } => {
-                let archive = self
-                    .archive
-                    .as_ref()
-                    .filter(|a| a.reference == archive_ref)
-                    .ok_or(ErrorCode::StaleContext)?;
+                if !self.is_current(&archive_ref) {
+                    return Err(ErrorCode::StaleContext);
+                }
                 let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
-                namespace(archive, &key, raw, &values, &submission_id)?
+                match self.bind(&archive_ref, &key, raw, &values, &submission_id)? {
+                    Ok(bound) => json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
+                        "archive_ref":archive_ref,
+                        "base_generation":bound.preflight.base_generation.map(|r| r.value().to_string()),
+                        "year":bound.preflight.year,"quarter":bound.preflight.quarter},"rejection":null}),
+                    Err(reason) => json!({"schemaVersion":1,"preflight":null,"rejection":reason}),
+                }
             }
         };
         ipc::response(request_id, payload)
@@ -367,7 +444,7 @@ impl Preflight {
 
 /// One acquired raw snapshot of the catalog entry, as the worker registry
 /// (`jobs::registry`): resolution and binding see exactly this schema.
-fn registry(raw: RawFlowSchema) -> Result<Arc<SchemaRegistry>, ErrorCode> {
+pub(crate) fn registry(raw: RawFlowSchema) -> Result<Arc<SchemaRegistry>, ErrorCode> {
     let mut repository = InMemorySchemaRepository::new();
     repository
         .insert(raw)
@@ -401,46 +478,6 @@ fn parameters(schema_ref: &str, key: &SchemaKey, raw: RawFlowSchema) -> Result<V
         Err(_) => json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":null,
             "rejection":"not_historical"}),
     })
-}
-
-/// Namespace preflight: archive, key and typed values bound by the core
-/// exactly as `validate_snapshot` binds them.
-fn namespace(
-    archive: &Archive,
-    key: &SchemaKey,
-    raw: RawFlowSchema,
-    values: &BTreeMap<String, JoinParameterValue>,
-    submission_id: &str,
-) -> Result<Value, ErrorCode> {
-    let rejected = |reason: &str| json!({"schemaVersion":1,"preflight":null,"rejection":reason});
-    let mut parameters = BTreeMap::new();
-    for (id, value) in values {
-        let value = match value {
-            JoinParameterValue::Text(text) => NamespaceValue::String(text.clone()),
-            // Same conversion as the core text path; out of i64 is a binding
-            // the core refuses too.
-            JoinParameterValue::Integer(value) => match value.to_string().parse() {
-                Ok(value) => NamespaceValue::Integer(value),
-                Err(_) => return Ok(rejected("invalid_binding")),
-            },
-        };
-        parameters.insert(id.clone(), value);
-    }
-    let validation = ValidationService::new(registry(raw)?);
-    let service = HistoricalValidationService::new(
-        &validation,
-        &archive.repository,
-        archive.repository.protector(),
-    );
-    Ok(
-        match service.preflight_snapshot(key, &parameters, submission_id) {
-            Ok(found) => json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
-                "archive_ref":archive.reference,
-                "base_generation":found.base_generation.map(|r| r.value().to_string()),
-                "year":found.year,"quarter":found.quarter},"rejection":null}),
-            Err(error) => rejected(preflight_reason(&error)?),
-        },
-    )
 }
 
 /// Synthetic key and archive on the qualified workspace volume (the core

@@ -166,7 +166,7 @@ pub(crate) struct Preflight {
 }
 
 /// Schema registry built from the captured raw schema only, as the run uses.
-fn registry(intent: &PreparedIntent) -> Result<Arc<SchemaRegistry>, ErrorCode> {
+pub(crate) fn registry(intent: &PreparedIntent) -> Result<Arc<SchemaRegistry>, ErrorCode> {
     let mut repository = InMemorySchemaRepository::new();
     repository
         .insert((*intent.raw).clone())
@@ -378,14 +378,42 @@ impl Report {
         read(&mut *self.index.lock().map_err(|_| ErrorCode::TechnicalFailure)?)
     }
 }
-enum Completion {
+pub(crate) enum Completion {
     Validation {
         outcome: Box<ValidationRunOutcome>,
         report: Option<Arc<Report>>,
     },
     NotStarted,
 }
-type WorkerResult = Result<Completion, ErrorCode>;
+pub(crate) type WorkerResult = Result<Completion, ErrorCode>;
+/// Evidence the capturing preparer recorded during one run.
+pub(crate) type CapturedEvidence = Arc<Mutex<Option<Arc<PreparedReferenceEvidence>>>>;
+/// Body of one worker after the D09 gate: the ordinary run or the
+/// historical one (U-CAD-05). It reports progress to the observer and honours
+/// the token; the spool root is `Some` only in tests.
+pub(crate) type Work = Box<
+    dyn FnOnce(
+            &mut dyn ProgressObserver,
+            &CancellationToken,
+            Option<&std::path::Path>,
+            Option<&AcceptedResourcePreflight>,
+        ) -> WorkerResult
+        + Send,
+>;
+
+/// Wraps `inner` so the run records the exact evidence it prepared.
+pub(crate) fn capturing(
+    inner: Arc<dyn ReferenceDataPreparer>,
+) -> (Arc<dyn ReferenceDataPreparer>, CapturedEvidence) {
+    let captured = CapturedEvidence::default();
+    (
+        Arc::new(CapturingReferences {
+            inner,
+            captured: captured.clone(),
+        }),
+        captured,
+    )
+}
 
 /// Records the exact evidence the service prepared, as the Slint worker does.
 /// The clone shares the lookup `Arc`s: a dataset changed on disk after the
@@ -479,12 +507,9 @@ fn execute_in(
     let expected = registry
         .resolve_with_hash(&intent.request.schema_key)
         .map_err(|_| ErrorCode::TechnicalFailure)?;
-    let captured_references = Arc::new(Mutex::new(None));
+    let (references, captured_references) = capturing(references);
     let service = ValidationService::new(registry).with_reference_data(
-        Arc::new(CapturingReferences {
-            inner: references,
-            captured: captured_references.clone(),
-        }),
+        references,
         DatasetPreparationPolicy::ContinueWithAvailableEvidence,
     );
     // D09: the accepted preflight must still describe these exact files and
@@ -497,6 +522,41 @@ fn execute_in(
             Err(_) => return Err(ErrorCode::TechnicalFailure),
         }
     }
+    let (request, parameters) = (intent.request.clone(), intent.parameters.clone());
+    let (outcome, report) = run_to_report(
+        intent,
+        expected.schema().clone(),
+        expected.schema_hash(),
+        &captured_references,
+        spool_root,
+        |sink| {
+            service
+                .validate_with_typed_parameters(request, parameters, sink, observer, token)
+                .map_err(|_| ErrorCode::TechnicalFailure)
+        },
+        |outcome| outcome,
+    )?;
+    Ok(Completion::Validation {
+        outcome: Box::new(outcome),
+        report,
+    })
+}
+
+/// Private spool, canonical JSONL sink and report publication of one run,
+/// shared by the ordinary worker and the historical one (U-CAD-05). `run`
+/// writes the diagnostics into the sink and returns its value; `outcome`
+/// reads the validation outcome inside it. The summary must name the schema
+/// the worker resolved (key and hash), or nothing is published. On any error
+/// the partial spool is deleted; an unpublished report leaves no directory.
+pub(crate) fn run_to_report<T>(
+    intent: Arc<PreparedIntent>,
+    schema: Arc<CompiledFlowSchema>,
+    schema_hash: &Sha256Digest,
+    captured_references: &CapturedEvidence,
+    spool_root: Option<&std::path::Path>,
+    run: impl FnOnce(&mut dyn ValidationSink) -> Result<T, ErrorCode>,
+    outcome: impl Fn(&T) -> &ValidationRunOutcome,
+) -> Result<(T, Option<Arc<Report>>), ErrorCode> {
     let directory = run_spool(spool_root).map_err(|_| ErrorCode::TechnicalFailure)?;
     let mut pending = AtomicReportFile::create_replacing(
         &directory.path().join("errors.jsonl"),
@@ -505,35 +565,29 @@ fn execute_in(
     .map_err(|_| ErrorCode::TechnicalFailure)?;
     let result = (|| {
         let mut sink = JsonlSink::new(BufWriter::new(pending.writer()));
-        let outcome = service
-            .validate_with_typed_parameters(
-                intent.request.clone(),
-                intent.parameters.clone(),
-                &mut sink,
-                observer,
-                token,
-            )
-            .map_err(|_| ErrorCode::TechnicalFailure)?;
+        let value = run(&mut sink)?;
         drop(sink.finish().map_err(|_| ErrorCode::TechnicalFailure)?);
-        if outcome.summary.schema_hash != expected.schema_hash().to_string()
-            || outcome.summary.schema_key != intent.request.schema_key
+        let summary = &outcome(&value).summary;
+        if summary.schema_hash != schema_hash.to_string()
+            || summary.schema_key != intent.request.schema_key
         {
             return Err(ErrorCode::TechnicalFailure);
         }
-        Ok(outcome)
+        Ok(value)
     })();
-    let outcome = match result {
-        Ok(outcome) => outcome,
+    let value = match result {
+        Ok(value) => value,
         Err(code) => {
             pending.abort().map_err(|_| ErrorCode::TechnicalFailure)?;
             directory.close().map_err(|_| ErrorCode::TechnicalFailure)?;
             return Err(code);
         }
     };
+    let done = outcome(&value);
     let published = pending
         .complete(ReportCompletion {
-            run_status: outcome.status,
-            truncated: outcome.summary.truncated,
+            run_status: done.status,
+            truncated: done.summary.truncated,
         })
         .map_err(|_| ErrorCode::TechnicalFailure)?;
     let report = match published {
@@ -545,12 +599,12 @@ fn execute_in(
                 .map_err(|_| ErrorCode::TechnicalFailure)?
                 .take();
             let captured = Captured {
-                schema: expected.schema().clone(),
-                references: confirmed_references(references, &outcome.summary),
+                schema,
+                references: confirmed_references(references, &done.summary),
             };
             Some(Arc::new(Report::publish(
                 directory,
-                outcome.summary.clone(),
+                done.summary.clone(),
                 intent,
                 captured,
             )?))
@@ -560,10 +614,7 @@ fn execute_in(
             None
         }
     };
-    Ok(Completion::Validation {
-        outcome: Box::new(outcome),
-        report,
-    })
+    Ok((value, report))
 }
 
 struct Job {
@@ -762,6 +813,31 @@ impl Jobs {
         references: Arc<dyn ReferenceDataPreparer>,
         preflight: Option<Preflight>,
     ) -> Result<Vec<u8>, ErrorCode> {
+        let captured = intent.clone();
+        let work: Work = Box::new(move |observer, token, spool_root, accepted| {
+            execute_in(captured, references, observer, token, spool_root, accepted)
+        });
+        self.spawn(instance, request_id, plan, intent, preflight, work, |run| {
+            ipc::response(request_id, run.dto())
+        })
+    }
+    /// Run `work` on the single validation worker of the instance, with the
+    /// lifecycle every run shares: one active run, acknowledgement before the
+    /// next, progress, cancellation, terminal join and report retention. The
+    /// historical run (U-CAD-05) uses it without a D09 gate. `respond`
+    /// builds the reply before the worker starts, so a reply that cannot be
+    /// built starts nothing.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn spawn(
+        &mut self,
+        instance: &str,
+        request_id: &str,
+        plan: String,
+        intent: Arc<PreparedIntent>,
+        preflight: Option<Preflight>,
+        work: Work,
+        respond: impl FnOnce(&RunRef) -> Result<Vec<u8>, ErrorCode>,
+    ) -> Result<Vec<u8>, ErrorCode> {
         if let Some(job) = &mut self.current {
             job.poll();
             if job.result.is_none() {
@@ -779,7 +855,7 @@ impl Jobs {
             instance: instance.into(),
             number,
         };
-        let bytes = ipc::response(request_id, run.dto())?;
+        let bytes = respond(&run)?;
         let mut nonce = [0u8; 16];
         getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
         let confirmation: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
@@ -855,9 +931,7 @@ impl Jobs {
                 };
                 // Unwinding drops pending report guards; a panic is never normative invalidity.
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    execute_in(
-                        intent,
-                        references,
+                    work(
                         &mut observer,
                         &cancellation,
                         spool_root.as_deref(),
