@@ -495,7 +495,9 @@ sovrascrittura. Rust, in quest'ordine e senza lock durante i dialoghi:
 5. rifiuta, senza chiedere altro, una destinazione relativa, con la cartella
    inesistente, una cartella o un collegamento al posto di un file, un file
    dentro la cartella dell'archivio o negli spool privati, un input della
-   run, la chiave o un input di attestazione (`ProtectedInput`);
+   run, un file caricato come chiave o un documento attestato in questa
+   istanza, anche ritirato o di un altro archivio (`ProtectedInput`, anche
+   tramite alias o hard link);
 6. valuta le destinazioni (`ReportDestinationAssessment`): se una è
    condivisa o indeterminata chiede il consenso con il testo dell'export;
 7. se un file esiste chiede la sostituzione, separatamente;
@@ -522,20 +524,28 @@ ricontrolla destinazioni e autorizzazione (`verify_unchanged`). Se un file
 non viene pubblicato il callback fallisce e il core non apre la
 transazione. L'esito è quello del core, senza rollback dichiarati:
 
-| Esito del core | `approval.outcome` | `decision` |
-| --- | --- | --- |
-| commit | `committed`, con `revision` | `approved` |
-| annullamento | `cancelled` | `cancelled` |
-| file non pubblicati tutti | `publication_failed` | `not_approved` |
-| `GenerationConflict` (CAS) | `generation_conflict` | `not_approved` |
-| altro errore del core | `technical_failure` | `not_approved` |
-| `CommitOutcomeUnknown` | `commit_outcome_unknown` e una sola riconciliazione in sola lettura (`resolve_outcome`) | vedi sotto |
+| Esito del core | `approval.outcome` | `decision` | `terminal` del job |
+| --- | --- | --- | --- |
+| commit | `committed`, con `revision` | `approved` | `validation` |
+| annullamento | `cancelled` | `cancelled` | `validation` |
+| file non pubblicati tutti | `publication_failed` | `not_approved` | `technical_failure` |
+| `GenerationConflict` (CAS) | `generation_conflict` | `not_approved` | `technical_failure` |
+| altro errore del core | `technical_failure` | `not_approved` | `technical_failure` |
+| `CommitOutcomeUnknown` | `commit_outcome_unknown` e una sola riconciliazione in sola lettura (`resolve_outcome`) | vedi sotto | vedi sotto |
+
+Come la CLI (exit 1) e U-CAD-01 D-3, un'approvazione senza commit o con
+commit incerto chiude il job come errore tecnico; `outcome` e `approval`
+restano nello stato della run e il report precedente resta in Risultati.
 
 `resolution` vale `published` (con `revision`), `conflicting_submission` o
-`unavailable`, e la decisione è `outcome_unknown`; oppure `not_published`:
+`unavailable`, la decisione è `outcome_unknown` e il job termina con
+`technical_failure`; oppure `not_published`:
 in quel caso la preview torna `Validated`, il candidato viene ripubblicato con
 un riferimento nuovo e la run resta `awaiting_decision` con l'errore in
-`approval`. Nessun tentativo automatico.
+`approval`. Nessun tentativo automatico. Mentre una decisione è attesa il
+client rilegge lo slot a ogni polling, e dopo una richiesta di approvazione
+fallita (anche una risposta persa) rilegge lo slot senza ripeterla: il
+riferimento nuovo arriva anche se la risposta si è persa.
 
 ```json
 "approval":{"schemaVersion":1,"outcome":"committed","revision":"4","resolution":null,
@@ -548,8 +558,9 @@ ruoli pubblicati, anche dopo un conflitto (i file restano dove sono e lo si
 dice). Il client rifiuta una `revision` senza commit confermato,
 `resolution` fuori da `commit_outcome_unknown`, un commit con meno di quattro
 file, `approved` senza `committed`, `not_approved` o `outcome_unknown` senza
-il loro esito, e un `awaiting_decision` dopo un tentativo che non sia
-`not_published`.
+il loro esito, un `awaiting_decision` dopo un tentativo che non sia
+`not_published`, `approved` senza terminale `validation` e `not_approved` o
+`outcome_unknown` senza terminale `technical_failure`.
 
 | Caso | Codice |
 | --- | --- |

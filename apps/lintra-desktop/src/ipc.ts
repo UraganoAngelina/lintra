@@ -1446,6 +1446,10 @@ export async function historyRunState(): Promise<HistoryRunState> {
   if (decision === "outcome_unknown" && approval?.outcome !== "commit_outcome_unknown") invalid();
   if (decision === "not_approved" && (approval === null || !["publication_failed", "generation_conflict", "technical_failure"].includes(approval.outcome))) invalid();
   if (phase === "awaiting_decision" && approval !== null && approval.resolution !== "not_published") invalid();
+  // As the CLI and U-CAD-01 D-3: a commit closes the job as a validation;
+  // no commit after an approval, or an uncertain one, as a technical failure.
+  if (decision === "approved" && terminal?.kind !== "validation") invalid();
+  if ((decision === "not_approved" || decision === "outcome_unknown") && terminal?.kind !== "technical_failure") invalid();
   return { schemaVersion: 1, run: readRun(dto.run), archive_ref: hex32(dto.archive_ref), phase,
     rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision, approval, terminal };
 }

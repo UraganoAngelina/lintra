@@ -241,9 +241,17 @@ struct Run {
 #[derive(Default)]
 pub(crate) struct Origins {
     run: Option<Run>,
+    /// Documents attested since the last `take_documents`, captured as the
+    /// file read: an approval never writes over one (Codex U-CAD-06 R1-01).
+    documents: Vec<lintra::ProtectedInput>,
 }
 
 impl Origins {
+    /// Hands over the documents attested since the last call; the preflight
+    /// keeps them for the whole instance, as it keeps the key files.
+    pub(crate) fn take_documents(&mut self) -> Vec<lintra::ProtectedInput> {
+        std::mem::take(&mut self.documents)
+    }
     /// Publishes what a run on `archive_ref` and `scope` (namespace and
     /// period, as the run binds them) left open. Another archive or scope
     /// drops every attestation and consent first. Attestations of the same
@@ -446,6 +454,7 @@ impl Origins {
                     return ipc::response(request_id, answer("cancelled", None));
                 }
                 entry.attested = Some(attested);
+                self.documents.push(lintra::ProtectedInput::capture(&path));
                 answer("attested", None)
             }
         };

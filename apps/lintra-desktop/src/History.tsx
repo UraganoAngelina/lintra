@@ -72,6 +72,28 @@ export type HistoryActions = {
 };
 export type AttestForm = { year: string; quarter: string; reference: string; responsible: string; evidence_sha256: string };
 
+/** The slot while a decision is awaited, read from Rust at every poll: a
+ * commit the core found not written republishes the candidate under a new
+ * reference, which a lost reply would otherwise hide (Codex U-CAD-06 R1-02). */
+export async function awaitedCandidate(state: HistoryRunState): Promise<HistoryCandidate | undefined> {
+  return state.phase === "awaiting_decision" ? historyCandidateState() : undefined;
+}
+
+/** «Approva…»: Rust opens the native dialogs. A failed request, a reply
+ * lost after Rust handled it included, shows the slot as Rust has it now
+ * and is never retried (R1-02). */
+export async function approveCandidate(shown: HistoryCandidate, format: ExportFormat): Promise<Partial<HistoryModel> | undefined> {
+  if (shown.candidate === null) return;
+  let answer;
+  try { answer = await historyCandidateApprove(shown.candidate, shown.review.confirmation, format); }
+  catch (reason) {
+    const candidate = await historyCandidateState().catch(() => shown);
+    return { candidate, message: { text: historyErrorText(reason), alert: true } };
+  }
+  return { candidate: answer.candidate, message: answer.disposition === "requested" ? null
+    : { text: APPROVAL_DISPOSITIONS[answer.disposition], alert: answer.disposition === "destination_not_allowed" } };
+}
+
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
   archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
@@ -138,9 +160,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       // The worker counts the inputs before the evaluation; over the soft
       // budget it waits for the operator's explicit choice (D09).
       if (state.phase === "running" && state.run !== null) update.gate = await validationBudget(state.run);
-      // Also while an approval is requested: a commit the core found not
-      // written publishes the candidate again under a fresh reference.
-      if (state.phase === "awaiting_decision" && current.current.candidate?.state !== "awaiting_decision") update.candidate = await historyCandidateState();
+      // Read from Rust at every poll while a decision is awaited: a commit
+      // the core found not written republishes the candidate under a fresh
+      // reference, which a lost reply would otherwise hide (Codex R1-02).
+      const candidate = await awaitedCandidate(state);
+      if (candidate !== undefined) update.candidate = candidate;
       // Finished means the job is terminal (Rust ties the two): acknowledge it
       // so the slot is free for the next run, ordinary or historical.
       if (state.phase === "finished" && state.run !== null && state.terminal !== null && runKey(state.run) === runKey(polled)) {
@@ -222,10 +246,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     }),
     approve: format => request(async () => {
       const shown = current.current.candidate;
-      if (shown === null || shown.candidate === null) return;
-      const answer = await historyCandidateApprove(shown.candidate, shown.review.confirmation, format);
-      return { candidate: answer.candidate, message: answer.disposition === "requested" ? null
-        : { text: APPROVAL_DISPOSITIONS[answer.disposition], alert: answer.disposition === "destination_not_allowed" } };
+      if (shown !== null) return approveCandidate(shown, format);
     }),
     moreOrigins: offset => request(async () => {
       const archive = archiveRef();
@@ -440,7 +461,7 @@ function RunPanel({ model, onAbandon, onApprove }: { model: HistoryModel; onAban
   const decidable = awaiting && shown && !model.pending;
   const settled = run.approval === null ? null : approvalText(run.approval);
   // The job's own end when it left no facts of its own (a specific rejection says more).
-  const ended = run.terminal === null || run.rejection !== null ? null : terminalText(run.terminal);
+  const ended = run.terminal === null || run.rejection !== null || run.approval !== null ? null : terminalText(run.terminal);
   return <Card className="history-card" aria-labelledby="history-run">
     <h2 id="history-run">Esito della run</h2>
     {run.phase === "running" && <><p role="status">Run in corso…</p><progress aria-label="Run storica in corso" /></>}

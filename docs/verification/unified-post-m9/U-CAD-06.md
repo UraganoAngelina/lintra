@@ -1,6 +1,7 @@
 # U-CAD-06 — Review esatta e CAS commit
 
-Data 9 dicembre 2026. Stato: **IN_REVIEW** (in attesa della review Codex).
+Data 9 dicembre 2026. Stato: **IN_REVIEW** (round 2: review 1 CHANGES_REQUESTED,
+rework sotto).
 Gate G-CADUI2 NOT_VERIFIED fino alla review. Prerequisiti U-CAD-05 DONE
 (chiusura `6b1ad2b`) e U-OPS-04 DONE. Branch `work/U-CAD-06` da
 `integration` `6b1ad2b`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-06`.
@@ -115,7 +116,8 @@ Il desktop non dichiara mai un rollback. Le uscite sono quelle del core:
 - `committed`: il core ha scritto la revisione mostrata;
 - `publication_failed`, `cancelled`, `generation_conflict`,
   `technical_failure`: il core non ha scritto il candidato. Il CAS è del
-  core (`GenerationConflict` con base cambiata);
+  core (`GenerationConflict` con base cambiata). Salvo l'annullamento, il
+  job termina come errore tecnico (rework R1-03);
 - `commit_outcome_unknown`: la scrittura è ambigua. Una riconciliazione in
   sola lettura dice `published` (con la revisione), `not_published` (nuova
   decisione esplicita), `conflicting_submission` o `unavailable`; negli
@@ -142,7 +144,7 @@ risultati costruiti, e la ripresa dopo `NotPublished` dal ciclo `review`
 
 ## Verifiche
 
-CI locale Linux sul sorgente finale, con i comandi delle workflow (script
+CI locale Linux sul sorgente finale del rework 1, con i comandi delle workflow (script
 `~/.cache/lintra-u-cad-06-tmp/ci.zsh`, riepilogo `ci.summary`, log `ci-*.log`).
 
 La build npm precede i passi desktop, così il binario incorpora la GUI di
@@ -151,8 +153,8 @@ questa task.
 | Verifica | Esito |
 | --- | --- |
 | core: fmt, Clippy `-D warnings` (default e all-features), test default, all-features e no-default-features | PASS, exit 0; 1076, 1084 e 1076 test, nessun fallimento (core non modificato) |
-| Node: lint, test, build | PASS, 231/231 (227 prima della task) |
-| desktop: fmt, test release | PASS, 140 test (132 prima della task), 4 ignorati preesistenti |
+| Node: lint, test, build | PASS, 232/232 (227 prima della task; 231 al round 1, +1 nel rework) |
+| desktop: fmt, test release | PASS, 142 test (132 prima della task; 140 al round 1, +2 nel rework), 4 ignorati preesistenti |
 | desktop: Clippy `--all-targets -D warnings`, build release | PASS |
 | `xtask verify-artifact`, smoke nativo Wayland | PASS |
 | `verify_contract`, `verify_detail`, `verify_export`, `verify_lifecycle`, `verify_paging`, `verify_parity`, `verify_progress` | PASS |
@@ -183,6 +185,53 @@ ripristinato byte per byte (hash verificato). Script
 | 9 | decoder TS: nuova attesa dopo un esito non `not_published` | `history.test.mjs` |
 | 10 | GUI: approvazione offerta mentre una è richiesta | `history-view.test.mjs` |
 | 11 | GUI: esito incerto mostrato come successo | `history-view.test.mjs` |
+| 12 | R1-01: documenti attestati non conservati | `an_attested_document_is_never_an_approval_destination` |
+| 13 | R1-01: documenti attestati esclusi dai file protetti | `an_attested_document_is_never_an_approval_destination` |
+| 14 | R1-03: approvazione fallita o incerta chiusa come validazione | `history::run::tests` |
+| 15 | R1-02: polling che tiene il candidato locale | `history.test.mjs` |
+| 16 | R1-02: approvazione fallita che tiene il candidato obsoleto | `history.test.mjs` |
+| 17 | R1-03: decoder TS che ignora il terminale del job | `history.test.mjs` |
+| 18 | R1-03: GUI con il testo generico della fine tecnica | `history-view.test.mjs` |
+
+## Rework round 1
+
+Review Codex `U-CAD-06-CODEX-REVIEW.md`, CHANGES_REQUESTED, tre MAJOR.
+Verificati sul codice: tutti fondati, tutti corretti.
+
+**R1-01: documento di attestazione sovrascrivibile.** `prepare` proteggeva
+solo input della run e file chiave; il documento letto da
+`history_origin_attest` non era conservato. Ora `Origins` cattura il
+documento attestato come `ProtectedInput` e il preflight lo conserva per
+tutta l'istanza (`Preflight::evidence`), come i file chiave: resta protetto
+anche dopo un ritiro o un cambio di archivio. L'approvazione usa file
+chiave più documenti attestati. Test
+`an_attested_document_is_never_an_approval_destination`: attestazione reale
+di un'origine, poi approvazione verso il documento e verso un suo hard link.
+Esito `destination_not_allowed` prima di ogni consenso, byte invariati,
+nessun commit. L'export ordinario (U-OPS-04) non cambia: fuori dallo scope
+del rilievo.
+
+**R1-02: candidato obsoleto dopo una risposta persa.** Il polling rileggeva
+lo slot solo se il candidato locale non era in attesa. Ora, mentre la run è
+`awaiting_decision`, lo rilegge a ogni tick (`awaitedCandidate`). Una
+richiesta di approvazione fallita, anche per una risposta persa dopo che
+Rust l'ha gestita, rilegge lo slot senza ripetere l'approvazione
+(`approveCandidate`). Test in `history.test.mjs` con le funzioni reali
+dell'hook e `mockIPC`. Non c'è un harness DOM per l'hook completo: il test
+copre le due funzioni che decidono cosa leggere.
+
+**R1-03: commit incerto chiuso come validazione.** `review` restituiva
+sempre `Ok`. Ora `terminal` chiude il job come errore tecnico per
+`outcome_unknown` (U-CAD-01 D-3, `HISTORICAL_CLI.md`: esito ambiguo exit 1)
+e anche per `not_approved`: la CLI esce con 1 per CAS e report non
+pubblicati, e la run ordinaria tratta già `generation_conflict` come errore
+tecnico. `outcome` e `approval` restano nello stato della run, e il report
+precedente resta in Risultati. Decoder TS: `approved` solo con terminale
+`validation`, `not_approved` e `outcome_unknown` solo con
+`technical_failure`. La GUI mostra il testo dell'approvazione, non quello
+generico della fine tecnica. Test `an_uncertain_or_failed_approval_ends_the_job_technically`
+(ogni esito di `settle`), più il terminale nei test di conflitto e di
+pubblicazione fallita.
 
 ## Limiti
 

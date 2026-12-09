@@ -170,7 +170,8 @@ test("a requested approval shows progress and offers no second decision", () => 
 });
 
 test("approval outcomes restate Rust's settlement, never more", () => {
-  const finished = (decision, approval) => render({ run: { ...awaitingRun, phase: "finished", decision, approval, terminal: valid } });
+  const finished = (decision, approval) => render({ run: { ...awaitingRun, phase: "finished", decision, approval,
+    terminal: decision === "approved" ? valid : technical } });
   const committed = finished("approved", { schemaVersion: 1, outcome: "committed", revision: "1", resolution: null, files: all });
   assert.match(committed, /role="status"[^>]*><p>Candidato approvato: l’archivio è alla revisione 1\.<\/p>/);
   assert.match(committed, /File salvati: report, riepilogo, diff di audit, riepilogo dell’audit\./);
@@ -185,6 +186,8 @@ test("approval outcomes restate Rust's settlement, never more", () => {
   const unknown = finished("outcome_unknown", { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: null, resolution: "unavailable", files: all });
   assert.match(unknown, /role="alert"[^>]*><p>Esito della scrittura incerto e verifica non riuscita: l’archivio potrebbe contenere il candidato\./);
   assert.doesNotMatch(unknown, /approvato|non è stato modificato/);
+  // R1-03: the technical end of the job is the approval's, not the generic «no outcome» text.
+  assert.doesNotMatch(unknown + conflict + failed, /La run si è fermata per un errore tecnico/);
   const found = finished("outcome_unknown", { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: "1", resolution: "published", files: all });
   assert.match(found, /role="status"[^>]*><p>Esito della scrittura incerto; la verifica in sola lettura ha trovato il candidato nell’archivio alla revisione 1\./);
   // Found not written: the error stays visible and a new explicit decision is offered.

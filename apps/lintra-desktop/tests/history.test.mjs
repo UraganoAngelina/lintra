@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
+import { loadComponent } from "./tsx.mjs";
 import { historyCandidateState, historyCandidateDecide, historyCandidateApprove, encodeRequest, IpcError,
   historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
@@ -358,7 +359,9 @@ test("the run state carries the core's gating and nothing else", async () => {
     ["outcome_unknown", approval("commit_outcome_unknown", null, "conflicting_submission")],
     ["outcome_unknown", approval("commit_outcome_unknown", null, "unavailable")],
   ]) {
-    const state = { ...awaiting, phase: "finished", decision, approval: settled, terminal: valid };
+    // R1-03: only a commit (or a cancel) ends the job as a validation.
+    const terminal = decision === "approved" || decision === "cancelled" ? valid : technical;
+    const state = { ...awaiting, phase: "finished", decision, approval: settled, terminal };
     mock(state); assert.deepEqual(await historyRunState(), state);
   }
   // Found not written: the candidate awaits a new explicit decision.
@@ -434,6 +437,10 @@ test("run replies outside the contract are protocol errors", async () => {
     { ...awaiting, phase: "finished", decision: "not_approved", approval: { ...approval("generation_conflict"), path: "/x" }, terminal: valid },
     { ...awaiting, phase: "finished", decision: "not_approved", approval: approval("generation_conflict", null, null, { ...files, published_roles: ["report", "report"] }), terminal: valid },
     { ...awaiting, phase: "finished", decision: "approval_unavailable", terminal: valid },
+    // R1-03: the job's end agrees with the approval.
+    { ...awaiting, phase: "finished", decision: "approved", approval: approval("committed", "4"), terminal: technical },
+    { ...awaiting, phase: "finished", decision: "outcome_unknown", approval: approval("commit_outcome_unknown", null, "unavailable"), terminal: valid },
+    { ...awaiting, phase: "finished", decision: "not_approved", approval: approval("generation_conflict"), terminal: valid },
     { ...awaiting, phase: "finished", outcome: { ...partial, traces: [{ ...partial.traces[1], records: "4" }] }, terminal: valid },
     { ...awaiting, outcome: { ...facts, unknown_evaluations: 3 } },
     { ...awaiting, outcome: { ...facts, traces: [] } },
@@ -463,4 +470,30 @@ test("malformed run requests never leave the renderer", async () => {
     [archiveRef, "T1", values, null],
   ]) await rejects(historyRunStart("i_schema_0", ref, id, list, policy));
   assert.equal(sent, 0);
+});
+
+// Codex U-CAD-06 R1-02: Rust may republish the candidate under a new
+// reference (a commit found not written) while a reply is lost. The real
+// helpers of the hook read the slot from Rust, never retry the approval.
+test("a lost approval reply and a republished candidate resynchronize from Rust", async () => {
+  const { approveCandidate, awaitedCandidate } = await loadComponent("History");
+  const fresh = { ...shown, candidate: { ...candidate, candidate_id: "d".repeat(32) } };
+  const sent = [];
+  mockIPC((_, bytes) => {
+    const request = JSON.parse(new TextDecoder().decode(bytes)); sent.push(request.operation);
+    const reply = request.operation === "history_candidate_approve"
+      ? { kind: "error", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } }
+      : { kind: "result", payload: fresh };
+    return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, ...reply })).buffer;
+  });
+  const update = await approveCandidate(shown, "jsonl");
+  assert.deepEqual(update.candidate, fresh);
+  assert.equal(update.message.alert, true);
+  assert.deepEqual(sent, ["history_candidate_approve", "history_candidate_state"]);
+  // Polling: the slot is read at every tick while a decision is awaited,
+  // even when the shown candidate is itself awaiting one.
+  const again = { ...awaiting, approval: approval("commit_outcome_unknown", null, "not_published") };
+  assert.deepEqual(await awaitedCandidate(again), fresh);
+  assert.equal(await awaitedCandidate({ ...awaiting, phase: "running", outcome: null }), undefined);
+  assert.deepEqual(sent, ["history_candidate_approve", "history_candidate_state", "history_candidate_state"]);
 });

@@ -1786,13 +1786,18 @@ impl Configuration {
         let current = self.history_run.as_ref().ok_or(ErrorCode::InvalidState)?;
         let pending = current.pending()?;
         let (revision, base) = review.revisions();
+        // Key files and attested documents: never a destination (R1-01).
+        let protected: Vec<_> = (self.history_preflight.secrets().iter())
+            .chain(self.history_preflight.evidence())
+            .cloned()
+            .collect();
         let prepared = approval::prepare(
             dialogs,
             &pending,
             &revision,
             base.as_deref(),
             *format,
-            self.history_preflight.secrets(),
+            &protected,
         )?;
         let answer = |disposition: &str, slot: Value| {
             ipc::response(

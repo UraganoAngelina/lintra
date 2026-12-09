@@ -217,7 +217,7 @@ pub(crate) struct Facts {
     /// Evaluation facts, once the input was evaluated.
     outcome: Option<Value>,
     /// What ended the preview: abandoned, cancelled, approved, not_approved
-    /// or outcome_unknown.
+    /// or outcome_unknown (the last two end the job as a technical failure).
     decision: Option<&'static str>,
     /// The last approval attempt (U-CAD-06), as `settle` reports it.
     approval: Option<Value>,
@@ -639,7 +639,19 @@ fn review(
         preview.cancel().map_err(|_| ErrorCode::TechnicalFailure)?;
     }
     lock()?.decision = Some(ended);
-    Ok(())
+    terminal(ended)
+}
+
+/// How a closed preview ends its job. As the CLI (exit 1) and U-CAD-01 D-3:
+/// an approval that did not commit, or whose commit stays uncertain after
+/// the reconciliation, ends the run as a technical failure; its facts stay
+/// in `approval` (Codex U-CAD-06 R1-03). Approved, abandoned and cancelled
+/// previews end as the validation they are.
+fn terminal(decision: &str) -> Result<(), ErrorCode> {
+    match decision {
+        "not_approved" | "outcome_unknown" => Err(ErrorCode::TechnicalFailure),
+        _ => Ok(()),
+    }
 }
 
 fn execute(

@@ -888,6 +888,7 @@ fn an_approval_publishes_the_four_files_then_commits_the_reviewed_candidate() {
     assert_eq!(*answers.asked.borrow(), ["Approvare il candidato?"]);
     let state = h.wait("finished");
     assert_eq!(state["decision"], "approved", "{state}");
+    assert_eq!(state["terminal"]["kind"], "validation");
     let approval = &state["approval"];
     assert_eq!(approval["outcome"], "committed");
     assert_eq!(approval["revision"], "1");
@@ -1000,6 +1001,8 @@ fn a_failed_publication_opens_no_transaction() {
     );
     let state = h.wait("finished");
     assert_eq!(state["decision"], "not_approved", "{state}");
+    // As the CLI: no commit after an approval is a technical end (R1-03).
+    assert_eq!(state["terminal"]["kind"], "technical_failure");
     assert_eq!(state["approval"]["outcome"], "publication_failed");
     assert_eq!(state["approval"]["files"]["published_roles"], json!([]));
     assert_eq!(state["approval"]["revision"], Value::Null);
@@ -1028,6 +1031,9 @@ fn a_concurrent_commit_is_a_generation_conflict_and_the_archive_keeps_it() {
     a.approve(&Answers::new(&[true], Some(second))).unwrap();
     let state = a.wait("finished");
     assert_eq!(state["decision"], "not_approved", "{state}");
+    assert_eq!(state["terminal"]["kind"], "technical_failure");
+    // The facts of the evaluation stay next to the technical end.
+    assert_eq!(state["outcome"]["approvable"], true);
     assert_eq!(state["approval"]["outcome"], "generation_conflict");
     assert_eq!(state["approval"]["revision"], Value::Null);
     assert!(state["approval"]["files"]["published_roles"].is_array());
@@ -1093,4 +1099,108 @@ fn settle_reports_cas_outcomes_without_retry_or_invented_rollback() {
             Next::End("outcome_unknown")
         )
     );
+}
+
+/// Codex U-CAD-06 R1-03: every settled approval ends its job as U-CAD-01 D-3
+/// and the CLI say: technical unless committed (or cancelled), an uncertain
+/// commit included, whatever the reconciliation found; only `not_published`
+/// keeps the preview open for a new decision.
+#[test]
+fn an_uncertain_or_failed_approval_ends_the_job_technically() {
+    for decision in ["not_approved", "outcome_unknown"] {
+        assert_eq!(terminal(decision), Err(ErrorCode::TechnicalFailure));
+    }
+    for decision in ["approved", "abandoned", "cancelled"] {
+        assert_eq!(terminal(decision), Ok(()));
+    }
+    let unknown = || {
+        Err(SessionApprovalError::Persistence(
+            PersistenceError::CommitOutcomeUnknown {
+                revision: SnapshotRevision::new(1),
+            },
+        ))
+    };
+    for resolution in [
+        Ok(CommitResolution::ConflictingSubmission),
+        Err(SessionApprovalError::InvalidState),
+    ] {
+        let Next::End(decision) = settle(unknown(), || resolution).3 else {
+            panic!("an unresolved commit never reopens the decision")
+        };
+        assert_eq!(terminal(decision), Err(ErrorCode::TechnicalFailure));
+    }
+}
+
+/// Answers of the evidence picker and of the native origin confirmation.
+struct Evidence(PathBuf);
+impl crate::history::origins::EvidenceDialogs for Evidence {
+    fn evidence_document(&self) -> Result<Option<PathBuf>, ErrorCode> {
+        Ok(Some(self.0.clone()))
+    }
+    fn confirm_origin(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
+        Ok(true)
+    }
+}
+
+/// Codex U-CAD-06 R1-01: a document read to attest an origin is never an
+/// approval destination, by any name; refused before any consent, its bytes
+/// stay and nothing is committed.
+#[test]
+fn an_attested_document_is_never_an_approval_destination() {
+    const DOCUMENT: &[u8] = b"Public synthetic origin evidence, no patient data.";
+    const DIGEST: &str = "0c5dc3d5700f4a8c7df921d75e45f5a68a4313553fd4f5925afc6e3fd9176f51";
+    let mut h = Harness::synthetic();
+    h.choose("O", b"E01\n").unwrap();
+    // T holds E01 but no initial: the run leaves the origin to attest.
+    h.choose("T", b"E01012A\n").unwrap();
+    h.start().unwrap();
+    assert_eq!(h.wait("finished")["outcome"]["missing_origins"], "1");
+    h.terminal();
+    let archive_ref = h.archive_ref.clone();
+    let page = h.origins(OriginsRequest::Page {
+        archive_ref: archive_ref.clone(),
+        offset: 0,
+    });
+    let dir = out(&h, "out");
+    let document = dir.join("attestation-evidence.jsonl");
+    fs::write(&document, DOCUMENT).unwrap();
+    let mut digest = [0u8; 32];
+    for (i, byte) in digest.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&DIGEST[2 * i..2 * i + 2], 16).unwrap();
+    }
+    let bytes = h
+        .config
+        .history_origins(
+            OriginsRequest::Attest {
+                archive_ref,
+                origin_ref: page["entries"][0]["origin_ref"].as_str().unwrap().into(),
+                year: 2025,
+                quarter: 4,
+                reference: "protocol-1".into(),
+                responsible: "synthetic-reviewer".into(),
+                evidence: lintra::Sha256Digest(digest),
+            },
+            "o",
+            &Evidence(document.clone()),
+        )
+        .unwrap();
+    let attested = serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone();
+    assert_eq!(attested["outcome"], "attested", "{attested}");
+    h.choose("T", INITIAL).unwrap();
+    h.start().unwrap();
+    h.wait("awaiting_decision");
+    // The document itself and an alias through a hard link.
+    let alias = dir.join("alias.jsonl");
+    fs::hard_link(&document, &alias).unwrap();
+    for path in [document.clone(), alias] {
+        let answers = Answers::new(&[true, true, true], Some(path));
+        let reply = h.approve(&answers).unwrap();
+        assert_eq!(reply["disposition"], "destination_not_allowed", "{reply}");
+        assert_eq!(*answers.asked.borrow(), ["Approvare il candidato?"]);
+    }
+    assert_eq!(fs::read(&document).unwrap(), DOCUMENT);
+    h.abandon();
+    assert_eq!(h.wait("finished")["decision"], "abandoned");
+    h.terminal();
+    assert_eq!(h.base_generation(), Value::Null);
 }

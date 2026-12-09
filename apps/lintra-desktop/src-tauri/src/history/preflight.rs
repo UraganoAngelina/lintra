@@ -186,6 +186,10 @@ pub(crate) struct Preflight {
     /// Every file loaded as key in this instance, so no alias of any of them
     /// becomes an input. It grows only with distinct files the user picks.
     secrets: Vec<ProtectedInput>,
+    /// Every document attested in this instance, withdrawn or not and
+    /// whatever archive it was for: never an approval destination (U-CAD-06
+    /// R1-01). It survives the reset of `origins` on a new key or archive.
+    evidence: Vec<ProtectedInput>,
     /// Origins and consent of the next run, bound to the archive above.
     origins: super::origins::Origins,
 }
@@ -250,6 +254,11 @@ impl Preflight {
     /// export protects as destinations (R3-01).
     pub(crate) fn secrets(&self) -> &[ProtectedInput] {
         &self.secrets
+    }
+
+    /// Identities of every document attested in this instance.
+    pub(crate) fn evidence(&self) -> &[ProtectedInput] {
+        &self.evidence
     }
 
     /// Origins and consent kept for the next run (U-CAD-05 reads and
@@ -326,8 +335,11 @@ impl Preflight {
         let current = self.archive.as_ref().map(|a| a.reference.as_str());
         let secrets = &self.secrets;
         let is_key = |path: &std::path::Path| secrets.iter().any(|s| s.names(path));
-        self.origins
-            .dispatch(request, request_id, current, dialogs, &is_key, now)
+        let answer = self
+            .origins
+            .dispatch(request, request_id, current, dialogs, &is_key, now);
+        self.evidence.extend(self.origins.take_documents());
+        answer
     }
 
     fn snapshot(&self, rejection: Option<&str>) -> Value {
