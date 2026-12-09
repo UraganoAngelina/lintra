@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **116/128 DONE;12 rimanenti** (12U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **117/128 DONE;11 rimanenti** (11U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -62,7 +62,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-CAD-03 | U-CAD-02, U-OPS-05 | DONE | [Preflight archivio, chiave e namespace](docs/verification/unified-post-m9/U-CAD-03.md) | API core in sola lettura preflight_snapshot; 5 operazioni additive (HISTORY.md), chiave e archivio da dialoghi nativi Rust, nessun percorso al client, nessuna creazione di archivi; file chiave mai input ordinario né destinazione dell'export, anche via hard link (identità Windows nel core) e durante un export (`IPC_BUSY`); desktop 115 PASS, clippy, build, smoke Wayland, Node 214 PASS; prova mirata Windows 11 su fd032c4 PASS; 9bc207c…ee68313; review Codex round 5 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI1 NOT_VERIFIED (aggregato con U-CAD-04) |
 | U-CAD-04 | U-CAD-03 | DONE | [Origini C1, omissioni e consenso](docs/verification/unified-post-m9/U-CAD-04.md) | Decisioni dell'autore 7/12: elenco degli eventi senza origine dalla stessa run (`validate_snapshot_with_missing_origins`, `MissingHistoricalOrigin::attest`), riconoscimento nella conferma nativa Rust con valori escapati; 5 operazioni additive (HISTORY.md), correlazione mai nel JS, documento non regolare rifiutato prima dell'apertura, riferimenti rinnovati a ogni pubblicazione, consenso PROCEED sulle tracce assenti calcolate da Rust e mai Complete; desktop 120 PASS, clippy, build, smoke, Node 216 PASS; 557ed5c, 9762137; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI1 NOT_VERIFIED (run e pannello con U-CAD-05) |
 | U-CAD-05 | U-CAD-04 | DONE | [Preview e gating Unknown/Partial](docs/verification/unified-post-m9/U-CAD-05.md) | Decisioni dell'autore 9/12: nessuna approvazione prima di U-CAD-06 (solo abbandono, il worker non scrive), input storici separati dal piano, politica dei dati di riferimento scelta a ogni run, sezione «Storico» nella GUI; producer della run nello slot di validazione unico, la run finisce con il suo job (`terminal`), gating del core (solo `Preview` è un candidato), D09 anche sul percorso storico (`historical_resource_preflight`, ricontrollo `verify_unchanged`), fine tecnica mostrata e report precedente conservato; 4 operazioni additive (HISTORY.md), API core additive; core 1076, desktop 132, Node 227 PASS, clippy, build, smoke; 9e75167, c1fafd2; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI2 NOT_VERIFIED (con U-CAD-06) |
-| U-CAD-06 | U-CAD-05, U-OPS-04 | IN_REVIEW | [Review esatta e CAS commit](docs/verification/unified-post-m9/U-CAD-06.md) | Decisioni dell'autore 9/12: export nativo nel callback di `approve_reviewed` (report, riepilogo, diff e riepilogo di audit, regole U-OPS-04, file atomici, nessun commit se uno fallisce), dopo `NotPublished` nuova decisione esplicita senza tentativi automatici; `history_candidate_approve`, `approval` in `history_run_state`, esiti del core senza rollback dichiarati, CAS testato con due istanze; nessuna modifica al core; CI locale nel dossier; CI remota NOT_RUN | G-CADUI2 NOT_VERIFIED (in review) |
+| U-CAD-06 | U-CAD-05, U-OPS-04 | DONE | [Review esatta e CAS commit](docs/verification/unified-post-m9/U-CAD-06.md) | Decisioni dell'autore 9/12: export nativo nel callback di `approve_reviewed` (report, riepilogo, diff e riepilogo di audit, regole U-OPS-04, file atomici, nessun commit se uno fallisce), dopo `NotPublished` nuova decisione esplicita senza tentativi automatici; `history_candidate_approve`, `approval` in `history_run_state`, esiti del core senza rollback dichiarati, CAS testato con due istanze, approvazione fallita o incerta come errore tecnico del job, documenti attestati protetti come destinazioni; nessuna modifica al core; core 1076, desktop 143, Node 232 PASS, clippy, build, smoke; b734e46, 52891ef, efa5ada; review Codex round 3 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI2 NOT_VERIFIED (con U-CAD-07) |
 | U-CAD-07 | U-CAD-06 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-07.md) | —; Non eseguite | G-CADUI2 NOT_VERIFIED |
 | U-CAD-08 | U-CAD-07 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-08.md) | —; Non eseguite | G-CADUI3 NOT_VERIFIED |
 | U-CAD-09 | U-CAD-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-09.md) | —; Non eseguite | G-CADUI3 NOT_VERIFIED |
@@ -1237,4 +1237,26 @@ riproducibilità e processo Tauri interattivo NOT_RUN.
 approvazione e CAS arrivano con U-CAD-06. Integrazione autorizzata:
 fast-forward di integration, nessun push. Prossima tecnicamente disponibile
 U-CAD-06 (dipendenze U-CAD-05 e U-OPS-04 DONE, G-CADUI2); già disponibili
+U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-CAD-06, 9 dicembre 2026: **DONE**, **117/128 (91,4%)**, 11
+rimanenti, tutte U-*. Autore Claude Code, commit b734e46, 52891ef e efa5ada
+su base 6b1ad2b. Decisioni dell'autore del 9 dicembre: export nativo dei
+quattro file (report, riepilogo, diff e riepilogo di audit) nel callback di
+`approve_reviewed` prima del commit, con le regole U-OPS-04; dopo un commit
+incerto riconciliato `NotPublished`, nuova decisione esplicita con nuova
+conferma e destinazione, senza tentativi automatici. Nuova operazione IPC v1
+`history_candidate_approve` e campo `approval` in `history_run_state`
+([HISTORY.md](docs/migration/ipc-v1/HISTORY.md)); `history_candidate_decide`
+accetta solo l'abbandono. Nessuna modifica al core. Review Codex in tre
+round: R1-01 (documento di attestazione sovrascrivibile), R1-02 (candidato
+obsoleto dopo una risposta persa), R1-03 (commit incerto chiuso come
+validazione) e il residuo R2-01 (identità del documento catturata dopo la
+conferma) corretti, round 3 APPROVED
+(`lintra-review-handoffs/U-CAD-06-CODEX-REVIEW.md`). CI remota, Windows,
+riproducibilità e processo Tauri interattivo NOT_RUN.
+`verify_full_contract.py` resta FAIL preesistente. G-CADUI2 NOT_VERIFIED:
+history read/diff e isolamento account arrivano con U-CAD-07. Integrazione
+autorizzata: fast-forward di integration, nessun push. Prossima tecnicamente
+disponibile U-CAD-07 (dipendenza U-CAD-06 DONE, G-CADUI2); già disponibili
 U-OPS-03, U-NORM-04 e U-PERF-02.

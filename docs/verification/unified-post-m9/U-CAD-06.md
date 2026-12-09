@@ -1,8 +1,8 @@
 # U-CAD-06 — Review esatta e CAS commit
 
-Data 9 dicembre 2026. Stato: **IN_REVIEW** (round 3: review 1 e 2
-CHANGES_REQUESTED, rework sotto).
-Gate G-CADUI2 NOT_VERIFIED fino alla review. Prerequisiti U-CAD-05 DONE
+Data 9 dicembre 2026. Stato: **DONE** (review Codex round 3 APPROVED su
+`efa5ada`, integrazione autorizzata il 9 dicembre).
+Gate G-CADUI2 NOT_VERIFIED: comprende anche U-CAD-07. Prerequisiti U-CAD-05 DONE
 (chiusura `6b1ad2b`) e U-OPS-04 DONE. Branch `work/U-CAD-06` da
 `integration` `6b1ad2b`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-06`.
 
@@ -264,6 +264,33 @@ iniettare un guasto nella lettura.
 - Windows NOT_RUN: nessun codice dipendente dalla piattaforma oltre a
   quello già qualificato (dialoghi nativi, `AtomicReportFile`, spool).
 
+## Chiusura
+
+Review Codex in tre round (`lintra-review-handoffs/U-CAD-06-CODEX-REVIEW.md`):
+- round 1 su `b734e46`: CHANGES_REQUESTED, R1-01, R1-02 e R1-03 (MAJOR);
+- round 2 su `52891ef`: R1-02 e R1-03 chiusi, R1-01 parzialmente aperto come
+  R2-01 (MAJOR);
+- round 3 su `efa5ada`: **APPROVED**, R2-01 chiuso, nessun BLOCKER, MAJOR o
+  MINOR aperto.
+
+Verifiche indipendenti di Codex al round 3: harness dei moduli nativi
+`--lib` 118 PASS; due probe Rust (documento rinominato o sostituito durante
+la conferma, hard link creato dopo, protezione dopo il ritiro) PASS;
+`verify_contract.py`, `check_unified_plan.py`, `git diff --check` PASS. Al
+round 2, riusate al round 3 senza modifiche al frontend: Node 50/50 e vero
+hook React nel browser con IPC sintetico (risposta persa e `NotPublished`,
+riallineamento al candidato nuovo) PASS.
+
+Integrazione autorizzata il 9 dicembre: fast-forward di `integration` da
+`6b1ad2b` a `efa5ada`, nessun push. Restano NOT_RUN CI remota, Windows,
+riproducibilità e processo Tauri interattivo con dialoghi nativi reali.
+`verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+identico alla base). Rischi residui: commit incerto provato solo con
+risultati costruiti; ricontrollo dell'identità dopo la lettura non
+esercitato con uno scambio durante la lettura; destinazioni condivise
+provate solo su cartelle locali; l'export ordinario non protegge i
+documenti attestati (fuori scope).
+
 ## Prossima task
 
-U-CAD-07, dopo review e integrazione di U-CAD-06.
+U-CAD-07 (dipende da U-CAD-06, ora DONE; completa G-CADUI2).
