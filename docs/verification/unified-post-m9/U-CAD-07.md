@@ -1,7 +1,9 @@
 # U-CAD-07 — History read/diff e isolamento account
 
-Data 9 dicembre 2026. Stato: **IN_REVIEW**.
-Gate G-CADUI2 NOT_VERIFIED: chiude con questa task. Prerequisito U-CAD-06 DONE
+Data 9 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED su
+`10dce03`, integrazione autorizzata il 9 dicembre).
+Gate G-CADUI2 NOT_VERIFIED: con questa task tutte le sue task sono DONE, ma
+la qualifica del gate resta una decisione dell'autore. Prerequisito U-CAD-06 DONE
 (chiusura `a00d736`). Branch `work/U-CAD-07` da `integration` `a00d736`,
 worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-07`.
 
@@ -297,7 +299,36 @@ unittest e `git diff --check a00d736` exit 0. `verify_full_contract.py`
 resta FAIL per lo stesso motivo preesistente (`tests/cli_full.rs`). CI
 remota e Windows NOT_RUN.
 
+## Chiusura
+
+Review Codex in due round (`lintra-review-handoffs/U-CAD-07-CODEX-REVIEW.md`):
+- round 1 su `2c59990`: CHANGES_REQUESTED, R1-01 e R1-02 (MAJOR), R1-03
+  (MINOR);
+- round 2 su `10dce03`: **APPROVED**, tutti e tre chiusi, nessun BLOCKER,
+  MAJOR o MINOR aperto.
+
+Verifiche indipendenti di Codex al round 2: harness dei moduli nativi
+`--lib` 124 PASS; i due probe Rust del round 1 ora PASS (input rinominato
+rifiutato prima del consenso con byte invariati; pagina coerente con la
+generazione 2 dopo il commit di T3, accettata dal vero decoder TS); Node
+60/60; vero hook React in Chromium con IPC sintetico (diff pronto, in corso,
+risposta tardiva al cambio 501→502, namespace svuotato) PASS;
+`verify_contract.py`, `check_unified_plan.py`, `git diff --check` PASS. Le
+verifiche del core del round 1 (14 test CAD, 15 di audit) sono riusate:
+core, test, manifest e lock non cambiano nel rework.
+
+Integrazione autorizzata il 9 dicembre: fast-forward di `integration` da
+`a00d736` a `10dce03`, nessun push. Restano NOT_RUN CI remota, Windows
+(build reale ed esecuzione, compreso il dialogo Win32), riproducibilità e
+processo Tauri interattivo con dialoghi GTK/Win32 reali.
+`verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+identico alla base). Rischi residui: export sul thread della GUI
+(`shortcut:` in `read.rs`) senza prova di carico; esclusione della chiave di
+U-CAD-03 ancora per percorso (il file viene solo letto); destinazioni
+condivise provate solo su cartelle locali; adapter in memoria che fallisce
+chiuso su `lookup_identity_occurrence_before`; radice per account a U-OPS-03.
+
 ## Prossima task
 
-U-CAD-08 (End-to-end T1/T2/T3 cross-OS), dopo review e integrazione di
-questa task.
+U-CAD-08 (End-to-end T1/T2/T3 cross-OS, G-CADUI3; dipende da U-CAD-07, ora
+DONE).
