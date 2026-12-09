@@ -597,17 +597,26 @@ fn snapshots(line: &Line, after: Option<u64>) -> Result<Value, ErrorCode> {
                 "next":null,"rejection":storage_reason(&error)?}));
         }
     };
-    let mut expected = after.unwrap_or(0);
+    // The page is read on a later view than the binding: a commit in between
+    // adds revisions past `generation` (Codex R1-03). Committed revisions
+    // never change, only the generation advances, so the page stops at the
+    // generation it reports and stays the history as of that generation.
+    let bound = generation.map_or(0, |g| g.value());
+    let (mut last, mut past) = (after.unwrap_or(0), false);
     let mut entries = Vec::with_capacity(page.len());
     for (revision, source) in &page {
-        expected += 1;
         // A gap or a namespace mismatch is not an empty history.
-        if revision.value() != expected || source.namespace() != &line.read.namespace {
+        if revision.value() != last + 1 || source.namespace() != &line.read.namespace {
             return Err(ErrorCode::TechnicalFailure);
         }
+        if revision.value() > bound {
+            past = true;
+            break;
+        }
         entries.push(provenance(*revision, source)?);
+        last = revision.value();
     }
-    let next = (page.len() == 128).then(|| expected.to_string());
+    let next = (page.len() == 128 && !past).then(|| last.to_string());
     Ok(json!({"schemaVersion":1,
         "generation":generation.map(|g| g.value().to_string()),
         "snapshots":entries,"next":next,"rejection":null}))

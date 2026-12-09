@@ -56,6 +56,9 @@ export type HistoryModel = {
   history: { lineKey: string; generation: string | null; snapshots: HistoryRevision[]; next: string | null } | null;
   /** The revision diff Rust holds, polled while it runs. */
   diff: HistoryRevisionDiff | null;
+  /** `lineKeyOf` the line the diff was asked for: shown and exported only
+   * while that line is still the one selected (Codex R1-02). */
+  diffLine: string | null;
   /** Outcome of the last export or record lookup, next to the reads. */
   readNote: { text: string; alert: boolean } | null;
   /** Outcome of the last request, error or rejection, shown next to the section. */
@@ -117,7 +120,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 export const INITIAL_HISTORY: HistoryModel = {
   archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
-  origins: null, omissions: null, history: null, diff: null, readNote: null, message: null, pending: false,
+  origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
 const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}:${run.run_id}`;
 
@@ -221,12 +224,13 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
   }, [diffRunning]);
 
   const archiveRef = () => current.current.archive?.archive?.archive_ref ?? null;
-  /** The line a read names, or null while archive, schema or values are missing. */
-  const readLine = () => {
-    const state = current.current;
-    const archive = archiveRef();
-    if (archive === null || state.schemaRef === null || state.parameters === null || readProblem(archive, state.parameters, state.values) !== null) return null;
-    return { schemaRef: state.schemaRef, archiveRef: archive, values: lineValues(state) };
+  const readLine = () => lineOf(current.current);
+  /** A new line drops the diff of the old one; a diff still computing is
+   * cancelled too, so the new line can ask for its own at once. The cancel
+   * is best effort: if it is lost, the next diff is refused as busy. */
+  const leaveLine = () => {
+    if (current.current.diff?.phase === "running") void historyReadDiffCancel().catch(() => undefined);
+    return { history: null, diff: null, diffLine: null, readNote: null };
   };
   const page = async (after: string | null) => {
     const line = readLine();
@@ -237,7 +241,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     const shown = after !== null && current.current.history?.lineKey === lineKey ? current.current.history.snapshots : [];
     return { history: { lineKey, generation: read.generation, snapshots: [...shown, ...read.snapshots], next: read.next } };
   };
-  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null, history: null, diff: null, readNote: null,
+  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null,
     message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
   const actions: HistoryActions = {
     setKeyId: keyId => patch({ keyId }),
@@ -246,11 +250,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     chooseSchema: schemaRef => request(async () => {
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
       return { schemaRef, parameters: parameters.parameters, traces: traces.traces, values: {}, preflight: null, startRejection: null,
-        history: null, readNote: null,
+        ...leaveLine(),
         notHistorical: parameters.rejection !== null || traces.rejection !== null };
     }),
     setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null,
-      ...(current.current.parameters?.some(p => p.parameter_id === parameterId && p.namespace) ? { history: null, readNote: null } : {}) }),
+      ...(current.current.parameters?.some(p => p.parameter_id === parameterId && p.namespace) ? leaveLine() : {}) }),
     setSubmissionId: submissionId => patch({ submissionId, preflight: null }),
     check: () => request(async () => {
       const { schemaRef, submissionId } = current.current;
@@ -330,11 +334,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       if (line === null) return;
       const started = await historyReadDiff(line, revision);
       if (started.rejection !== null) return { message: { text: rejectionText(started.rejection), alert: true } };
-      return { diff: await historyReadDiffState(), readNote: null };
+      return { diff: await historyReadDiffState(), diffLine: JSON.stringify(line), readNote: null };
     }),
     cancelDiff: () => request(async () => ({ diff: await historyReadDiffCancel() })),
     exportDiff: () => request(async () => {
-      const diff = current.current.diff;
+      const diff = shownDiff(current.current);
       if (diff === null || diff.phase !== "ready") return;
       const answer = await historyReadDiffExport(diff.archive_ref, diff.revision);
       return { readNote: diffExportText(answer), diff: await historyReadDiffState() };
@@ -403,6 +407,28 @@ export function readProblem(archiveRef: string | null, parameters: NamespacePara
     if (parameter.value_kind === "integer" && !integerText(text)) return `«${parameter.parameter_id}» deve essere un numero intero.`;
   }
   return null;
+}
+
+/** The line a read names, or null while archive, schema or values are missing. */
+function lineOf(model: HistoryModel) {
+  const archive = model.archive?.archive?.archive_ref ?? null;
+  if (archive === null || model.schemaRef === null || model.parameters === null || readProblem(archive, model.parameters, model.values) !== null) return null;
+  return { schemaRef: model.schemaRef, archiveRef: archive, values: lineValues(model) };
+}
+
+/** Identity of the line selected now: schema, archive and namespace values. */
+export function lineKeyOf(model: HistoryModel): string | null {
+  const line = lineOf(model);
+  return line === null ? null : JSON.stringify(line);
+}
+
+/** The revisions and the diff read for the line selected now, else null: a
+ * late answer for another line is never shown or exported (Codex R1-02). */
+function shownHistory(model: HistoryModel) {
+  return model.history !== null && model.history.lineKey === lineKeyOf(model) ? model.history : null;
+}
+function shownDiff(model: HistoryModel) {
+  return model.diff !== null && model.diffLine === lineKeyOf(model) ? model.diff : null;
 }
 
 /** Values of the parameters naming the line only: the period is a run's. */
@@ -698,11 +724,11 @@ const VALIDATION_MODES = { full: "completa", local_only: "solo locale" } as cons
 function ReadPanel({ model, actions }: { model: HistoryModel; actions: HistoryActions }) {
   const [traceId, setTraceId] = useState("");
   const archive = model.archive?.archive?.archive_ref ?? null;
-  if (archive === null && model.history === null) return null;
+  if (archive === null) return null;
   const problem = readProblem(archive, model.parameters, model.values);
   const blocked = model.pending || problem !== null;
-  const history = model.history;
-  const diff = model.diff;
+  const history = shownHistory(model);
+  const diff = shownDiff(model);
   const running = diff?.phase === "running";
   const counts = diff?.counts ?? null;
   const traces = model.traces ?? [];

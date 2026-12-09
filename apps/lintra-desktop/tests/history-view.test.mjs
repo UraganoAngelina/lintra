@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./tsx.mjs";
 import { attestProblem, blockingFacts, identifierProblem, runActive } from "../src/historical.ts";
 
-const { HistoryView, INITIAL_HISTORY, missingForStart, namespaceProblem, readProblem } = await loadComponent("History");
+const { HistoryView, INITIAL_HISTORY, lineKeyOf, missingForStart, namespaceProblem, readProblem } = await loadComponent("History");
 const archiveRef = "c".repeat(32);
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
 const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "4" };
@@ -28,7 +28,7 @@ const base = {
   keyId: "synthetic-key", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
   schemaRef: "i_schema_0", parameters, traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,
-  run: null, gate: null, candidate: null, origins: null, omissions: null, history: null, diff: null, readNote: null, message: null, pending: false,
+  run: null, gate: null, candidate: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
 const actions = new Proxy({}, { get: () => () => {} });
 const render = model => renderToStaticMarkup(createElement(HistoryView, { model: { ...base, ...model }, actions }));
@@ -208,7 +208,9 @@ test("an approval the operator did not complete says nothing was written", async
 const revision = { schemaVersion: 1, revision: "1", submission_id: "T1", created_at: "2026-12-09T10:00:00Z", validator_version: "v",
   validation_mode: "full", validation_status: "completed_valid", state: "approved_immutable", proceed_consent: true, reference_data: [],
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", record_count: "12000" }, { schemaVersion: 1, trace_id: "B1", presence: "absent", record_count: null }] };
-const history = { lineKey: "k", generation: "1", snapshots: [revision], next: null };
+// Read for the line `base` selects (sending_ulss 501): only its own reads are shown.
+const line = lineKeyOf(base);
+const history = { lineKey: line, generation: "1", snapshots: [revision], next: null };
 const counts = { schemaVersion: 1, inserted: "3", updated: "1", disappeared: "0", reactivated: "0", unchanged: "7" };
 const readyDiff = { schemaVersion: 1, archive_ref: archiveRef, revision: "1", phase: "ready", reason: null, counts,
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", baseline_revision: null }], export: null };
@@ -233,17 +235,40 @@ test("revisions show provenance, the diff shows counts and exports natively", ()
   assert.match(html, /A: 12\.000, B1: assente/);
   assert.match(html, /aria-label="Diff della revisione 1"[^>]*>Diff/);
   assert.match(render({ history: { ...history, snapshots: [] } }), /Nessuna revisione approvata in questo namespace\./);
-  const ready = render({ history, diff: readyDiff });
+  const ready = render({ history, diff: readyDiff, diffLine: line });
   assert.match(ready, /<dt>Inseriti<\/dt><dd>3<\/dd>/);
   assert.match(ready, /<dt>Invariati<\/dt><dd>7<\/dd>/);
   assert.match(ready, /Tracciato A: presente, nessuna base precedente/);
   assert.ok(buttons(ready).includes("Esporta righe…"));
-  const running = render({ history, diff: { ...readyDiff, phase: "running", counts: null, traces: null } });
+  const running = render({ history, diffLine: line, diff: { ...readyDiff, phase: "running", counts: null, traces: null } });
   assert.match(running, /Calcolo del diff in corso/);
   assert.match(running, /aria-disabled="true"[^>]*>Diff/);
   assert.ok(!buttons(running).includes("Esporta righe…"));
-  assert.match(render({ history, diff: { ...readyDiff, phase: "failed", reason: "no_comparable_baseline", counts: null, traces: null } }),
+  assert.match(render({ history, diffLine: line, diff: { ...readyDiff, phase: "failed", reason: "no_comparable_baseline", counts: null, traces: null } }),
     /role="alert"[^>]*>Per questa revisione non c’è una base confrontabile\./);
+});
+
+test("reads of another line are neither shown nor exportable (Codex R1-02)", () => {
+  assert.notEqual(line, null);
+  // The year is the run's period, not part of the line.
+  assert.equal(lineKeyOf({ ...base, values: { sending_ulss: "501", year: "2027" } }), line);
+  const shown = render({ history, diff: readyDiff, diffLine: line });
+  assert.match(shown, /Diff della revisione 1<\/h3>/);
+  for (const other of [{ values: { sending_ulss: "502", year: "2026" } }, { schemaRef: "i_schema_1" },
+    { archive: { ...base.archive, archive: { ...base.archive.archive, archive_ref: "d".repeat(32) } } }]) {
+    assert.notEqual(lineKeyOf({ ...base, ...other }), line);
+    const html = render({ ...other, history, diff: readyDiff, diffLine: line });
+    assert.doesNotMatch(html, /Diff della revisione/, JSON.stringify(other));
+    assert.doesNotMatch(html, /<td>T1<\/td>|Nessuna revisione approvata/);
+    assert.ok(!buttons(html).includes("Esporta righe…"));
+  }
+  // The new line's empty history never sits next to the old line's diff.
+  const empty = render({ values: { sending_ulss: "502", year: "2026" }, diff: readyDiff, diffLine: line,
+    history: { ...history, lineKey: lineKeyOf({ ...base, values: { sending_ulss: "502", year: "2026" } }), snapshots: [] } });
+  assert.match(empty, /Nessuna revisione approvata in questo namespace\./);
+  assert.doesNotMatch(empty, /Diff della revisione|<dt>Inseriti/);
+  // A diff with no line recorded is never shown.
+  assert.doesNotMatch(render({ history, diff: readyDiff }), /Diff della revisione 1<\/h3>/);
 });
 
 test("a record is looked up by trace; key values are typed in the native dialog", () => {

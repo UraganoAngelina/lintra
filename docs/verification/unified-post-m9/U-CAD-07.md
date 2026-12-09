@@ -140,7 +140,9 @@ radice per account resta a U-OPS-03. Qui l'isolamento è quello del dato:
 | Ricerca di un record | ultima occorrenza per trimestre, assenza, isolamento del namespace, componenti non validi (`a_typed_record_key_finds_its_last_occurrence_only_in_its_line`, `a_record_is_found_by_its_typed_key_in_its_line_only`); valore digitato senza fill completato come nel file, `right_pad` e `left_pad` con `preserve_width` (`a_typed_key_component_is_completed_with_the_declared_fill`) | PASS |
 | Nessun dato bulk nel JS | nessun percorso (`no_path`) e nessun valore di chiave nelle risposte; righe solo nei file esportati; decoder che rifiutano campi in più | PASS |
 | Account scoping (archivio verificato e namespace esatto) | `archive_ref` di un altro archivio `IPC_STALE_CONTEXT`, periodo `invalid_binding`, diff scartato al cambio di archivio (`reads_need_the_verified_archive_and_exactly_the_namespace`; `a_history_line_binds_exactly_its_namespace_parameters`) | PASS, con radice per account a U-OPS-03 |
-| Destinazioni dell'export | archivio rifiutato senza scrivere, sovrascrittura chiesta (test del diff) | PASS |
+| Destinazioni dell'export | archivio rifiutato senza scrivere, sovrascrittura chiesta (test del diff); input letto e poi rinominato, anche via hard link e dopo una run successiva, rifiutato prima di ogni consenso (`a_file_read_by_a_run_is_never_a_diff_destination_after_a_rename`) | PASS |
+| Dati mostrati legati alla linea | diff e revisioni di un'altra linea né mostrati né esportabili (`history-view.test.mjs`, prova browser del vero hook) | PASS |
+| Pagina coerente con la generazione | commit fra legame e lettura fuori dalla pagina (`a_commit_between_binding_and_listing_stays_out_of_the_page`) | PASS |
 
 ## Verifiche
 
@@ -218,6 +220,82 @@ per l'altro ramo; il commento del test CAD ora lo dice.
 - L'adapter persistente in memoria non implementa
   `lookup_identity_occurrence_before` (fallisce chiuso): il desktop usa solo
   SQLite.
+
+## Rework dopo la review Codex 1
+
+Rapporto `lintra-review-handoffs/U-CAD-07-CODEX-REVIEW.md` (CHANGES_REQUESTED
+su `2c59990`). Tutti e tre i rilievi sono fondati: li ho riprodotti con i
+probe del revisore prima di correggerli.
+
+**R1-01 (MAJOR), export su un input rinominato.** `Jobs::input_paths`
+riduceva gli input ai percorsi e `history_read` li ricatturava al momento
+dell'export: un input rinominato, con un altro file al suo vecchio percorso,
+non era più protetto. Ora:
+- `Job` cattura un `ProtectedInput` per ogni input quando la run parte;
+- quando una run viene sostituita, le identità lette (cattura alla partenza
+  e input del suo report, catturati alla pubblicazione) passano in
+  `Jobs::read`, che dura quanto l'istanza;
+- `Jobs::read_inputs` restituisce queste identità più quelle della run
+  corrente, e `history_read` le usa senza ricatturarle. Si ricatturano solo
+  i file scelti e non ancora letti (input della run storica e del piano).
+
+Test `a_file_read_by_a_run_is_never_a_diff_destination_after_a_rename`:
+`O.dat` rinominato, un altro file al suo percorso, il documento rinominato e
+un suo hard link rifiutati con `destination_not_allowed` prima di ogni
+consenso, byte invariati. La prova si ripete dopo l'approvazione di T3, che
+legge il nuovo `O.dat`: a quel punto il file rinominato è protetto solo dalle
+identità conservate.
+
+**R1-02 (MAJOR), diff di un'altra linea.** Il diff ora porta la linea per
+cui è stato chiesto (`diffLine`, la chiave della linea come per lo storico).
+Il pannello mostra revisioni e diff, ed esporta, solo se la loro linea è
+quella selezionata (`lineKeyOf`). Un cambio di schema o di un parametro del
+namespace scarta il diff e annulla in Rust quello ancora in calcolo; il
+polling si ferma con lui. Una risposta arrivata in ritardo per la linea
+precedente resta nel modello ma non viene mostrata né esportata.
+
+Test: `reads of another line are neither shown nor exportable` in
+`history-view.test.mjs` (namespace, schema e archivio diversi; storico vuoto
+del nuovo namespace senza il diff del precedente). Prova del vero hook
+`useHistory` in Chromium headless con IPC finto e dati sintetici
+(`~/.cache/lintra-u-cad-07-tmp/browser-r1-02/probe.tsx`, esito in
+`result.txt`):
+- diff pronto di 501, poi 502 digitato e letto: nessun diff né export;
+- diff di 501 ancora in calcolo quando si digita 502:
+  `history_read_diff_cancel` inviato, nessuna ripubblicazione dopo 1 s;
+- stato del diff che risponde dopo il cambio a 502: non mostrato né
+  esportabile.
+
+**R1-03 (MINOR), pagina oltre la generazione.** La pagina si legge su una
+vista successiva al legame della linea. Le revisioni approvate non cambiano,
+cresce solo la generazione (in SQLite l'unico `UPDATE` è quello della
+generazione del namespace). Quindi `snapshots` si ferma alla generazione che
+riporta e `next` vale `null` se la pagina è stata tagliata: la risposta è lo
+storico com'era a quella generazione e rispetta il contratto, senza nuovi
+codici. Test `a_commit_between_binding_and_listing_stays_out_of_the_page`
+(lo scenario del revisore): generazione 2 con le revisioni 1 e 2; la lettura
+successiva vede la generazione 3 e T3.
+
+Mutazioni del rework (`~/.cache/lintra-u-cad-07-tmp/mutate-r1.py`,
+`mutation-r1.summary`, log `mutation-r1-*.log`), tutte intercettate da
+un'asserzione in esecuzione:
+
+| Mutazione | Test che fallisce |
+| --- | --- |
+| export con gli input ricatturati dai percorsi | `a_file_read_by_a_run_is_never_a_diff_destination_after_a_rename` |
+| identità delle run sostituite non conservate | stesso test, dopo T3 |
+| pagina non fermata alla generazione | `a_commit_between_binding_and_listing_stays_out_of_the_page` |
+| diff mostrato per qualunque linea | `history-view.test.mjs` |
+| storico mostrato per qualunque linea | `history-view.test.mjs` |
+
+CI locale ripetuta sul sorgente del rework (`~/.cache/lintra-u-cad-07-tmp/ci3.zsh`,
+riepilogo `ci3.summary`, log `ci3-*.log`), tutti i passi delle workflow:
+core 1081/1089/1081 (invariato: il rework non tocca il core), desktop 149
+test (+2) con 4 ignorati preesistenti, Node 242/242 (+1); fmt, Clippy,
+build, `verify-artifact`, smoke Wayland, verificatori, piano, workspace,
+unittest e `git diff --check a00d736` exit 0. `verify_full_contract.py`
+resta FAIL per lo stesso motivo preesistente (`tests/cli_full.rs`). CI
+remota e Windows NOT_RUN.
 
 ## Prossima task
 

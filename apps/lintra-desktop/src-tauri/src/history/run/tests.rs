@@ -1470,6 +1470,117 @@ fn the_committed_history_is_listed_diffed_and_exported_without_bulk_data() {
     assert_eq!(reply["rejection"], "revision_unknown");
 }
 
+/// Codex U-CAD-07 R1-01: an input the runs read is renamed and another file
+/// takes its path. The diff export still refuses it, by its new name and
+/// through a hard link, before any consent: first while its run is the last
+/// one, then once a later run replaced it. Its bytes never change.
+#[test]
+fn a_file_read_by_a_run_is_never_a_diff_destination_after_a_rename() {
+    let (mut h, _, _) = committed_history();
+    let diff = h.line_with("501", &[("revision", json!("2"))]);
+    h.read("history_read_diff", diff.clone(), &Reader::default())
+        .unwrap();
+    assert_eq!(h.diff_done()["phase"], "ready");
+    let original = h.files.dir.path().join("O.dat");
+    let bytes = fs::read(&original).unwrap();
+    let moved = h.files.dir.path().join("renamed-input.jsonl");
+    fs::rename(&original, &moved).unwrap();
+    fs::write(&original, b"a replacement file").unwrap();
+    let alias = h.files.dir.path().join("alias.jsonl");
+    fs::hard_link(&moved, &alias).unwrap();
+    let refused = |h: &mut Harness| {
+        for path in [&moved, &alias] {
+            let reader = Reader {
+                save: Some(path.clone()),
+                ..Default::default()
+            };
+            let request = json!({"schemaVersion":1,"archive_ref":h.archive_ref,"revision":"2"});
+            let reply = h
+                .read("history_read_diff_export", request, &reader)
+                .unwrap();
+            assert_eq!(reply["reason"], "destination_not_allowed", "{reply}");
+            assert!(reader.asked.borrow().is_empty(), "refused before consent");
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
+    };
+    refused(&mut h);
+    // T3 reads the new O.dat: only the identity kept from T1/T2 still names
+    // the renamed file.
+    h.commit(("T3", "3"), b"E01\nE02\n", b"E01011A\nE02011A\n");
+    h.read("history_read_diff", diff, &Reader::default())
+        .unwrap();
+    assert_eq!(h.diff_done()["phase"], "ready");
+    refused(&mut h);
+}
+
+/// Codex U-CAD-07 R1-03: another instance commits T3 after the line was
+/// bound at generation 2 and before its page is read. The page stops at the
+/// generation it reports; the next read sees generation 3 and revision 3.
+#[test]
+fn a_commit_between_binding_and_listing_stays_out_of_the_page() {
+    let (mut h, _, _) = committed_history();
+    let mut preflight = crate::history::preflight::Preflight::default();
+    let picks = Picks {
+        key: Some(h.files.key.clone()),
+        archive: Some(h.files.archive.clone()),
+    };
+    let choose_key = PreflightRequest::ChooseKey {
+        key_id: KEY_ID.into(),
+    };
+    preflight
+        .dispatch(choose_key, "k", &picks, None, &[])
+        .unwrap();
+    let selected = preflight
+        .dispatch(PreflightRequest::ChooseArchive, "a", &picks, None, &[])
+        .unwrap();
+    let selected: Value = serde_json::from_slice(&selected).unwrap();
+    let archive = selected["payload"]["archive"]["archive_ref"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let values = BTreeMap::from([(
+        "sending_ulss".to_owned(),
+        lintra::JoinParameterValue::Text("501".into()),
+    )]);
+    let key = lintra::SchemaKey {
+        flow_id: lintra::FlowId("HISTORY-SYNTHETIC".into()),
+        version: lintra::SchemaVersion("v1".into()),
+    };
+    let raw = serde_json::from_value(history_schema::raw()).unwrap();
+    let line = preflight
+        .line(&archive, &key, raw, &values)
+        .unwrap()
+        .unwrap();
+    assert_eq!(line.read.generation.unwrap().value(), 2);
+    h.commit(("T3", "3"), b"E01\nE02\n", b"E01011A\nE02011A\n");
+    let mut reads = crate::history::read::Reads::default();
+    let request = crate::history::read::ReadRequest::Snapshots {
+        schema_ref: h.schema_ref.clone(),
+        archive_ref: archive.clone(),
+        values,
+        after: None,
+    };
+    let none = Reader::default();
+    let bytes = reads
+        .dispatch(request, "read", Some(Ok(line)), Some(&archive), &none, &[])
+        .unwrap();
+    let page = &serde_json::from_slice::<Value>(&bytes).unwrap()["payload"];
+    assert_eq!(page["rejection"], Value::Null, "{page}");
+    assert_eq!(page["generation"], "2");
+    let revisions: Vec<_> = page["snapshots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["revision"].clone())
+        .collect();
+    assert_eq!(revisions, [json!("1"), json!("2")]);
+    assert_eq!(page["next"], Value::Null);
+    let fresh = h.line_with("501", &[("after", Value::Null)]);
+    let page = h.read("history_read_snapshots", fresh, &none).unwrap();
+    assert_eq!(page["generation"], "3");
+    assert_eq!(page["snapshots"][2]["submission_id"], "T3");
+}
+
 /// A record is found by the key typed in the native dialog, in its own
 /// namespace only; the reply carries revisions, never the key.
 #[test]

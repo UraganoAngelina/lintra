@@ -623,7 +623,12 @@ senza zeri iniziali, al più 20 cifre; `revision` è maggiore di zero.
             {"schemaVersion":1,"trace_id":"T","presence":"absent","record_count":null}]}]}
 ```
 
-`next` è il cursore della pagina seguente quando la pagina è piena. Rust
+`next` è il cursore della pagina seguente quando la pagina è piena. La
+pagina si ferma alla generazione che riporta: un commit di un'altra istanza
+fra il legame della linea e la lettura aggiunge revisioni oltre quella
+generazione, e queste restano alla lettura successiva. Le revisioni
+approvate non cambiano, cresce solo la generazione, quindi la pagina è lo
+storico com'era a quella generazione (review Codex R1-03). Rust
 rifiuta come errore tecnico un buco nelle revisioni o una revisione di un
 altro namespace; il client rifiuta revisioni non consecutive dopo il
 cursore, oltre la generazione, un cursore su una pagina incompleta e
@@ -662,7 +667,10 @@ uguali, altrimenti `IPC_STALE_CONTEXT`; un diff non pronto dà
 `IPC_INVALID_STATE`). Rust apre il dialogo di salvataggio per `.jsonl` e
 ricava `<file>` (righe) e `<file>.summary.json`. Applica le regole
 dell'approvazione: niente archivio, spool, input, chiavi o documenti
-attestati di questa istanza, niente cartelle o collegamenti; consenso per
+attestati di questa istanza, niente cartelle o collegamenti. Un input già
+letto da una run dell'istanza è riconosciuto dall'identità catturata alla
+lettura, anche se poi è stato rinominato o un altro file ha preso il suo
+percorso (review Codex R1-01); consenso per
 destinazioni condivise e sovrascrittura chiesta a parte. I due file sono
 atomici, uno dopo l'altro.
 

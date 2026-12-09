@@ -1914,15 +1914,22 @@ impl Configuration {
             _ => None,
         };
         // Every file this instance may have read, every key file, every
-        // attested document: never an export destination.
-        let mut inputs = self.jobs.input_paths();
+        // attested document: never an export destination. Files already
+        // read keep the identity captured then (R1-01), so a rename cannot
+        // free them; files only chosen so far are captured now.
+        let mut chosen: Vec<_> = self.history_inputs.paths().cloned().collect();
         if let Some(plan) = &self.plan {
-            inputs.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
+            chosen.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
         }
-        inputs.extend(self.history_inputs.paths().cloned());
-        let protected: Vec<_> = inputs
-            .iter()
-            .map(|path| lintra::ProtectedInput::capture(path))
+        let protected: Vec<_> = self
+            .jobs
+            .read_inputs()
+            .into_iter()
+            .chain(
+                chosen
+                    .iter()
+                    .map(|path| lintra::ProtectedInput::capture(path)),
+            )
             .chain(self.history_preflight.secrets().iter().cloned())
             .chain(self.history_preflight.evidence().iter().cloned())
             .collect();

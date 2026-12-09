@@ -640,10 +640,24 @@ struct Job {
     thread: Option<JoinHandle<WorkerResult>>,
     result: Option<WorkerResult>,
     acknowledged: bool,
-    // Paths this run reads, for the key exclusion of U-CAD-03.
-    inputs: Vec<std::path::PathBuf>,
+    // Files this run reads, captured when it starts: paths for the key
+    // exclusion of U-CAD-03, identities for the export destinations
+    // (U-CAD-07 R1-01).
+    inputs: Vec<ProtectedInput>,
 }
 impl Job {
+    /// Identities of the files this run read: captured at its start and, once
+    /// published, by its report right after the validation.
+    fn read(&self) -> impl Iterator<Item = &ProtectedInput> {
+        let report = match &self.result {
+            Some(Ok(Completion::Validation {
+                report: Some(report),
+                ..
+            })) => report.inputs(),
+            _ => &[],
+        };
+        self.inputs.iter().chain(report)
+    }
     fn poll(&mut self) {
         if self.thread.as_ref().is_some_and(JoinHandle::is_finished) {
             // is_finished avoids waiting on input/report I/O in the live UI loop.
@@ -706,6 +720,10 @@ pub(crate) struct Jobs {
     // The export job is cancelled and joined before the report it holds.
     exports: crate::exports::Exports,
     last_report: Option<(RunRef, Arc<Report>)>,
+    // Identities of the inputs read by every run replaced so far, kept for
+    // the instance's life: a later rename or a new file at the old path
+    // never turns one into an export destination (U-CAD-07 R1-01).
+    read: Vec<ProtectedInput>,
     // Test-only observation points for the integration tests of the Full
     // lifecycle (T-MIG-P4-12): a probe called by the worker after each
     // progress event is recorded, and a private root for run spools.
@@ -899,7 +917,10 @@ impl Jobs {
         let token = CancellationToken::default();
         let cancellation = token.clone();
         let mode = intent.request.mode;
-        let inputs = scope_paths(&intent.request.scope);
+        let inputs: Vec<_> = scope_paths(&intent.request.scope)
+            .iter()
+            .map(|path| ProtectedInput::capture(path))
+            .collect();
         #[cfg(test)]
         let (probe, spool_root) = (self.probe.clone(), self.spool_root.clone());
         #[cfg(not(test))]
@@ -964,6 +985,13 @@ impl Jobs {
             })
             .map_err(|_| ErrorCode::TechnicalFailure)?;
         self.number = number;
+        if let Some(old) = &self.current {
+            for input in old.read() {
+                if !self.read.contains(input) {
+                    self.read.push(input.clone());
+                }
+            }
+        }
         self.current = Some(Job {
             run,
             request_id: request_id.into(),
@@ -987,12 +1015,20 @@ impl Jobs {
         let mut paths: Vec<_> = self
             .current
             .iter()
-            .flat_map(|job| job.inputs.clone())
+            .flat_map(|job| job.inputs.iter().map(|i| i.path().to_owned()))
             .collect();
         if let Some((_, report)) = &self.last_report {
             paths.extend(report.inputs().iter().map(|i| i.path().to_owned()));
         }
         paths
+    }
+    /// Identities of every input this instance has read, as captured when
+    /// it was read: the current run's and those of every run before it.
+    /// Never recaptured from today's paths, which may name another file.
+    pub(crate) fn read_inputs(&self) -> Vec<ProtectedInput> {
+        let mut inputs = self.read.clone();
+        inputs.extend(self.current.iter().flat_map(Job::read).cloned());
+        inputs
     }
     pub(crate) fn dispatch(&mut self, request: JobRequest, id: &str) -> Result<Vec<u8>, ErrorCode> {
         let requested = match &request {
@@ -1569,6 +1605,7 @@ pub(crate) mod tests {
                 results: Default::default(),
                 exports: Default::default(),
                 last_report: None,
+                read: Vec::new(),
                 probe: None,
                 spool_root: None,
             },
