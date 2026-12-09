@@ -44,13 +44,13 @@ fn a_destination_is_never_protected_data() {
 #[test]
 fn the_audit_spool_is_sealed_only_with_its_summary() {
     let root = tempfile::tempdir().unwrap();
-    let spool = AuditSpool::create(Some(root.path())).unwrap();
+    let spool = AuditSpool::create(Some(root.path()), "historical_preview").unwrap();
     assert!(!spool.completed());
     assert!(spool.seal().unwrap().is_none());
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let spool = AuditSpool::create(Some(root.path())).unwrap();
+        let spool = AuditSpool::create(Some(root.path()), "historical_preview").unwrap();
         let mode = fs::metadata(spool.directory.path())
             .unwrap()
             .permissions()

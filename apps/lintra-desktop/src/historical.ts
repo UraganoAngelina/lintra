@@ -3,7 +3,7 @@
 // `approvable` is the core's verdict (only a Preview is a candidate); the
 // reasons listed next to a non-approvable outcome only restate facts Rust
 // reported, so the operator sees why without React inventing a rule.
-import type { HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryOutcome, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
+import type { HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryDiffExport, HistoryOutcome, HistoryRecordLookup, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
 
 /** Rejections of key, archive, namespace, start, run and attestation, in Italian. */
 const REJECTIONS: Record<string, string> = {
@@ -39,6 +39,14 @@ const REJECTIONS: Record<string, string> = {
   document_too_large: "Il documento supera 64 MiB.",
   evidence_mismatch: "Lo SHA-256 del documento non è quello dichiarato.",
   confirmation_mismatch: "Il testo di conferma non è PROCEED.",
+  // Reads of the committed history (U-CAD-07).
+  history_changed: "L’archivio è cambiato durante la lettura: ripeti la richiesta.",
+  history_inconsistent: "Lo storico dell’archivio non è coerente: la lettura è stata interrotta.",
+  no_comparable_baseline: "Per questa revisione non c’è una base confrontabile.",
+  schema_incompatible: "La revisione usa una versione dello schema non confrontabile con quella scelta.",
+  revision_unknown: "La revisione non esiste in questo namespace.",
+  technical_failure: "Errore tecnico durante la lettura dello storico.",
+  not_declared: "Il tracciato non dichiara una chiave di record nello storico.",
 };
 export function rejectionText(code: string): string {
   return REJECTIONS[code] ?? "Richiesta rifiutata dal servizio.";
@@ -157,3 +165,49 @@ export const STATUS_LABELS: Record<HistoryOutcome["status"], string> = {
   completed_invalid: "Violazioni trovate",
   cancelled: "Interrotta",
 };
+
+// Reads of the committed history (U-CAD-07).
+const DATE = new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short" });
+/** A core timestamp for the operator, in the local time zone. */
+export function dateText(timestamp: string): string {
+  return DATE.format(new Date(timestamp));
+}
+
+export const DIFF_LABELS = { inserted: "Inseriti", updated: "Aggiornati", disappeared: "Scomparsi", reactivated: "Riattivati", unchanged: "Invariati" } as const;
+
+const COMPONENT_PROBLEMS: Record<Extract<HistoryRecordLookup, { disposition: "invalid" }>["reason"], (field: string) => string> = {
+  component_too_long: field => `Il valore del campo ${field} è più lungo del campo.`,
+  component_missing: field => `Il campo ${field} è vuoto o ha il valore di dato mancante: non può far parte di una chiave.`,
+  component_not_ascii: field => `Il campo ${field} contiene caratteri non ASCII: scrivilo come nel file, con soli caratteri ASCII stampabili.`,
+};
+
+/** What a record lookup found, restating Rust's answer. Absence holds for
+ * this archive and namespace only, never beyond them. */
+export function recordText(lookup: HistoryRecordLookup): { text: string; alert: boolean } {
+  switch (lookup.disposition) {
+    case "found": {
+      const o = lookup.occurrence;
+      const where = `invio «${o.submission_id}» del ${dateText(o.created_at)}`;
+      return { alert: false, text: o.current ? `Record presente nell’ultima revisione, la ${o.revision} (${where}).`
+        : `Ultima presenza nella revisione ${o.revision} (${where}); non compare nelle revisioni successive, fino alla ${lookup.generation}.` };
+    }
+    case "not_found": return { alert: false, text: "Nessun record con questa chiave nello storico di questo archivio e namespace." };
+    case "cancelled": return { alert: false, text: "Ricerca annullata." };
+    case "invalid": return { alert: true, text: COMPONENT_PROBLEMS[lookup.reason](lookup.field_id) };
+    case "rejected": return { alert: true, text: rejectionText(lookup.reason) };
+  }
+}
+
+const DIFF_EXPORT_REASONS: Record<NonNullable<HistoryDiffExport["reason"]>, string> = {
+  native_selection_cancelled: "Scelta della destinazione annullata: nulla è stato scritto.",
+  native_confirmation_declined: "Esportazione non confermata: nulla è stato scritto.",
+  destination_not_allowed: "Destinazione non ammessa: i file non possono stare nell’archivio, sopra un input, la chiave o un documento attestato. Nulla è stato scritto.",
+};
+/** What an export of the diff rows did; files already renamed are named. */
+export function diffExportText(answer: HistoryDiffExport): { text: string; alert: boolean } {
+  if (answer.reason !== null) return { text: DIFF_EXPORT_REASONS[answer.reason], alert: answer.reason === "destination_not_allowed" };
+  const roles = answer.export?.published_roles ?? [];
+  if (answer.disposition === "published") return { text: "Righe del diff e riepilogo salvati.", alert: false };
+  return { alert: true, text: roles.length === 0 ? "Esportazione non riuscita: nessun file è stato salvato."
+    : `Esportazione non completa: salvato solo ${roles.map(role => ROLE_LABELS[role]).join(", ")}.` };
+}

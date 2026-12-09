@@ -166,6 +166,25 @@ impl<'a> HistoricalAuditService<'a> {
         }
     }
 
+    /// The comparison a snapshot run of `profile` performs: progressive
+    /// identities when the profile declares no `cross_run_audit` (CAD), the
+    /// normative record keys otherwise. Shared by the run and by a read of a
+    /// committed revision, so the two can never compare differently.
+    pub fn for_profile(
+        profile: &'a CompiledPersistenceProfile,
+        protector: &'a IdentityProtector,
+        repository: &'a dyn PersistentContextRepository,
+    ) -> Self {
+        if profile
+            .policy()
+            .is_some_and(|p| p.cross_run_audit.is_empty())
+        {
+            Self::for_identity_invariants(profile, protector, repository)
+        } else {
+            Self::new(profile, protector, repository)
+        }
+    }
+
     /// Resolve bounded metadata pages first, then materialize only snapshots
     /// supplying a selected PRESENT baseline. Never load all historical keys.
     /// The owned load_snapshot port still has cost proportional to each selected
@@ -173,6 +192,30 @@ impl<'a> HistoricalAuditService<'a> {
     pub fn prepare<'b>(
         &'b self,
         candidate: &'b HistoricalSnapshot,
+        cancellation: &CancellationToken,
+    ) -> Result<PreparedHistoricalAudit<'b>, HistoricalAuditError> {
+        self.prepare_at(candidate, None, cancellation)
+    }
+
+    /// The audit of an already committed revision against the history before
+    /// it (U-CAD-07): baselines are the latest PRESENT revisions lower than
+    /// `committed.revision()`, as they were when that revision was approved
+    /// (CAS published it exactly on the revision before). The committed
+    /// source must be the one the archive holds at that revision; every
+    /// identity is verified as for a candidate. The generation guard still
+    /// covers the whole read, so a concurrent commit is a conflict.
+    pub fn prepare_committed<'b>(
+        &'b self,
+        committed: &'b HistoricalSnapshot,
+        cancellation: &CancellationToken,
+    ) -> Result<PreparedHistoricalAudit<'b>, HistoricalAuditError> {
+        self.prepare_at(committed, Some(committed.revision()), cancellation)
+    }
+
+    fn prepare_at<'b>(
+        &'b self,
+        candidate: &'b HistoricalSnapshot,
+        committed: Option<SnapshotRevision>,
         cancellation: &CancellationToken,
     ) -> Result<PreparedHistoricalAudit<'b>, HistoricalAuditError> {
         checkpoint(cancellation)?;
@@ -243,6 +286,7 @@ impl<'a> HistoricalAuditService<'a> {
             repository: self.repository,
             key_kind: self.key_kind,
             candidate,
+            committed,
             baselines: BTreeMap::new(),
             metadata: HistoricalAuditMetadata {
                 format_version: 1,
@@ -259,6 +303,7 @@ impl<'a> HistoricalAuditService<'a> {
         // Each cursor page is bounded by the port. Revision continuity and a
         // generation guard prevent an incomplete metadata view looking empty.
         let mut after: Option<SnapshotRevision> = None;
+        let mut found = false;
         loop {
             checkpoint(cancellation)?;
             result.check_generation()?;
@@ -286,7 +331,15 @@ impl<'a> HistoricalAuditService<'a> {
                     return Err(HistoricalAuditError::InconsistentHistory);
                 }
                 result.protector.verify_submission(&source)?;
-                if source.schema_key().flow_id == self.profile.schema_key().flow_id {
+                if Some(revision) == committed {
+                    if source != *candidate.source() {
+                        return Err(HistoricalAuditError::InconsistentHistory);
+                    }
+                    found = true;
+                }
+                // A committed revision is compared only with what preceded it.
+                let earlier = committed.is_none_or(|committed| revision < committed);
+                if earlier && source.schema_key().flow_id == self.profile.schema_key().flow_id {
                     for trace in &mut result.metadata.traces {
                         if source.traces().iter().any(|t| {
                             t.trace_id == trace.trace_id
@@ -301,7 +354,7 @@ impl<'a> HistoricalAuditService<'a> {
             }
         }
         result.check_generation()?;
-        if after != generation {
+        if after != generation || (committed.is_some() && !found) {
             return Err(HistoricalAuditError::InconsistentHistory);
         }
         for trace in &result.metadata.traces {
@@ -342,6 +395,8 @@ pub struct PreparedHistoricalAudit<'a> {
     repository: &'a dyn PersistentContextRepository,
     key_kind: &'static str,
     candidate: &'a HistoricalSnapshot,
+    /// Set for a committed revision: earlier occurrences are those below it.
+    committed: Option<SnapshotRevision>,
     metadata: HistoricalAuditMetadata,
     baselines: BTreeMap<u64, HistoricalSnapshot>,
 }
@@ -567,10 +622,19 @@ impl PreparedHistoricalAudit<'_> {
                     Ordering::Greater => {
                         let row = current[j];
                         j += 1;
-                        let occurrence = self.repository.lookup_identity_occurrence(
-                            self.candidate.namespace(),
-                            row.identity(),
-                        )?;
+                        // A committed revision sees the history as at its
+                        // approval: its own and later occurrences do not count.
+                        let occurrence = match self.committed {
+                            None => self.repository.lookup_identity_occurrence(
+                                self.candidate.namespace(),
+                                row.identity(),
+                            )?,
+                            Some(before) => self.repository.lookup_identity_occurrence_before(
+                                self.candidate.namespace(),
+                                row.identity(),
+                                before,
+                            )?,
+                        };
                         self.check_generation()?;
                         if let Some(occurrence) = occurrence {
                             self.check_source(occurrence.source())?;

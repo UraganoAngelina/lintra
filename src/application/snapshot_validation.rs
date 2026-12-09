@@ -37,7 +37,53 @@ pub struct HistoricalSnapshotPreflight {
     pub quarter: u8,
 }
 
+/// Result of [`HistoricalValidationService::history_namespace`]: one history
+/// line of this archive, bound for a read-only consultation (U-CAD-07).
+/// `generation` is the line's current revision when it was bound (`None`:
+/// never written); a later read must observe it again.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct HistoricalNamespaceRead {
+    pub profile: CompiledPersistenceProfile,
+    pub namespace: PersistenceNamespace,
+    pub generation: Option<SnapshotRevision>,
+}
+
 impl<'repo> HistoricalValidationService<'_, 'repo> {
+    /// Read-only binding of one history line for consultation (U-CAD-07):
+    /// historical resolution and profile policy as a snapshot run, the
+    /// namespace from exactly its declared namespace parameters (no period,
+    /// no submission), and the archive's protection audit against the
+    /// configured key. Nothing is written and no snapshot is loaded.
+    pub fn history_namespace(
+        &self,
+        schema_key: &SchemaKey,
+        parameters: &BTreeMap<String, NamespaceValue>,
+    ) -> Result<HistoricalNamespaceRead, HistoricalValidationError> {
+        use HistoricalValidationError as E;
+        let resolved = self
+            .validation
+            .schema_registry
+            .resolve_historical_snapshot(schema_key)
+            .map_err(E::Resolution)?;
+        let profile = resolved.profile();
+        if profile.policy().is_none_or(|p| {
+            p.cross_run_audit.is_empty() && p.history_identity_invariants.is_empty()
+        }) {
+            return Err(E::InvalidRequest);
+        }
+        let namespace = crate::application::session::bind_history_namespace(profile, parameters)
+            .map_err(E::Approval)?;
+        self.protector
+            .verify_audit(&self.repository.load_protection_audit()?)
+            .map_err(E::Protection)?;
+        Ok(HistoricalNamespaceRead {
+            generation: self.repository.current_generation(&namespace)?,
+            profile: profile.clone(),
+            namespace,
+        })
+    }
+
     /// Read-only preflight of archive, key and namespace for a snapshot run.
     /// It runs exactly the checks `validate_snapshot` runs before reading any
     /// input, through the same code: historical resolution, profile policy,
@@ -315,18 +361,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
                 .preview_qualified(self.repository, cancellation, &qualify)
                 .map_err(E::Approval)?
         };
-        let service = if profile
-            .policy()
-            .is_some_and(|p| p.cross_run_audit.is_empty())
-        {
-            HistoricalAuditService::for_identity_invariants(
-                profile,
-                self.protector,
-                self.repository,
-            )
-        } else {
-            HistoricalAuditService::new(profile, self.protector, self.repository)
-        };
+        let service = HistoricalAuditService::for_profile(profile, self.protector, self.repository);
         let prepared = service
             .prepare(approval.snapshot(), cancellation)
             .map_err(E::Audit)?;

@@ -26,6 +26,7 @@ pub(crate) trait Native:
     crate::exports::ExportDialogs
     + crate::history::preflight::Pickers
     + crate::history::origins::EvidenceDialogs
+    + crate::history::read::ReadDialogs
 {
     fn choose_input(&self) -> Result<Option<std::path::PathBuf>, ErrorCode>;
 }
@@ -56,6 +57,13 @@ impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>>
         self()
     }
     fn confirm_origin(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
+        Err(ErrorCode::TechnicalFailure)
+    }
+}
+impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> crate::history::read::KeyDialog
+    for F
+{
+    fn record_key(&self, _: &str, _: &[(String, usize)]) -> Result<Option<Vec<String>>, ErrorCode> {
         Err(ErrorCode::TechnicalFailure)
     }
 }
@@ -306,6 +314,32 @@ impl AppState {
             return match permit.as_mut() {
                 Some(configuration) => configuration
                     .history_run(command, id, choose)
+                    .unwrap_or_else(|code| ipc::error(Some(id), code)),
+                None => ipc::error(Some(id), ErrorCode::InvalidState),
+            };
+        }
+        if matches!(
+            request.operation.as_str(),
+            "history_read_snapshots"
+                | "history_read_diff"
+                | "history_read_diff_state"
+                | "history_read_diff_cancel"
+                | "history_read_diff_export"
+                | "history_read_record"
+        ) {
+            let command = match crate::history::read::ReadRequest::decode(
+                &request.operation,
+                &request.payload,
+            ) {
+                Ok(command) => command,
+                Err(code) => return ipc::error(Some(id), code),
+            };
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            return match permit.as_mut() {
+                Some(configuration) => configuration
+                    .history_read(command, id, native)
                     .unwrap_or_else(|code| ipc::error(Some(id), code)),
                 None => ipc::error(Some(id), ErrorCode::InvalidState),
             };

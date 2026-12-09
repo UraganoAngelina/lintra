@@ -35,7 +35,7 @@ use super::hex32;
 use crate::configuration::{fields, handle, parameter_value};
 use crate::ipc::{self, ErrorCode};
 use lintra::{
-    FileKeyError, FilePersistenceKeyProvider, HistoricalSnapshotPreflight,
+    FileKeyError, FilePersistenceKeyProvider, HistoricalNamespaceRead, HistoricalSnapshotPreflight,
     HistoricalValidationError, HistoricalValidationService, InMemorySchemaRepository,
     JoinParameterValue, NamespaceValue, ParameterDefinition, PersistenceError, ProtectedInput,
     ProtectionError, RawFlowSchema, RawResolvedEncoding, SQLitePersistenceAdapter, SchemaCompiler,
@@ -50,7 +50,7 @@ const MAX_TEXT: usize = 128;
 /// Most namespace values in one check; profiles declare a handful.
 const MAX_VALUES: usize = 32;
 
-fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
+pub(super) fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
     payload
         .get(name)
         .and_then(Value::as_str)
@@ -60,7 +60,7 @@ fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
 }
 
 /// `[{schemaVersion, parameter_id, value}]`, each ID once.
-fn values(payload: &Value) -> Result<BTreeMap<String, JoinParameterValue>, ErrorCode> {
+pub(super) fn values(payload: &Value) -> Result<BTreeMap<String, JoinParameterValue>, ErrorCode> {
     let list = payload
         .as_array()
         .filter(|l| l.len() <= MAX_VALUES)
@@ -178,6 +178,37 @@ pub(crate) struct Bound {
     pub(crate) preflight: HistoricalSnapshotPreflight,
 }
 
+/// One history line of the verified archive, bound by the core for a
+/// read-only consultation (U-CAD-07).
+pub(crate) struct Line {
+    pub(crate) repository: Arc<SQLitePersistenceAdapter>,
+    /// Canonical archive folder: no exported file goes inside.
+    pub(crate) archive: std::path::PathBuf,
+    pub(crate) read: HistoricalNamespaceRead,
+}
+
+/// The typed namespace values the core binds, `None` when an integer is out
+/// of i64 (a binding the core refuses too).
+fn namespace_values(
+    values: &BTreeMap<String, JoinParameterValue>,
+) -> Option<BTreeMap<String, NamespaceValue>> {
+    values
+        .iter()
+        .map(|(id, value)| {
+            Some((
+                id.clone(),
+                match value {
+                    JoinParameterValue::Text(text) => NamespaceValue::String(text.clone()),
+                    // Same conversion as the core text path.
+                    JoinParameterValue::Integer(value) => {
+                        NamespaceValue::Integer(value.to_string().parse().ok()?)
+                    }
+                },
+            ))
+        })
+        .collect()
+}
+
 /// Key and archive of one application instance.
 #[derive(Default)]
 pub(crate) struct Preflight {
@@ -214,7 +245,7 @@ fn protection_reason(error: &ProtectionError) -> &'static str {
 }
 
 /// Storage failures the operator can act on; any other is technical.
-fn storage_reason(error: &PersistenceError) -> Result<&'static str, ErrorCode> {
+pub(super) fn storage_reason(error: &PersistenceError) -> Result<&'static str, ErrorCode> {
     Ok(match error {
         PersistenceError::StorageUninitialized => "archive_missing",
         PersistenceError::UnrecognizedStorage => "archive_unrecognized",
@@ -267,6 +298,11 @@ impl Preflight {
         &mut self.origins
     }
 
+    /// The reference of the archive verified now, if any.
+    pub(crate) fn current_archive(&self) -> Option<&str> {
+        self.archive.as_ref().map(|a| a.reference.as_str())
+    }
+
     /// Whether `archive_ref` names the archive verified now.
     pub(crate) fn is_current(&self, archive_ref: &str) -> bool {
         self.archive
@@ -291,19 +327,9 @@ impl Preflight {
             .as_ref()
             .filter(|a| a.reference == archive_ref)
             .ok_or(ErrorCode::StaleContext)?;
-        let mut parameters = BTreeMap::new();
-        for (id, value) in values {
-            let value = match value {
-                JoinParameterValue::Text(text) => NamespaceValue::String(text.clone()),
-                // Same conversion as the core text path; out of i64 is a
-                // binding the core refuses too.
-                JoinParameterValue::Integer(value) => match value.to_string().parse() {
-                    Ok(value) => NamespaceValue::Integer(value),
-                    Err(_) => return Ok(Err("invalid_binding")),
-                },
-            };
-            parameters.insert(id.clone(), value);
-        }
+        let Some(parameters) = namespace_values(values) else {
+            return Ok(Err("invalid_binding"));
+        };
         let validation = ValidationService::new(registry(raw)?);
         let service = HistoricalValidationService::new(
             &validation,
@@ -321,6 +347,42 @@ impl Preflight {
                 Err(error) => Err(preflight_reason(&error)?),
             },
         )
+    }
+
+    /// The history line of `values` in the archive `archive_ref`, bound by
+    /// the core from exactly the namespace parameters (U-CAD-07):
+    /// `Ok(Err(reason))` for a rejection, `StaleContext` for another archive.
+    pub(crate) fn line(
+        &self,
+        archive_ref: &str,
+        key: &SchemaKey,
+        raw: RawFlowSchema,
+        values: &BTreeMap<String, JoinParameterValue>,
+    ) -> Result<Result<Line, &'static str>, ErrorCode> {
+        let archive = self
+            .archive
+            .as_ref()
+            .filter(|a| a.reference == archive_ref)
+            .ok_or(ErrorCode::StaleContext)?;
+        let Some(parameters) = namespace_values(values) else {
+            return Ok(Err("invalid_binding"));
+        };
+        let validation = ValidationService::new(registry(raw)?);
+        let service = HistoricalValidationService::new(
+            &validation,
+            &*archive.repository,
+            archive.repository.protector(),
+        );
+        Ok(match service.history_namespace(key, &parameters) {
+            Ok(read) => Ok(Line {
+                repository: archive.repository.clone(),
+                archive: archive.root.clone(),
+                read,
+            }),
+            // No submission here: an unusable policy is not historical.
+            Err(HistoricalValidationError::InvalidRequest) => Err("not_historical"),
+            Err(error) => Err(preflight_reason(&error)?),
+        })
     }
 
     /// Origins and omissions of the next run on the verified archive
@@ -475,19 +537,28 @@ pub(crate) fn registry(raw: RawFlowSchema) -> Result<Arc<SchemaRegistry>, ErrorC
 
 /// Namespace parameters the historical profile declares, in the shape of the
 /// plan descriptors (`parameter_id`, `value_kind`); domains stay in the core.
+/// `namespace` marks those that name the history line, the only values a
+/// read of the committed history sends (U-CAD-07); the others (the period)
+/// belong to a run.
 fn parameters(schema_ref: &str, key: &SchemaKey, raw: RawFlowSchema) -> Result<Value, ErrorCode> {
     Ok(match registry(raw)?.resolve_historical_snapshot(key) {
         Ok(resolved) => {
-            let parameters: Vec<Value> = resolved
-                .profile()
+            let profile = resolved.profile();
+            let line = profile
+                .policy()
+                .map(|p| p.namespace_parameters.clone())
+                .unwrap_or_default();
+            let parameters: Vec<Value> = profile
                 .parameters()
                 .iter()
-                .map(|p| {
+                .enumerate()
+                .map(|(index, p)| {
                     let (id, kind) = match p {
                         ParameterDefinition::String { id, .. } => (id, "text"),
                         ParameterDefinition::Integer { id, .. } => (id, "integer"),
                     };
-                    json!({"schemaVersion":1,"parameter_id":id,"value_kind":kind})
+                    json!({"schemaVersion":1,"parameter_id":id,"value_kind":kind,
+                        "namespace":line.contains(&index)})
                 })
                 .collect();
             json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":parameters,"rejection":null})

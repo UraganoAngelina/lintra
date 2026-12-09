@@ -411,6 +411,32 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
                 "submission_id":"T1","values":[{"schemaVersion":1,"parameter_id":"year",
                 "value":{"schemaVersion":1,"kind":"integer","text":"2026"}}]}),
         ),
+        // U-CAD-07: no archive is verified here, so a well-formed read is
+        // stale; the key dialog is never reached. Every answer stays typed.
+        (
+            "history_read_snapshots",
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":"5".repeat(32),
+                "values":[{"schemaVersion":1,"parameter_id":"sending_ulss",
+                "value":{"schemaVersion":1,"kind":"text","text":"501"}}],"after":null}),
+        ),
+        (
+            "history_read_diff",
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":"5".repeat(32),
+                "values":[{"schemaVersion":1,"parameter_id":"sending_ulss",
+                "value":{"schemaVersion":1,"kind":"text","text":"501"}}],"revision":"1"}),
+        ),
+        ("history_read_diff_state", json!({"schemaVersion":1})),
+        ("history_read_diff_cancel", json!({"schemaVersion":1})),
+        (
+            "history_read_diff_export",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32),"revision":"1"}),
+        ),
+        (
+            "history_read_record",
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":"5".repeat(32),
+                "values":[{"schemaVersion":1,"parameter_id":"sending_ulss",
+                "value":{"schemaVersion":1,"kind":"text","text":"501"}}],"trace_id":"T"}),
+        ),
         // U-CAD-04: no archive is verified and no run publishes here, so a
         // well-formed reference is stale; every answer stays typed.
         (
@@ -625,7 +651,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 49, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 55, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

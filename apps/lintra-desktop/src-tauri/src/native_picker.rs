@@ -149,6 +149,70 @@ pub(crate) fn confirm(
     Ok(response == gtk::ResponseType::Accept)
 }
 
+/// Native dialog of a record lookup (U-CAD-07): one labelled text field per
+/// key component, limited to the field width. The values stay in Rust;
+/// `None` when the operator cancels. The default button is «Cerca».
+#[cfg(target_os = "linux")]
+pub(crate) fn record_key(
+    window: &WebviewWindow,
+    title: &str,
+    fields: &[(String, usize)],
+) -> Result<Option<Vec<String>>, ErrorCode> {
+    use gtk::prelude::*;
+    if !gtk::is_initialized_main_thread() {
+        return Err(ErrorCode::TechnicalFailure);
+    }
+    let parent = window
+        .gtk_window()
+        .map_err(|_| ErrorCode::TechnicalFailure)?;
+    record_key_gtk(parent.upcast_ref(), title, fields)
+}
+
+#[cfg(target_os = "linux")]
+fn record_key_gtk(
+    parent: &gtk::Window,
+    title: &str,
+    fields: &[(String, usize)],
+) -> Result<Option<Vec<String>>, ErrorCode> {
+    use gtk::prelude::*;
+    let dialog = gtk::Dialog::with_buttons(
+        Some(title),
+        Some(parent),
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        &[
+            ("Annulla", gtk::ResponseType::Cancel),
+            ("Cerca", gtk::ResponseType::Accept),
+        ],
+    );
+    let grid = gtk::Grid::new();
+    grid.set_row_spacing(8);
+    grid.set_column_spacing(12);
+    grid.set_border_width(12);
+    let mut entries = Vec::with_capacity(fields.len());
+    for (row, (label, width)) in fields.iter().enumerate() {
+        let row = i32::try_from(row).map_err(|_| ErrorCode::TechnicalFailure)?;
+        let width = i32::try_from(*width).map_err(|_| ErrorCode::TechnicalFailure)?;
+        let name = gtk::Label::new(Some(label));
+        name.set_xalign(0.0);
+        let entry = gtk::Entry::new();
+        entry.set_max_length(width);
+        entry.set_width_chars(width.min(40));
+        entry.set_activates_default(true);
+        name.set_mnemonic_widget(Some(&entry));
+        grid.attach(&name, 0, row, 1, 1);
+        grid.attach(&entry, 1, row, 1, 1);
+        entries.push(entry);
+    }
+    dialog.content_area().add(&grid);
+    dialog.set_default_response(gtk::ResponseType::Accept);
+    dialog.show_all();
+    let response = dialog.run();
+    let values = (response == gtk::ResponseType::Accept)
+        .then(|| entries.iter().map(|e| e.text().to_string()).collect());
+    dialog.close();
+    Ok(values)
+}
+
 /// Append `.extension` when the chosen name has none; a different explicit
 /// extension is kept and later rejected by the export preflight.
 fn with_extension(path: PathBuf, extension: &str) -> PathBuf {
@@ -356,6 +420,220 @@ pub(crate) fn confirm(
     Ok(answer == IDOK)
 }
 
+/// Native dialog of a record lookup (U-CAD-07), as on Linux: a modal dialog
+/// built from an in-memory template, one static label and one edit control
+/// per key component (limited to the field width), «Cerca» and «Annulla».
+/// Windows has no stock text-input dialog; this is the documented
+/// `DialogBoxIndirectParamW` pattern.
+#[cfg(target_os = "windows")]
+pub(crate) fn record_key(
+    window: &WebviewWindow,
+    title: &str,
+    fields: &[(String, usize)],
+) -> Result<Option<Vec<String>>, ErrorCode> {
+    let owner = window.hwnd().map_err(|_| ErrorCode::TechnicalFailure)?;
+    record_key_dialog(owner, title, fields)
+}
+
+#[cfg(target_os = "windows")]
+fn record_key_dialog(
+    owner: windows::Win32::Foundation::HWND,
+    title: &str,
+    fields: &[(String, usize)],
+) -> Result<Option<Vec<String>>, ErrorCode> {
+    use windows::Win32::{
+        Foundation::{HWND, LPARAM, WPARAM},
+        UI::WindowsAndMessaging::{
+            DialogBoxIndirectParamW, EndDialog, GWLP_USERDATA, GetDlgItemTextW, GetWindowLongPtrW,
+            SendDlgItemMessageW, SetWindowLongPtrW,
+        },
+    };
+    // Raw values of the Win32 headers (winuser.h), kept literal so the
+    // template is exactly what the comments say.
+    const WM_INITDIALOG: u32 = 0x0110;
+    const WM_COMMAND: u32 = 0x0111;
+    const EM_LIMITTEXT: u32 = 0x00C5;
+    const IDOK: usize = 1;
+    const IDCANCEL: usize = 2;
+    const FIRST_EDIT: usize = 100;
+    /// What the dialog procedure reads and fills, owned by this frame.
+    struct Session {
+        widths: Vec<usize>,
+        values: Option<Vec<String>>,
+    }
+    unsafe extern "system" fn procedure(
+        dialog: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> isize {
+        // SAFETY: GWLP_USERDATA holds the `Session` of the calling frame,
+        // set at WM_INITDIALOG; DialogBoxIndirectParamW returns before that
+        // frame ends, and the procedure runs on the same thread.
+        unsafe {
+            match message {
+                WM_INITDIALOG => {
+                    SetWindowLongPtrW(dialog, GWLP_USERDATA, lparam.0);
+                    let session = &*(lparam.0 as *const Session);
+                    for (index, width) in session.widths.iter().enumerate() {
+                        SendDlgItemMessageW(
+                            dialog,
+                            (FIRST_EDIT + index) as i32,
+                            EM_LIMITTEXT,
+                            WPARAM(*width),
+                            LPARAM(0),
+                        );
+                    }
+                    1
+                }
+                WM_COMMAND => {
+                    let session = GetWindowLongPtrW(dialog, GWLP_USERDATA) as *mut Session;
+                    let Some(session) = session.as_mut() else {
+                        return 0;
+                    };
+                    match wparam.0 & 0xFFFF {
+                        IDOK => {
+                            let mut values = Vec::with_capacity(session.widths.len());
+                            for (index, width) in session.widths.iter().enumerate() {
+                                let mut buffer = vec![0u16; width + 1];
+                                let length = GetDlgItemTextW(
+                                    dialog,
+                                    (FIRST_EDIT + index) as i32,
+                                    &mut buffer,
+                                ) as usize;
+                                values.push(String::from_utf16_lossy(&buffer[..length]));
+                            }
+                            session.values = Some(values);
+                            let _ = EndDialog(dialog, 1);
+                            1
+                        }
+                        IDCANCEL => {
+                            let _ = EndDialog(dialog, 0);
+                            1
+                        }
+                        _ => 0,
+                    }
+                }
+                _ => 0,
+            }
+        }
+    }
+    let template = record_key_template(title, fields)?;
+    let mut session = Session {
+        widths: fields.iter().map(|(_, width)| *width).collect(),
+        values: None,
+    };
+    // SAFETY: the template buffer is DWORD-aligned (Vec<u32>) and outlives
+    // the modal call; `session` outlives it too and is only touched by the
+    // procedure on this GUI thread while the dialog runs.
+    let result = unsafe {
+        DialogBoxIndirectParamW(
+            None,
+            template.as_ptr().cast(),
+            Some(owner),
+            Some(procedure),
+            LPARAM(&mut session as *mut Session as isize),
+        )
+    };
+    if result == -1 {
+        return Err(ErrorCode::TechnicalFailure);
+    }
+    Ok(session.values)
+}
+
+/// The in-memory DLGTEMPLATE of `record_key`: header, title and font, then
+/// per field a static label and an edit control, then the two buttons.
+/// Every item starts on a DWORD boundary, as the format requires.
+#[cfg(target_os = "windows")]
+fn record_key_template(title: &str, fields: &[(String, usize)]) -> Result<Vec<u32>, ErrorCode> {
+    const DS_SETFONT: u32 = 0x40;
+    const DS_MODALFRAME: u32 = 0x80;
+    const DS_CENTER: u32 = 0x0800;
+    const WS_POPUP: u32 = 0x8000_0000;
+    const WS_CAPTION: u32 = 0x00C0_0000;
+    const WS_SYSMENU: u32 = 0x0008_0000;
+    const WS_CHILD: u32 = 0x4000_0000;
+    const WS_VISIBLE: u32 = 0x1000_0000;
+    const WS_TABSTOP: u32 = 0x0001_0000;
+    const WS_BORDER: u32 = 0x0080_0000;
+    const ES_AUTOHSCROLL: u32 = 0x0080;
+    const BS_DEFPUSHBUTTON: u32 = 0x0001;
+    // Predefined window classes, by atom.
+    const BUTTON: u16 = 0x0080;
+    const EDIT: u16 = 0x0081;
+    const STATIC: u16 = 0x0082;
+    let count = u16::try_from(fields.len() * 2 + 2).map_err(|_| ErrorCode::TechnicalFailure)?;
+    let mut words: Vec<u16> = Vec::new();
+    let dword = |w: &mut Vec<u16>, v: u32| w.extend([(v & 0xFFFF) as u16, (v >> 16) as u16]);
+    let text = |w: &mut Vec<u16>, s: &str| {
+        w.extend(s.encode_utf16());
+        w.push(0);
+    };
+    let align = |w: &mut Vec<u16>| {
+        if w.len() % 2 == 1 {
+            w.push(0);
+        }
+    };
+    let rows = i16::try_from(fields.len()).map_err(|_| ErrorCode::TechnicalFailure)?;
+    let height = 14 * rows + 34;
+    dword(
+        &mut words,
+        WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_SETFONT | DS_CENTER,
+    );
+    dword(&mut words, 0);
+    words.push(count);
+    words.extend([0, 0, 300, height as u16]);
+    words.extend([0, 0]); // no menu, default dialog class
+    text(&mut words, title);
+    words.push(9); // point size of the font
+    text(&mut words, "Segoe UI");
+    let item = |w: &mut Vec<u16>, style: u32, rect: [i16; 4], id: u16, class: u16, label: &str| {
+        align(w);
+        dword(w, WS_CHILD | WS_VISIBLE | style);
+        dword(w, 0);
+        w.extend(rect.map(|v| v as u16));
+        w.push(id);
+        w.extend([0xFFFF, class]);
+        text(w, label);
+        w.push(0); // no creation data
+    };
+    for (index, (label, _)) in fields.iter().enumerate() {
+        let y = 8 + 14 * index as i16;
+        let id = u16::try_from(100 + index).map_err(|_| ErrorCode::TechnicalFailure)?;
+        item(&mut words, 0, [8, y + 2, 150, 10], 0xFFFF, STATIC, label);
+        item(
+            &mut words,
+            WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL,
+            [162, y, 130, 12],
+            id,
+            EDIT,
+            "",
+        );
+    }
+    let y = height - 20;
+    item(
+        &mut words,
+        WS_TABSTOP | BS_DEFPUSHBUTTON,
+        [176, y, 56, 14],
+        1,
+        BUTTON,
+        "Cerca",
+    );
+    item(
+        &mut words,
+        WS_TABSTOP,
+        [236, y, 56, 14],
+        2,
+        BUTTON,
+        "Annulla",
+    );
+    align(&mut words);
+    Ok(words
+        .chunks(2)
+        .map(|pair| u32::from(pair[0]) | (u32::from(pair[1]) << 16))
+        .collect())
+}
+
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(crate) fn choose(_: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
     Err(ErrorCode::TechnicalFailure)
@@ -370,5 +648,13 @@ pub(crate) fn save(_: &WebviewWindow, _: &str) -> Result<Option<PathBuf>, ErrorC
 }
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(crate) fn confirm(_: &WebviewWindow, _: &str, _: &str) -> Result<bool, ErrorCode> {
+    Err(ErrorCode::TechnicalFailure)
+}
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+pub(crate) fn record_key(
+    _: &WebviewWindow,
+    _: &str,
+    _: &[(String, usize)],
+) -> Result<Option<Vec<String>>, ErrorCode> {
     Err(ErrorCode::TechnicalFailure)
 }

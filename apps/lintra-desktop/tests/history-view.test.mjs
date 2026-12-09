@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./tsx.mjs";
 import { attestProblem, blockingFacts, identifierProblem, runActive } from "../src/historical.ts";
 
-const { HistoryView, INITIAL_HISTORY, missingForStart, namespaceProblem } = await loadComponent("History");
+const { HistoryView, INITIAL_HISTORY, missingForStart, namespaceProblem, readProblem } = await loadComponent("History");
 const archiveRef = "c".repeat(32);
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
 const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "4" };
@@ -21,14 +21,14 @@ const partial = { ...admissible, approvable: false, completeness: "partial", unk
   traces: [...admissible.traces, { schemaVersion: 1, trace_id: "B1", presence: "absent", records: null }] };
 const valid = { schemaVersion: 1, kind: "validation", status: "completed_valid", completeness: "complete", truncated: false, report_available: true };
 const technical = { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
-const parameters = [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text" }, { schemaVersion: 1, parameter_id: "year", value_kind: "integer" }];
+const parameters = [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text", namespace: true }, { schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }];
 const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1", crlf: "0", lone_cr: "0", reached_eof: true };
 const base = {
   archive: { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null },
   keyId: "synthetic-key", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
   schemaRef: "i_schema_0", parameters, traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,
-  run: null, gate: null, candidate: null, origins: null, omissions: null, message: null, pending: false,
+  run: null, gate: null, candidate: null, origins: null, omissions: null, history: null, diff: null, readNote: null, message: null, pending: false,
 };
 const actions = new Proxy({}, { get: () => () => {} });
 const render = model => renderToStaticMarkup(createElement(HistoryView, { model: { ...base, ...model }, actions }));
@@ -202,4 +202,55 @@ test("an approval the operator did not complete says nothing was written", async
   for (const text of Object.values(APPROVAL_DISPOSITIONS)) assert.match(text, /Nulla è stato scritto\.|nulla è stato scritto\./);
   const html = render({ run: awaitingRun, candidate, message: { text: APPROVAL_DISPOSITIONS.destination_not_allowed, alert: true } });
   assert.match(html, /role="alert"[^>]*>Destinazione non ammessa/);
+});
+
+// U-CAD-07: the committed history of the line.
+const revision = { schemaVersion: 1, revision: "1", submission_id: "T1", created_at: "2026-12-09T10:00:00Z", validator_version: "v",
+  validation_mode: "full", validation_status: "completed_valid", state: "approved_immutable", proceed_consent: true, reference_data: [],
+  traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", record_count: "12000" }, { schemaVersion: 1, trace_id: "B1", presence: "absent", record_count: null }] };
+const history = { lineKey: "k", generation: "1", snapshots: [revision], next: null };
+const counts = { schemaVersion: 1, inserted: "3", updated: "1", disappeared: "0", reactivated: "0", unchanged: "7" };
+const readyDiff = { schemaVersion: 1, archive_ref: archiveRef, revision: "1", phase: "ready", reason: null, counts,
+  traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", baseline_revision: null }], export: null };
+
+test("reads need the verified archive and only the parameters naming the line", () => {
+  assert.equal(readProblem(null, parameters, {}), "Scegli prima chiave e archivio.");
+  assert.equal(readProblem(archiveRef, null, {}), "Scegli uno schema con profilo storico.");
+  assert.match(readProblem(archiveRef, parameters, {}), /sending_ulss/);
+  // The period (year) is a run's and is not needed to read the line.
+  assert.equal(readProblem(archiveRef, parameters, { sending_ulss: "501" }), null);
+  assert.match(readProblem(archiveRef, [{ ...parameters[1], namespace: true }], { year: "2O26" }), /numero intero/);
+  assert.doesNotMatch(render({ archive: null }), /Consultazione dello storico/);
+  assert.match(render({}), /aria-disabled="false"[^>]*>Leggi lo storico/);
+  assert.match(render({ values: {} }), /aria-disabled="true"[^>]*>Leggi lo storico/);
+});
+
+test("revisions show provenance, the diff shows counts and exports natively", () => {
+  const html = render({ history });
+  assert.match(html, /<td>T1<\/td>/);
+  assert.match(html, /<time dateTime="2026-12-09T10:00:00Z">/);
+  assert.match(html, /Nessuna violazione · completa · con PROCEED/);
+  assert.match(html, /A: 12\.000, B1: assente/);
+  assert.match(html, /aria-label="Diff della revisione 1"[^>]*>Diff/);
+  assert.match(render({ history: { ...history, snapshots: [] } }), /Nessuna revisione approvata in questo namespace\./);
+  const ready = render({ history, diff: readyDiff });
+  assert.match(ready, /<dt>Inseriti<\/dt><dd>3<\/dd>/);
+  assert.match(ready, /<dt>Invariati<\/dt><dd>7<\/dd>/);
+  assert.match(ready, /Tracciato A: presente, nessuna base precedente/);
+  assert.ok(buttons(ready).includes("Esporta righe…"));
+  const running = render({ history, diff: { ...readyDiff, phase: "running", counts: null, traces: null } });
+  assert.match(running, /Calcolo del diff in corso/);
+  assert.match(running, /aria-disabled="true"[^>]*>Diff/);
+  assert.ok(!buttons(running).includes("Esporta righe…"));
+  assert.match(render({ history, diff: { ...readyDiff, phase: "failed", reason: "no_comparable_baseline", counts: null, traces: null } }),
+    /role="alert"[^>]*>Per questa revisione non c’è una base confrontabile\./);
+});
+
+test("a record is looked up by trace; key values are typed in the native dialog", () => {
+  const html = render({ history, readNote: { text: "Ricerca annullata.", alert: false } });
+  assert.match(html, /<select id="history-record-trace"/);
+  assert.match(html, /aria-disabled="false"[^>]*>Cerca record…/);
+  assert.match(html, /role="status"[^>]*>Ricerca annullata\./);
+  // No input for key values exists in the page.
+  assert.doesNotMatch(html, /id="history-record-key/);
 });

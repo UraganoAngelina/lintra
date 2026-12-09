@@ -888,3 +888,261 @@ fn missing_origin_is_listed_by_the_same_run_and_its_attestation_resolves_it() {
         .unwrap();
     assert!(missing.is_empty());
 }
+
+// U-CAD-07: read-only consultation of the committed history.
+
+/// Audit sink that keeps what the core emitted, to compare a later read.
+#[derive(Default)]
+struct Captured {
+    diffs: Vec<Value>,
+    counts: Option<HistoricalAuditCounts>,
+    traces: Option<Value>,
+}
+impl HistoricalAuditSink for Captured {
+    fn on_diff(&mut self, diff: &HistoricalDiff) -> Result<(), ReportError> {
+        self.diffs.push(serde_json::to_value(diff).unwrap());
+        Ok(())
+    }
+    fn on_summary(&mut self, summary: &HistoricalAuditSummary) -> Result<(), ReportError> {
+        self.counts = Some(summary.counts.clone());
+        self.traces = Some(serde_json::to_value(&summary.metadata.traces).unwrap());
+        Ok(())
+    }
+}
+fn protector() -> IdentityProtector {
+    IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap()
+}
+fn approve_captured(
+    f: &Fixture,
+    repo: &SQLitePersistenceAdapter,
+    id: &str,
+    unit: &str,
+    quarter: u8,
+) -> Captured {
+    let protector = protector();
+    let mut audit = Captured::default();
+    let outcome = HistoricalValidationService::new(&f.service, repo, &protector)
+        .validate_snapshot(
+            f.request(id, unit, quarter, &rows(unit, quarter)),
+            &mut VecSink::default(),
+            &mut audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+        )
+        .unwrap();
+    approve(outcome);
+    audit
+}
+fn read_line(
+    f: &Fixture,
+    repo: &SQLitePersistenceAdapter,
+    unit: &str,
+) -> Result<HistoricalNamespaceRead, HistoricalValidationError> {
+    HistoricalValidationService::new(&f.service, repo, &protector()).history_namespace(
+        &key(),
+        &BTreeMap::from([("sending_ulss".into(), NamespaceValue::String(unit.into()))]),
+    )
+}
+fn committed_audit(
+    repo: &SQLitePersistenceAdapter,
+    line: &HistoricalNamespaceRead,
+    revision: u64,
+) -> Result<Captured, HistoricalAuditError> {
+    let protector = protector();
+    let snapshot = repo
+        .load_snapshot(&line.namespace, SnapshotRevision::new(revision))
+        .unwrap()
+        .unwrap();
+    let service = HistoricalAuditService::for_profile(&line.profile, &protector, repo);
+    let prepared = service.prepare_committed(&snapshot, &CancellationToken::default())?;
+    let mut read = Captured {
+        traces: Some(serde_json::to_value(&prepared.metadata().traces).unwrap()),
+        ..Default::default()
+    };
+    let summary = prepared.write_diffs(&CancellationToken::default(), |diff| {
+        read.diffs.push(serde_json::to_value(diff).unwrap());
+        Ok(())
+    })?;
+    read.counts = Some(summary.counts);
+    Ok(read)
+}
+
+#[test]
+fn a_committed_revision_reads_back_the_exact_audit_of_its_approval() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let approved: Vec<Captured> = (1..=3)
+        .map(|quarter| approve_captured(&f, &repo, &format!("T{quarter}"), "501", quarter))
+        .collect();
+    let line = read_line(&f, &repo, "501").unwrap();
+    assert_eq!(line.generation, Some(SnapshotRevision::new(3)));
+    // Read after T3 is committed: revision 1 and 2 still compare only with
+    // what preceded them, exactly as when they were approved.
+    for (revision, at_approval) in (1..=3).zip(&approved) {
+        let read = committed_audit(&repo, &line, revision)
+            .unwrap_or_else(|e| panic!("revision {revision}: {e:?}"));
+        assert_eq!(read.counts, at_approval.counts, "revision {revision}");
+        assert_eq!(read.diffs, at_approval.diffs, "revision {revision}");
+        assert_eq!(read.traces, at_approval.traces, "revision {revision}");
+    }
+    let second = committed_audit(&repo, &line, 2).unwrap();
+    let counts = second.counts.unwrap();
+    assert!(counts.inserted + counts.updated + counts.unchanged > 0);
+    assert!(!second.diffs.is_empty());
+}
+
+#[test]
+fn a_committed_revision_must_be_the_one_the_archive_holds() {
+    let f = Fixture::new();
+    let (_a, first) = archive();
+    let (_b, second) = archive();
+    for quarter in 1..=2 {
+        approve_captured(&f, &first, &format!("T{quarter}"), "501", quarter);
+    }
+    approve_captured(&f, &second, "T1", "501", 1);
+    approve_captured(&f, &second, "OTHER-T2", "501", 2);
+    let line = read_line(&f, &first, "501").unwrap();
+    let protector = protector();
+    let foreign = second
+        .load_snapshot(&line.namespace, SnapshotRevision::new(2))
+        .unwrap()
+        .unwrap();
+    let service = HistoricalAuditService::for_profile(&line.profile, &protector, &first);
+    assert!(matches!(
+        service.prepare_committed(&foreign, &CancellationToken::default()),
+        Err(HistoricalAuditError::InconsistentHistory)
+    ));
+}
+
+#[test]
+fn a_history_line_binds_exactly_its_namespace_parameters() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    assert_eq!(read_line(&f, &repo, "501").unwrap().generation, None);
+    approve_captured(&f, &repo, "T1", "501", 1);
+    let line = read_line(&f, &repo, "501").unwrap();
+    assert_eq!(line.generation, Some(SnapshotRevision::new(1)));
+    assert_eq!(line.namespace, namespace("501"));
+    assert_eq!(read_line(&f, &repo, "502").unwrap().generation, None);
+    let bind = |values: BTreeMap<String, NamespaceValue>| {
+        HistoricalValidationService::new(&f.service, &repo, &protector())
+            .history_namespace(&key(), &values)
+    };
+    let unit = (
+        "sending_ulss".to_owned(),
+        NamespaceValue::String("501".into()),
+    );
+    // A period narrows nothing in a read: refused, as an unknown or absent value.
+    for values in [
+        BTreeMap::from([unit.clone(), ("year".into(), NamespaceValue::Integer(2026))]),
+        BTreeMap::from([("other".into(), NamespaceValue::String("501".into()))]),
+        BTreeMap::from([(
+            "sending_ulss".into(),
+            NamespaceValue::String("not-a-unit".into()),
+        )]),
+        BTreeMap::new(),
+    ] {
+        assert!(
+            matches!(
+                bind(values.clone()),
+                Err(HistoricalValidationError::Approval(
+                    SessionApprovalError::InvalidBinding
+                ))
+            ),
+            "{values:?}"
+        );
+    }
+}
+
+/// The raw bytes of `field` in a record of `trace` built by `row`.
+fn raw_field<'r>(trace: &str, record: &'r [u8], field: &str) -> &'r [u8] {
+    let schema = declaration();
+    let t = schema["traces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == trace)
+        .unwrap();
+    let f = t["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["id"] == field)
+        .unwrap();
+    let start = f["physical"]["start"].as_u64().unwrap() as usize - 1;
+    &record[start..start + f["physical"]["length"].as_u64().unwrap() as usize]
+}
+
+#[test]
+fn a_typed_record_key_finds_its_last_occurrence_only_in_its_line() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    for quarter in 1..=3 {
+        approve_captured(&f, &repo, &format!("T{quarter}"), "501", quarter);
+    }
+    approve_captured(&f, &repo, "T1-502", "502", 1);
+    let protector = protector();
+    let line = read_line(&f, &repo, "501").unwrap();
+    let trace = TraceId("C".into());
+    let fields = historical_record_key_fields(&line.profile, &trace).unwrap();
+    let ids: Vec<_> = fields.iter().map(|f| f.field_id.0.as_str()).collect();
+    assert_eq!(ids, ["4.1", "4.2", "4.4", "4.5", "4.11"]);
+    let lookup = |line: &HistoricalNamespaceRead, record: &[u8], trim: bool| {
+        let components: Vec<&[u8]> = ids
+            .iter()
+            .map(|id| {
+                let raw = raw_field("C", record, id);
+                if trim { raw.trim_ascii_end() } else { raw }
+            })
+            .collect();
+        let identity = protect_historical_record_key(
+            &line.profile,
+            &line.namespace,
+            &trace,
+            &components,
+            &protector,
+        )
+        .unwrap();
+        repo.lookup_identity_occurrence(&line.namespace, &identity)
+            .unwrap()
+            .map(|o| (o.revision().value(), o.source().submission_id().to_owned()))
+    };
+    // The C record of each quarter: T1 and T2 were replaced, T3 is current.
+    for (quarter, date) in [(1, "01032026"), (2, "01062026"), (3, "01092026")] {
+        let record = access(date);
+        let expected = Some((quarter, format!("T{quarter}")));
+        assert_eq!(lookup(&line, &record, false), expected, "{date}");
+        // The CAD key fields are `exact` and full width, so the trimmed form
+        // is the same bytes; completion with a declared fill is covered by
+        // `a_typed_key_component_is_completed_with_the_declared_fill`
+        // (tests/history_audit.rs).
+        assert_eq!(lookup(&line, &record, true), expected, "{date} trimmed");
+    }
+    assert_eq!(lookup(&line, &access("01122026"), false), None);
+    let other = read_line(&f, &repo, "502").unwrap();
+    assert_eq!(
+        lookup(&other, &access("01032026"), false),
+        Some((1, "T1-502".into()))
+    );
+    assert_eq!(lookup(&other, &access("01062026"), false), None);
+    // Shape errors name the component, never its value.
+    let long = vec![b'9'; fields[0].width + 1];
+    let mut components: Vec<&[u8]> = vec![b"1"; ids.len()];
+    components[0] = &long;
+    for (components, index) in [(components, 0), (vec![&b"1"[..]; 2], 2)] {
+        assert!(matches!(
+            protect_historical_record_key(
+                &line.profile,
+                &line.namespace,
+                &trace,
+                &components,
+                &protector
+            ),
+            Err(HistoricalProjectionError::KeyComponent { index: i }) if i == index
+        ));
+    }
+    assert!(matches!(
+        historical_record_key_fields(&line.profile, &TraceId("Z".into())),
+        Err(HistoricalProjectionError::NotDeclared)
+    ));
+}

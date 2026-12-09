@@ -28,6 +28,8 @@ struct Harness {
     files: Rc<Files>,
     /// Submission ID of the starts of this instance.
     submission: &'static str,
+    /// Quarter of the starts: one approved submission per period (U-CAD-07).
+    quarter: &'static str,
     config: Configuration,
     schema_ref: String,
     archive_ref: String,
@@ -108,6 +110,7 @@ impl Harness {
             _bundle: bundle,
             files,
             submission: "T1",
+            quarter: "1",
             config,
             schema_ref,
             archive_ref,
@@ -211,7 +214,7 @@ impl Harness {
     }
     fn start_with(&mut self, unit: &str, policy: &str) -> Result<Value, ErrorCode> {
         let (schema_ref, archive_ref) = (self.schema_ref.clone(), self.archive_ref.clone());
-        let submission = self.submission;
+        let (submission, quarter) = (self.submission, self.quarter);
         let value = |id: &str, kind: &str, text: &str| {
             json!({"schemaVersion":1,"parameter_id":id,
                 "value":{"schemaVersion":1,"kind":kind,"text":text}})
@@ -221,7 +224,7 @@ impl Harness {
             json!({"schemaVersion":1,"schema_ref":schema_ref,"archive_ref":archive_ref,
                 "submission_id":submission,"reference_policy":policy,
                 "values":[value("sending_ulss","text",unit),value("year","integer","2026"),
-                    value("quarter","integer","1")]}),
+                    value("quarter","integer",quarter)]}),
         )
     }
     fn start(&mut self) -> Result<Value, ErrorCode> {
@@ -1242,4 +1245,335 @@ fn the_protection_follows_the_read_document_not_its_later_path() {
     let alias = dir.join("alias.jsonl");
     fs::hard_link(&moved, &alias).unwrap();
     refused_then_abandoned(&mut h, &[moved.clone(), alias], &moved);
+}
+
+// U-CAD-07: read-only consultation of the committed history, through the
+// real `Configuration` on the archive the approvals above wrote.
+
+/// Native answers of a read: the save dialog's path, every confirmation
+/// accepted, and the key components typed in the key dialog.
+#[derive(Default)]
+struct Reader {
+    save: Option<PathBuf>,
+    key: Option<Vec<String>>,
+    asked: RefCell<Vec<String>>,
+}
+impl crate::exports::ExportDialogs for Reader {
+    fn save(&self, extension: &str) -> Result<Option<PathBuf>, ErrorCode> {
+        assert_eq!(extension, "jsonl");
+        Ok(self.save.clone())
+    }
+    fn confirm(&self, title: &str, _: &str) -> Result<bool, ErrorCode> {
+        self.asked.borrow_mut().push(title.to_owned());
+        Ok(true)
+    }
+}
+impl crate::history::read::KeyDialog for Reader {
+    fn record_key(
+        &self,
+        _: &str,
+        fields: &[(String, usize)],
+    ) -> Result<Option<Vec<String>>, ErrorCode> {
+        self.asked.borrow_mut().extend(
+            fields
+                .iter()
+                .map(|(label, width)| format!("{label}|{width}")),
+        );
+        Ok(self.key.clone())
+    }
+}
+
+impl Harness {
+    fn read(
+        &mut self,
+        operation: &str,
+        payload: Value,
+        dialogs: &Reader,
+    ) -> Result<Value, ErrorCode> {
+        let request =
+            crate::history::read::ReadRequest::decode(operation, payload.as_object().unwrap())?;
+        self.calls += 1;
+        let id = format!("q{}", self.calls);
+        let bytes = self.config.history_read(request, &id, dialogs)?;
+        Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+    }
+    /// The line of `unit`, with its namespace parameter only.
+    fn line(&self, unit: &str) -> Value {
+        json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
+            "values":[{"schemaVersion":1,"parameter_id":"sending_ulss",
+                "value":{"schemaVersion":1,"kind":"text","text":unit}}]})
+    }
+    fn line_with(&self, unit: &str, extra: &[(&str, Value)]) -> Value {
+        let mut line = self.line(unit);
+        for (name, value) in extra {
+            line[*name] = value.clone();
+        }
+        line
+    }
+    /// Polls the diff until it leaves `running`.
+    fn diff_done(&mut self) -> Value {
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        loop {
+            let state = self
+                .read(
+                    "history_read_diff_state",
+                    json!({"schemaVersion":1}),
+                    &Reader::default(),
+                )
+                .unwrap();
+            if state["diff"]["phase"] != "running" {
+                return state["diff"].clone();
+            }
+            assert!(std::time::Instant::now() < deadline, "{state}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    /// Runs and approves one submission with these inputs; returns the
+    /// candidate's audit counts and the approval's audit rows file.
+    fn commit(
+        &mut self,
+        (submission, quarter): (&'static str, &'static str),
+        owner: &[u8],
+        target: &[u8],
+    ) -> (Value, PathBuf) {
+        (self.submission, self.quarter) = (submission, quarter);
+        self.choose("O", owner).unwrap();
+        self.choose("T", target).unwrap();
+        self.start().unwrap();
+        let awaiting = self.wait("awaiting_decision");
+        let dir = out(self, submission);
+        let report = dir.join("report.jsonl");
+        self.approve(&Answers::new(&[true], Some(report.clone())))
+            .unwrap();
+        let state = self.wait("finished");
+        assert_eq!(state["approval"]["outcome"], "committed", "{state}");
+        self.terminal();
+        (
+            awaiting["outcome"]["candidate"]["audit"].clone(),
+            PathBuf::from(format!("{}.audit.jsonl", report.display())),
+        )
+    }
+}
+
+/// Two approvals T1 and T2 of the synthetic schema in namespace 501.
+fn committed_history() -> (Harness, Value, PathBuf) {
+    let mut h = Harness::synthetic();
+    h.commit(("T1", "1"), b"E01\n", INITIAL);
+    let (audit, rows) = h.commit(("T2", "2"), b"E01\nE02\n", b"E01011A\nE02011A\n");
+    (h, audit, rows)
+}
+
+/// U-CAD-07 acceptance: provenance and the diff of a committed revision are
+/// read through the verified archive; only metadata and counts reach the
+/// renderer, the rows leave through the native export, and they are the
+/// very rows the approval of that revision published.
+#[test]
+fn the_committed_history_is_listed_diffed_and_exported_without_bulk_data() {
+    let (mut h, audit, approved_rows) = committed_history();
+    let none = Reader::default();
+    let line = h.line_with("501", &[("after", Value::Null)]);
+    let page = h.read("history_read_snapshots", line, &none).unwrap();
+    assert_eq!(page["rejection"], Value::Null, "{page}");
+    assert_eq!(page["generation"], "2");
+    assert_eq!(page["next"], Value::Null);
+    let snapshots = page["snapshots"].as_array().unwrap();
+    assert_eq!(snapshots.len(), 2);
+    for (entry, (revision, id)) in snapshots.iter().zip([("1", "T1"), ("2", "T2")]) {
+        assert_eq!(entry["revision"], revision);
+        assert_eq!(entry["submission_id"], id);
+        assert_eq!(entry["state"], "approved_immutable", "{entry}");
+        assert_eq!(entry["traces"][0]["presence"], "present");
+    }
+    assert_eq!(snapshots[1]["traces"][1]["record_count"], "2");
+    h.no_path(&page);
+    // A page after the last revision is empty, never an error.
+    let later = h.line_with("501", &[("after", json!("2"))]);
+    let page = h.read("history_read_snapshots", later, &none).unwrap();
+    assert_eq!(page["snapshots"], json!([]));
+
+    let diff = h.line_with("501", &[("revision", json!("2"))]);
+    let started = h.read("history_read_diff", diff, &none).unwrap();
+    assert_eq!(
+        started,
+        json!({"schemaVersion":1,"started":true,"rejection":null})
+    );
+    let done = h.diff_done();
+    assert_eq!(done["phase"], "ready", "{done}");
+    assert_eq!(done["revision"], "2");
+    // The same counts the candidate showed before its approval.
+    for kind in [
+        "inserted",
+        "updated",
+        "disappeared",
+        "reactivated",
+        "unchanged",
+    ] {
+        assert_eq!(done["counts"][kind], audit[kind], "{kind}: {done} {audit}");
+    }
+    assert_eq!(done["counts"]["inserted"], "2");
+    assert_eq!(done["traces"][0]["baseline_revision"], "1");
+    h.no_path(&done);
+    assert!(!done.to_string().contains("E0"), "no key value: {done}");
+
+    let dir = out(&h, "diff");
+    let exported = dir.join("revision-2.jsonl");
+    let reader = Reader {
+        save: Some(exported.clone()),
+        ..Default::default()
+    };
+    let archive_ref = h.archive_ref.clone();
+    let request = json!({"schemaVersion":1,"archive_ref":archive_ref,"revision":"2"});
+    let reply = h
+        .read("history_read_diff_export", request.clone(), &reader)
+        .unwrap();
+    assert_eq!(reply["disposition"], "published", "{reply}");
+    assert_eq!(
+        reply["export"]["published_roles"],
+        json!(["audit", "audit_summary"])
+    );
+    assert!(
+        reader.asked.borrow().is_empty(),
+        "local, new: nothing asked"
+    );
+    assert_eq!(
+        fs::read(&exported).unwrap(),
+        fs::read(&approved_rows).unwrap()
+    );
+    let summary: Value =
+        serde_json::from_slice(&fs::read(dir.join("revision-2.summary.json")).unwrap()).unwrap();
+    assert_eq!(summary["phase"], "historical_revision");
+    assert_eq!(
+        summary["audit"]["metadata"]["candidate"]["submission_id"],
+        "T2"
+    );
+    h.no_path(&reply);
+    // Again on the same files: the overwrite is asked, then done.
+    let reply = h
+        .read("history_read_diff_export", request, &reader)
+        .unwrap();
+    assert_eq!(reply["disposition"], "published");
+    assert_eq!(*reader.asked.borrow(), ["Sostituire i file esistenti?"]);
+    // The archive folder is never a destination.
+    let inside = Reader {
+        save: Some(h.files.archive.join("rows.jsonl")),
+        ..Default::default()
+    };
+    let request = json!({"schemaVersion":1,"archive_ref":archive_ref,"revision":"2"});
+    let reply = h
+        .read("history_read_diff_export", request, &inside)
+        .unwrap();
+    assert_eq!(reply["reason"], "destination_not_allowed");
+    assert!(!h.files.archive.join("rows.jsonl").exists());
+
+    let unknown = h.line_with("501", &[("revision", json!("3"))]);
+    let reply = h.read("history_read_diff", unknown, &none).unwrap();
+    assert_eq!(reply["rejection"], "revision_unknown");
+}
+
+/// A record is found by the key typed in the native dialog, in its own
+/// namespace only; the reply carries revisions, never the key.
+#[test]
+fn a_record_is_found_by_its_typed_key_in_its_line_only() {
+    let (mut h, _, _) = committed_history();
+    let lookup = |h: &mut Harness, unit: &str, trace: &str, key: Option<&[&str]>| {
+        let reader = Reader {
+            key: key.map(|k| k.iter().map(|v| v.to_string()).collect()),
+            ..Default::default()
+        };
+        let request = h.line_with(unit, &[("trace_id", json!(trace))]);
+        let reply = h.read("history_read_record", request, &reader).unwrap();
+        assert!(!reply.to_string().contains("E0"), "no key value: {reply}");
+        (reply, reader.asked.into_inner())
+    };
+    let (found, asked) = lookup(&mut h, "501", "T", Some(&["E01", "01"]));
+    assert_eq!(
+        asked,
+        [
+            "Campo event (al più 3 caratteri)|3",
+            "Campo seq (al più 2 caratteri)|2"
+        ]
+    );
+    assert_eq!(found["disposition"], "found", "{found}");
+    // Unchanged in T2: its last occurrence is the current revision.
+    assert_eq!(found["occurrence"]["revision"], "2");
+    assert_eq!(found["occurrence"]["submission_id"], "T2");
+    assert_eq!(found["occurrence"]["current"], true);
+    assert_eq!(found["generation"], "2");
+    let (missing, _) = lookup(&mut h, "501", "T", Some(&["E09", "01"]));
+    assert_eq!(missing["disposition"], "not_found");
+    assert_eq!(missing["generation"], "2");
+    // The same key in another namespace of the same archive: nothing.
+    let (other, _) = lookup(&mut h, "502", "T", Some(&["E01", "01"]));
+    assert_eq!(other["disposition"], "not_found");
+    assert_eq!(other["generation"], Value::Null);
+    let (cancelled, _) = lookup(&mut h, "501", "T", None);
+    assert_eq!(cancelled["disposition"], "cancelled");
+    let (long, _) = lookup(&mut h, "501", "T", Some(&["E01", "011"]));
+    assert_eq!(
+        (&long["disposition"], &long["reason"], &long["field_id"]),
+        (
+            &json!("invalid"),
+            &json!("component_too_long"),
+            &json!("seq")
+        )
+    );
+    let (accented, _) = lookup(&mut h, "501", "T", Some(&["È01", "01"]));
+    assert_eq!(accented["reason"], "component_not_ascii");
+    assert_eq!(accented["field_id"], "event");
+    let (undeclared, asked) = lookup(&mut h, "501", "X", Some(&["E01"]));
+    assert_eq!(undeclared["reason"], "not_declared");
+    assert!(asked.is_empty(), "no dialog for an undeclared trace");
+}
+
+/// Reads go only through the archive verified now and the exact namespace:
+/// another archive reference is stale, a period is refused, and a new
+/// archive choice drops the diff of the old one.
+#[test]
+fn reads_need_the_verified_archive_and_exactly_the_namespace() {
+    let (mut h, _, _) = committed_history();
+    let none = Reader::default();
+    let mut stale = h.line_with("501", &[("after", Value::Null)]);
+    stale["archive_ref"] = json!("0".repeat(32));
+    assert_eq!(
+        h.read("history_read_snapshots", stale, &none),
+        Err(ErrorCode::StaleContext)
+    );
+    let mut period = h.line_with("501", &[("after", Value::Null)]);
+    period["values"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"schemaVersion":1,
+        "parameter_id":"year","value":{"schemaVersion":1,"kind":"integer","text":"2026"}}));
+    let reply = h.read("history_read_snapshots", period, &none).unwrap();
+    assert_eq!(reply["rejection"], "invalid_binding");
+    assert_eq!(reply["snapshots"], Value::Null);
+    let reply = h
+        .read("history_read_diff_state", json!({"schemaVersion":1}), &none)
+        .unwrap();
+    assert_eq!(reply["diff"], Value::Null);
+    let archive_ref = h.archive_ref.clone();
+    let export = json!({"schemaVersion":1,"archive_ref":archive_ref,"revision":"1"});
+    assert_eq!(
+        h.read("history_read_diff_export", export, &none),
+        Err(ErrorCode::StaleContext)
+    );
+    let diff = h.line_with("501", &[("revision", json!("1"))]);
+    h.read("history_read_diff", diff, &none).unwrap();
+    assert_eq!(h.diff_done()["phase"], "ready");
+    let picks = Picks {
+        key: None,
+        archive: Some(h.files.archive.clone()),
+    };
+    h.config
+        .history_preflight(PreflightRequest::ChooseArchive, "again", &picks)
+        .unwrap();
+    let reply = h
+        .read("history_read_diff_state", json!({"schemaVersion":1}), &none)
+        .unwrap();
+    assert_eq!(reply["diff"], Value::Null, "the new archive_ref drops it");
+    let old = json!({"schemaVersion":1,"archive_ref":archive_ref,"revision":"1"});
+    assert_eq!(
+        h.read("history_read_diff_export", old, &none),
+        Err(ErrorCode::StaleContext)
+    );
 }

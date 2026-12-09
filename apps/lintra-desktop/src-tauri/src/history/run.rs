@@ -699,7 +699,7 @@ fn execute(
         origins: launch.origins.clone(),
     };
     let mut missing = Vec::new();
-    let mut audit = AuditSpool::create(spool_root)?;
+    let mut audit = AuditSpool::create(spool_root, "historical_preview")?;
     let mut cancelled = false;
     let result = jobs::run_to_report(
         intent.clone(),

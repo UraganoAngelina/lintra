@@ -902,3 +902,56 @@ fn retained_key_without_a_present_baseline_is_not_reported_as_new_or_reactivated
     ));
     assert_eq!(emitted, 0);
 }
+
+#[path = "support/history_schema.rs"]
+mod history_schema;
+
+/// U-CAD-07: a key component typed without the declared fill is completed
+/// to the field width before the key is built. With `preserve_width` the
+/// fill belongs to the logical value, so «E1» and «E1 » (right pad) or «7»
+/// and «07» (left pad) must name the same record, and a different value a
+/// different one. The CAD keys are `exact`, so only this schema covers it.
+#[test]
+fn a_typed_key_component_is_completed_with_the_declared_fill() {
+    let protector = protector();
+    let mut v = history_schema::raw();
+    let fields = v["traces"][1]["fields"].as_array_mut().unwrap();
+    fields[0]["physical"]["alignment"] =
+        json!({"kind":"right_pad","fill_byte":32,"content_policy":"preserve_width"});
+    fields[1]["physical"]["alignment"] =
+        json!({"kind":"left_pad","fill_byte":48,"content_policy":"preserve_width"});
+    let p = SchemaCompiler
+        .compile_persistence_profile(&raw(v), &[])
+        .unwrap();
+    let trace = TraceId("T".into());
+    let unit = |u: &str| {
+        PersistenceNamespace::new(vec![(
+            "sending_ulss".into(),
+            NamespaceValue::String(u.into()),
+        )])
+        .unwrap()
+    };
+    let key = |u: &str, event: &str, seq: &str| {
+        protect_historical_record_key(
+            &p,
+            &unit(u),
+            &trace,
+            &[event.as_bytes(), seq.as_bytes()],
+            &protector,
+        )
+        .unwrap()
+    };
+    let widths: Vec<_> = historical_record_key_fields(&p, &trace)
+        .unwrap()
+        .iter()
+        .map(|f| (f.field_id.0.clone(), f.width))
+        .collect();
+    assert_eq!(widths, [("event".into(), 3), ("seq".into(), 2)]);
+    let full = key("501", "E1 ", "07");
+    assert_eq!(key("501", "E1", "7"), full);
+    assert_eq!(key("501", "E1", "07"), full);
+    // The fill is content under preserve_width: other bytes, other record.
+    assert_ne!(key("501", "E1", "70"), full);
+    assert_ne!(key("501", " E1", "07"), full);
+    assert_ne!(key("502", "E1", "7"), full);
+}

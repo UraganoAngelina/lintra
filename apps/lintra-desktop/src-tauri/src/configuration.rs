@@ -855,14 +855,21 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .map(|p| (p["parameter_id"].clone(), p["value_kind"].clone()))
+            .map(|p| {
+                (
+                    p["parameter_id"].clone(),
+                    p["value_kind"].clone(),
+                    p["namespace"].clone(),
+                )
+            })
             .collect();
+        // Only the unit names the history line; the period belongs to a run.
         assert_eq!(
             ids,
             [
-                (json!("sending_ulss"), json!("text")),
-                (json!("year"), json!("integer")),
-                (json!("quarter"), json!("integer"))
+                (json!("sending_ulss"), json!("text"), json!(true)),
+                (json!("year"), json!("integer"), json!(false)),
+                (json!("quarter"), json!("integer"), json!(false))
             ]
         );
         pre(
@@ -1677,11 +1684,14 @@ pub(crate) struct Configuration {
     // Inputs and current historical run (U-CAD-05).
     history_inputs: crate::history::run::Inputs,
     history_run: Option<crate::history::run::Current>,
+    // Read-only consultation of the committed history (U-CAD-07).
+    history_reads: crate::history::read::Reads,
 }
 
 impl Configuration {
     pub(crate) fn cancel_on_close(&self) {
         self.jobs.cancel_on_close();
+        self.history_reads.cancel_on_close();
     }
 
     pub(crate) fn job(
@@ -1871,8 +1881,54 @@ impl Configuration {
             inputs.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
         }
         inputs.extend(self.history_inputs.paths().cloned());
-        self.history_preflight
-            .dispatch(request, request_id, pickers, schema, &inputs)
+        let before = self.history_preflight.current_archive().map(str::to_owned);
+        let answer = self
+            .history_preflight
+            .dispatch(request, request_id, pickers, schema, &inputs);
+        // A diff belongs to the archive its key verified (U-CAD-07).
+        if self.history_preflight.current_archive() != before.as_deref() {
+            self.history_reads.reset();
+        }
+        answer
+    }
+
+    /// Read-only consultation of the committed history; see
+    /// `history/read.rs`. A request that reads a line is bound here by the
+    /// core, on the archive verified now.
+    pub(crate) fn history_read(
+        &mut self,
+        request: crate::history::read::ReadRequest,
+        request_id: &str,
+        dialogs: &dyn crate::history::read::ReadDialogs,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        self.publish_history_run()?;
+        let line = match (request.schema_ref(), request.line()) {
+            (Some(schema_ref), Some((archive_ref, values))) => {
+                let (key, raw) = self.catalog_raw(schema_ref)?;
+                let key = key.clone();
+                Some(
+                    self.history_preflight
+                        .line(archive_ref, &key, raw, values)?,
+                )
+            }
+            _ => None,
+        };
+        // Every file this instance may have read, every key file, every
+        // attested document: never an export destination.
+        let mut inputs = self.jobs.input_paths();
+        if let Some(plan) = &self.plan {
+            inputs.extend(plan.inputs.iter().flatten().map(|i| i.path.clone()));
+        }
+        inputs.extend(self.history_inputs.paths().cloned());
+        let protected: Vec<_> = inputs
+            .iter()
+            .map(|path| lintra::ProtectedInput::capture(path))
+            .chain(self.history_preflight.secrets().iter().cloned())
+            .chain(self.history_preflight.evidence().iter().cloned())
+            .collect();
+        let current = self.history_preflight.current_archive();
+        self.history_reads
+            .dispatch(request, request_id, line, current, dialogs, &protected)
     }
     /// Origins, omissions and consent of the next historical run
     /// (U-CAD-04); see `history/origins.rs`.
@@ -2174,6 +2230,7 @@ impl Configuration {
             history_preflight: Default::default(),
             history_inputs: Default::default(),
             history_run: None,
+            history_reads: Default::default(),
         })
     }
 

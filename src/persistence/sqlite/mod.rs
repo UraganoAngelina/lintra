@@ -29,6 +29,12 @@ const OCCURRENCE_SQL: &str = "SELECT l.revision,r.payload,r.key_proof,r.record_p
     FROM latest l LEFT JOIN records r ON r.ns=l.ns AND r.revision=l.revision AND r.ordinal=l.ordinal \
     LEFT JOIN snapshots s ON s.ns=l.ns AND s.revision=l.revision \
     WHERE l.ns=?1 AND l.identity=?2";
+// U-CAD-07: walk the namespace's snapshots below a revision, newest first, and
+// seek the identity in each through UNIQUE(ns,revision,identity); the first
+// hit ends the walk. No records table scan, no materialized snapshot.
+const OCCURRENCE_BEFORE_SQL: &str = "SELECT s.revision,r.payload,r.key_proof,r.record_proof,s.source,s.proof \
+    FROM snapshots s JOIN records r ON r.ns=s.ns AND r.revision=s.revision AND r.identity=?2 \
+    WHERE s.ns=?1 AND s.revision<?3 ORDER BY s.revision DESC LIMIT 1";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SQLiteStorageSettings {
     pub format_version: u32,
@@ -132,6 +138,45 @@ fn configure(c: &Connection, new: bool) -> Result<(), PersistenceError> {
     Ok(())
 }
 impl SQLitePersistenceAdapter {
+    /// One occurrence row of `sql` (`OCCURRENCE_SQL` or, with `before`,
+    /// `OCCURRENCE_BEFORE_SQL`), decoded and verified with the archive key.
+    fn occurrence(
+        &self,
+        ns: &PersistenceNamespace,
+        id: &PersistentRecordIdentity,
+        query: &str,
+        before: Option<i64>,
+    ) -> Result<Option<HistoricalIdentityOccurrence>, PersistenceError> {
+        let encoded_ns = codec::encode(ns)?;
+        let encoded_id = codec::encode(id)?;
+        let c = self.lock()?;
+        let mut statement = c.prepare_cached(query).map_err(sql)?;
+        let mut rows = match before {
+            None => statement.query(params![encoded_ns, encoded_id]),
+            Some(before) => statement.query(params![encoded_ns, encoded_id, before]),
+        }
+        .map_err(sql)?;
+        let Some(row) = rows.next().map_err(sql)? else {
+            return Ok(None);
+        };
+        let revision: i64 = row.get(0).map_err(sql)?;
+        if revision <= 0 {
+            return Err(PersistenceError::CorruptStorage);
+        }
+        // These columns must be non-null BLOBs in a coherent archive. A failed
+        // decode includes dangling joins, not an ordinary "not found" result.
+        let blob = |index| {
+            row.get::<_, Vec<u8>>(index)
+                .map_err(|_| PersistenceError::CorruptStorage)
+        };
+        let record = codec::read_record(&blob(1)?, &blob(2)?, &blob(3)?, &self.inner.protector)?;
+        let source = codec::read_source(&blob(4)?, &blob(5)?, &self.inner.protector)?;
+        if record.identity() != id {
+            return Err(PersistenceError::CorruptStorage);
+        }
+        HistoricalIdentityOccurrence::new(SnapshotRevision::new(revision as u64), source, record)
+            .map(Some)
+    }
     /// Explicit NEW local archive; never used as a fallback from open failure.
     pub fn create(
         root: &Path,
@@ -405,36 +450,26 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
             .protector
             .verify_identity(id)
             .map_err(PersistenceError::Protection)?;
-        let encoded_ns = codec::encode(ns)?;
-        let encoded_id = codec::encode(id)?;
-        let c = self.lock()?;
         // All joins seek existing primary keys: one latest identity, one record,
         // one source. A single SQLite statement sees one consistent read view;
         // no storage migration, historical scan, or materialized snapshot needed.
-        let mut statement = c.prepare_cached(OCCURRENCE_SQL).map_err(sql)?;
-        let mut rows = statement
-            .query(params![encoded_ns, encoded_id])
-            .map_err(sql)?;
-        let Some(row) = rows.next().map_err(sql)? else {
-            return Ok(None);
-        };
-        let revision: i64 = row.get(0).map_err(sql)?;
-        if revision <= 0 {
-            return Err(PersistenceError::CorruptStorage);
+        self.occurrence(ns, id, OCCURRENCE_SQL, None)
+    }
+    fn lookup_identity_occurrence_before(
+        &self,
+        ns: &PersistenceNamespace,
+        id: &PersistentRecordIdentity,
+        before: SnapshotRevision,
+    ) -> Result<Option<HistoricalIdentityOccurrence>, PersistenceError> {
+        if id.namespace() != ns {
+            return Err(PersistenceError::NamespaceMismatch);
         }
-        // These columns must be non-null BLOBs in a coherent archive. A failed
-        // decode includes dangling joins, not an ordinary "not found" result.
-        let blob = |index| {
-            row.get::<_, Vec<u8>>(index)
-                .map_err(|_| PersistenceError::CorruptStorage)
-        };
-        let record = codec::read_record(&blob(1)?, &blob(2)?, &blob(3)?, &self.inner.protector)?;
-        let source = codec::read_source(&blob(4)?, &blob(5)?, &self.inner.protector)?;
-        if record.identity() != id {
-            return Err(PersistenceError::CorruptStorage);
-        }
-        HistoricalIdentityOccurrence::new(SnapshotRevision::new(revision as u64), source, record)
-            .map(Some)
+        self.inner
+            .protector
+            .verify_identity(id)
+            .map_err(PersistenceError::Protection)?;
+        let before = i64::try_from(before.value()).map_err(|_| PersistenceError::CorruptStorage)?;
+        self.occurrence(ns, id, OCCURRENCE_BEFORE_SQL, Some(before))
     }
     fn lookup_identity(
         &self,

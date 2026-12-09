@@ -158,7 +158,7 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
   assert.deepEqual(await historyArchiveChoose(), verified);
   mock({ ...keyState, rejection: "key_mismatch" }); assert.equal((await historyArchiveChoose()).rejection, "key_mismatch");
-  const declared = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer" }], rejection: null };
+  const declared = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }], rejection: null };
   mock(declared, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
   assert.deepEqual(await historyNamespaceParameters("i_schema_0"), declared);
   const plain = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: null, rejection: "not_historical" };
@@ -191,7 +191,10 @@ test("preflight replies outside the contract are protocol errors", async () => {
   for (const bad of [
     { schemaVersion: 1, schema_ref: "i_schema_1", parameters: [], rejection: null },
     { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [], rejection: "not_historical" },
-    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "number" }], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "number", namespace: false }], rejection: null },
+    // The namespace flag is required and boolean (U-CAD-07).
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer" }], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: "no" }], rejection: null },
   ]) { mock(bad); await rejects(historyNamespaceParameters("i_schema_0")); }
   for (const bad of [
     { ...found, rejection: "invalid_binding" },

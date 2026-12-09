@@ -180,8 +180,8 @@ risolto come snapshot storico. Il compilatore ordinario di un piano Full
 rifiuta le capability di persistenza, quindi uno schema CAD non diventa mai un
 piano. `history_namespace_parameters` restituisce
 `{schemaVersion, schema_ref, parameters: [{schemaVersion, parameter_id,
-value_kind: text|integer}], rejection: null}`, nella stessa forma dei
-descrittori del piano, oppure `parameters: null` con
+value_kind: text|integer, namespace: bool}], rejection: null}`, nella stessa
+forma dei descrittori del piano (`namespace` da U-CAD-07), oppure `parameters: null` con
 `rejection: "not_historical"`. Domini e intervalli restano nel core.
 
 `values` è `[{schemaVersion, parameter_id, value: {schemaVersion, kind:
@@ -571,6 +571,140 @@ il loro esito, un `awaiting_decision` dopo un tentativo che non sia
 | `already_committed`, nessuna run con candidato | `IPC_INVALID_STATE` |
 | Dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
 
+## Consultazione dello storico (U-CAD-07)
+
+Decisioni dell'autore, 9 dicembre 2026:
+1. diff: il core confronta la revisione N con lo storico che la precede
+   (`HistoricalAuditService::prepare_committed`). È lo stesso audit prodotto
+   dall'approvazione di N. Al renderer arrivano solo i conteggi; le righe si
+   esportano con il dialogo nativo, con le regole di destinazione dell'audit
+   di U-CAD-06;
+2. provenienza per revisione e ricerca di un record per chiave: i valori
+   della chiave si scrivono in un dialogo nativo aperto da Rust. La risposta
+   porta solo revisione e invio;
+3. isolamento: ogni lettura passa dall'archivio verificato con la sua chiave
+   (`archive_ref`) e dal namespace che il core lega dai suoi soli parametri.
+   Nessun percorso nel renderer. La radice per account resta a U-OPS-03;
+4. Windows: dialogo della chiave Win32 con template in memoria
+   (`DialogBoxIndirectParamW`); verificato solo per tipi, esecuzione NOT_RUN.
+
+`history_namespace_parameters` aggiunge a ogni parametro `namespace: bool`:
+`true` per i parametri che individuano la linea dello storico (per CAD solo
+`sending_ulss`), `false` per il periodo, che appartiene a una run. Le
+letture inviano solo i primi.
+
+| Operazione | Payload | Risposta |
+| --- | --- | --- |
+| `history_read_snapshots` | linea, `after` | pagina di revisioni con provenienza |
+| `history_read_diff` | linea, `revision` | `{started, rejection}` |
+| `history_read_diff_state` | `{schemaVersion}` | `{diff}` |
+| `history_read_diff_cancel` | `{schemaVersion}` | `{diff}` dopo la richiesta di annullamento |
+| `history_read_diff_export` | `archive_ref`, `revision` | esito dell'export nativo |
+| `history_read_record` | linea, `trace_id` | esito della ricerca |
+
+La linea è `{schemaVersion, schema_ref, archive_ref, values}`: `schema_ref`
+del catalogo, `archive_ref` dell'archivio verificato ora (un altro dà
+`IPC_STALE_CONTEXT`), `values` nella forma di `history_namespace_check` con
+esattamente i parametri `namespace: true`. Un parametro in più o in meno è
+`invalid_binding`. Le revisioni (`after`, `revision`) sono testo decimale,
+senza zeri iniziali, al più 20 cifre; `revision` è maggiore di zero.
+
+**Revisioni.** `load_submission_page` legge al più 128 revisioni dopo
+`after` (`null` = dall'inizio), in ordine:
+
+```json
+{"schemaVersion":1,"generation":"2","next":null,"rejection":null,
+ "snapshots":[{"schemaVersion":1,"revision":"1","submission_id":"T1",
+  "created_at":"2026-12-09T10:00:00+00:00","validator_version":"…",
+  "validation_mode":"full","validation_status":"completed_valid",
+  "state":"approved_immutable","proceed_consent":false,
+  "reference_data":[{"schemaVersion":1,"dataset_id":"…","version":"…"}],
+  "traces":[{"schemaVersion":1,"trace_id":"O","presence":"present","record_count":"2"},
+            {"schemaVersion":1,"trace_id":"T","presence":"absent","record_count":null}]}]}
+```
+
+`next` è il cursore della pagina seguente quando la pagina è piena. Rust
+rifiuta come errore tecnico un buco nelle revisioni o una revisione di un
+altro namespace; il client rifiuta revisioni non consecutive dopo il
+cursore, oltre la generazione, un cursore su una pagina incompleta e
+`record_count` incoerente con la presenza. Con un rifiuto `generation`,
+`snapshots` e `next` sono `null` e `rejection` è un codice di archivio o di
+namespace (`not_historical`, `invalid_request`, `invalid_binding`, codici di
+storage e protezione).
+
+**Diff.** `history_read_diff` verifica la linea e che `revision` non superi
+la generazione (altrimenti `revision_unknown`), poi avvia un worker. Ne gira
+uno alla volta: un secondo durante il calcolo dà `IPC_BUSY`. Il worker
+carica lo snapshot, rifà l'audit sullo storico precedente
+(`lookup_identity_occurrence_before`, nuova query della porta: SEARCH sugli
+indici, senza scansioni) e scrive le righe in uno spool privato `0700`
+(busta `{"format_version":1,"phase":"historical_revision","audit":…}`). Se
+la generazione cambia durante il calcolo il diff fallisce con
+`history_changed`, mai una risposta mista.
+
+```json
+{"schemaVersion":1,"diff":{"schemaVersion":1,"archive_ref":"…","revision":"2",
+ "phase":"ready","reason":null,
+ "counts":{"schemaVersion":1,"inserted":"1","updated":"0","disappeared":"0","reactivated":"0","unchanged":"1"},
+ "traces":[{"schemaVersion":1,"trace_id":"O","presence":"present","baseline_revision":"1"}],
+ "export":null}}
+```
+
+`phase` è `running`, `ready`, `failed` o `cancelled`. `counts` e `traces`
+esistono solo con `ready`, `reason` solo con `failed`: `history_changed`,
+`history_inconsistent`, `no_comparable_baseline`, `not_historical`,
+`schema_incompatible`, `protection_incompatible`, codici di storage,
+`technical_failure`. Un nuovo archivio o una nuova chiave annullano e
+scartano il diff; la chiusura della finestra lo annulla.
+
+**Export.** Solo per il diff `ready` mostrato (`archive_ref` e `revision`
+uguali, altrimenti `IPC_STALE_CONTEXT`; un diff non pronto dà
+`IPC_INVALID_STATE`). Rust apre il dialogo di salvataggio per `.jsonl` e
+ricava `<file>` (righe) e `<file>.summary.json`. Applica le regole
+dell'approvazione: niente archivio, spool, input, chiavi o documenti
+attestati di questa istanza, niente cartelle o collegamenti; consenso per
+destinazioni condivise e sovrascrittura chiesta a parte. I due file sono
+atomici, uno dopo l'altro.
+
+```json
+{"schemaVersion":1,"disposition":"published","reason":null,
+ "export":{"schemaVersion":1,"published_roles":["audit","audit_summary"],"destination":{…}}}
+```
+
+`disposition` è `published`, `failed` (con i ruoli pubblicati, anche
+nessuno) o `not_requested` con `reason` `native_selection_cancelled`,
+`native_confirmation_declined` o `destination_not_allowed`. L'ultimo export
+resta anche in `diff.export`.
+
+**Record.** Rust chiede al core i campi della chiave di record del tracciato
+(`historical_record_key_fields`) e apre un dialogo nativo con un campo per
+componente, limitato alla larghezza. I valori si scrivono come nel file. Il
+core li riempie con il fill dichiarato, li riduce al valore logico e li
+protegge con la chiave dell'archivio (`protect_historical_record_key`); poi
+cerca l'ultima occorrenza nel namespace, con la generazione letta prima e
+dopo.
+
+```json
+{"schemaVersion":1,"disposition":"found","reason":null,"field_id":null,"generation":"3",
+ "occurrence":{"schemaVersion":1,"revision":"1","submission_id":"T1","created_at":"…","current":false}}
+```
+
+| `disposition` | `reason` | Altri campi |
+| --- | --- | --- |
+| `found` | `null` | `occurrence`, `generation`; `current` vale solo se la revisione è la generazione |
+| `not_found` | `null` | `generation`: assente in questo archivio e namespace, non altrove |
+| `cancelled` | `null` | dialogo annullato |
+| `invalid` | `component_not_ascii`, `component_too_long`, `component_missing` | `field_id` del campo |
+| `rejected` | `not_declared`, `history_changed`, codici di linea o di storage | — |
+
+| Caso | Codice |
+| --- | --- |
+| Campo mancante o in più (anche un percorso), revisione non canonica | `IPC_INVALID_MESSAGE` |
+| `archive_ref` non attuale, export di un diff non mostrato | `IPC_STALE_CONTEXT` |
+| Un diff già in calcolo | `IPC_BUSY` |
+| Export di un diff non pronto | `IPC_INVALID_STATE` |
+| Dialogo nativo fallito, buco nelle revisioni | `IPC_TECHNICAL_FAILURE` |
+
 ## Cosa non attraversa l'IPC
 
 Record, valori di correlazione delle origini C1, percorsi (anche del
@@ -580,6 +714,10 @@ fingerprint compaiono solo dentro la conferma, come nella CLI. I valori di
 correlazione compaiono solo nella conferma nativa dell'attestazione, fuori
 dalla webview. Della run attraversano solo i fatti aggregati di
 `history_run_state` (U-CAD-05): conteggi, stati e il verdetto del core.
+Delle letture (U-CAD-07) attraversano provenienza, conteggi e revisioni:
+le righe del diff vanno solo nei file dell'export nativo, i valori della
+chiave di un record solo nel dialogo nativo, e l'identità protetta non
+lascia Rust.
 
 ## Stato dell'implementazione
 
@@ -602,3 +740,14 @@ dalla webview. Della run attraversano solo i fatti aggregati di
   file), il ciclo di decisione in `history/run.rs` (`approve_reviewed`,
   `settle`), `history_candidate_approve`, client in `ipc.ts` e «Approva»
   nella sezione «Storico». Nessuna modifica al core.
+- Implementato (U-CAD-07): `apps/lintra-desktop/src-tauri/src/history/read.rs`
+  (revisioni, worker del diff, export nativo, ricerca per chiave), dialogo
+  della chiave in `native_picker.rs` (GTK; Win32 verificato solo per tipi),
+  le sei operazioni `history_read_*`, il flag `namespace` dei parametri,
+  client in `ipc.ts` e il pannello «Consultazione dello storico» in
+  `History.tsx`. Nel core, in modo additivo:
+  `HistoricalValidationService::history_namespace`,
+  `HistoricalAuditService::{for_profile, prepare_committed}`,
+  `historical_record_key_fields`, `protect_historical_record_key` e il
+  metodo di porta `lookup_identity_occurrence_before` (SQLite; gli altri
+  adapter falliscono chiusi).

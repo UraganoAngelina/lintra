@@ -66,7 +66,14 @@ type RequestPayloads = {
   history_run_start: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
     values: NamespaceWire[]; reference_policy: ReferencePolicy };
   history_run_state: { schemaVersion: 1 };
+  history_read_snapshots: ReadLineWire & { after: string | null };
+  history_read_diff: ReadLineWire & { revision: string };
+  history_read_diff_state: { schemaVersion: 1 };
+  history_read_diff_cancel: { schemaVersion: 1 };
+  history_read_diff_export: { schemaVersion: 1; archive_ref: string; revision: string };
+  history_read_record: ReadLineWire & { trace_id: string };
 };
+type ReadLineWire = { schemaVersion: 1; schema_ref: string; archive_ref: string; values: NamespaceWire[] };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
 export type AppInfo = { schemaVersion: 1; app_version: string; validation_available: false };
@@ -175,7 +182,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1073,7 +1080,8 @@ export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARC
 export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
   archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
-export type NamespaceParameter = { schemaVersion: 1; parameter_id: string; value_kind: "text" | "integer" };
+/** `namespace`: the parameter names the history line (U-CAD-07); the others are a run's period. */
+export type NamespaceParameter = { schemaVersion: 1; parameter_id: string; value_kind: "text" | "integer"; namespace: boolean };
 export type NamespaceParameters =
   | { schemaVersion: 1; schema_ref: string; parameters: NamespaceParameter[]; rejection: null }
   | { schemaVersion: 1; schema_ref: string; parameters: null; rejection: "not_historical" };
@@ -1132,9 +1140,10 @@ export async function historyNamespaceParameters(schemaRef: string): Promise<Nam
   }
   if (dto.rejection !== null || !Array.isArray(dto.parameters)) invalid();
   return { schemaVersion: 1, schema_ref: schemaRef, rejection: null, parameters: dto.parameters.map(item => {
-    const parameter = versioned(item, ["schemaVersion", "parameter_id", "value_kind"]);
+    const parameter = versioned(item, ["schemaVersion", "parameter_id", "value_kind", "namespace"]);
+    if (typeof parameter.namespace !== "boolean") invalid();
     return { schemaVersion: 1 as const, parameter_id: boundedText(parameter.parameter_id as string),
-      value_kind: oneOf(parameter.value_kind, ["text", "integer"] as const) };
+      value_kind: oneOf(parameter.value_kind, ["text", "integer"] as const), namespace: parameter.namespace };
   }) };
 }
 type NamespaceWire = { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } };
@@ -1315,6 +1324,20 @@ export type HistoryApproval = {
   files: { schemaVersion: 1; published_roles: (typeof APPROVAL_ROLES[number])[];
     destination: { schemaVersion: 1; local_files: string; remote_files: string; undetermined_files: string; warning_acknowledged: boolean } } | null;
 };
+/** Files a native export published, by role, and where they went. */
+export type HistoryPublication<R extends string> = { schemaVersion: 1; published_roles: R[];
+  destination: { schemaVersion: 1; local_files: string; remote_files: string; undetermined_files: string; warning_acknowledged: boolean } };
+function readPublication<R extends string>(value: unknown, allowed: readonly R[]): HistoryPublication<R> {
+  const f = versioned(value, ["schemaVersion", "published_roles", "destination"]);
+  const d = versioned(f.destination, ["schemaVersion", "local_files", "remote_files", "undetermined_files", "warning_acknowledged"]);
+  if (!Array.isArray(f.published_roles) || typeof d.warning_acknowledged !== "boolean") invalid();
+  const roles = f.published_roles.map(role => oneOf(role, allowed));
+  // Roles come in publication order, each once.
+  if (new Set(roles).size !== roles.length || roles.some((role, i) => role !== allowed[i])) invalid();
+  return { schemaVersion: 1, published_roles: roles, destination: { schemaVersion: 1,
+    local_files: unsigned(d.local_files), remote_files: unsigned(d.remote_files), undetermined_files: unsigned(d.undetermined_files),
+    warning_acknowledged: d.warning_acknowledged } };
+}
 function readApproval(value: unknown): HistoryApproval {
   const dto = versioned(value, ["schemaVersion", "outcome", "revision", "resolution", "files"]);
   const outcome = oneOf(dto.outcome, APPROVAL_OUTCOMES);
@@ -1324,16 +1347,7 @@ function readApproval(value: unknown): HistoryApproval {
   // only for a commit the core confirmed.
   if ((outcome === "commit_outcome_unknown") !== (resolution !== null)
       || (revision !== null) !== (outcome === "committed" || resolution === "published")) invalid();
-  const files = nullable(dto.files, item => {
-    const f = versioned(item, ["schemaVersion", "published_roles", "destination"]);
-    const d = versioned(f.destination, ["schemaVersion", "local_files", "remote_files", "undetermined_files", "warning_acknowledged"]);
-    if (!Array.isArray(f.published_roles) || typeof d.warning_acknowledged !== "boolean") invalid();
-    const roles = f.published_roles.map(role => oneOf(role, APPROVAL_ROLES));
-    if (new Set(roles).size !== roles.length) invalid();
-    return { schemaVersion: 1 as const, published_roles: roles, destination: { schemaVersion: 1 as const,
-      local_files: unsigned(d.local_files), remote_files: unsigned(d.remote_files), undetermined_files: unsigned(d.undetermined_files),
-      warning_acknowledged: d.warning_acknowledged } };
-  });
+  const files = nullable(dto.files, item => readPublication(item, APPROVAL_ROLES));
   // The callback publishes all four files before any commit.
   if ((outcome === "committed" || resolution === "published") && files?.published_roles.length !== APPROVAL_ROLES.length) invalid();
   return { schemaVersion: 1, outcome, revision, resolution, files };
@@ -1452,4 +1466,184 @@ export async function historyRunState(): Promise<HistoryRunState> {
   if ((decision === "not_approved" || decision === "outcome_unknown") && terminal?.kind !== "technical_failure") invalid();
   return { schemaVersion: 1, run: readRun(dto.run), archive_ref: hex32(dto.archive_ref), phase,
     rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision, approval, terminal };
+}
+
+// History reads (U-CAD-07, HISTORY.md). A read names the archive verified now
+// and only the namespace parameters; Rust binds them with the core. The
+// renderer receives provenance, counts and revisions: never a record, a key
+// value or a path. Diff rows leave only through Rust's native export.
+const READ_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
+export type HistoryReadRejection = typeof READ_REJECTIONS[number];
+export type HistoryRevision = {
+  schemaVersion: 1; revision: string; submission_id: string; created_at: string; validator_version: string;
+  validation_mode: "full" | "local_only"; validation_status: "completed_valid" | "completed_invalid" | "cancelled";
+  state: "draft" | "validated" | "approved_immutable"; proceed_consent: boolean;
+  reference_data: { schemaVersion: 1; dataset_id: string; version: string }[];
+  traces: { schemaVersion: 1; trace_id: string; presence: "present" | "absent"; record_count: string | null }[];
+};
+export type HistorySnapshotsPage =
+  | { schemaVersion: 1; generation: string | null; snapshots: HistoryRevision[]; next: string | null; rejection: null }
+  | { schemaVersion: 1; generation: null; snapshots: null; next: null; rejection: HistoryReadRejection };
+function timestamp(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(value)) invalid();
+  return value;
+}
+function readRevision(value: unknown): HistoryRevision {
+  const r = versioned(value, ["schemaVersion", "revision", "submission_id", "created_at", "validator_version", "validation_mode",
+    "validation_status", "state", "proceed_consent", "reference_data", "traces"]);
+  if (typeof r.proceed_consent !== "boolean" || !Array.isArray(r.reference_data) || !Array.isArray(r.traces)) invalid();
+  return { schemaVersion: 1, revision: unsigned(r.revision), submission_id: schemaId(r.submission_id), created_at: timestamp(r.created_at),
+    validator_version: schemaId(r.validator_version), validation_mode: oneOf(r.validation_mode, ["full", "local_only"] as const),
+    validation_status: oneOf(r.validation_status, ["completed_valid", "completed_invalid", "cancelled"] as const),
+    state: oneOf(r.state, ["draft", "validated", "approved_immutable"] as const), proceed_consent: r.proceed_consent,
+    reference_data: r.reference_data.map(item => {
+      const d = versioned(item, ["schemaVersion", "dataset_id", "version"]);
+      return { schemaVersion: 1 as const, dataset_id: schemaId(d.dataset_id), version: schemaId(d.version) };
+    }),
+    traces: r.traces.map(item => {
+      const t = versioned(item, ["schemaVersion", "trace_id", "presence", "record_count"]);
+      const presence = oneOf(t.presence, ["present", "absent"] as const);
+      const record_count = nullable(t.record_count, unsigned);
+      if ((presence === "present") !== (record_count !== null)) invalid();
+      return { schemaVersion: 1 as const, trace_id: schemaId(t.trace_id), presence, record_count };
+    }) };
+}
+type Line = { schemaRef: string; archiveRef: string; values: NamespaceValue[] };
+function lineWire(line: Line): ReadLineWire {
+  opaque(line.schemaRef); hex32(line.archiveRef);
+  return { schemaVersion: 1 as const, schema_ref: line.schemaRef, archive_ref: line.archiveRef, values: namespaceWire(line.values) };
+}
+/** One page of the line's revisions after `after`, oldest first (at most 128). */
+export async function historyReadSnapshots(line: Line, after: string | null = null): Promise<HistorySnapshotsPage> {
+  if (after !== null) unsigned(after);
+  const dto = versioned(await exchange("history_read_snapshots", { ...lineWire(line), after }),
+    ["schemaVersion", "generation", "snapshots", "next", "rejection"]);
+  if (dto.rejection !== null) {
+    if (dto.generation !== null || dto.snapshots !== null || dto.next !== null) invalid();
+    return { schemaVersion: 1, generation: null, snapshots: null, next: null, rejection: oneOf(dto.rejection, READ_REJECTIONS) };
+  }
+  if (!Array.isArray(dto.snapshots) || dto.snapshots.length > 128) invalid();
+  const generation = nullable(dto.generation, unsigned);
+  const snapshots = dto.snapshots.map(readRevision);
+  // Consecutive revisions after the cursor, never past the generation.
+  let expected = BigInt(after ?? "0");
+  for (const s of snapshots) if (BigInt(s.revision) !== ++expected) invalid();
+  if (snapshots.length > 0 && (generation === null || expected > BigInt(generation))) invalid();
+  const next = nullable(dto.next, unsigned);
+  if (next !== null && (snapshots.length !== 128 || BigInt(next) !== expected)) invalid();
+  return { schemaVersion: 1, generation, snapshots, next, rejection: null };
+}
+
+const DIFF_REASONS = [...STORAGE_REJECTIONS, "history_changed", "history_inconsistent", "no_comparable_baseline", "not_historical",
+  "schema_incompatible", "revision_unknown", "technical_failure"] as const;
+export type HistoryDiffReason = typeof DIFF_REASONS[number];
+const DIFF_ROLES = ["audit", "audit_summary"] as const;
+export type HistoryRevisionDiff = {
+  schemaVersion: 1; archive_ref: string; revision: string; phase: "running" | "ready" | "failed" | "cancelled";
+  reason: HistoryDiffReason | null; counts: HistoryAudit | null;
+  traces: { schemaVersion: 1; trace_id: string; presence: "present" | "absent"; baseline_revision: string | null }[] | null;
+  export: HistoryPublication<typeof DIFF_ROLES[number]> | null;
+};
+/** Asks Rust to compute the diff of a committed revision on its worker. */
+export async function historyReadDiff(line: Line, revision: string)
+  : Promise<{ schemaVersion: 1; started: boolean; rejection: HistoryReadRejection | "revision_unknown" | null }> {
+  unsigned(revision);
+  const dto = versioned(await exchange("history_read_diff", { ...lineWire(line), revision }), ["schemaVersion", "started", "rejection"]);
+  if (typeof dto.started !== "boolean") invalid();
+  const rejection = nullable(dto.rejection, item => oneOf(item, [...READ_REJECTIONS, "revision_unknown"] as const));
+  if (dto.started !== (rejection === null)) invalid();
+  return { schemaVersion: 1, started: dto.started, rejection };
+}
+function readDiff(value: unknown): HistoryRevisionDiff {
+  const d = versioned(value, ["schemaVersion", "archive_ref", "revision", "phase", "reason", "counts", "traces", "export"]);
+  const phase = oneOf(d.phase, ["running", "ready", "failed", "cancelled"] as const);
+  const reason = nullable(d.reason, item => oneOf(item, DIFF_REASONS));
+  const counts = nullable(d.counts, item => {
+    const a = versioned(item, ["schemaVersion", "inserted", "updated", "disappeared", "reactivated", "unchanged"]);
+    return { schemaVersion: 1 as const, inserted: unsigned(a.inserted), updated: unsigned(a.updated), disappeared: unsigned(a.disappeared),
+      reactivated: unsigned(a.reactivated), unchanged: unsigned(a.unchanged) };
+  });
+  const traces = nullable(d.traces, item => {
+    if (!Array.isArray(item)) invalid();
+    return item.map(raw => {
+      const t = versioned(raw, ["schemaVersion", "trace_id", "presence", "baseline_revision"]);
+      return { schemaVersion: 1 as const, trace_id: schemaId(t.trace_id), presence: oneOf(t.presence, ["present", "absent"] as const),
+        baseline_revision: nullable(t.baseline_revision, unsigned) };
+    });
+  });
+  const exported = nullable(d.export, item => readPublication(item, DIFF_ROLES));
+  // Counts exist exactly when ready; a reason exactly when failed; only a ready diff is exported.
+  if ((phase === "ready") !== (counts !== null) || (phase === "ready") !== (traces !== null)
+      || (phase === "failed") !== (reason !== null) || (exported !== null && phase !== "ready")) invalid();
+  return { schemaVersion: 1, archive_ref: hex32(d.archive_ref), revision: unsigned(d.revision), phase, reason, counts, traces, export: exported };
+}
+async function diffState(operation: "history_read_diff_state" | "history_read_diff_cancel"): Promise<HistoryRevisionDiff | null> {
+  const dto = versioned(await exchange(operation, { schemaVersion: 1 }), ["schemaVersion", "diff"]);
+  return nullable(dto.diff, readDiff);
+}
+export function historyReadDiffState(): Promise<HistoryRevisionDiff | null> {
+  return diffState("history_read_diff_state");
+}
+export function historyReadDiffCancel(): Promise<HistoryRevisionDiff | null> {
+  return diffState("history_read_diff_cancel");
+}
+const DIFF_EXPORT_REASONS = ["native_selection_cancelled", "native_confirmation_declined", "destination_not_allowed"] as const;
+export type HistoryDiffExport = { schemaVersion: 1; disposition: "published" | "failed" | "not_requested";
+  reason: typeof DIFF_EXPORT_REASONS[number] | null; export: HistoryPublication<typeof DIFF_ROLES[number]> | null };
+/** Native export of the ready diff's rows and summary; Rust asks every question. */
+export async function historyReadDiffExport(archiveRef: string, revision: string): Promise<HistoryDiffExport> {
+  hex32(archiveRef); unsigned(revision);
+  const dto = versioned(await exchange("history_read_diff_export", { schemaVersion: 1, archive_ref: archiveRef, revision }),
+    ["schemaVersion", "disposition", "reason", "export"]);
+  const disposition = oneOf(dto.disposition, ["published", "failed", "not_requested"] as const);
+  const reason = nullable(dto.reason, item => oneOf(item, DIFF_EXPORT_REASONS));
+  const exported = nullable(dto.export, item => readPublication(item, DIFF_ROLES));
+  if ((disposition === "not_requested") !== (reason !== null) || (disposition === "not_requested") !== (exported === null)
+      || (disposition === "published" && exported?.published_roles.length !== DIFF_ROLES.length)) invalid();
+  return { schemaVersion: 1, disposition, reason, export: exported };
+}
+
+const RECORD_INVALID = ["component_too_long", "component_missing", "component_not_ascii"] as const;
+const RECORD_REJECTIONS = [...READ_REJECTIONS, "not_declared", "history_changed"] as const;
+export type HistoryRecordLookup =
+  | { schemaVersion: 1; disposition: "found"; reason: null; field_id: null; generation: string;
+      occurrence: { schemaVersion: 1; revision: string; submission_id: string; created_at: string; current: boolean } }
+  | { schemaVersion: 1; disposition: "not_found"; reason: null; field_id: null; generation: string | null; occurrence: null }
+  | { schemaVersion: 1; disposition: "cancelled"; reason: null; field_id: null; generation: null; occurrence: null }
+  | { schemaVersion: 1; disposition: "invalid"; reason: typeof RECORD_INVALID[number]; field_id: string; generation: null; occurrence: null }
+  | { schemaVersion: 1; disposition: "rejected"; reason: typeof RECORD_REJECTIONS[number]; field_id: null; generation: null; occurrence: null };
+/** Looks a record of `traceId` up by its key, typed in Rust's native dialog. */
+export async function historyReadRecord(line: Line, traceId: string): Promise<HistoryRecordLookup> {
+  boundedText(traceId);
+  const dto = versioned(await exchange("history_read_record", { ...lineWire(line), trace_id: traceId }),
+    ["schemaVersion", "disposition", "reason", "field_id", "occurrence", "generation"]);
+  const disposition = oneOf(dto.disposition, ["found", "not_found", "cancelled", "invalid", "rejected"] as const);
+  const generation = nullable(dto.generation, unsigned);
+  const none = { schemaVersion: 1 as const, reason: null, field_id: null, occurrence: null };
+  const quiet = dto.reason === null && dto.field_id === null && dto.occurrence === null;
+  switch (disposition) {
+    case "found": {
+      if (dto.reason !== null || dto.field_id !== null || generation === null) invalid();
+      const o = versioned(dto.occurrence, ["schemaVersion", "revision", "submission_id", "created_at", "current"]);
+      if (typeof o.current !== "boolean") invalid();
+      const revision = unsigned(o.revision);
+      // The last occurrence is current exactly when it is the generation.
+      if (BigInt(revision) > BigInt(generation) || o.current !== (revision === generation)) invalid();
+      return { schemaVersion: 1, disposition, reason: null, field_id: null, generation,
+        occurrence: { schemaVersion: 1, revision, submission_id: schemaId(o.submission_id), created_at: timestamp(o.created_at), current: o.current } };
+    }
+    case "not_found":
+      if (!quiet) invalid();
+      return { ...none, disposition, generation };
+    case "cancelled":
+      if (!quiet || generation !== null) invalid();
+      return { ...none, disposition, generation: null };
+    case "invalid":
+      if (dto.occurrence !== null || generation !== null) invalid();
+      return { schemaVersion: 1, disposition, reason: oneOf(dto.reason, RECORD_INVALID), field_id: schemaId(dto.field_id),
+        generation: null, occurrence: null };
+    case "rejected":
+      if (dto.field_id !== null || dto.occurrence !== null || generation !== null) invalid();
+      return { ...none, disposition, reason: oneOf(dto.reason, RECORD_REJECTIONS), generation: null };
+  }
 }

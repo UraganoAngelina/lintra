@@ -357,7 +357,8 @@ pub use schema::authoring::{
 
 // Persistence data contracts, never an executable historical-validation proof.
 pub use application::historical_identity::{
-    HistoricalProjectionError, InvariantValidatedApproval, ProjectedHistoricalRecord,
+    HistoricalKeyField, HistoricalProjectionError, InvariantValidatedApproval,
+    ProjectedHistoricalRecord, historical_record_key_fields, protect_historical_record_key,
 };
 pub use application::historical_validation::{
     HistoricalAuditSink, HistoricalReview, HistoricalTextValidationRequest,
@@ -421,7 +422,8 @@ pub use engine::field_guide::{
 pub use engine::namespace_context::VerifiedRunContext;
 
 pub use application::historical_validation::{
-    HistoricalOriginReview, HistoricalSnapshotPreflight, HistoricalSnapshotValidationRequest,
+    HistoricalNamespaceRead, HistoricalOriginReview, HistoricalSnapshotPreflight,
+    HistoricalSnapshotValidationRequest,
 };
 pub use application::history_existence::{
     HistoricalOriginAttestation, HistoricalOriginClaim, MissingHistoricalOrigin,

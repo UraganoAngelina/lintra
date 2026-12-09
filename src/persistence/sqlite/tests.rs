@@ -966,6 +966,16 @@ fn occurrence_query_uses_existing_indexes_and_rejects_incoherent_provenance() {
     assert_eq!(occurrence.record(), &record);
     assert_eq!(occurrence.source(), &protected);
     assert_eq!(occurrence.revision(), SnapshotRevision::new(1));
+    let earlier = |before| {
+        repo.lookup_identity_occurrence_before(
+            &namespace("A"),
+            record.identity(),
+            SnapshotRevision::new(before),
+        )
+        .unwrap()
+    };
+    assert_eq!(earlier(2), Some(occurrence.clone()));
+    assert_eq!(earlier(1), None);
     let ns = codec::encode(&namespace("A")).unwrap();
     let id = codec::encode(record.identity()).unwrap();
     {
@@ -982,6 +992,21 @@ fn occurrence_query_uses_existing_indexes_and_rejects_incoherent_provenance() {
             plans
                 .iter()
                 .all(|p| p.contains("SEARCH") && !p.contains("SCAN")),
+            "{plans:?}"
+        );
+        // U-CAD-07: the earlier-occurrence walk seeks too, newest first.
+        let plans: Vec<String> = c
+            .prepare(&format!("EXPLAIN QUERY PLAN {OCCURRENCE_BEFORE_SQL}"))
+            .unwrap()
+            .query_map(params![ns, id, 2], |row| row.get(3))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(
+            plans.len() >= 2
+                && plans
+                    .iter()
+                    .all(|p| p.contains("SEARCH") && !p.contains("SCAN") && !p.contains("TEMP")),
             "{plans:?}"
         );
         // A valid MAC for another flow is still invalid provenance for this key.

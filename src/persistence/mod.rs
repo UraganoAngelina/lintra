@@ -327,6 +327,18 @@ pub trait PersistentContextRepository: Send + Sync {
     ) -> Result<Option<HistoricalIdentityOccurrence>, PersistenceError> {
         Err(PersistenceError::StorageUnavailable)
     }
+    /// The latest committed occurrence in a revision lower than `before`: what
+    /// `lookup_identity_occurrence` answered when `before` was the next
+    /// revision. It lets a committed revision be audited again exactly as at
+    /// its approval (U-CAD-07). A default fails closed, as above.
+    fn lookup_identity_occurrence_before(
+        &self,
+        _namespace: &PersistenceNamespace,
+        _identity: &PersistentRecordIdentity,
+        _before: SnapshotRevision,
+    ) -> Result<Option<HistoricalIdentityOccurrence>, PersistenceError> {
+        Err(PersistenceError::StorageUnavailable)
+    }
     /// Latest committed occurrence, including identities no longer present in
     /// the current snapshot. Omission does not erase history or imply revocation.
     fn lookup_identity(

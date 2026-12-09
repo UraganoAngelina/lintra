@@ -78,7 +78,14 @@ slot di validazione unico, gating del core; sezione «Storico» della GUI in
 `src/History.tsx`), e all'approvazione (`history_candidate_approve`,
 U-CAD-06: conferma e destinazione native, report e audit pubblicati prima
 del commit CAS del core, esiti senza rollback dichiarati, in
-`src-tauri/src/history/approval.rs`);
+`src-tauri/src/history/approval.rs`), e alla consultazione dello storico
+(`history_read_snapshots`, `history_read_diff`, `history_read_diff_state`,
+`history_read_diff_cancel`, `history_read_diff_export`,
+`history_read_record`, U-CAD-07: revisioni con provenienza, diff di una
+revisione calcolato da un worker con soli conteggi al client e righe
+esportate nel dialogo nativo, ricerca di un record con la chiave scritta in
+un dialogo nativo, sempre sull'archivio verificato e sul namespace esatto,
+in `src-tauri/src/history/read.rs`);
 il dispatcher è `src-tauri/src/ipc.rs`. LocalOnly e Full multi-tracciato
 (P4-11, P5-09) passano dallo stesso worker; il signoff Full dell'autore è in
 [T-MIG-P9-08](../../docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md). Il selettore nativo conserva PathBuf in Rust; il client riceve

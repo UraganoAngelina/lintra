@@ -273,58 +273,9 @@ fn bind(
     if plan.is_none() && policy.cross_run_audit.is_empty() {
         return Err(SessionApprovalError::UnsupportedSessionPolicy);
     }
-    // Validate every supplied parameter, including otherwise unused ones. No
-    // defaults, numeric coercion or silently ignored unknown bindings.
-    for (id, value) in values {
-        let valid = profile.parameters().iter().any(|p| match (p, value) {
-            (
-                ParameterDefinition::String {
-                    id: declared,
-                    allowed_values,
-                },
-                NamespaceValue::String(v),
-            ) => declared.as_ref() == id && allowed_values.iter().any(|a| a.as_ref() == v),
-            (
-                ParameterDefinition::Integer {
-                    id: declared,
-                    min,
-                    max,
-                },
-                NamespaceValue::Integer(v),
-            ) => {
-                declared.as_ref() == id
-                    && v.to_string()
-                        .parse::<crate::schema::compiled::IntegerLiteral>()
-                        .ok()
-                        .is_some_and(|v| min <= &v && &v <= max)
-            }
-            _ => false,
-        });
-        if !valid {
-            return Err(SessionApprovalError::InvalidBinding);
-        }
-    }
-    let get = |index: usize| -> Result<(String, NamespaceValue), SessionApprovalError> {
-        let id = profile
-            .parameters()
-            .get(index)
-            .map(parameter_id)
-            .ok_or(SessionApprovalError::InvalidBinding)?;
-        Ok((
-            id.into(),
-            values
-                .get(id)
-                .ok_or(SessionApprovalError::InvalidBinding)?
-                .clone(),
-        ))
-    };
-    let namespace = PersistenceNamespace::new(
-        policy
-            .namespace_parameters
-            .iter()
-            .map(|&i| get(i))
-            .collect::<Result<_, _>>()?,
-    )?;
+    check_values(profile, values)?;
+    let get = |index: usize| value(profile, values, index);
+    let namespace = namespace_of(policy, profile, values)?;
     if let Some(cross) = &policy.cross_run_validation {
         let get_integer = |index| match get(index)? {
             (id, NamespaceValue::Integer(value)) => Ok((id, value)),
@@ -377,6 +328,96 @@ fn bind(
             quarter: integer(plan.quarter_parameter)?,
         }),
     ))
+}
+
+/// Validate every supplied parameter, including otherwise unused ones. No
+/// defaults, numeric coercion or silently ignored unknown bindings.
+fn check_values(
+    profile: &CompiledPersistenceProfile,
+    values: &BTreeMap<String, NamespaceValue>,
+) -> Result<(), SessionApprovalError> {
+    for (id, value) in values {
+        let valid = profile.parameters().iter().any(|p| match (p, value) {
+            (
+                ParameterDefinition::String {
+                    id: declared,
+                    allowed_values,
+                },
+                NamespaceValue::String(v),
+            ) => declared.as_ref() == id && allowed_values.iter().any(|a| a.as_ref() == v),
+            (
+                ParameterDefinition::Integer {
+                    id: declared,
+                    min,
+                    max,
+                },
+                NamespaceValue::Integer(v),
+            ) => {
+                declared.as_ref() == id
+                    && v.to_string()
+                        .parse::<crate::schema::compiled::IntegerLiteral>()
+                        .ok()
+                        .is_some_and(|v| min <= &v && &v <= max)
+            }
+            _ => false,
+        });
+        if !valid {
+            return Err(SessionApprovalError::InvalidBinding);
+        }
+    }
+    Ok(())
+}
+/// The declared parameter at `index` and its supplied value; absent is invalid.
+fn value(
+    profile: &CompiledPersistenceProfile,
+    values: &BTreeMap<String, NamespaceValue>,
+    index: usize,
+) -> Result<(String, NamespaceValue), SessionApprovalError> {
+    let id = profile
+        .parameters()
+        .get(index)
+        .map(parameter_id)
+        .ok_or(SessionApprovalError::InvalidBinding)?;
+    Ok((
+        id.into(),
+        values
+            .get(id)
+            .ok_or(SessionApprovalError::InvalidBinding)?
+            .clone(),
+    ))
+}
+fn namespace_of(
+    policy: &crate::schema::compiled::PersistencePolicy,
+    profile: &CompiledPersistenceProfile,
+    values: &BTreeMap<String, NamespaceValue>,
+) -> Result<PersistenceNamespace, SessionApprovalError> {
+    Ok(PersistenceNamespace::new(
+        policy
+            .namespace_parameters
+            .iter()
+            .map(|&i| value(profile, values, i))
+            .collect::<Result<_, _>>()?,
+    )?)
+}
+/// The namespace of one history line for a read (U-CAD-07): exactly the
+/// declared namespace parameters, under the same typed checks as a run, with
+/// no period and no submission. Any other value, even a valid period, is
+/// refused, so a read never looks narrower than the line it reads.
+pub(super) fn bind_history_namespace(
+    profile: &CompiledPersistenceProfile,
+    values: &BTreeMap<String, NamespaceValue>,
+) -> Result<PersistenceNamespace, SessionApprovalError> {
+    let policy = profile
+        .policy()
+        .ok_or(SessionApprovalError::UnsupportedSessionPolicy)?;
+    if policy.snapshot.is_none() && policy.cross_run_audit.is_empty() {
+        return Err(SessionApprovalError::UnsupportedSessionPolicy);
+    }
+    check_values(profile, values)?;
+    if values.len() != policy.namespace_parameters.len() {
+        return Err(SessionApprovalError::InvalidBinding);
+    }
+    namespace_of(policy, profile, values)
 }
 
 /// Share the exact typed parameter/namespace checks with historical preflight,

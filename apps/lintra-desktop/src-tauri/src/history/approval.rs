@@ -40,7 +40,7 @@ use std::{
 };
 
 /// Private file of the audit diffs, inside the audit spool.
-const DIFFS: &str = "audit.jsonl";
+pub(super) const DIFFS: &str = "audit.jsonl";
 
 /// Audit sink of the run worker: diffs streamed to a private owner-only
 /// spool, the summary kept as the CLI envelope. A summary that never arrives
@@ -48,10 +48,13 @@ const DIFFS: &str = "audit.jsonl";
 pub(crate) struct AuditSpool {
     directory: tempfile::TempDir,
     diffs: BufWriter<File>,
+    /// `phase` of the summary envelope: `historical_preview` for a run, as
+    /// the CLI; `historical_revision` for a committed revision (U-CAD-07).
+    phase: &'static str,
     summary: Option<Value>,
 }
 impl AuditSpool {
-    pub(crate) fn create(root: Option<&Path>) -> Result<Self, ErrorCode> {
+    pub(crate) fn create(root: Option<&Path>, phase: &'static str) -> Result<Self, ErrorCode> {
         let directory = crate::jobs::run_spool(root).map_err(|_| ErrorCode::TechnicalFailure)?;
         let file = File::options()
             .write(true)
@@ -61,6 +64,7 @@ impl AuditSpool {
         Ok(Self {
             directory,
             diffs: BufWriter::new(file),
+            phase,
             summary: None,
         })
     }
@@ -86,16 +90,15 @@ impl HistoricalAuditSink for AuditSpool {
     }
     fn on_summary(&mut self, summary: &HistoricalAuditSummary) -> Result<(), ReportError> {
         // The envelope of `src/cli/historical.rs`: same phase, same content.
-        self.summary =
-            Some(json!({"format_version":1,"phase":"historical_preview","audit":summary}));
+        self.summary = Some(json!({"format_version":1,"phase":self.phase,"audit":summary}));
         Ok(())
     }
 }
 
 /// The audit of a preview: diffs in the private spool and the summary.
 pub(crate) struct Audit {
-    directory: tempfile::TempDir,
-    summary: Value,
+    pub(super) directory: tempfile::TempDir,
+    pub(super) summary: Value,
 }
 
 /// What the GUI thread needs to prepare an approval of the awaiting
@@ -120,7 +123,7 @@ fn audit_paths(report: &Path) -> [PathBuf; 2] {
 /// A destination the approval may write: absolute, an existing parent, a
 /// regular file if it exists, and none of the protected files or folders.
 /// Any doubt refuses it (fail closed).
-fn allowed(path: &Path, roots: &[PathBuf], protected: &[ProtectedInput]) -> bool {
+pub(super) fn allowed(path: &Path, roots: &[PathBuf], protected: &[ProtectedInput]) -> bool {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return false;
     };
@@ -429,7 +432,7 @@ fn abort(result: Publication, staged: Vec<AtomicReportFile>) -> Publication {
 }
 
 /// Streams the private diffs into the staged file, honouring cancellation.
-fn copy(
+pub(super) fn copy(
     from: &mut File,
     to: &mut dyn Write,
     cancellation: &CancellationToken,

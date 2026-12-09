@@ -73,6 +73,15 @@ impl history::origins::EvidenceDialogs for WindowNative<'_> {
         self.live(native_picker::confirm(self.window, title, message)?)
     }
 }
+impl history::read::KeyDialog for WindowNative<'_> {
+    fn record_key(
+        &self,
+        title: &str,
+        fields: &[(String, usize)],
+    ) -> Result<Option<Vec<String>>, ipc::ErrorCode> {
+        self.live(native_picker::record_key(self.window, title, fields)?)
+    }
+}
 impl exports::ExportDialogs for WindowNative<'_> {
     fn save(&self, extension: &str) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
         self.live(native_picker::save(self.window, extension)?)

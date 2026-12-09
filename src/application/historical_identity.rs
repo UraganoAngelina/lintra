@@ -20,6 +20,12 @@ pub enum HistoricalProjectionError {
     InvalidRecord,
     Key(JoinKeyError),
     Protection(ProtectionError),
+    /// A typed key component (U-CAD-07 lookup) does not fit its declared
+    /// field: longer than the field, or not the exact width of an `Exact`
+    /// field. `index` is the component's position in the key.
+    KeyComponent {
+        index: usize,
+    },
 }
 impl fmt::Display for HistoricalProjectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -30,6 +36,7 @@ impl fmt::Display for HistoricalProjectionError {
             }
             Self::Key(_) => "historical key extraction failed",
             Self::Protection(_) => "historical identity protection failed",
+            Self::KeyComponent { .. } => "typed key component does not fit its declared field",
         })
     }
 }
@@ -152,6 +159,111 @@ fn key(record: RawRecord<'_>, fields: &[CanonicalKeyField]) -> Result<JoinKey, J
             .map(|value| value.as_bytes())
             .map_err(JoinKeyError::Logical)
     }))
+}
+
+/// One component of a trace's declared record key, in key order, for an
+/// exact lookup (U-CAD-07). It names the field and its width; no value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct HistoricalKeyField {
+    pub field_id: crate::FieldId,
+    pub width: usize,
+}
+
+/// The record-key plan of `trace`, under the projection's own conditions.
+fn record_key_plan<'p>(
+    profile: &'p CompiledPersistenceProfile,
+    trace: &TraceId,
+) -> Result<&'p [CanonicalKeyField], HistoricalProjectionError> {
+    let index = profile
+        .trace_ids()
+        .iter()
+        .position(|id| id == trace)
+        .ok_or(HistoricalProjectionError::NotDeclared)?;
+    let plan = profile
+        .identity_projections()
+        .get(&index)
+        .ok_or(HistoricalProjectionError::NotDeclared)?;
+    match profile.policy().map(|p| &p.version_compatibility) {
+        Some(VersionCompatibility::SameSchemaVersion) => Ok(&plan.record_key),
+        _ => Err(HistoricalProjectionError::NotDeclared),
+    }
+}
+
+/// The declared record-key components of `trace` (U-CAD-07).
+pub fn historical_record_key_fields(
+    profile: &CompiledPersistenceProfile,
+    trace: &TraceId,
+) -> Result<Vec<HistoricalKeyField>, HistoricalProjectionError> {
+    Ok(record_key_plan(profile, trace)?
+        .iter()
+        .map(|field| HistoricalKeyField {
+            field_id: field.id.clone(),
+            width: field.range.len(),
+        })
+        .collect())
+}
+
+/// The protected record-key identity of a record of `trace` whose key fields
+/// are written as `components` (U-CAD-07 lookup). Each component is the
+/// field as it appears in the file; the fill its alignment declares
+/// completes it to the field width, then the same missing-value check,
+/// logical extraction and key encoding as [`ProjectedHistoricalRecord::project`]
+/// apply. So a component equal to the raw field of a record, or to its
+/// content without the declared fill, yields exactly that record's identity.
+/// The components are neither stored nor returned.
+pub fn protect_historical_record_key(
+    profile: &CompiledPersistenceProfile,
+    namespace: &PersistenceNamespace,
+    trace: &TraceId,
+    components: &[&[u8]],
+    protector: &IdentityProtector,
+) -> Result<crate::PersistentRecordIdentity, HistoricalProjectionError> {
+    use crate::schema::compiled::AlignmentRule;
+    use HistoricalProjectionError as E;
+    let fields = record_key_plan(profile, trace)?;
+    if components.len() != fields.len() {
+        return Err(E::KeyComponent {
+            index: components.len().min(fields.len()),
+        });
+    }
+    let mut raws = Vec::with_capacity(fields.len());
+    for (index, (field, typed)) in fields.iter().zip(components).enumerate() {
+        let fill = field
+            .range
+            .len()
+            .checked_sub(typed.len())
+            .ok_or(E::KeyComponent { index })?;
+        let raw = match field.alignment {
+            AlignmentRule::RightPad { fill: byte, .. } => [*typed, &vec![byte; fill]].concat(),
+            AlignmentRule::LeftPad { fill: byte, .. } => [&vec![byte; fill], *typed].concat(),
+            AlignmentRule::Exact if fill == 0 => typed.to_vec(),
+            AlignmentRule::Exact => return Err(E::KeyComponent { index }),
+        };
+        raws.push(raw);
+    }
+    let pk = crate::context::join_key::build_join_key_from_components(
+        fields.iter().zip(&raws).map(|(field, raw)| {
+            if crate::is_missing(&field.missing, raw) {
+                return Err(JoinKeyError::MissingComponent(field.id.clone()));
+            }
+            crate::logical_value(&field.alignment, crate::FieldSlice { raw })
+                .map(|value| value.as_bytes())
+                .map_err(JoinKeyError::Logical)
+        }),
+    )
+    .map_err(E::Key)?;
+    let scope = IdentityProtectionScope::new(
+        namespace.clone(),
+        profile.schema_key().flow_id.clone(),
+        PersistenceSchemaScope::SchemaVersion {
+            version: profile.schema_key().version.clone(),
+        },
+        trace.clone(),
+        "record_key".into(),
+    )
+    .map_err(E::Protection)?;
+    protector.protect_key(&scope, &pk).map_err(E::Protection)
 }
 
 pub(crate) struct InvariantAnchor {

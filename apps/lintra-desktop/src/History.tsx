@@ -7,18 +7,25 @@
 // the candidate reference, the confirmation Rust showed and a format; Rust
 // opens the native confirmation and save dialog, publishes report, summary
 // and audit, then commits. The outcome is shown exactly as Rust settled it.
-import { useEffect, useRef, useState } from "react";
+// Reads (U-CAD-07): the renderer names the verified archive and the values
+// of the line's namespace parameters; Rust lists revisions with their
+// provenance, computes a revision's diff on its worker and returns only the
+// counts, exports the diff rows through the native dialog and looks a record
+// up by a key typed in a native dialog. No record or key value reaches React.
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
-  historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyRunStart, historyRunState, historyRunTraces,
+  historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
+  historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
   validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
   type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
-  type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
+  type HistoryRevision, type HistoryRevisionDiff, type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
   type ReferencePolicy, type RunRef, type SchemaDescriptor,
 } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
-import { APPROVAL_DISPOSITIONS, DECISIONS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive, terminalText } from "./historical";
+import { APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
+  identifierProblem, recordText, rejectionText, runActive, terminalText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
 import { Badge, Button, Card } from "./ui";
@@ -45,6 +52,12 @@ export type HistoryModel = {
   candidate: HistoryCandidate | null;
   origins: OriginsPage | null;
   omissions: Omissions | null;
+  /** Committed revisions read so far for the line, as Rust listed them (U-CAD-07). */
+  history: { lineKey: string; generation: string | null; snapshots: HistoryRevision[]; next: string | null } | null;
+  /** The revision diff Rust holds, polled while it runs. */
+  diff: HistoryRevisionDiff | null;
+  /** Outcome of the last export or record lookup, next to the reads. */
+  readNote: { text: string; alert: boolean } | null;
   /** Outcome of the last request, error or rejection, shown next to the section. */
   message: { text: string; alert: boolean } | null;
   pending: boolean;
@@ -69,6 +82,12 @@ export type HistoryActions = {
   attest: (origin: MissingOrigin, form: AttestForm) => void;
   withdraw: (origin: MissingOrigin) => void;
   consent: (confirmation: string) => void;
+  readHistory: () => void;
+  moreHistory: () => void;
+  diff: (revision: string) => void;
+  cancelDiff: () => void;
+  exportDiff: () => void;
+  findRecord: (traceId: string) => void;
 };
 export type AttestForm = { year: string; quarter: string; reference: string; responsible: string; evidence_sha256: string };
 
@@ -98,7 +117,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 export const INITIAL_HISTORY: HistoryModel = {
   archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
-  origins: null, omissions: null, message: null, pending: false,
+  origins: null, omissions: null, history: null, diff: null, readNote: null, message: null, pending: false,
 };
 const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}:${run.run_id}`;
 
@@ -186,8 +205,39 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
   }, [runKey(polled), following]);
 
+  // Polling of the revision diff while Rust's worker computes it.
+  const diffRunning = model.diff?.phase === "running";
+  useEffect(() => {
+    if (!diffRunning) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const loop = () => void historyReadDiffState().then(diff => {
+      if (!alive) return;
+      patch({ diff });
+      if (diff?.phase === "running") timer = setTimeout(loop, POLL_MS);
+    }, () => { if (alive) timer = setTimeout(loop, POLL_MS); });
+    timer = setTimeout(loop, POLL_MS);
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
+  }, [diffRunning]);
+
   const archiveRef = () => current.current.archive?.archive?.archive_ref ?? null;
-  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null,
+  /** The line a read names, or null while archive, schema or values are missing. */
+  const readLine = () => {
+    const state = current.current;
+    const archive = archiveRef();
+    if (archive === null || state.schemaRef === null || state.parameters === null || readProblem(archive, state.parameters, state.values) !== null) return null;
+    return { schemaRef: state.schemaRef, archiveRef: archive, values: lineValues(state) };
+  };
+  const page = async (after: string | null) => {
+    const line = readLine();
+    if (line === null) return;
+    const lineKey = JSON.stringify(line);
+    const read = await historyReadSnapshots(line, after);
+    if (read.rejection !== null) return { history: null, message: { text: rejectionText(read.rejection), alert: true } };
+    const shown = after !== null && current.current.history?.lineKey === lineKey ? current.current.history.snapshots : [];
+    return { history: { lineKey, generation: read.generation, snapshots: [...shown, ...read.snapshots], next: read.next } };
+  };
+  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null, history: null, diff: null, readNote: null,
     message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
   const actions: HistoryActions = {
     setKeyId: keyId => patch({ keyId }),
@@ -196,9 +246,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     chooseSchema: schemaRef => request(async () => {
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
       return { schemaRef, parameters: parameters.parameters, traces: traces.traces, values: {}, preflight: null, startRejection: null,
+        history: null, readNote: null,
         notHistorical: parameters.rejection !== null || traces.rejection !== null };
     }),
-    setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null }),
+    setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null,
+      ...(current.current.parameters?.some(p => p.parameter_id === parameterId && p.namespace) ? { history: null, readNote: null } : {}) }),
     setSubmissionId: submissionId => patch({ submissionId, preflight: null }),
     check: () => request(async () => {
       const { schemaRef, submissionId } = current.current;
@@ -268,6 +320,30 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       return { origins: await historyOriginsPage(archive, current.current.origins?.offset ?? "0"),
         message: { text: "Attestazione ritirata: l’evento torna da attestare.", alert: false } };
     }),
+    readHistory: () => request(async () => ({ ...(await page(null)), readNote: null })),
+    moreHistory: () => request(async () => {
+      const next = current.current.history?.next ?? null;
+      if (next !== null) return page(next);
+    }),
+    diff: revision => request(async () => {
+      const line = readLine();
+      if (line === null) return;
+      const started = await historyReadDiff(line, revision);
+      if (started.rejection !== null) return { message: { text: rejectionText(started.rejection), alert: true } };
+      return { diff: await historyReadDiffState(), readNote: null };
+    }),
+    cancelDiff: () => request(async () => ({ diff: await historyReadDiffCancel() })),
+    exportDiff: () => request(async () => {
+      const diff = current.current.diff;
+      if (diff === null || diff.phase !== "ready") return;
+      const answer = await historyReadDiffExport(diff.archive_ref, diff.revision);
+      return { readNote: diffExportText(answer), diff: await historyReadDiffState() };
+    }),
+    findRecord: traceId => request(async () => {
+      const line = readLine();
+      if (line === null) return;
+      return { readNote: recordText(await historyReadRecord(line, traceId)) };
+    }),
     consent: confirmation => request(async () => {
       const archive = archiveRef();
       const omission = current.current.omissions?.omission;
@@ -314,6 +390,24 @@ export function missingForStart(input: { archiveRef: string | null; parameters: 
   if (!input.traces.some(trace => trace.input !== null)) return "Scegli almeno un file di input.";
   if (input.policy === null) return "Scegli la politica per i dati di riferimento di questa run.";
   return null;
+}
+
+/** What is missing before the committed history of the line can be read:
+ * the verified archive and the values of the parameters naming the line. */
+export function readProblem(archiveRef: string | null, parameters: NamespaceParameter[] | null, values: Record<string, string>): string | null {
+  if (archiveRef === null) return "Scegli prima chiave e archivio.";
+  if (parameters === null) return "Scegli uno schema con profilo storico.";
+  for (const parameter of parameters.filter(p => p.namespace)) {
+    const text = values[parameter.parameter_id] ?? "";
+    if (text === "") return `Compila «${parameter.parameter_id}»: individua lo storico da leggere.`;
+    if (parameter.value_kind === "integer" && !integerText(text)) return `«${parameter.parameter_id}» deve essere un numero intero.`;
+  }
+  return null;
+}
+
+/** Values of the parameters naming the line only: the period is a run's. */
+function lineValues(model: HistoryModel) {
+  return namespaceValues(model).filter(value => model.parameters?.some(p => p.parameter_id === value.parameter_id && p.namespace));
 }
 
 function namespaceValues(model: HistoryModel) {
@@ -435,6 +529,7 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
       <RunPanel model={model} onAbandon={actions.abandon} onApprove={actions.approve} />
       <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
       <OriginsPanel origins={model.origins} pending={model.pending} onMore={actions.moreOrigins} onAttest={actions.attest} onWithdraw={actions.withdraw} />
+      <ReadPanel model={model} actions={actions} />
     </div>
   </div>;
 }
@@ -592,5 +687,84 @@ function OriginsPanel({ origins, pending, onMore, onAttest, onWithdraw }: { orig
         <Button type="button" variant="ghost" onClick={() => setSelected(null)}>Annulla</Button>
       </div>
     </form>}
+  </Card>;
+}
+
+const VALIDATION_MODES = { full: "completa", local_only: "solo locale" } as const;
+
+/** Committed history of the line: revisions with provenance, a revision's
+ * diff counts with native export of its rows, record lookup by native key
+ * dialog. Everything shown is a DTO Rust returned. */
+function ReadPanel({ model, actions }: { model: HistoryModel; actions: HistoryActions }) {
+  const [traceId, setTraceId] = useState("");
+  const archive = model.archive?.archive?.archive_ref ?? null;
+  if (archive === null && model.history === null) return null;
+  const problem = readProblem(archive, model.parameters, model.values);
+  const blocked = model.pending || problem !== null;
+  const history = model.history;
+  const diff = model.diff;
+  const running = diff?.phase === "running";
+  const counts = diff?.counts ?? null;
+  const traces = model.traces ?? [];
+  const chosenTrace = traces.some(t => t.trace_id === traceId) ? traceId : traces[0]?.trace_id ?? "";
+  return <Card className="history-card" aria-labelledby="history-reads">
+    <h2 id="history-reads">Consultazione dello storico</h2>
+    <p>Revisioni approvate dell’archivio verificato per i valori del namespace. Qui arrivano provenienza e conteggi; le righe del diff si salvano con il dialogo di sistema.</p>
+    <div className="history-actions">
+      <Button aria-disabled={blocked} aria-describedby="history-reads-note" onClick={() => { if (!blocked) actions.readHistory(); }}>
+        {history ? "Aggiorna lo storico" : "Leggi lo storico"}</Button>
+      <p id="history-reads-note" className="sample-note">{problem ?? "Rust lega i valori allo storico e verifica l’archivio a ogni lettura."}</p>
+    </div>
+    {model.readNote && <p className="selection-status" role={model.readNote.alert ? "alert" : "status"}>{model.readNote.text}</p>}
+    {history && (history.snapshots.length === 0 ? <p role="status">Nessuna revisione approvata in questo namespace.</p> : <table className="history-table">
+      <caption>Revisioni 1–{history.snapshots.length} (ultima: {history.generation})</caption>
+      <thead><tr><th scope="col">Revisione</th><th scope="col">Invio</th><th scope="col">Approvata</th><th scope="col">Validazione</th>
+        <th scope="col">Tracciati</th><th scope="col"><span className="sr-only">Azioni</span></th></tr></thead>
+      <tbody>{history.snapshots.map(revision => <tr key={revision.revision}>
+        <td>{revision.revision}</td>
+        <td>{revision.submission_id}</td>
+        <td><time dateTime={revision.created_at}>{dateText(revision.created_at)}</time></td>
+        <td>{STATUS_LABELS[revision.validation_status]} · {VALIDATION_MODES[revision.validation_mode]}{revision.proceed_consent ? " · con PROCEED" : ""}</td>
+        <td>{revision.traces.map(t => t.presence === "present" ? `${t.trace_id}: ${BigInt(t.record_count ?? "0").toLocaleString("it-IT")}` : `${t.trace_id}: assente`).join(", ")}</td>
+        <td><Button size="sm" aria-disabled={model.pending || running} aria-label={`Diff della revisione ${revision.revision}`}
+          aria-pressed={diff?.revision === revision.revision}
+          onClick={() => { if (!model.pending && !running) actions.diff(revision.revision); }}>Diff</Button></td>
+      </tr>)}</tbody>
+    </table>)}
+    {history?.next && <Button size="sm" aria-disabled={model.pending} onClick={() => { if (!model.pending) actions.moreHistory(); }}>Revisioni successive</Button>}
+
+    {diff && <section aria-labelledby="history-diff">
+      <h3 id="history-diff">Diff della revisione {diff.revision}</h3>
+      {running && <><p role="status">Calcolo del diff in corso…</p><progress aria-label={`Diff della revisione ${diff.revision} in corso`} />
+        <div className="history-actions"><Button size="sm" aria-disabled={model.pending} onClick={() => { if (!model.pending) actions.cancelDiff(); }}>Annulla</Button></div></>}
+      {diff.phase === "cancelled" && <p role="status">Calcolo annullato.</p>}
+      {diff.phase === "failed" && diff.reason && <p role="alert" className="selection-status">{rejectionText(diff.reason)}</p>}
+      {counts && <dl className="selection-summary" aria-label={`Conteggi del diff della revisione ${diff?.revision}`}>
+        {(Object.keys(DIFF_LABELS) as (keyof typeof DIFF_LABELS)[]).map(key => <Fragment key={key}>
+          <dt>{DIFF_LABELS[key]}</dt><dd>{BigInt(counts[key]).toLocaleString("it-IT")}</dd></Fragment>)}
+      </dl>}
+      {diff.traces && <p>{diff.traces.map(t => `Tracciato ${t.trace_id}: ${t.presence === "present" ? "presente" : "assente"}, `
+        + (t.baseline_revision === null ? "nessuna base precedente" : `base alla revisione ${t.baseline_revision}`)).join("; ")}.</p>}
+      {diff.phase === "ready" && <div className="history-actions">
+        <Button aria-disabled={model.pending} onClick={() => { if (!model.pending) actions.exportDiff(); }}>Esporta righe…</Button>
+      </div>}
+    </section>}
+
+    {history && traces.length > 0 && <section aria-labelledby="history-record">
+      <h3 id="history-record">Cerca un record</h3>
+      <div className="fields">
+        <div className="field">
+          <label htmlFor="history-record-trace">Tracciato</label>
+          <select id="history-record-trace" value={chosenTrace} disabled={model.pending} onChange={event => setTraceId(event.target.value)}>
+            {traces.map(t => <option key={t.trace_id} value={t.trace_id}>{t.trace_id}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="history-actions">
+        <Button aria-disabled={blocked || chosenTrace === ""} aria-describedby="history-record-note"
+          onClick={() => { if (!blocked && chosenTrace !== "") actions.findRecord(chosenTrace); }}>Cerca record…</Button>
+        <p id="history-record-note" className="sample-note">I valori della chiave si scrivono nel dialogo di sistema e restano in Rust.</p>
+      </div>
+    </section>}
   </Card>;
 }
