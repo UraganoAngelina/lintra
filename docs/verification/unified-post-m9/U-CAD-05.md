@@ -1,6 +1,7 @@
 # U-CAD-05 — Preview e gating Unknown/Partial
 
-Data 9 dicembre 2026. Stato: **IN_REVIEW** (in attesa della review Codex).
+Data 9 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED su
+`c1fafd2`, integrazione autorizzata il 9 dicembre).
 Gate G-CADUI2 NOT_VERIFIED: si chiude con U-CAD-06. Prerequisito U-CAD-04
 DONE (chiusura `6694893`). Branch `work/U-CAD-05` da `integration`
 `6694893`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-05`.
@@ -251,3 +252,38 @@ l'ack) e `a job that ended without facts says so, never as an empty panel`.
 - **Fatti del pannello**: l'elenco «perché non è approvabile» riformula
   conteggi e stati di Rust; se nessuno di essi spiega il verdetto mostra
   «Il core non ha prodotto un candidato per questa run».
+
+## Chiusura
+
+Review Codex round 2 **APPROVED** su `c1fafd2`: R1-01, R1-02 e R1-03 (tutti
+MAJOR) chiusi, nessun nuovo BLOCKER, MAJOR o MINOR. Verifiche indipendenti di
+Codex:
+- harness dei moduli nativi `--lib`: 107 PASS, compresi i 12 test storici;
+- due probe Rust: annullamento immediato con terminale conservato dopo l'ack;
+  CAD oltre budget con riferimenti mancanti, Partial senza candidato con
+  Continue e terminale tecnico con Strict, report precedente conservato.
+  PASS;
+- core `--test resource_budget`: 11 PASS;
+- Node: 45/45 su quattro file di test;
+- browser locale con il vero hook `useHistory` e IPC sintetico, tre
+  sequenze (D09 e abbandono, terminale tecnico, annullamento al gate): PASS;
+- `verify_contract.py`, `check_unified_plan.py` e `git diff --check`: PASS.
+
+Restano:
+- approvazione, CAS e relativi report, assegnati a U-CAD-06; G-CADUI2
+  NOT_VERIFIED;
+- terminale di un job storico sostituito prima dell'osservazione: riportato
+  come errore tecnico, mai come valido; non raggiungibile dall'IPC, senza un
+  test dell'alternanza storico → ordinario nella stessa istanza;
+- `verify_full_contract.py` FAIL preesistente su `tests/cli_full.rs`
+  (identico a `6694893`), fuori dallo scope;
+- CI remota, Windows, riproducibilità, processo Tauri interattivo e dialoghi
+  nativi reali NOT_RUN.
+
+Integrazione autorizzata dall'autore il 9 dicembre: fast-forward di
+`integration` da `6694893` a `c1fafd2`, nessun push.
+
+## Prossima task
+
+U-CAD-06 (dipende da U-CAD-05, ora DONE, e da U-OPS-04, DONE; chiude
+G-CADUI2).
