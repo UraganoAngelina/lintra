@@ -43,12 +43,19 @@ poste all'autore, che ha deciso:
 
 ## Cosa è stato fatto
 
-**Core** (una sola aggiunta, nessun cambio di semantica)
+**Core** (aggiunte additive, nessun cambio di semantica)
 - `ResolvedHistoricalSchema::schema()` (`src/schema/registry.rs`): getter
   in sola lettura dello schema compilato già risolto. Serve al report della
   run (`run_to_report` controlla chiave e hash dello schema come la
   validazione ordinaria); prima lo schema era raggiungibile solo dentro il
   core.
+- `ValidationService::historical_resource_preflight`
+  (`src/application/resource_budget.rs`, rework 1): il preflight D09 con lo
+  schema risolto da `resolve_historical_snapshot`. Conteggio, conferma e
+  audit sono gli stessi del preflight ordinario (una funzione privata
+  comune); `PreparedResourcePreflight` ricorda il percorso di risoluzione e
+  `verify_unchanged` ricontrolla l'hash dello schema sullo stesso percorso.
+  Il percorso ordinario continua a rifiutare i profili storici.
 
 **Backend desktop**
 - `history/run.rs` (nuovo): richieste e DTO delle quattro operazioni, input
@@ -117,16 +124,16 @@ pulsante di decisione.
 
 ## Verifiche
 
-CI locale Linux sul sorgente finale, con i comandi delle workflow (script
+CI locale Linux sul sorgente finale del rework 1, con i comandi delle workflow (script
 `~/.cache/lintra-u-cad-05-tmp/ci.zsh`, riepilogo `ci.summary`, log `ci-*.log`).
 La build npm precede i passi desktop, così il binario incorpora la GUI di
 questa task.
 
 | Verifica | Esito |
 | --- | --- |
-| core: fmt, Clippy `-D warnings` (default e all-features), test default, all-features e no-default-features | PASS, exit 0; 1075 test default, nessun fallimento |
-| Node: lint, test, build | PASS, 225/225 (216 prima della task, 9 nuovi) |
-| desktop: fmt, test release | PASS, 130 test (120 prima della task, 10 nuovi in `history::run::tests`), 4 ignorati preesistenti |
+| core: fmt, Clippy `-D warnings` (default e all-features), test default, all-features e no-default-features | PASS, exit 0; 1076 test default (1075 al round 1, +1 del rework), 1084 all-features, nessun fallimento |
+| Node: lint, test, build | PASS, 227/227 (216 prima della task; 9 al round 1, 2 nel rework) |
+| desktop: fmt, test release | PASS, 132 test (120 prima della task; 10 al round 1 e 2 nel rework, in `history::run::tests`), 4 ignorati preesistenti |
 | desktop: Clippy `--all-targets -D warnings`, build release | PASS |
 | `xtask verify-artifact`, smoke nativo Wayland | PASS |
 | `verify_contract`, `verify_detail`, `verify_export`, `verify_lifecycle`, `verify_paging`, `verify_parity`, `verify_progress` | PASS |
@@ -141,8 +148,10 @@ dell'autore le verifiche Node usano il binario ufficiale 26.13.0 di
 nodejs.org, la versione fissata in `package.json`, con SHA-256 verificato su
 `SHASUMS256.txt`, in `~/.cache/lintra-node-26.13.0`.
 
-Dopo la CI è cambiato solo `tests/history-view.test.mjs` (mutazione 9
-sotto): `npm test` rieseguito, 225/225 PASS.
+Rework 1: la prima CI del rework ha dato FAIL su Clippy desktop
+(`too_many_arguments` in `history/run.rs::execute`). Corretto ricavando le
+tracce da `launch.intent`, poi le mutazioni 10-17 e una nuova CI completa,
+quella riportata qui. Nessun file è cambiato dopo.
 
 ## Test di mutazione
 
@@ -161,13 +170,72 @@ ripristinato byte per byte (hash verificato). Script
 | 7 | GUI: politica preselezionata | `history-view.test.mjs` |
 | 8 | GUI: «Abbandona» senza decisione in attesa | `history-view.test.mjs` |
 | 9 | GUI: verdetto dedotto dalla completezza | `history-view.test.mjs` (al primo giro sopravviveva: aggiunto un esito completo ma non approvabile) |
+| 10 | R1-01: stato della run non legato al terminale del job | `a_cancel_before_the_historical_body_ends_the_run` |
+| 11 | R1-02: nessun D09 per la run storica | `the_soft_budget_gates_the_historical_run` |
+| 12 | R1-02: run storica contata sul percorso ordinario | `the_soft_budget_gates_the_historical_run` |
+| 13 | R1-02: nessun ricontrollo prima del corpo storico | `the_soft_budget_gates_the_historical_run` |
+| 14 | R1-02: ricontrollo del core che ignora il percorso | `historical_profiles_get_the_same_soft_budget_and_recheck` |
+| 15 | R1-01: decoder TS che accetta `finished` senza terminale | `history.test.mjs` |
+| 16 | R1-03: GUI che nasconde la fine tecnica | `history-view.test.mjs` |
+| 17 | R1-02: GUI senza il dialogo D09 | `history-view.test.mjs` |
+
+## Rework round 1
+
+Review Codex `U-CAD-05-CODEX-REVIEW.md`, CHANGES_REQUESTED, tre rilievi.
+Tutti fondati, tutti corretti.
+
+**R1-01: annullamento prima del corpo storico.** La fine della run era un
+flag scritto dal corpo del worker (`Launch::work`). Un annullamento prima
+dell'avvio, al gate D09 o un budget rifiutato chiudono il job `NotStarted`
+senza invocare il corpo, e la run restava `running`: chiave e archivio
+bloccati (`IPC_BUSY`) e nuovi avvii impossibili. Ora `Current` tiene il
+`RunRef` e l'esito terminale del job (`Jobs::terminal`), osservato prima di
+ogni richiesta `history_*` e di ogni richiesta di job. La run è attiva
+finché il job non è terminale, e `history_run_state` porta il campo
+`terminal` (forma di `validation_state`). Il client: `finished` esattamente
+quando `terminal` non è `null`; l'hook conferma il job direttamente. Test
+`a_cancel_before_the_historical_body_ends_the_run`: annulla al gate D09,
+dove il worker si ferma prima del corpo in modo deterministico; poi cambio
+di archivio, ack e nuovo avvio.
+
+**R1-02: D09 sulla run storica.** `start_history_run` legge
+`resource-budget.json` come l'avvio ordinario (`budget_preflight`, ora
+condiviso: file non valido = `IPC_INVALID_STATE`, assente = nessun
+controllo) e passa il preflight a `Jobs::spawn`. Il gate del worker conta
+gli stessi input e reference della richiesta con
+`historical_resource_preflight`, attende la scelta esplicita legata alla
+run (`validation_budget`, `validation_budget_decide`) e conserva l'audit. Il
+corpo storico chiama `verify_unchanged` prima di aprire i file, come
+`execute_in`: cancel = `not_started`, file cambiato = errore tecnico. Restano
+il limite hard, l'EOF e lo SHA. Nella sezione «Storico», mentre la run è in
+corso, l'hook legge il gate (`validation_budget`) e oltre soglia apre lo
+stesso dialogo modale dell'analisi ordinaria (`BudgetDialog`, Annulla con il
+focus iniziale), con i contatori di Rust; la scelta va a
+`validation_budget_decide`. Test `the_soft_budget_gates_the_historical_run`
+(avviso con i byte dei due input, proceed fino al candidato, rifiuto
+`not_started`, file sostituito dopo la conferma, file non valido che blocca
+l'avvio, nessuna scrittura), nel core
+`historical_profiles_get_the_same_soft_budget_and_recheck` e nella vista
+`an over-budget historical run asks the D09 choice, with Rust's counters`.
+
+**R1-03: fine tecnica senza rejection.** Con la politica `strict` e le
+evidenze di riferimento incomplete il job finiva `technical_failure` e la
+sezione «Storico» restava vuota. Il terminale del job ora attraversa
+`history_run_state`; la vista mostra un avviso (errore tecnico, nessun
+esito né candidato, la politica «Rigorosa» come causa possibile, report
+precedente conservato in Risultati) e uno stato per `not_started`. Una
+`rejection` specifica resta il messaggio principale. Test: `the_reference_policy_is_the_operators_choice`
+(terminale tecnico, report pubblicato invariato, terminale conservato dopo
+l'ack) e `a job that ended without facts says so, never as an empty panel`.
 
 ## Limiti e rischi
 
-- **Budget soft D09 non applicato alla run storica.** `resource_preflight`
-  risolve lo schema ordinario, che rifiuta ogni profilo storico; il gate
-  andrebbe esteso allo schema risolto dal registry storico. Resta il limite
-  hard dei job. Da riprendere con U-CAD-06 o con una task dedicata.
+- **Terminale non osservato.** Se un job storico venisse sostituito prima
+  di qualsiasi osservazione, il suo esito sarebbe riportato come errore
+  tecnico, mai come valido. L'osservazione avviene prima di ogni richiesta
+  di job e `history_*`, quindi il caso non è raggiungibile dall'IPC; non ha
+  un test dedicato (servirebbe una validazione ordinaria nell'harness
+  storico).
 - **Report pubblicato al termine.** Per una preview il report compare dopo
   la decisione dell'operatore, perché il worker possiede la preview fino ad
   allora.

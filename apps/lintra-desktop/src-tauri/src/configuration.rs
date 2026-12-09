@@ -1689,6 +1689,11 @@ impl Configuration {
         request: crate::jobs::JobRequest,
         request_id: &str,
     ) -> Result<Vec<u8>, ErrorCode> {
+        // The historical run sees its job's terminal before any request can
+        // acknowledge or replace that job (`Jobs::terminal`).
+        if let Some(current) = &mut self.history_run {
+            current.observe(&mut self.jobs);
+        }
         match request {
             crate::jobs::JobRequest::Start { plan, mode } => {
                 let intent = self
@@ -1713,21 +1718,7 @@ impl Configuration {
                 {
                     return Err(ErrorCode::InvalidState);
                 }
-                // D09: the budget is read at each start. An invalid file
-                // blocks the start (never skipped); none means no soft check.
-                let preflight =
-                    match crate::budget::BudgetConfig::load(self.budget_directory.as_deref()) {
-                        crate::budget::BudgetConfig::Invalid => {
-                            return Err(ErrorCode::InvalidState);
-                        }
-                        crate::budget::BudgetConfig::Unconfigured => None,
-                        crate::budget::BudgetConfig::Configured(budget) => {
-                            Some(crate::jobs::Preflight {
-                                budget,
-                                bundle: self.bundle.clone(),
-                            })
-                        }
-                    };
+                let preflight = self.budget_preflight(false)?;
                 self.jobs.start_budgeted(
                     &self.instance,
                     request_id,
@@ -1835,7 +1826,8 @@ impl Configuration {
     /// Moves what the last historical run left open (missing origins, absent
     /// traces) into the origins of the verified archive, once.
     fn publish_history_run(&mut self) -> Result<(), ErrorCode> {
-        if let Some(current) = &self.history_run {
+        if let Some(current) = &mut self.history_run {
+            current.observe(&mut self.jobs);
             let live = self.history_preflight.is_current(current.archive_ref());
             current.publish(self.history_preflight.origins_slot(), live)?;
         }
@@ -1863,7 +1855,7 @@ impl Configuration {
         let payload = match request {
             RunRequest::State => match &self.history_run {
                 None => json!({"schemaVersion":1,"run":null,"archive_ref":null,"phase":null,
-                    "rejection":null,"outcome":null,"decision":null}),
+                    "rejection":null,"outcome":null,"decision":null,"terminal":null}),
                 Some(current) => current.dto()?,
             },
             RunRequest::Traces { schema_ref } => {
@@ -1919,6 +1911,25 @@ impl Configuration {
             }
         };
         ipc::response(request_id, payload)
+    }
+
+    /// D09: the budget is read at each start, ordinary or historical. An
+    /// invalid file blocks the start (never skipped); none means no soft check.
+    fn budget_preflight(
+        &self,
+        historical: bool,
+    ) -> Result<Option<crate::jobs::Preflight>, ErrorCode> {
+        Ok(
+            match crate::budget::BudgetConfig::load(self.budget_directory.as_deref()) {
+                crate::budget::BudgetConfig::Invalid => return Err(ErrorCode::InvalidState),
+                crate::budget::BudgetConfig::Unconfigured => None,
+                crate::budget::BudgetConfig::Configured(budget) => Some(crate::jobs::Preflight {
+                    budget,
+                    bundle: self.bundle.clone(),
+                    historical,
+                }),
+            },
+        )
     }
 
     /// Binds the run with the core preflight, asks PROCEED first when traces
@@ -2021,19 +2032,18 @@ impl Configuration {
             instance: self.instance.clone(),
             candidates: self.history.clone(),
         };
+        let preflight = self.budget_preflight(true)?;
         let (work, current) = launch.work(&archive_ref, scope, period, absent);
         let mut started = None;
-        // D09 gate omitted: `resource_preflight` resolves the ordinary schema,
-        // which refuses every historical profile.
         let bytes = self.jobs.spawn(
             &self.instance,
             request_id,
             schema_ref,
             intent,
-            None,
+            preflight,
             work,
             |run| {
-                started = Some(run.dto());
+                started = Some(run.clone());
                 ipc::response(
                     request_id,
                     json!({"schemaVersion":1,"run":run.dto(),"rejection":null}),
@@ -2057,6 +2067,11 @@ impl Configuration {
     pub(crate) fn with_budget_directory(mut self, directory: Option<PathBuf>) -> Self {
         self.budget_directory = directory;
         self
+    }
+    /// Run whose report Rust holds as last published (tests only).
+    #[cfg(test)]
+    pub(crate) fn published_run(&mut self) -> Option<crate::jobs::RunRef> {
+        self.jobs.published().map(|(run, _)| run)
     }
     /// Run spools under `root` instead of the system temporary directory
     /// (tests only, T-MIG-P7-05).

@@ -1287,9 +1287,11 @@ export type HistoryOutcome = {
 };
 export type HistoryDecision = "abandoned" | "cancelled" | "approval_unavailable";
 export type HistoryRunState =
-  | { schemaVersion: 1; run: null; archive_ref: null; phase: null; rejection: null; outcome: null; decision: null }
+  | { schemaVersion: 1; run: null; archive_ref: null; phase: null; rejection: null; outcome: null; decision: null; terminal: null }
   | { schemaVersion: 1; run: RunRef; archive_ref: string; phase: "running" | "awaiting_decision" | "finished";
-      rejection: HistoryRunRejection | null; outcome: HistoryOutcome | null; decision: HistoryDecision | null };
+      rejection: HistoryRunRejection | null; outcome: HistoryOutcome | null; decision: HistoryDecision | null;
+      /** The job's terminal, as validation_state reports it; present exactly when finished. */
+      terminal: RunOutcome | null };
 
 /** Traces of the schema's historical profile and the input chosen for each. */
 export async function historyRunTraces(schemaRef: string): Promise<HistoryTraces> {
@@ -1366,17 +1368,21 @@ function readHistoryOutcome(value: unknown): HistoryOutcome {
 /** The current historical run: phase, facts of its outcome and what ended it. */
 export async function historyRunState(): Promise<HistoryRunState> {
   const dto = versioned(await exchange("history_run_state", { schemaVersion: 1 }),
-    ["schemaVersion", "run", "archive_ref", "phase", "rejection", "outcome", "decision"]);
+    ["schemaVersion", "run", "archive_ref", "phase", "rejection", "outcome", "decision", "terminal"]);
   if (dto.run === null) {
-    if (dto.archive_ref !== null || dto.phase !== null || dto.rejection !== null || dto.outcome !== null || dto.decision !== null) invalid();
-    return { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null };
+    if (dto.archive_ref !== null || dto.phase !== null || dto.rejection !== null || dto.outcome !== null || dto.decision !== null
+        || dto.terminal !== null) invalid();
+    return { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, terminal: null };
   }
   const phase = oneOf(dto.phase, ["running", "awaiting_decision", "finished"] as const);
   const outcome = nullable(dto.outcome, readHistoryOutcome);
   const decision = nullable(dto.decision, item => oneOf(item, ["abandoned", "cancelled", "approval_unavailable"] as const));
+  const terminal = nullable(dto.terminal, readOutcome);
+  // The run ends with its job: finished exactly when the job is terminal.
+  if ((phase === "finished") !== (terminal !== null)) invalid();
   // A decision ends a finished preview; a run awaits one only with a candidate.
   if ((decision !== null && (phase !== "finished" || outcome?.candidate == null))
       || (phase === "awaiting_decision" && outcome?.candidate == null)) invalid();
   return { schemaVersion: 1, run: readRun(dto.run), archive_ref: hex32(dto.archive_ref), phase,
-    rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision };
+    rejection: nullable(dto.rejection, item => oneOf(item, RUN_REJECTIONS)), outcome, decision, terminal };
 }

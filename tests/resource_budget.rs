@@ -336,3 +336,82 @@ fn real_cli_warning_preserves_old_reports_and_explicit_override_runs_to_eof() {
     assert_eq!(report["result"], "INVALID");
     assert_eq!(report["total_errors"], 4);
 }
+
+#[path = "support/history_schema.rs"]
+mod history_schema;
+
+/// U-CAD-05: D09 also covers a historical snapshot run. The ordinary path
+/// keeps rejecting the profile; the historical path counts the same inputs,
+/// asks the same explicit choice and rechecks through the same resolution.
+#[test]
+fn historical_profiles_get_the_same_soft_budget_and_recheck() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("schemas/HISTORY-SYNTHETIC/v1");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(
+        folder.join("flow.json"),
+        serde_json::to_vec(&history_schema::raw()).unwrap(),
+    )
+    .unwrap();
+    let references = dir.path().join("reference-data");
+    fs::create_dir(&references).unwrap();
+    let (owner, target) = (dir.path().join("o.txt"), dir.path().join("t.txt"));
+    fs::write(&owner, b"E01011A\n").unwrap();
+    fs::write(&target, b"E011\n").unwrap();
+    let service =
+        build_default_local_service(dir.path().join("schemas"), RawResolvedEncoding::Utf8).unwrap();
+    let trace = |id: &str, path: &Path| TraceValidationInput {
+        trace_id: TraceId(id.into()),
+        source: InputSource::Path(path.to_owned()),
+    };
+    let request = ValidationRequest {
+        schema_key: SchemaKey {
+            flow_id: FlowId("HISTORY-SYNTHETIC".into()),
+            version: SchemaVersion("v1".into()),
+        },
+        scope: ValidationScope::Flow(FlowValidationInput {
+            traces: vec![trace("O", &owner), trace("T", &target)],
+        }),
+        mode: ValidationMode::Full,
+        options: ValidationOptions {
+            record_length_policy: RecordLengthPolicy::StrictSkipRecord,
+            newline_policy: NewlinePolicy::AutoLfOrCrlf,
+            max_errors: None,
+        },
+    };
+    let token = CancellationToken::default();
+    let source = ResourceReferenceSource::Filesystem(&references);
+    assert!(matches!(
+        service.resource_preflight(request.clone(), source, &budget(1), &token),
+        Err(ResourcePreflightError::Schema(_))
+    ));
+    let prepare = || {
+        service
+            .historical_resource_preflight(
+                request.clone(),
+                ResourceReferenceSource::Filesystem(&references),
+                &budget(1),
+                &token,
+            )
+            .unwrap()
+    };
+    let prepared = prepare();
+    let audit = prepared.audit();
+    assert_eq!(audit.input_bytes, 13);
+    assert!(audit.input_budget_exceeded && audit.requires_confirmation());
+    assert!(matches!(
+        prepare().accept(false),
+        Err(ResourcePreflightError::ConfirmationRequired)
+    ));
+    let accepted = prepared.accept(true).unwrap();
+    assert!(accepted.audit().proceeded_over_budget);
+    accepted
+        .verify_unchanged(&service, &request, &token)
+        .unwrap();
+    // The recheck follows the historical path and still sees a replaced input.
+    fs::write(&target, b"E012\n").unwrap();
+    assert!(matches!(
+        accepted.verify_unchanged(&service, &request, &token),
+        Err(ResourcePreflightError::ChangedFile)
+    ));
+}

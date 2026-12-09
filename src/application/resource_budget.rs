@@ -2,7 +2,8 @@
 //! safety bounds. A prepared warning owns an exact request and file fingerprints;
 //! accepting it cannot authorize a different request or replaced input.
 use crate::{
-    CancellationToken, InputSource, ValidationRequest, ValidationScope, ValidationService,
+    CancellationToken, CompiledFlowSchema, InputSource, SchemaKey, SchemaResolutionError,
+    ValidationRequest, ValidationScope, ValidationService,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -13,6 +14,7 @@ use std::{
     io::{self, Read},
     num::NonZeroU64,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 /// No product default is invented. Operators configure measured budgets, with
@@ -140,6 +142,9 @@ struct CapturedFile {
 #[derive(Debug)]
 pub struct PreparedResourcePreflight {
     request: ValidationRequest,
+    // Resolution path of the schema (ordinary or historical snapshot), so the
+    // recheck resolves the same profile the preflight counted.
+    historical: bool,
     schema_hash: crate::Sha256Digest,
     working_directory: PathBuf,
     reference_roots: Vec<(PathBuf, PathBuf)>,
@@ -186,11 +191,8 @@ impl AcceptedResourcePreflight {
         if request != &self.0.request || std::env::current_dir()? != self.0.working_directory {
             return Err(ResourcePreflightError::ChangedRequest);
         }
-        let resolved = service
-            .schema_registry
-            .resolve_with_hash(&request.schema_key)
-            .map_err(|e| ResourcePreflightError::Schema(e.into()))?;
-        if resolved.schema_hash() != &self.0.schema_hash {
+        let (schema_hash, _) = service.resource_schema(&request.schema_key, self.0.historical)?;
+        if schema_hash != self.0.schema_hash {
             return Err(ResourcePreflightError::ChangedRequest);
         }
         for (named, resolved) in &self.0.reference_roots {
@@ -228,18 +230,56 @@ impl ValidationService {
         budget: &ResourceBudget,
         cancellation: &CancellationToken,
     ) -> Result<PreparedResourcePreflight, ResourcePreflightError> {
+        self.prepare_resources(request, references, budget, cancellation, false)
+    }
+    /// D09 for a historical snapshot profile (U-CAD-05): the same counting and
+    /// the same confirmation, with the schema resolved through its explicit
+    /// snapshot producer path, which the ordinary path keeps rejecting.
+    pub fn historical_resource_preflight(
+        &self,
+        request: ValidationRequest,
+        references: ResourceReferenceSource<'_>,
+        budget: &ResourceBudget,
+        cancellation: &CancellationToken,
+    ) -> Result<PreparedResourcePreflight, ResourcePreflightError> {
+        self.prepare_resources(request, references, budget, cancellation, true)
+    }
+    /// Hash and compiled schema of `key` through the chosen resolution path.
+    fn resource_schema(
+        &self,
+        key: &SchemaKey,
+        historical: bool,
+    ) -> Result<(crate::Sha256Digest, Arc<CompiledFlowSchema>), ResourcePreflightError> {
+        let schema = |e: SchemaResolutionError| ResourcePreflightError::Schema(e.into());
+        Ok(if historical {
+            let resolved = self
+                .schema_registry
+                .resolve_historical_snapshot(key)
+                .map_err(schema)?;
+            (resolved.schema_hash().clone(), resolved.schema().clone())
+        } else {
+            let resolved = self
+                .schema_registry
+                .resolve_with_hash(key)
+                .map_err(schema)?;
+            (resolved.schema_hash().clone(), resolved.schema().clone())
+        })
+    }
+    fn prepare_resources(
+        &self,
+        request: ValidationRequest,
+        references: ResourceReferenceSource<'_>,
+        budget: &ResourceBudget,
+        cancellation: &CancellationToken,
+        historical: bool,
+    ) -> Result<PreparedResourcePreflight, ResourcePreflightError> {
         budget.check()?;
         if cancellation.is_cancelled() {
             return Err(ResourcePreflightError::Cancelled);
         }
-        let resolved = self
-            .schema_registry
-            .resolve_with_hash(&request.schema_key)
-            .map_err(|e| ResourcePreflightError::Schema(e.into()))?;
-        crate::reference_data::filesystem::validate_bindings(
-            resolved.schema().required_reference_data(),
-        )
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let (schema_hash, schema) = self.resource_schema(&request.schema_key, historical)?;
+        crate::reference_data::filesystem::validate_bindings(schema.required_reference_data())
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let inputs = match &request.scope {
             ValidationScope::Trace(input) => std::slice::from_ref(input),
             ValidationScope::Flow(flow) => flow.traces.as_slice(),
@@ -269,7 +309,7 @@ impl ValidationService {
                 reference_root: None,
             });
         }
-        for binding in resolved.schema().required_reference_data() {
+        for binding in schema.required_reference_data() {
             match &references {
                 ResourceReferenceSource::Filesystem(root) => {
                     let named_root = absolute(root)?;
@@ -316,7 +356,8 @@ impl ValidationService {
             .is_some_and(|n| audit.reference_bytes > n.get());
         Ok(PreparedResourcePreflight {
             request,
-            schema_hash: resolved.schema_hash().clone(),
+            historical,
+            schema_hash,
             working_directory: std::env::current_dir()?,
             reference_roots,
             files,

@@ -18,7 +18,9 @@
 //!   never an input (`Configuration::history_run`), and no path, record value
 //!   or correlation value crosses the IPC;
 //! - the run occupies the single validation slot of the instance (`Jobs`),
-//!   with its progress, cancellation and report; key and archive cannot
+//!   with its D09 gate, progress, cancellation and report; it is active until
+//!   that job is terminal, whether or not the worker reached the historical
+//!   body (a cancel before it ends the job too), and key and archive cannot
 //!   change while it is active;
 //! - a `Validated` preview is published in the candidate slot and waits for
 //!   the operator; abandon, cancel and app close cancel the preview. An
@@ -203,7 +205,6 @@ impl Inputs {
 /// What the worker reports, read by `history_run_state`.
 #[derive(Default)]
 pub(crate) struct Facts {
-    finished: bool,
     awaiting: bool,
     /// Evaluation facts, once the input was evaluated.
     outcome: Option<Value>,
@@ -217,7 +218,10 @@ pub(crate) struct Facts {
 
 /// The current historical run of the instance.
 pub(crate) struct Current {
-    run: Value,
+    run: jobs::RunRef,
+    /// Terminal outcome of its job, as `validation_state` reports it, kept
+    /// once seen: the job may be replaced by a later run.
+    terminal: Option<Value>,
     archive_ref: String,
     scope: String,
     period: (u16, u8),
@@ -225,8 +229,15 @@ pub(crate) struct Current {
     facts: Arc<Mutex<Facts>>,
 }
 impl Current {
+    /// Active until its job is terminal (`observe`).
     pub(crate) fn active(&self) -> bool {
-        self.facts.lock().map_or(true, |f| !f.finished)
+        self.terminal.is_none()
+    }
+    /// Records the terminal of the run's job once `Jobs` has joined it.
+    pub(crate) fn observe(&mut self, jobs: &mut jobs::Jobs) {
+        if self.terminal.is_none() {
+            self.terminal = jobs.terminal(&self.run);
+        }
     }
     /// Moves what the run left open into `origins`, once, while the archive
     /// it ran on is still the verified one.
@@ -257,15 +268,15 @@ impl Current {
     }
     pub(crate) fn dto(&self) -> Result<Value, ErrorCode> {
         let facts = self.facts.lock().map_err(|_| ErrorCode::TechnicalFailure)?;
-        let phase = match (facts.finished, facts.awaiting) {
-            (true, _) => "finished",
-            (false, true) => "awaiting_decision",
-            (false, false) => "running",
+        let phase = match (&self.terminal, facts.awaiting) {
+            (Some(_), _) => "finished",
+            (None, true) => "awaiting_decision",
+            (None, false) => "running",
         };
         Ok(
-            json!({"schemaVersion":1,"run":self.run,"archive_ref":self.archive_ref,
+            json!({"schemaVersion":1,"run":self.run.dto(),"archive_ref":self.archive_ref,
             "phase":phase,"rejection":facts.rejection,"outcome":facts.outcome,
-            "decision":facts.decision}),
+            "decision":facts.decision,"terminal":self.terminal}),
         )
     }
 }
@@ -307,30 +318,29 @@ impl Launch {
         scope: String,
         period: (u16, u8),
         absent: Vec<TraceId>,
-    ) -> (Work, impl FnOnce(Value) -> Current) {
+    ) -> (Work, impl FnOnce(jobs::RunRef) -> Current) {
         let facts = Arc::new(Mutex::new(Facts::default()));
         let shared = facts.clone();
-        let trace_ids = scope_traces(&self.intent);
         let absent_traces = absent.clone();
-        let work: Work = Box::new(move |observer, token, root, _| {
+        let work: Work = Box::new(move |observer, token, root, accepted| {
             let result = execute(
                 &self,
                 &shared,
-                &trace_ids,
                 &absent_traces,
                 observer,
                 token,
                 root,
+                accepted,
             );
             if let Ok(mut facts) = shared.lock() {
                 facts.awaiting = false;
-                facts.finished = true;
             }
             result
         });
         let archive_ref = archive_ref.to_owned();
         (work, move |run| Current {
             run,
+            terminal: None,
             archive_ref,
             scope,
             period,
@@ -460,11 +470,11 @@ fn decision(decisions: &DecisionReceiver, token: &CancellationToken) -> &'static
 fn execute(
     launch: &Launch,
     facts: &Mutex<Facts>,
-    traces: &[TraceId],
     absent: &[TraceId],
     observer: &mut dyn ProgressObserver,
     token: &CancellationToken,
     spool_root: Option<&std::path::Path>,
+    accepted: Option<&AcceptedResourcePreflight>,
 ) -> WorkerResult {
     let failed = |reason: Option<&'static str>| {
         if let Ok(mut facts) = facts.lock() {
@@ -480,6 +490,16 @@ fn execute(
     let (references, captured) = jobs::capturing(launch.references.clone());
     let validation =
         ValidationService::new(registry).with_reference_data(references, launch.policy);
+    // D09, as `execute_in`: the accepted preflight must still describe these
+    // exact files and request (resolved on the historical path) right before
+    // the validator opens them.
+    if let Some(accepted) = accepted {
+        match accepted.verify_unchanged(&validation, &intent.request, token) {
+            Ok(()) => {}
+            Err(ResourcePreflightError::Cancelled) => return Ok(Completion::NotStarted),
+            Err(_) => return Err(ErrorCode::TechnicalFailure),
+        }
+    }
     let repository = &*launch.repository;
     let service = HistoricalValidationService::new(&validation, repository, repository.protector());
     let request = HistoricalSnapshotValidationRequest {
@@ -525,7 +545,12 @@ fn execute(
         Err(_) if cancelled => return Ok(Completion::NotStarted),
         Err(code) => return Err(code),
     };
-    let dto = outcome_dto(&outcome, traces, absent, missing.len());
+    let dto = outcome_dto(
+        &outcome,
+        &scope_traces(&launch.intent),
+        absent,
+        missing.len(),
+    );
     {
         let mut facts = facts.lock().map_err(|_| ErrorCode::TechnicalFailure)?;
         facts.outcome = Some(dto);

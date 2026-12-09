@@ -18,6 +18,8 @@ const admissible = { schemaVersion: 1, approvable: true, status: "completed_vali
   candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
 const partial = { ...admissible, approvable: false, completeness: "partial", unknown_evaluations: "3", missing_origins: "2", candidate: null,
   traces: [...admissible.traces, { schemaVersion: 1, trace_id: "B1", presence: "absent", records: null }] };
+const valid = { schemaVersion: 1, kind: "validation", status: "completed_valid", completeness: "complete", truncated: false, report_available: true };
+const technical = { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
 const parameters = [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text" }, { schemaVersion: 1, parameter_id: "year", value_kind: "integer" }];
 const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1", crlf: "0", lone_cr: "0", reached_eof: true };
 const base = {
@@ -25,7 +27,7 @@ const base = {
   keyId: "synthetic-key", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
   schemaRef: "i_schema_0", parameters, traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,
-  run: null, candidate: null, origins: null, omissions: null, message: null, pending: false,
+  run: null, gate: null, candidate: null, origins: null, omissions: null, message: null, pending: false,
 };
 const actions = new Proxy({}, { get: () => () => {} });
 const render = model => renderToStaticMarkup(createElement(HistoryView, { model: { ...base, ...model }, actions }));
@@ -45,7 +47,7 @@ test("the reference policy has no default and gates the start", () => {
 });
 
 test("an admissible candidate is shown exactly and only abandon is offered", () => {
-  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null }, candidate });
+  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, terminal: null }, candidate });
   assert.match(html, /Candidato ammissibile/);
   assert.match(html, /<dt>Inseriti<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Invariati<\/dt><dd>4<\/dd>/);
@@ -60,22 +62,53 @@ test("an admissible candidate is shown exactly and only abandon is offered", () 
 });
 
 test("an inadmissible outcome says why, from Rust's facts, and offers no decision", () => {
-  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: partial, decision: null } });
+  const html = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: partial, decision: null, terminal: valid } });
   assert.match(html, /Non approvabile/);
   for (const fact of ["La run è parziale.", "Tracciati assenti: B1.", "Valutazioni Unknown: 3.", "Eventi senza origine: 2."]) assert.ok(html.includes(fact), fact);
   assert.doesNotMatch(html, /Candidato ammissibile|Abbandona candidato/);
   assert.match(html, /<td>B1<\/td><td><span[^>]*>Assente<\/span><\/td><td>—<\/td>/);
   // The verdict is the core's flag, not a completeness the view infers.
   const complete = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null,
-    outcome: { ...admissible, approvable: false, candidate: null, missing_origins: "1" }, decision: null } });
+    outcome: { ...admissible, approvable: false, candidate: null, missing_origins: "1" }, decision: null, terminal: valid } });
   assert.match(complete, /Non approvabile/);
   assert.doesNotMatch(complete, /Candidato ammissibile/);
   assert.ok(complete.includes("Eventi senza origine: 1."));
-  const failed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: "generation_conflict", outcome: null, decision: null } });
+  const failed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: "generation_conflict", outcome: null, decision: null, terminal: technical } });
   assert.match(failed, /role="alert"[^>]*>L’archivio è cambiato durante la run/);
-  const closed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: admissible, decision: "abandoned" } });
+  // The specific rejection says more than the generic technical end.
+  assert.doesNotMatch(failed, /La run si è fermata/);
+  const closed = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: admissible, decision: "abandoned", terminal: valid } });
   assert.match(closed, /Candidato abbandonato: l’archivio non è stato modificato\./);
   assert.doesNotMatch(closed, /Abbandona candidato/);
+});
+
+test("a job that ended without facts says so, never as an empty panel", () => {
+  // R1-03: Strict without full reference evidence, a technical end.
+  const ended = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome: null, decision: null };
+  const html = render({ run: { ...ended, terminal: technical } });
+  assert.match(html, /role="alert"[^>]*>La run si è fermata per un errore tecnico: nessun esito e nessun candidato\./);
+  assert.ok(html.includes("Con la politica «Rigorosa» succede anche quando le evidenze di riferimento non sono complete."));
+  assert.ok(html.includes("Il report precedente, se c’è, resta in Risultati."));
+  assert.doesNotMatch(html, /Candidato ammissibile|Non approvabile|Abbandona candidato/);
+  // R1-01: cancelled before the evaluation.
+  const cancelled = render({ run: { ...ended, terminal: { schemaVersion: 1, kind: "not_started", reason: "cancelled" } } });
+  assert.match(cancelled, /role="status"[^>]*>Run annullata prima della valutazione: nessun esito e nessun candidato\./);
+  // An evaluation that reached the core carries its facts, not the generic text.
+  assert.doesNotMatch(render({ run: { ...ended, outcome: partial, terminal: valid } }), /La run si è fermata|Run annullata/);
+});
+
+test("an over-budget historical run asks the D09 choice, with Rust's counters", () => {
+  // R1-02: the worker waits at the gate before any evaluation.
+  const running = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "running", rejection: null, outcome: null, decision: null, terminal: null };
+  const audit = { schemaVersion: 1, input_bytes: "12", reference_bytes: "0", missing_reference_files: "0", input_budget: "1", reference_budget: "1",
+    input_budget_exceeded: true, reference_budget_exceeded: false };
+  const gate = { schemaVersion: 1, run, state: "confirmation_required", audit, confirmation_ref: "g".repeat(32) };
+  const html = render({ run: running, gate });
+  assert.match(html, /<dialog[^>]*aria-labelledby="budget-title"/);
+  assert.ok(buttons(html).includes("Annulla") && buttons(html).includes("Procedi comunque"));
+  assert.match(html, /<dt>Input<\/dt><dd>12 byte \(soglia 1 byte\), superata<\/dd>/);
+  // Decided or within budget: no dialog.
+  assert.doesNotMatch(render({ run: running, gate: { ...gate, state: "proceeded", confirmation_ref: null } }), /<dialog/);
 });
 
 test("absent traces ask PROCEED and origins are cited by references only", () => {
@@ -113,5 +146,5 @@ test("form syntax is checked next to the field; domains stay Rust's", () => {
     traces: [{ schemaVersion: 1, trace_id: "A", input: null }], policy: "strict" }), "Scegli almeno un file di input.");
   assert.deepEqual(blockingFacts({ ...admissible, approvable: false, candidate: null }), ["Il core non ha prodotto un candidato per questa run."]);
   assert.equal(runActive(null), false);
-  assert.equal(runActive({ schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null }), true);
+  assert.equal(runActive({ schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible, decision: null, terminal: null }), true);
 });

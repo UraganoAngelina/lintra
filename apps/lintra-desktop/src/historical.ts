@@ -3,7 +3,7 @@
 // `approvable` is the core's verdict (only a Preview is a candidate); the
 // reasons listed next to a non-approvable outcome only restate facts Rust
 // reported, so the operator sees why without React inventing a rule.
-import type { HistoryDecision, HistoryOutcome, HistoryRunState, ReferencePolicy } from "./ipc";
+import type { HistoryDecision, HistoryOutcome, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
 
 /** Rejections of key, archive, namespace, start, run and attestation, in Italian. */
 const REJECTIONS: Record<string, string> = {
@@ -101,6 +101,16 @@ export const DECISIONS: Record<HistoryDecision, string> = {
   cancelled: "Run chiusa senza decisione: l’archivio non è stato modificato.",
   approval_unavailable: "Approvazione non disponibile in questa versione: il candidato è stato chiuso senza scrivere.",
 };
+
+/** The job's terminal when it is not an evaluation: technical failure or a
+ * run that never reached the evaluation. Never a result or a candidate. */
+export function terminalText(terminal: RunOutcome): { text: string; alert: boolean } | null {
+  if (terminal.kind === "technical_failure") return { alert: true, text: "La run si è fermata per un errore tecnico: "
+    + "nessun esito e nessun candidato. Con la politica «Rigorosa» succede anche quando le evidenze di riferimento non sono complete. "
+    + "Il report precedente, se c’è, resta in Risultati." };
+  if (terminal.kind === "not_started") return { alert: false, text: "Run annullata prima della valutazione: nessun esito e nessun candidato." };
+  return null;
+}
 
 export const STATUS_LABELS: Record<HistoryOutcome["status"], string> = {
   completed_valid: "Nessuna violazione",

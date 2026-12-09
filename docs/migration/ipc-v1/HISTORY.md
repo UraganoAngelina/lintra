@@ -370,13 +370,25 @@ quest'ordine:
 5. se mancano tracce senza il consenso PROCEED per esattamente quelle
    tracce, pubblica le omissioni (U-CAD-04) e risponde `rejection:
    "consent_required"` senza avviare nulla;
-6. avvia il worker nello slot di validazione unico dell'istanza (`Jobs`):
-   progresso, annullamento, ack e report come la validazione ordinaria.
+6. legge il budget soft D09 (`resource-budget.json`) come all'avvio
+   ordinario: un file non valido è `IPC_INVALID_STATE` e non avvia nulla;
+7. avvia il worker nello slot di validazione unico dell'istanza (`Jobs`):
+   gate D09, progresso, annullamento, ack e report come la validazione
+   ordinaria.
 
 ```json
 {"schemaVersion":1,"run":{"schemaVersion":1,"instance_id":"…","run_id":"2"},"rejection":null}
 {"schemaVersion":1,"run":null,"rejection":"consent_required"}
 ```
+
+Con un budget configurato il worker conta prima gli stessi input e
+reference della richiesta, con lo schema risolto sul percorso storico
+(`historical_resource_preflight` nel core); oltre soglia attende la scelta
+esplicita (`validation_budget`, `validation_budget_decide`) legata alla run;
+la sezione «Storico» la chiede con lo stesso dialogo dell'analisi ordinaria.
+Un rifiuto chiude il job `not_started`. Subito prima della lettura,
+`verify_unchanged` ricontrolla file, richiesta e hash dello schema sullo
+stesso percorso: un file cambiato chiude il job come errore tecnico.
 
 Il worker esegue `validate_snapshot_with_missing_origins` sull'archivio
 verificato dal preflight, con attestazioni e consenso dello stesso scope.
@@ -399,11 +411,20 @@ campi `null` se non ce n'è:
   "candidate":{"schemaVersion":1,"state":"validated",
    "audit":{"schemaVersion":1,"inserted":"1","updated":"0","disappeared":"0","reactivated":"0","unchanged":"4"},
    "origins":[]}},
- "decision":null}
+ "decision":null,"terminal":null}
 ```
 
-- `phase`: `running`, `awaiting_decision` (preview in attesta della
-  decisione) o `finished`.
+- `phase`: `running`, `awaiting_decision` (preview in attesa della
+  decisione) o `finished`. La run finisce con il suo job: `finished`
+  esattamente quando `terminal` non è `null`, anche se il worker non ha
+  raggiunto la valutazione (annullamento prima dell'avvio o al gate D09,
+  budget rifiutato).
+- `terminal`: l'esito terminale del job nella forma di `outcome` di
+  `validation_state` (`validation`, `technical_failure`, `not_started`).
+  Resta anche dopo l'ack e dopo un'altra run nello slot. Con la politica
+  `strict` e le evidenze di riferimento incomplete l'esito è
+  `technical_failure`, con `rejection`, `outcome` e `decision` a `null`;
+  la sezione «Storico» lo mostra come avviso e il report precedente resta.
 - `rejection`: un errore del core dopo l'avvio, con i motivi del preflight
   più `generation_conflict`; il job termina come errore tecnico.
 - `outcome`: fatti aggregati della run, mai record o valori. `approvable` è
@@ -419,11 +440,13 @@ campi `null` se non ce n'è:
 
 Il client rifiuta come `IPC_INVALID_MESSAGE` una risposta in cui
 `approvable` e `candidate` non concordano, una decisione senza candidato o
-prima della fine, un `awaiting_decision` senza candidato.
+prima della fine, un `awaiting_decision` senza candidato, un `finished`
+senza `terminal` o un `terminal` prima della fine.
 
 **Ciclo di vita.** Il job della run va confermato con
 `validation_acknowledge` come una validazione ordinaria, prima di un nuovo
-avvio. Mentre la preview attende una decisione lo stadio del job è
+avvio. La run resta attiva finché il suo job non è terminale; da quel
+momento chiave e archivio si possono cambiare di nuovo. Mentre la preview attende una decisione lo stadio del job è
 `finalizing`: `validation_cancel` risponde `too_late`, e la run si chiude
 abbandonando il candidato. Con una run attiva, la scelta di chiave e
 archivio è `IPC_BUSY`. Il report della run è quello ordinario, pubblicato al
@@ -433,7 +456,7 @@ termine (dopo la decisione, per una preview).
 | --- | --- |
 | Campo mancante o in più, policy sconosciuta, valori duplicati o oltre 32, testo vuoto o con controlli | `IPC_INVALID_MESSAGE` |
 | `schema_ref` o `trace_id` sconosciuti, `archive_ref` diverso dall'archivio verificato | `IPC_STALE_CONTEXT` |
-| Nessun input, input che è la chiave, schema senza profilo in `history_input_choose` o all'avvio, job precedente terminato ma non confermato | `IPC_INVALID_STATE` |
+| Nessun input, input che è la chiave, schema senza profilo in `history_input_choose` o all'avvio, job precedente terminato ma non confermato, `resource-budget.json` non valido | `IPC_INVALID_STATE` |
 | Run storica o validazione ancora in corso | `IPC_BUSY` |
 | Input non più leggibile, dialogo nativo fallito | `IPC_TECHNICAL_FAILURE` |
 

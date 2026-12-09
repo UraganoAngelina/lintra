@@ -269,10 +269,13 @@ const facts = { schemaVersion: 1, approvable: true, status: "completed_valid", c
   unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0",
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", records: "1" }],
   candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
-const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null };
+const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null, terminal: null };
+const valid = { schemaVersion: 1, kind: "validation", status: "completed_valid", completeness: "complete", truncated: false, report_available: true };
+const technical = { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
+const notStarted = { schemaVersion: 1, kind: "not_started", reason: "cancelled" };
 const partial = { ...facts, approvable: false, completeness: "partial", unknown_evaluations: "3", candidate: null,
   traces: [...facts.traces, { schemaVersion: 1, trace_id: "B1", presence: "absent", records: null }] };
-const idle = { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null };
+const idle = { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, terminal: null };
 
 test("run requests name traces and values, never paths", async () => {
   mock(traceList, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
@@ -304,12 +307,17 @@ test("the run state carries the core's gating and nothing else", async () => {
   const replay = { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, state: "already_committed" } } };
   mock(replay); assert.equal((await historyRunState()).outcome.candidate.state, "already_committed");
   for (const decision of ["abandoned", "cancelled", "approval_unavailable"]) {
-    mock({ ...awaiting, phase: "finished", decision }); assert.equal((await historyRunState()).decision, decision);
+    mock({ ...awaiting, phase: "finished", decision, terminal: valid }); assert.equal((await historyRunState()).decision, decision);
   }
-  const unknown = { ...awaiting, phase: "finished", outcome: partial };
+  const unknown = { ...awaiting, phase: "finished", outcome: partial, terminal: valid };
   mock(unknown); assert.equal((await historyRunState()).outcome.approvable, false);
-  const failed = { ...awaiting, phase: "finished", outcome: null, rejection: "generation_conflict" };
+  const failed = { ...awaiting, phase: "finished", outcome: null, rejection: "generation_conflict", terminal: technical };
   mock(failed); assert.equal((await historyRunState()).rejection, "generation_conflict");
+  // R1-01/R1-03: a job that ended without the historical body still ends the run.
+  for (const terminal of [technical, notStarted]) {
+    const ended = { ...awaiting, phase: "finished", outcome: null, terminal };
+    mock(ended); assert.deepEqual(await historyRunState(), ended);
+  }
   const origin = { schemaVersion: 1, year: 2025, quarter: 4, reference: "protocol-1", responsible: "synthetic-reviewer",
     evidence_sha256: sha, recorded_at: "2026-12-09T10:00:00Z" };
   const withOrigin = { ...awaiting, outcome: { ...facts, candidate: { ...facts.candidate, origins: [origin] } } };
@@ -336,14 +344,21 @@ test("run replies outside the contract are protocol errors", async () => {
   for (const bad of [
     // Only a core Preview is a candidate, and only a candidate is approvable.
     { ...awaiting, outcome: { ...facts, candidate: null } },
-    { ...awaiting, phase: "finished", outcome: { ...partial, approvable: true } },
-    { ...awaiting, phase: "finished", outcome: { ...partial, candidate: facts.candidate } },
+    { ...awaiting, phase: "finished", outcome: { ...partial, approvable: true }, terminal: valid },
+    { ...awaiting, phase: "finished", outcome: { ...partial, candidate: facts.candidate }, terminal: valid },
+    // Finished exactly when the job is terminal, with a terminal of the job's own shape.
+    { ...awaiting, phase: "finished", outcome: partial },
+    { ...awaiting, terminal: valid },
+    { ...awaiting, phase: "running", outcome: null, terminal: notStarted },
+    { ...awaiting, phase: "finished", outcome: null, terminal: { ...technical, error: { ...technical.error, code: "E_X" } } },
+    { ...awaiting, phase: "finished", outcome: null, terminal: { ...notStarted, reason: "declined" } },
+    { ...idle, terminal: technical },
     // A decision ends a finished preview; nothing awaits one without a candidate.
     { ...awaiting, decision: "abandoned" },
-    { ...awaiting, phase: "finished", outcome: partial, decision: "abandoned" },
+    { ...awaiting, phase: "finished", outcome: partial, decision: "abandoned", terminal: valid },
     { ...awaiting, phase: "running", outcome: null, decision: "cancelled" },
     { ...awaiting, decision: "approved" },
-    { ...awaiting, phase: "finished", outcome: { ...partial, traces: [{ ...partial.traces[1], records: "4" }] } },
+    { ...awaiting, phase: "finished", outcome: { ...partial, traces: [{ ...partial.traces[1], records: "4" }] }, terminal: valid },
     { ...awaiting, outcome: { ...facts, unknown_evaluations: 3 } },
     { ...awaiting, outcome: { ...facts, traces: [] } },
     { ...awaiting, outcome: { ...facts, records: [] } },

@@ -10,13 +10,14 @@ import {
   IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyRunStart, historyRunState, historyRunTraces,
-  validationAcknowledge, validationCancel, validationState,
-  type CatalogPage, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
+  validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
+  type BudgetGate, type CatalogPage, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
   type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
   type ReferencePolicy, type RunRef, type SchemaDescriptor,
 } from "./ipc";
-import { DECISIONS, POLICIES, STATUS_LABELS, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive } from "./historical";
+import { DECISIONS, POLICIES, STATUS_LABELS, attestProblem, blockingFacts, identifierProblem, rejectionText, runActive, terminalText } from "./historical";
 import { POLL_MS } from "./run";
+import { BudgetDialog } from "./RunPanel";
 import { Badge, Button, Card } from "./ui";
 
 /** Everything the section shows; each value is a DTO Rust returned or text the operator typed. */
@@ -36,6 +37,8 @@ export type HistoryModel = {
   policy: ReferencePolicy | null;
   startRejection: string | null;
   run: HistoryRunState | null;
+  /** D09 gate of the running run, as Rust reports it (R1-02). */
+  gate: BudgetGate | null;
   candidate: HistoryCandidate | null;
   origins: OriginsPage | null;
   omissions: Omissions | null;
@@ -56,6 +59,7 @@ export type HistoryActions = {
   setPolicy: (policy: ReferencePolicy) => void;
   start: () => void;
   interrupt: () => void;
+  decideBudget: (decision: "proceed" | "cancel") => void;
   abandon: () => void;
   moreOrigins: (offset: string) => void;
   attest: (origin: MissingOrigin, form: AttestForm) => void;
@@ -67,7 +71,7 @@ export type AttestForm = { year: string; quarter: string; reference: string; res
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
   archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
-  values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, candidate: null,
+  values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
   origins: null, omissions: null, message: null, pending: false,
 };
 const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}:${run.run_id}`;
@@ -127,20 +131,21 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const state = await historyRunState();
       if (!alive) return;
       const update: Partial<HistoryModel> = { run: state };
+      // The worker counts the inputs before the evaluation; over the soft
+      // budget it waits for the operator's explicit choice (D09).
+      if (state.phase === "running" && state.run !== null) update.gate = await validationBudget(state.run);
       if (state.phase === "awaiting_decision" && current.current.candidate?.candidate == null) update.candidate = await historyCandidateState();
-      if (state.phase === "finished" && state.run !== null && runKey(state.run) === runKey(polled)) {
-        let snapshot: Awaited<ReturnType<typeof validationState>> | null = null;
-        try { snapshot = await validationState(state.run); }
+      // Finished means the job is terminal (Rust ties the two): acknowledge it
+      // so the slot is free for the next run, ordinary or historical.
+      if (state.phase === "finished" && state.run !== null && state.terminal !== null && runKey(state.run) === runKey(polled)) {
+        try { await validationAcknowledge(state.run); }
         catch (reason) {
-          // Acknowledged before a reload of the page: the job is no longer Rust's current one.
+          // Acknowledged before a reload of the page, or replaced since.
           if (!(reason instanceof IpcError && reason.code === "IPC_STALE_CONTEXT")) throw reason;
         }
-        if (snapshot === null || snapshot.state === "terminal") {
-          if (snapshot !== null) await validationAcknowledge(state.run);
-          acknowledged.current = runKey(state.run);
-          if (snapshot?.outcome?.kind === "validation" && snapshot.outcome.report_available) report.current(state.run);
-          Object.assign(update, { candidate: null }, await listing(state.archive_ref));
-        }
+        acknowledged.current = runKey(state.run);
+        if (state.terminal.kind === "validation" && state.terminal.report_available) report.current(state.run);
+        Object.assign(update, { candidate: null }, await listing(state.archive_ref));
       }
       if (alive) patch(update);
       return acknowledged.current !== runKey(polled);
@@ -190,13 +195,19 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
         const listed = started.rejection === "consent_required" ? await listing(archive) : {};
         return { ...listed, policy: null, startRejection: started.rejection, message: { text: rejectionText(started.rejection), alert: true } };
       }
-      return { policy: null, startRejection: null, candidate: null, run: await historyRunState() };
+      return { policy: null, startRejection: null, candidate: null, gate: null, run: await historyRunState() };
     }),
     interrupt: () => request(async () => {
       const run = current.current.run?.run;
       if (run == null) return;
       const answer = await validationCancel(run);
       if (answer === "too_late") return { message: { text: "La run attende una decisione: per chiuderla abbandona il candidato.", alert: false } };
+    }),
+    decideBudget: decision => request(async () => {
+      const gate = current.current.gate;
+      if (gate === null || gate.confirmation_ref === null) return;
+      await validationBudgetDecide(gate.run, gate.confirmation_ref, decision);
+      return { gate: await validationBudget(gate.run) };
     }),
     abandon: () => request(async () => {
       const shown = current.current.candidate;
@@ -383,6 +394,9 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
       </Card>}
     </div>
 
+    {model.run?.phase === "running" && model.gate?.state === "confirmation_required" &&
+      <BudgetDialog gate={model.gate} deciding={model.pending} onDecide={actions.decideBudget} />}
+
     <div className="history-detail">
       <RunPanel model={model} onAbandon={actions.abandon} />
       <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
@@ -406,10 +420,13 @@ function RunPanel({ model, onAbandon }: { model: HistoryModel; onAbandon: () => 
   const outcome = run.outcome;
   const review = model.candidate?.review ?? null;
   const awaiting = run.phase === "awaiting_decision";
+  // The job's own end when it left no facts of its own (a specific rejection says more).
+  const ended = run.terminal === null || run.rejection !== null ? null : terminalText(run.terminal);
   return <Card className="history-card" aria-labelledby="history-run">
     <h2 id="history-run">Esito della run</h2>
     {run.phase === "running" && <><p role="status">Run in corso…</p><progress aria-label="Run storica in corso" /></>}
     {run.rejection && <p role="alert" className="selection-status">{rejectionText(run.rejection)}</p>}
+    {ended && <p role={ended.alert ? "alert" : "status"} className="selection-status">{ended.text}</p>}
     {outcome && <>
       <p className="history-verdict">
         {outcome.approvable ? <Badge tone="success">Candidato ammissibile</Badge> : <Badge tone="error">Non approvabile</Badge>}

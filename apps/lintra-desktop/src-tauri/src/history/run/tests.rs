@@ -99,6 +99,64 @@ impl Harness {
     fn synthetic() -> Self {
         Self::new(&history_schema::raw(), "HISTORY-SYNTHETIC", "v1")
     }
+    /// The same instance with a D09 budget file of `bytes` per measure.
+    fn with_budget(self, bytes: u64) -> (Self, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(crate::budget::FILE_NAME),
+            format!(
+                r#"{{"version":1,"measurement_source":"synthetic test oracle","input_bytes":{bytes},"reference_bytes":{bytes}}}"#
+            ),
+        )
+        .unwrap();
+        let config = self
+            .config
+            .with_budget_directory(Some(dir.path().to_owned()));
+        (Self { config, ..self }, dir)
+    }
+    fn job(&mut self, request: JobRequest) -> Result<Value, ErrorCode> {
+        let bytes = self.config.job(request, "j")?;
+        Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+    }
+    /// Starts and returns the run reference.
+    fn start_run(&mut self) -> jobs::RunRef {
+        jobs::RunRef::decode(&self.start().unwrap()["run"]).unwrap()
+    }
+    /// The D09 warning of `run`; the worker waits there, before `Work`.
+    fn warned(&mut self, run: &jobs::RunRef) -> Value {
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        loop {
+            let gate = self.job(JobRequest::Budget { run: run.clone() }).unwrap();
+            if gate["state"] == "confirmation_required" {
+                return gate;
+            }
+            assert!(std::time::Instant::now() < deadline, "{gate}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    fn decide_budget(&mut self, run: &jobs::RunRef, warned: &Value, proceed: bool) {
+        let handle = warned["confirmation_ref"].as_str().unwrap().to_owned();
+        self.job(JobRequest::Decide {
+            run: run.clone(),
+            handle,
+            proceed,
+        })
+        .unwrap();
+    }
+    /// Abandons the candidate the slot shows.
+    fn abandon(&mut self) {
+        let slot = self
+            .candidate(HistoryRequest::State { candidate: None })
+            .unwrap();
+        let candidate = crate::history::CandidateRef::decode(&slot["candidate"]).unwrap();
+        let confirmation = slot["review"]["confirmation"].as_str().unwrap().to_owned();
+        self.candidate(HistoryRequest::Decide {
+            candidate,
+            confirmation,
+            decision: Decision::Abandon,
+        })
+        .unwrap();
+    }
 
     fn run(&mut self, operation: &str, payload: Value) -> Result<Value, ErrorCode> {
         let request = RunRequest::decode(operation, payload.as_object().unwrap())?;
@@ -593,15 +651,116 @@ fn the_reference_policy_is_the_operators_choice() {
     for trace in &traces {
         h.choose(trace, b"X\n").unwrap();
     }
-    h.start_with("501", "strict").unwrap();
-    h.wait("finished");
-    assert_eq!(h.terminal()["outcome"]["kind"], "technical_failure");
     h.start_with("501", "continue_with_available_evidence")
         .unwrap();
     let state = h.wait("finished");
     assert_eq!(state["outcome"]["approvable"], false, "{state}");
     assert_eq!(state["outcome"]["reference_completeness"], "partial");
-    assert_eq!(h.terminal()["outcome"]["kind"], "validation");
+    assert_eq!(state["terminal"]["kind"], "validation");
+    let job = h.terminal();
+    assert_eq!(job["outcome"]["kind"], "validation");
+    let previous = h.config.published_run().unwrap();
+    // R1-03: Strict without the evidence is a technical failure the run
+    // state carries (no outcome, no candidate), and the earlier report stays.
+    h.start_with("501", "strict").unwrap();
+    let state = h.wait("finished");
+    assert_eq!(state["terminal"]["kind"], "technical_failure", "{state}");
+    assert_eq!(state["terminal"]["error"]["code"], "IPC_TECHNICAL_FAILURE");
+    assert_eq!(state["outcome"], Value::Null);
+    assert_eq!(state["decision"], Value::Null);
+    assert_eq!(h.terminal()["outcome"]["kind"], "technical_failure");
+    assert_eq!(h.config.published_run(), Some(previous));
+    // Acknowledged and replaced, the terminal the state showed is kept.
+    assert_eq!(h.state()["terminal"]["kind"], "technical_failure");
+}
+
+#[test]
+fn a_cancel_before_the_historical_body_ends_the_run() {
+    // R1-01: the D09 warning holds the worker before `Work`, so a cancel in
+    // that window is deterministic; the job ends without the historical body.
+    let (mut h, _budget) = Harness::synthetic().with_budget(1);
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    let run = h.start_run();
+    h.warned(&run);
+    assert_eq!(h.state()["phase"], "running");
+    h.job(JobRequest::Cancel { run: run.clone() }).unwrap();
+    let state = h.wait("finished");
+    assert_eq!(state["terminal"]["kind"], "not_started", "{state}");
+    assert_eq!(state["outcome"], Value::Null);
+    assert_eq!(state["decision"], Value::Null);
+    // The job is closed: the archive can change again, and after the
+    // acknowledgement a new run starts.
+    let picks = Picks {
+        key: None,
+        archive: Some(h.files.archive.clone()),
+    };
+    let archive: Value = serde_json::from_slice(
+        &h.config
+            .history_preflight(PreflightRequest::ChooseArchive, "a2", &picks)
+            .unwrap(),
+    )
+    .unwrap();
+    h.archive_ref = archive["payload"]["archive"]["archive_ref"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(h.terminal()["outcome"]["kind"], "not_started");
+    let again = h.start_run();
+    assert_ne!(again, run);
+    let state = h.state();
+    assert_eq!(state["phase"], "running");
+    assert_eq!(state["terminal"], Value::Null);
+}
+
+#[test]
+fn the_soft_budget_gates_the_historical_run() {
+    // R1-02: D09 on the historical path, with the inputs of the request.
+    let (mut h, budget) = Harness::synthetic().with_budget(1);
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    // Over budget: warned before any evaluation; it runs only on the choice.
+    let run = h.start_run();
+    let warned = h.warned(&run);
+    assert_eq!(warned["audit"]["input_bytes"], "12");
+    assert_eq!(warned["audit"]["input_budget_exceeded"], true);
+    assert_eq!(h.state()["outcome"], Value::Null);
+    h.decide_budget(&run, &warned, true);
+    let state = h.wait("awaiting_decision");
+    assert_eq!(state["outcome"]["approvable"], true, "{state}");
+    assert_eq!(
+        h.job(JobRequest::Budget { run: run.clone() }).unwrap()["state"],
+        "proceeded"
+    );
+    h.abandon();
+    h.wait("finished");
+    h.terminal();
+    // Declined: nothing is evaluated and the run ends not started.
+    let run = h.start_run();
+    let warned = h.warned(&run);
+    h.decide_budget(&run, &warned, false);
+    let state = h.wait("finished");
+    assert_eq!(state["terminal"]["kind"], "not_started", "{state}");
+    assert_eq!(state["outcome"], Value::Null);
+    h.terminal();
+    // An input replaced after the confirmation is refused before reading.
+    let run = h.start_run();
+    let warned = h.warned(&run);
+    fs::write(h.files.dir.path().join("T.dat"), b"E01011B\n").unwrap();
+    h.decide_budget(&run, &warned, true);
+    let state = h.wait("finished");
+    assert_eq!(state["terminal"]["kind"], "technical_failure", "{state}");
+    assert_eq!(state["outcome"], Value::Null);
+    h.terminal();
+    // An invalid budget file blocks the start: no run, no silent skip.
+    fs::write(budget.path().join(crate::budget::FILE_NAME), b"{").unwrap();
+    assert_eq!(h.start().err(), Some(ErrorCode::InvalidState));
+    assert_eq!(
+        h.job(JobRequest::State { run: None }).unwrap()["state"],
+        "terminal"
+    );
+    // Nothing was written by any of these runs.
+    assert_eq!(h.base_generation(), Value::Null);
 }
 
 #[test]

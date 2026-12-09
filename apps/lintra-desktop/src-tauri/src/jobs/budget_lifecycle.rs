@@ -20,6 +20,7 @@ fn preflight(input: u64) -> Option<Preflight> {
     Some(Preflight {
         budget: budget(input),
         bundle: Arc::new(AnalysisBundle::builtin().unwrap()),
+        historical: false,
     })
 }
 fn payload(bytes: Result<Vec<u8>, ErrorCode>) -> Value {

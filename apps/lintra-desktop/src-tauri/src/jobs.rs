@@ -163,6 +163,9 @@ struct WorkerState {
 pub(crate) struct Preflight {
     pub(crate) budget: ResourceBudget,
     pub(crate) bundle: Arc<AnalysisBundle>,
+    /// A historical snapshot run (U-CAD-05): the schema is resolved through
+    /// the historical path, which the ordinary one rejects.
+    pub(crate) historical: bool,
 }
 
 /// Schema registry built from the captured raw schema only, as the run uses.
@@ -198,7 +201,12 @@ fn soft_budget_gate(
     set(Gate::Checking)?;
     let service = ValidationService::new(registry(intent)?);
     let prepared = match preflight.bundle.resource_references().map(|source| {
-        service.resource_preflight(intent.request.clone(), source, &preflight.budget, token)
+        let request = intent.request.clone();
+        if preflight.historical {
+            service.historical_resource_preflight(request, source, &preflight.budget, token)
+        } else {
+            service.resource_preflight(request, source, &preflight.budget, token)
+        }
     }) {
         Some(Ok(prepared)) => prepared,
         Some(Err(ResourcePreflightError::Cancelled)) => {
@@ -748,6 +756,20 @@ impl Jobs {
         self.results
             .dispatch(request, self.last_report.as_ref(), id)
     }
+    /// Terminal outcome of `run` as `validation_state` reports it, once its
+    /// worker is joined; `None` while it runs. Callers observe before every
+    /// job request, so the job cannot be replaced unseen; should it be, its
+    /// outcome is unknown here and is reported as a technical failure, never
+    /// as valid.
+    pub(crate) fn terminal(&mut self, run: &RunRef) -> Option<Value> {
+        self.refresh();
+        match &self.current {
+            Some(job) if &job.run == run => job.result.is_some().then(|| job.outcome()),
+            _ => Some(
+                json!({"schemaVersion":1,"kind":"technical_failure","error":{"schemaVersion":1,"category":"technical","code":"IPC_TECHNICAL_FAILURE"}}),
+            ),
+        }
+    }
     /// Last published report, after joining a finished worker (tests only).
     #[cfg(test)]
     pub(crate) fn published(&mut self) -> Option<(RunRef, Arc<Report>)> {
@@ -823,8 +845,8 @@ impl Jobs {
     }
     /// Run `work` on the single validation worker of the instance, with the
     /// lifecycle every run shares: one active run, acknowledgement before the
-    /// next, progress, cancellation, terminal join and report retention. The
-    /// historical run (U-CAD-05) uses it without a D09 gate. `respond`
+    /// next, D09 gate, progress, cancellation, terminal join and report
+    /// retention, for the ordinary and the historical run (U-CAD-05). `respond`
     /// builds the reply before the worker starts, so a reply that cannot be
     /// built starts nothing.
     #[allow(clippy::too_many_arguments)]
