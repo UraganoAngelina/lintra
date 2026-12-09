@@ -417,8 +417,8 @@ impl Origins {
                 let Some(path) = dialogs.evidence_document()? else {
                     return ipc::response(request_id, answer("cancelled", None));
                 };
-                let document = match read_evidence(&path, is_key) {
-                    Ok(document) => document,
+                let (document, identity) = match read_evidence(&path, is_key) {
+                    Ok(read) => read,
                     Err(reason) => {
                         return ipc::response(request_id, answer("rejected", Some(reason)));
                     }
@@ -454,7 +454,10 @@ impl Origins {
                     return ipc::response(request_id, answer("cancelled", None));
                 }
                 entry.attested = Some(attested);
-                self.documents.push(lintra::ProtectedInput::capture(&path));
+                // The identity of the file read, captured before the dialog:
+                // never the path again, which may name another file by now
+                // (Codex U-CAD-06 R2-01).
+                self.documents.push(identity);
                 answer("attested", None)
             }
         };
@@ -467,8 +470,15 @@ fn entry<'a>(run: Option<&'a mut Run>, origin_ref: &str) -> Result<&'a mut Entry
         .ok_or(ErrorCode::StaleContext)
 }
 
-/// Bytes of the evidence document, or the reason it cannot be one.
-fn read_evidence(path: &Path, is_key: &dyn Fn(&Path) -> bool) -> Result<Vec<u8>, &'static str> {
+/// Bytes of the evidence document and the identity of the file they came
+/// from, or the reason it cannot be one. The identity is captured before the
+/// open and again after the read; a path that named another file in between
+/// is refused, so the identity kept for protection (U-CAD-06 R2-01) is the
+/// document's.
+fn read_evidence(
+    path: &Path,
+    is_key: &dyn Fn(&Path) -> bool,
+) -> Result<(Vec<u8>, lintra::ProtectedInput), &'static str> {
     // Before any read: a key's bytes are never hashed against a guess.
     if is_key(path) {
         return Err("document_is_key");
@@ -484,6 +494,7 @@ fn read_evidence(path: &Path, is_key: &dyn Fn(&Path) -> bool) -> Result<Vec<u8>,
     {
         return Err("document_unavailable");
     }
+    let identity = lintra::ProtectedInput::capture(path);
     let file = std::fs::File::open(path).map_err(|_| "document_unavailable")?;
     if !file
         .metadata()
@@ -496,10 +507,13 @@ fn read_evidence(path: &Path, is_key: &dyn Fn(&Path) -> bool) -> Result<Vec<u8>,
     file.take(MAX_DOCUMENT + 1)
         .read_to_end(&mut document)
         .map_err(|_| "document_unavailable")?;
+    if lintra::ProtectedInput::capture(path) != identity {
+        return Err("document_unavailable");
+    }
     match document.len() as u64 {
         0 => Err("document_empty"),
         n if n > MAX_DOCUMENT => Err("document_too_large"),
-        _ => Ok(document),
+        _ => Ok((document, identity)),
     }
 }
 

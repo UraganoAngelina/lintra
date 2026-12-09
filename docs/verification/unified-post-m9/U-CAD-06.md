@@ -1,7 +1,7 @@
 # U-CAD-06 — Review esatta e CAS commit
 
-Data 9 dicembre 2026. Stato: **IN_REVIEW** (round 2: review 1 CHANGES_REQUESTED,
-rework sotto).
+Data 9 dicembre 2026. Stato: **IN_REVIEW** (round 3: review 1 e 2
+CHANGES_REQUESTED, rework sotto).
 Gate G-CADUI2 NOT_VERIFIED fino alla review. Prerequisiti U-CAD-05 DONE
 (chiusura `6b1ad2b`) e U-OPS-04 DONE. Branch `work/U-CAD-06` da
 `integration` `6b1ad2b`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-06`.
@@ -144,7 +144,7 @@ risultati costruiti, e la ripresa dopo `NotPublished` dal ciclo `review`
 
 ## Verifiche
 
-CI locale Linux sul sorgente finale del rework 1, con i comandi delle workflow (script
+CI locale Linux sul sorgente finale del rework 2, con i comandi delle workflow (script
 `~/.cache/lintra-u-cad-06-tmp/ci.zsh`, riepilogo `ci.summary`, log `ci-*.log`).
 
 La build npm precede i passi desktop, così il binario incorpora la GUI di
@@ -154,7 +154,7 @@ questa task.
 | --- | --- |
 | core: fmt, Clippy `-D warnings` (default e all-features), test default, all-features e no-default-features | PASS, exit 0; 1076, 1084 e 1076 test, nessun fallimento (core non modificato) |
 | Node: lint, test, build | PASS, 232/232 (227 prima della task; 231 al round 1, +1 nel rework) |
-| desktop: fmt, test release | PASS, 142 test (132 prima della task; 140 al round 1, +2 nel rework), 4 ignorati preesistenti |
+| desktop: fmt, test release | PASS, 143 test (132 prima della task; 140 al round 1, 142 al round 2, +1 nel round 3), 4 ignorati preesistenti |
 | desktop: Clippy `--all-targets -D warnings`, build release | PASS |
 | `xtask verify-artifact`, smoke nativo Wayland | PASS |
 | `verify_contract`, `verify_detail`, `verify_export`, `verify_lifecycle`, `verify_paging`, `verify_parity`, `verify_progress` | PASS |
@@ -192,6 +192,7 @@ ripristinato byte per byte (hash verificato). Script
 | 16 | R1-02: approvazione fallita che tiene il candidato obsoleto | `history.test.mjs` |
 | 17 | R1-03: decoder TS che ignora il terminale del job | `history.test.mjs` |
 | 18 | R1-03: GUI con il testo generico della fine tecnica | `history-view.test.mjs` |
+| 19 | R2-01: identità ricatturata dal percorso dopo la conferma | `the_protection_follows_the_read_document_not_its_later_path` |
 
 ## Rework round 1
 
@@ -232,6 +233,27 @@ precedente resta in Risultati. Decoder TS: `approved` solo con terminale
 generico della fine tecnica. Test `an_uncertain_or_failed_approval_ends_the_job_technically`
 (ogni esito di `settle`), più il terminale nei test di conflitto e di
 pubblicazione fallita.
+
+## Rework round 2
+
+Review Codex round 2 su `52891ef`: R1-02 e R1-03 chiusi, R1-01 parzialmente
+aperto come R2-01 (MAJOR). Verificato sul codice: fondato.
+
+**R2-01: identità catturata dopo la conferma.** `Origins` catturava il
+documento dal percorso dopo `confirm_origin`: se durante il dialogo il file
+veniva rinominato e il percorso dato a un altro file, era protetto il file
+sbagliato. Ora `read_evidence` cattura l'identità prima di aprire il
+documento e la ricontrolla dopo la lettura. Se nel frattempo il percorso
+nomina un altro file, il documento è rifiutato (`document_unavailable`).
+L'identità conservata è quella catturata alla lettura; il percorso non viene
+più riletto dopo il dialogo. Test
+`the_protection_follows_the_read_document_not_its_later_path`, sullo
+scenario di Codex: rinomina e sostituzione durante la conferma, poi
+approvazione verso il file rinominato e verso un suo hard link. Esito
+`destination_not_allowed` prima di ogni consenso, byte invariati, nessun
+commit. Mutazione 19 intercettata. Il ricontrollo dopo la lettura non ha un
+test proprio: uno scambio fra la cattura e la lettura non si provoca senza
+iniettare un guasto nella lettura.
 
 ## Limiti
 

@@ -1131,25 +1131,26 @@ fn an_uncertain_or_failed_approval_ends_the_job_technically() {
     }
 }
 
-/// Answers of the evidence picker and of the native origin confirmation.
-struct Evidence(PathBuf);
+/// Answers of the evidence picker and of the native origin confirmation,
+/// with an action run while the confirmation is open.
+struct Evidence(PathBuf, Box<dyn Fn()>);
 impl crate::history::origins::EvidenceDialogs for Evidence {
     fn evidence_document(&self) -> Result<Option<PathBuf>, ErrorCode> {
         Ok(Some(self.0.clone()))
     }
     fn confirm_origin(&self, _: &str, _: &str) -> Result<bool, ErrorCode> {
+        (self.1)();
         Ok(true)
     }
 }
 
-/// Codex U-CAD-06 R1-01: a document read to attest an origin is never an
-/// approval destination, by any name; refused before any consent, its bytes
-/// stay and nothing is committed.
-#[test]
-fn an_attested_document_is_never_an_approval_destination() {
-    const DOCUMENT: &[u8] = b"Public synthetic origin evidence, no patient data.";
+const EVIDENCE: &[u8] = b"Public synthetic origin evidence, no patient data.";
+
+/// A run leaves an origin to attest; `document` (holding EVIDENCE) attests
+/// it, `during` runs while the native confirmation is open; then a run with
+/// the initial awaits a decision on its candidate.
+fn attested_candidate(h: &mut Harness, document: &Path, during: Box<dyn Fn()>) {
     const DIGEST: &str = "0c5dc3d5700f4a8c7df921d75e45f5a68a4313553fd4f5925afc6e3fd9176f51";
-    let mut h = Harness::synthetic();
     h.choose("O", b"E01\n").unwrap();
     // T holds E01 but no initial: the run leaves the origin to attest.
     h.choose("T", b"E01012A\n").unwrap();
@@ -1161,9 +1162,7 @@ fn an_attested_document_is_never_an_approval_destination() {
         archive_ref: archive_ref.clone(),
         offset: 0,
     });
-    let dir = out(&h, "out");
-    let document = dir.join("attestation-evidence.jsonl");
-    fs::write(&document, DOCUMENT).unwrap();
+    fs::write(document, EVIDENCE).unwrap();
     let mut digest = [0u8; 32];
     for (i, byte) in digest.iter_mut().enumerate() {
         *byte = u8::from_str_radix(&DIGEST[2 * i..2 * i + 2], 16).unwrap();
@@ -1181,7 +1180,7 @@ fn an_attested_document_is_never_an_approval_destination() {
                 evidence: lintra::Sha256Digest(digest),
             },
             "o",
-            &Evidence(document.clone()),
+            &Evidence(document.to_owned(), during),
         )
         .unwrap();
     let attested = serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone();
@@ -1189,18 +1188,58 @@ fn an_attested_document_is_never_an_approval_destination() {
     h.choose("T", INITIAL).unwrap();
     h.start().unwrap();
     h.wait("awaiting_decision");
-    // The document itself and an alias through a hard link.
-    let alias = dir.join("alias.jsonl");
-    fs::hard_link(&document, &alias).unwrap();
-    for path in [document.clone(), alias] {
-        let answers = Answers::new(&[true, true, true], Some(path));
+}
+
+/// Each path is refused as approval destination before any consent; the
+/// attested bytes stay and, once abandoned, nothing was committed.
+fn refused_then_abandoned(h: &mut Harness, paths: &[PathBuf], kept: &Path) {
+    for path in paths {
+        let answers = Answers::new(&[true, true, true], Some(path.clone()));
         let reply = h.approve(&answers).unwrap();
         assert_eq!(reply["disposition"], "destination_not_allowed", "{reply}");
         assert_eq!(*answers.asked.borrow(), ["Approvare il candidato?"]);
     }
-    assert_eq!(fs::read(&document).unwrap(), DOCUMENT);
+    assert_eq!(fs::read(kept).unwrap(), EVIDENCE);
     h.abandon();
     assert_eq!(h.wait("finished")["decision"], "abandoned");
     h.terminal();
     assert_eq!(h.base_generation(), Value::Null);
+}
+
+/// Codex U-CAD-06 R1-01: a document read to attest an origin is never an
+/// approval destination, by any name; refused before any consent, its bytes
+/// stay and nothing is committed.
+#[test]
+fn an_attested_document_is_never_an_approval_destination() {
+    let mut h = Harness::synthetic();
+    let dir = out(&h, "out");
+    let document = dir.join("attestation-evidence.jsonl");
+    attested_candidate(&mut h, &document, Box::new(|| {}));
+    // The document itself and an alias through a hard link.
+    let alias = dir.join("alias.jsonl");
+    fs::hard_link(&document, &alias).unwrap();
+    refused_then_abandoned(&mut h, &[document.clone(), alias], &document);
+}
+
+/// Codex U-CAD-06 R2-01: the document is renamed and its path given to
+/// another file while the native confirmation is open. The protection
+/// follows the file that was read, not what the path names afterwards.
+#[test]
+fn the_protection_follows_the_read_document_not_its_later_path() {
+    let mut h = Harness::synthetic();
+    let dir = out(&h, "out");
+    let document = dir.join("attestation-evidence.jsonl");
+    let moved = dir.join("moved-evidence.jsonl");
+    let (from, to) = (document.clone(), moved.clone());
+    attested_candidate(
+        &mut h,
+        &document,
+        Box::new(move || {
+            fs::rename(&from, &to).unwrap();
+            fs::write(&from, b"another file").unwrap();
+        }),
+    );
+    let alias = dir.join("alias.jsonl");
+    fs::hard_link(&moved, &alias).unwrap();
+    refused_then_abandoned(&mut h, &[moved.clone(), alias], &moved);
 }

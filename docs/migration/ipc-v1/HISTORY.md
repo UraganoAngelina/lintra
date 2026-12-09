@@ -497,7 +497,9 @@ sovrascrittura. Rust, in quest'ordine e senza lock durante i dialoghi:
    dentro la cartella dell'archivio o negli spool privati, un input della
    run, un file caricato come chiave o un documento attestato in questa
    istanza, anche ritirato o di un altro archivio (`ProtectedInput`, anche
-   tramite alias o hard link);
+   tramite alias o hard link). L'identità del documento è quella del file
+   letto, catturata prima della lettura e ricontrollata dopo, mai il
+   percorso riletto dopo la conferma;
 6. valuta le destinazioni (`ReportDestinationAssessment`): se una è
    condivisa o indeterminata chiede il consenso con il testo dell'export;
 7. se un file esiste chiede la sostituzione, separatamente;
