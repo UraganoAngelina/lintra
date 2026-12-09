@@ -1,6 +1,7 @@
 # U-CAD-04 — Origini C1, omissioni e consenso
 
-Data 7 dicembre 2026. Stato: **IN_REVIEW**. Gate G-CADUI1 NOT_VERIFIED,
+Data 7 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED su
+`9762137`, integrazione autorizzata il 9 dicembre). Gate G-CADUI1 NOT_VERIFIED,
 aggregato con U-CAD-03. Prerequisito U-CAD-03 DONE (chiusura `42c000d`).
 Branch `work/U-CAD-04` da `integration` `42c000d`, worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-cad-04`.
@@ -229,6 +230,29 @@ log `r1-*.log`): tutto PASS come nella tabella «Verifiche»:
 `verify_full_contract.py` dà lo stesso FAIL preesistente. CI remota e
 Windows: NOT_RUN.
 
+## Chiusura
+
+Review Codex round 2 **APPROVED** su `9762137` (verifiche del 7 dicembre,
+rapporto completato il 9): R1-01, R1-02 e R1-03 chiusi, nessun nuovo
+BLOCKER, MAJOR o MINOR. Verifiche indipendenti di Codex: harness dei moduli
+nativi 23 PASS (regressioni NUL e FIFO comprese), `cad_history_runtime` 10
+PASS con un test prestazionale ignorato, Node `history.test.mjs` 9/9, quattro
+probe indipendenti (escaping e identità, FIFO, rinnovo di origini e consenso)
+PASS, `verify_contract.py`, `check_unified_plan.py` e `git diff --check`
+PASS.
+
+Restano:
+- NOT_VERIFIED: sostituzione ostile del documento fra il controllo del tipo
+  e l'apertura (stesso account dell'operatore; descritta nel rework, nessuna
+  eccezione di sicurezza approvata);
+- flusso run → elenco → attestazione → nuova run e pannello React, assegnati
+  a U-CAD-05; fino ad allora il registro resta vuoto in produzione;
+- `verify_full_contract.py` FAIL preesistente, fuori dalla CI e dallo scope;
+- CI remota, Windows, riproducibilità e dialoghi nativi reali NOT_RUN.
+
+Integrazione autorizzata dall'autore il 9 dicembre: fast-forward di
+`integration` da `42c000d` a `9762137`, nessun push.
+
 ## Prossima task
 
-U-CAD-05 (Preview e gating Unknown/Partial), dopo review e integrazione.
+U-CAD-05 (Preview e gating Unknown/Partial; dipende da U-CAD-04, ora DONE).
