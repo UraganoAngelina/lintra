@@ -1,0 +1,14 @@
+rustc : info: syncing channel updates for 1.99.1-x86_64-pc-windows-msvc
+In C:\Users\lintra-agent\LintraQualification\U-CAD-08\run.ps1:31 car:28
++ Step 'rust-version' $app { rustc --version; cargo --version }
++                            ~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (info: syncing c...pc-windows-msvc:String) [], Remote 
+   Exception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+info: component clippy is up to date
+info: component rustfmt is up to date
+info: downloading component rust-std
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)

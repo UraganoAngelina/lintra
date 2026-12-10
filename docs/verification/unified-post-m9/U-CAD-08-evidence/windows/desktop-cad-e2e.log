@@ -1,0 +1,18 @@
+cargo :    Compiling lintra-desktop v0.1.1-rc.5 
+(C:\Users\lintra-agent\LintraQualification\U-CAD-08\src\apps\lintra-desktop\src-tauri)
+In C:\Users\lintra-agent\LintraQualification\U-CAD-08\run.ps1:34 car:31
++ Step 'desktop-cad-e2e' $app { cargo test @D cad_e2e -- --nocapture }
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling li...ktop\src-tauri):String) [], Remote 
+   Exception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 1m 35s
+     Running unittests src\main.rs 
+(src-tauri\target\x86_64-pc-windows-msvc\release\deps\lintra_desktop-3a60a690d017045d.exe)
+
+running 1 test
+test state::cad_e2e::cad83_t1_t2_t3_two_namespaces_through_the_real_ipc ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 149 filtered out; finished in 3.06s
+

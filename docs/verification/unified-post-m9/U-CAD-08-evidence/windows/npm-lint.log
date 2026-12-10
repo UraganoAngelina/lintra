@@ -1,0 +1,4 @@
+
+> lintra-desktop@0.1.1-rc.5 lint
+> tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
+

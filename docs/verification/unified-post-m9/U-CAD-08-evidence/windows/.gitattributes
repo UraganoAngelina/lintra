@@ -1,0 +1,2 @@
+# Raw Windows VM logs: exact bytes (SHA256SUMS), not source-style whitespace.
+* -text -whitespace

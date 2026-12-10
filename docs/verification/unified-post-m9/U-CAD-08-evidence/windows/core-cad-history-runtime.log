@@ -1,0 +1,121 @@
+cargo :  Downloading crates ...
+In C:\Users\lintra-agent\LintraQualification\U-CAD-08\run.ps1:40 car:40
++ ... ime' $src { cargo test --target x86_64-pc-windows-msvc --locked --tes ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Downloading crates ...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Downloaded find-msvc-tools v0.1.14
+  Downloaded crc32fast v1.5.3
+  Downloaded itoa v1.0.18
+  Downloaded flate2 v1.1.10
+  Downloaded smallvec v1.16.2
+  Downloaded unicode-ident v1.0.26
+  Downloaded log v0.4.34
+  Downloaded uuid v1.27.0
+  Downloaded cc v1.6.0
+  Downloaded syn v3.0.6
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling proc-macro2 v1.0.107
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.1
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling getrandom v0.4.3
+   Compiling crc32fast v1.5.3
+   Compiling typenum v1.20.1
+   Compiling windows-link v0.2.1
+   Compiling windows-sys v0.61.2
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.229
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.14
+   Compiling cc v1.6.0
+   Compiling zlib-rs v0.6.8
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling cmov v0.5.4
+   Compiling simd-adler32 v0.3.10
+   Compiling log v0.4.34
+   Compiling zeroize v1.9.1
+   Compiling equivalent v1.0.3
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling bumpalo v3.20.3
+   Compiling zopfli v0.8.4
+   Compiling num-traits v0.2.19
+   Compiling indexmap v2.14.2
+   Compiling block-buffer v0.12.1
+   Compiling ctutils v0.4.6
+   Compiling libsqlite3-sys v0.39.1
+   Compiling flate2 v1.1.10
+   Compiling syn v3.0.6
+   Compiling crypto-common v0.2.2
+   Compiling encoding_rs v0.8.35
+   Compiling zmij v1.0.23
+   Compiling typed-path v0.13.0
+   Compiling serde v1.0.229
+   Compiling zip v9.1.3
+   Compiling serde_derive v1.0.229
+   Compiling digest v0.11.3
+   Compiling aho-corasick v1.1.5
+   Compiling anstyle v1.0.14
+   Compiling uuid v1.27.0
+   Compiling regex-syntax v0.8.11
+   Compiling serde_json v1.0.151
+   Compiling fastrand v2.5.0
+   Compiling debug_unsafe v0.1.4
+   Compiling web-time v1.1.0
+   Compiling once_cell v1.21.4
+   Compiling clap_lex v1.1.1
+   Compiling fnv v1.0.7
+   Compiling cfb v0.16.0
+   Compiling clap_builder v4.6.7
+   Compiling tempfile v3.27.0
+   Compiling atoi_simd v0.18.1
+   Compiling regex-automata v0.4.18
+   Compiling codepage v0.1.3
+   Compiling quick-xml v0.42.0
+   Compiling hashlink v0.12.2
+   Compiling lintra v0.1.1-rc.3 (C:\Users\lintra-agent\LintraQualification\U-CAD-08\src)
+   Compiling itoa v1.0.18
+   Compiling smallvec v1.16.2
+   Compiling cpufeatures v0.3.1
+   Compiling fallible-iterator v0.3.0
+   Compiling byteorder v1.5.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling bitflags v2.13.2
+   Compiling fast-float2 v0.2.4
+   Compiling calamine v0.39.0
+   Compiling rusqlite v0.41.0
+   Compiling sha2 v0.11.1
+   Compiling chrono v0.4.45
+   Compiling regex v1.13.1
+   Compiling clap v4.6.7
+   Compiling rust_xlsxwriter v0.100.0
+   Compiling hmac v0.13.0
+   Compiling ctrlc v3.5.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 15s
+     Running tests\cad_history_runtime.rs 
+(target\x86_64-pc-windows-msvc\debug\deps\cad_history_runtime-993674c6a89cab77.exe)
+
+running 15 tests
+test a_committed_revision_reads_back_the_exact_audit_of_its_approval ... ok
+test a_committed_revision_must_be_the_one_the_archive_holds ... ok
+test a_history_line_binds_exactly_its_namespace_parameters ... ok
+test all_suspension_reasons_apply_to_interior_home_access_and_boundaries_remain_allowed ... ok
+test a_typed_record_key_finds_its_last_occurrence_only_in_its_line ... ok
+test cad83_historical_violation_jsonl_has_a_fixed_normative_oracle_and_stable_bytes ... ok
+test cad_initial_annulled_in_t2_does_not_resurrect_for_t3_reevaluation ... ok
+test cad_namespaces_with_the_same_event_are_independent_and_unknown_is_not_a_violation ... ok
+test measure_full_cad83_history_application ... ignored, explicit CAD83 application performance qualification
+test missing_b2_is_partial_with_exact_consent_and_cannot_publish_facts ... ok
+test missing_d_with_proceed_is_partial_validation_only_and_not_a_fake_empty_file ... ok
+test complete_cad83_t1_t2_t3_with_real_catalogs_reopened_sqlite_and_independent_progressives ... ok
+test missing_origin_is_listed_by_the_same_run_and_its_attestation_resolves_it ... ok
+test source_mapping_retains_all_83_notes_layouts_and_complete_normative_keys ... ok
+test normative_dates_professional_15_and_invalid_dates_keep_distinct_outcomes ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.40s
+

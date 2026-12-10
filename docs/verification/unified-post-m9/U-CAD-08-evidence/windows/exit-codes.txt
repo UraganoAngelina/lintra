@@ -1,0 +1,14 @@
+
+node-version 0 1s
+npm-ci 0 64s
+npm-lint 0 3s
+npm-test 0 5s
+npm-build 0 7s
+rust-version 0 17s
+desktop-fmt 0 3s
+desktop-test 0 837s
+desktop-cad-e2e 0 102s
+desktop-clippy 0 94s
+desktop-build 0 100s
+core-cad-history-runtime 0 145s
+done

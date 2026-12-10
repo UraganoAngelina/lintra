@@ -1,6 +1,6 @@
 # U-CAD-08 — End-to-end T1/T2/T3 cross-OS
 
-Data 10 dicembre 2026. Stato: **IN_REVIEW** (consegna a Codex).
+Data 10 dicembre 2026. Stato: **IN_REVIEW** (riconsegna a Codex dopo il round 1).
 Gate G-CADUI3 NOT_VERIFIED: si chiude con U-CAD-09. Prerequisito U-CAD-07
 DONE (chiusura `fadfc0a`). Branch `work/U-CAD-08` da `integration`
 `fadfc0a`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-08`.
@@ -120,7 +120,7 @@ U-CAD-05…07 con IPC finto.
 | Errori | chiave sbagliata, riferimento vecchio, run non approvabili, replay, abbandono | PASS |
 | Restart | nuova istanza sullo stesso archivio: storico, riferimenti, attestazione non approvata | PASS |
 | No UI fittizia | trascrizione ripetuta dal client della GUI (sezione sopra) | PASS, con il limite indicato |
-| Cross-OS | il test gira nei job `windows` e `linux` di `desktop.yml` (`cargo test` del crate) | Linux PASS; Windows NOT_RUN |
+| Cross-OS | stesso test e stessa trascrizione su Linux (CI locale) e su Windows 11 MSVC in VM (`U-CAD-08-evidence/windows/`) | PASS Linux e Windows VM; CI remota NOT_RUN |
 
 ## Verifiche
 
@@ -144,7 +144,7 @@ questa task. Node con il binario ufficiale 26.13.0 in
 | `check_unified_plan.py`, `check_workspace.py`, unittest degli script, `git diff --check fadfc0a` | PASS |
 | determinismo della trascrizione: `cad_e2e` due volte senza riscrittura | PASS, identica |
 | CI remota | NOT_RUN (nessun push) |
-| Windows (job `windows` di `desktop.yml`) | NOT_RUN: serve la CI remota o la VM |
+| Windows 11 in VM, comandi del job `windows` di `desktop.yml` su `7f29812` | PASS: vedi «Rework della review Codex 1» |
 
 ## Test di mutazione
 
@@ -173,11 +173,10 @@ nello slot non ci sia nulla da decidere. Nessuna modifica: fuori scope.
 
 ## Limiti
 
-- **Windows NOT_RUN.** Il test e la trascrizione sono indipendenti dall'OS
-  (nessun percorso nei frame, segnaposto per i valori casuali) e girano nel
-  job `windows` di `desktop.yml`, che richiede push. Nessun test storico del
-  desktop è mai girato su Windows: cartelle della fixture, ACL della chiave e
-  classificazione locale delle destinazioni non sono provate lì.
+- **Windows solo in VM.** I comandi del job `windows` di `desktop.yml`
+  sono passati nella VM Windows 11 (sezione «Rework della review Codex 1»),
+  ma la CI remota non è stata eseguita: l'autore ha scelto la sola VM.
+  Smoke nativo e rebuild riproducibile non sono stati ripetuti su Windows.
 - I dialoghi nativi sono quelli dello script; GTK e Win32 reali restano senza
   test automatico, come in U-CAD-03…07.
 - Il bundle è dato direttamente alla `Configuration`: `Configuration::resolve`
@@ -188,6 +187,38 @@ nello slot non ci sia nulla da decidere. Nessuna modifica: fuori scope.
   `LINTRA_UPDATE_GOLDEN=1`, come già `ipc-vectors.json`.
 - Destinazioni condivise, CAS concorrente, esito incerto e PROCEED non sono
   ripetuti qui: restano i test di U-CAD-04 e U-CAD-06.
+
+## Rework della review Codex 1
+
+Rapporto `lintra-review-handoffs/U-CAD-08-CODEX-REVIEW.md`: `BLOCKED` su
+`7f29812` per R1-01 (BLOCKER), prove Windows e CI assenti per una task
+cross-OS. Il rilievo è fondato: la consegna aveva solo prove Linux. Codex
+non ha avviato la review tecnica.
+
+Per decisione dell'autore (10 dicembre) le prove Windows vengono dalla VM
+`Windows11-Lintra-Test`, senza push. Nessun file di codice o di test
+cambia: le prove riguardano lo SHA consegnato `7f29812`.
+
+Procedura e esiti in
+[U-CAD-08-evidence/windows/receipt.md](U-CAD-08-evidence/windows/receipt.md):
+archivio git di `7f29812` (SHA-256 verificato dopo il trasferimento), Node
+26.13.0 ufficiale con hash verificato, Rust 1.99.1 MSVC, comandi del job
+`windows` di `desktop.yml` con le stesse `RUSTFLAGS`, più il test del core
+toccato con le `RUSTFLAGS` di `ci.yml`.
+
+| Verifica Windows 11 (VM, `x86_64-pc-windows-msvc`) | Esito |
+| --- | --- |
+| `npm ci`, lint, test, build | PASS, exit 0; 243/243, compreso `cad-e2e.test.mjs` |
+| desktop fmt | PASS, exit 0 |
+| desktop test release | PASS, exit 0; 147 passed, 3 ignorati preesistenti; `cad83_t1_t2_t3_two_namespaces_through_the_real_ipc` ok con la trascrizione registrata su Linux |
+| desktop Clippy `--all-targets -D warnings`, build release | PASS, exit 0 |
+| core `cargo test --test cad_history_runtime` | PASS, exit 0; 14 passed, 1 ignorato preesistente |
+| smoke nativo, rebuild riproducibile, suite completa del core | NOT_RUN: nessun file di prodotto cambia |
+| CI remota | NOT_RUN (nessun push, scelta dell'autore) |
+
+Che la trascrizione sia uguale su Windows dice anche che le risposte del
+backend nello scenario non dipendono dall'OS: nessun percorso, separatore o
+classificazione delle destinazioni diversa nei frame.
 
 ## Prossima task READY
 
