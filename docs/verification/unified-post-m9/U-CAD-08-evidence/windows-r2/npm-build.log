@@ -1,0 +1,117 @@
+
+> lintra-desktop@0.1.1-rc.5 build
+> npm run typecheck && vite build
+
+
+> lintra-desktop@0.1.1-rc.5 typecheck
+> tsc --noEmit
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+Ô£ô 2269 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB Ôöé gzip:   0.26 kB
+dist/assets/index-CW25nwfs.css   39.14 kB Ôöé gzip:   8.33 kB
+dist/assets/index-2pqVLPvC.js   633.64 kB Ôöé gzip: 165.45 kB
+
+node.exe : [33m[plugin builtin:vite-reporter] 
+In riga:1 car:1
++ & "C:\Users\lintra-agent\LintraQualification\U-CAD-08\node-v26.13.0-w ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m[plugin builtin:vite-reporter] :String) [], Rem 
+   oteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/@tanstack/react-table/dist/Subscribe.js" may not be preserved when bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/@tanstack/react-table/dist/Subscribe.js:1:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m1 Ôöé[0m 'use client';
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/@tanstack/react-table/dist/useTable.js" may not be preserved when bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/@tanstack/react-table/dist/useTable.js:1:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m1 Ôöé[0m 'use client';
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/@tanstack/react-table/dist/createTableHook.js" may not be preserved when 
+bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/@tanstack/react-table/dist/createTableHook.js:1:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m1 Ôöé[0m 'use client';
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/@tanstack/react-table/dist/createTableHookContexts.js" may not be preserved when 
+bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/@tanstack/react-table/dist/createTableHookContexts.js:1:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m1 Ôöé[0m 'use client';
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/lucide-react/dist/esm/context.mjs:2:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m2 Ôöé[0m "use client";
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" 
+in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+   [38;5;246mÔò¡[0m[38;5;246mÔöÇ[0m[38;5;246m[[0m 
+node_modules/lucide-react/dist/esm/Icon.mjs:2:1 [38;5;246m][0m
+   [38;5;246mÔöé[0m
+ [38;5;246m2 Ôöé[0m "use client";
+ [38;5;240m  Ôöé[0m ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+ [38;5;240m  Ôöé[0m       Ôò░ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ module level directive may not be 
+preserved
+ [38;5;240m  Ôöé[0m 
+ [38;5;240m  Ôöé[0m [38;5;115mHelp[0m: For more information, see 
+https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246mÔöÇÔöÇÔöÇÔò»[0m
+[39m
+[32mÔ£ô built in 821ms[39m

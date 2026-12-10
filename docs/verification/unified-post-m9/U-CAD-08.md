@@ -123,7 +123,7 @@ bloccavano l'operatore.
 | Errori | chiave sbagliata, riferimento vecchio, run non approvabili, replay, abbandono | PASS |
 | Restart | nuova istanza sullo stesso archivio: storico, riferimenti, attestazione non approvata | PASS |
 | No UI fittizia | round 2: lo scenario guidato dall'app React vera (`cad_e2e/gui.rs`, `tests/cad-gui/probe.ts`) sul backend reale; 5 controlli negativi sul controller | PASS (browser Chromium/Edge, dialoghi scriptati: vedi i limiti) |
-| Cross-OS | stesso test e stessa trascrizione su Linux (CI locale) e su Windows 11 MSVC in VM (`U-CAD-08-evidence/windows/`) | PASS Linux e Windows VM; CI remota NOT_RUN |
+| Cross-OS | test IPC e trascrizione (round 1) e test GUI (round 2, Chromium su Linux, Edge su Windows) su Linux (CI locale) e su Windows 11 MSVC in VM (`U-CAD-08-evidence/windows/`, `windows-r2/`) | PASS Linux e Windows VM; CI remota NOT_RUN |
 
 ## Verifiche
 
@@ -340,6 +340,26 @@ quello del round 1 è `ci-r1.summary`).**
 | `verify_*.py` | PASS, tranne `verify_full_contract.py`: FAIL preesistente su `tests/cli_full.rs`, invariato |
 | `check_unified_plan.py`, `check_workspace.py`, unittest degli script, `git diff --check fadfc0a` | PASS |
 | CI remota | NOT_RUN (nessun push) |
+
+**Windows 11 in VM, round 2** (sullo SHA `4184d15`, codice e test del round
+2; procedura in
+[U-CAD-08-evidence/windows-r2/receipt.md](U-CAD-08-evidence/windows-r2/receipt.md),
+sorgente `git archive` con SHA-256 verificato, Edge 158.0.4370.61 headless):
+
+| Verifica Windows 11 (VM, `x86_64-pc-windows-msvc`) | Esito |
+| --- | --- |
+| `npm ci`, lint, test, build, `build:cad-gui` | PASS, exit 0; 243/243 |
+| desktop fmt, test release | PASS, exit 0; 148 passati, 4 ignorati (3 preesistenti e il test GUI) |
+| `cad_e2e` | PASS, exit 0; scenario IPC con la trascrizione di Linux e controllo dei percorsi Windows |
+| `cad_gui -- --include-ignored` con Edge | PASS, exit 0; scenario completo, stesse operazioni contate che su Linux |
+| desktop Clippy `--all-targets -D warnings`, build release | PASS, exit 0 |
+| smoke nativo, rebuild riproducibile, suite del core | NOT_RUN |
+| CI remota | NOT_RUN (nessun push) |
+
+Su Linux, sullo stesso SHA, `cad_ -- --include-ignored` (scenario IPC,
+controllo dei percorsi, test GUI) passa (`gui-4184d15.log`); la CI completa
+di sopra è stata eseguita prima di un'ultima modifica a un commento della
+documentazione di `gui.rs`.
 
 **Limiti del test GUI.** La pagina gira in Chromium o Edge, non in WebKitGTK
 o WebView2, e il trasporto è il ponte HTTP al posto di quello di Tauri: il

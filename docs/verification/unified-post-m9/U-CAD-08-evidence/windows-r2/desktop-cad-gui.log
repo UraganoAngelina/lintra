@@ -1,0 +1,53 @@
+cargo :     Finished `release` profile [optimized] target(s) in 0.60s
+In C:\Users\lintra-agent\LintraQualification\U-CAD-08\run2.ps1:43 car:31
++ ... -gui' $app { cargo test @D cad_gui -- --include-ignored --nocapture }
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `r...get(s) in 0.60s:String) [], Remote 
+   Exception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running unittests src\main.rs 
+(src-tauri\target\x86_64-pc-windows-msvc\release\deps\lintra_desktop-4ceabdb5784c60ef.exe)
+
+running 1 test
+[1944:4792:1210/184740.724:ERROR:components\os_crypt\async\browser\os_crypt_win.cc:63] Failed to 
+encrypt: Accesso negato. (0x5)
+[1944:3520:1210/184740.784:ERROR:chrome\installer\util\google_update_settings_win.cc:546] Failed 
+opening key 
+Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set 
+usagestats; result: 5
+[1944:3520:1210/184740.784:ERROR:chrome\installer\util\google_update_settings_win.cc:589] Failed 
+opening key 
+Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set 
+urlstats; result: 5
+[1944:3520:1210/184741.189:ERROR:components\password_manager\core\browser\password_store\login_dat
+abase_async_helper.cc:225] Encryption is not available.
+[1944:1872:1210/184741.201:ERROR:components\password_manager\core\browser\password_store\login_dat
+abase_async_helper.cc:225] Encryption is not available.
+[1944:4792:1210/184742.229:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:1
+26] Every renderer should have at least one task provided by a primary task provider. If a 
+"Renderer" fallback task is shown, it is a bug. If you have repro steps, please file a new bug 
+and tag it as a dependency of crbug.com/40528867.
+[1944:4792:1210/184742.415:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:1
+26] Every renderer should have at least one task provided by a primary task provider. If a 
+"Renderer" fallback task is shown, it is a bug. If you have repro steps, please file a new bug 
+and tag it as a dependency of crbug.com/40528867.
+[1944:2412:1210/184748.204:ERROR:chrome\installer\util\google_update_settings_win.cc:546] Failed 
+opening key 
+Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set 
+usagestats; result: 5
+[1944:2412:1210/184748.205:ERROR:chrome\installer\util\google_update_settings_win.cc:589] Failed 
+opening key 
+Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set 
+urlstats; result: 5
+[1944:1968:1210/184748.336:ERROR:chrome\elevation_service\edge_elevation_service_browser_helper.cc
+:39] CoCreateInstance of Elevator failed (RunElevationServiceCommand): hr =80070005
+page report: {
+  "ok": true,
+  "sent": 56
+}
+operations: {"app_info": 2, "catalog_page": 4, "client_ready": 2, "history_archive_choose": 3, "history_archive_state": 2, "history_candidate_approve": 4, "history_candidate_decide": 1, "history_candidate_state": 5, "history_input_choose": 50, "history_key_choose": 3, "history_namespace_check": 10, "history_namespace_parameters": 2, "history_omissions_state": 10, "history_origin_attest": 2, "history_origins_page": 12, "history_read_diff": 1, "history_read_diff_export": 1, "history_read_diff_state": 3, "history_read_record": 2, "history_read_snapshots": 6, "history_run_start": 10, "history_run_state": 37, "history_run_traces": 2, "report_about": 2, "resource_budget_state": 2, "results_overview": 2, "results_page": 2, "results_query": 2, "validation_acknowledge": 10, "validation_budget": 10}
+test state::cad_e2e::gui::cad_gui_t1_t2_t3_driven_by_the_real_react_app ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 151 filtered out; finished in 14.44s
+

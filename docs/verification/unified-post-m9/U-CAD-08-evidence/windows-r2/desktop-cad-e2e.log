@@ -1,0 +1,20 @@
+cargo :    Compiling lintra-desktop v0.1.1-rc.5 
+(C:\Users\lintra-agent\LintraQualification\U-CAD-08\src-r2\apps\lintra-desktop\src-tauri)
+In C:\Users\lintra-agent\LintraQualification\U-CAD-08\run2.ps1:41 car:31
++ Step 'desktop-cad-e2e' $app { cargo test @D cad_e2e -- --nocapture }
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling li...ktop\src-tauri):String) [], Remote 
+   Exception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 1m 53s
+     Running unittests src\main.rs 
+(src-tauri\target\x86_64-pc-windows-msvc\release\deps\lintra_desktop-4ceabdb5784c60ef.exe)
+
+running 3 tests
+test state::cad_e2e::gui::cad_gui_t1_t2_t3_driven_by_the_real_react_app ... ignored, needs LINTRA_CAD_GUI_BROWSER and `npm run build:cad-gui`
+test state::cad_e2e::the_leak_check_finds_a_windows_path_in_a_decoded_frame ... ok
+test state::cad_e2e::cad83_t1_t2_t3_two_namespaces_through_the_real_ipc ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 149 filtered out; finished in 2.70s
+

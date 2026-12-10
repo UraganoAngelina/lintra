@@ -1,0 +1,16 @@
+
+edge-version  0s
+node-version 0 5s
+npm-ci 0 72s
+npm-lint 0 2s
+npm-test 0 3s
+npm-build 0 4s
+npm-build-cad-gui 0 3s
+rust-version 0 2s
+desktop-fmt 0 1s
+desktop-test 0 542s
+desktop-cad-e2e 0 120s
+desktop-cad-gui 0 16s
+desktop-clippy 0 123s
+desktop-build 0 99s
+done
