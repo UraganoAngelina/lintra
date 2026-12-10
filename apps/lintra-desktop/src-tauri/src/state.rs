@@ -432,6 +432,8 @@ impl AppState {
 }
 
 #[cfg(test)]
+mod cad_e2e;
+#[cfg(test)]
 mod fuzz;
 #[cfg(test)]
 mod lifecycle;

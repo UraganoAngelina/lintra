@@ -1,0 +1,6384 @@
+[
+  {
+    "operation": "app_info",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "app_version": "0.1.1-rc.5",
+        "schemaVersion": 1,
+        "validation_available": false
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "client_ready",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "ready": true,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "catalog_page",
+    "payload": {
+      "offset": "0",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "entries": [
+          {
+            "flow_id": "CAD",
+            "schemaVersion": 1,
+            "schema_ref": "00000000000000000000000000000001_schema_0",
+            "schema_version": "2024-06.runtime-candidate.1",
+            "trace_count": "5"
+          }
+        ],
+        "next_offset": null,
+        "offset": "0",
+        "provenance": {
+          "bundle_manifest_status": "absent",
+          "bundle_source": "external",
+          "bundle_version": null,
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_parameters",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "parameters": [
+          {
+            "namespace": true,
+            "parameter_id": "sending_ulss",
+            "schemaVersion": 1,
+            "value_kind": "text"
+          },
+          {
+            "namespace": false,
+            "parameter_id": "year",
+            "schemaVersion": 1,
+            "value_kind": "integer"
+          },
+          {
+            "namespace": false,
+            "parameter_id": "quarter",
+            "schemaVersion": 1,
+            "value_kind": "integer"
+          }
+        ],
+        "rejection": null,
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_key_choose",
+    "payload": {
+      "key_id": "synthetic-history-key",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": null,
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_archive_choose",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": {
+          "archive_ref": "00000000000000000000000000000002",
+          "schemaVersion": 1,
+          "storage_format": "3"
+        },
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_traces",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "traces": [
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "A"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "B1"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "B2"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "C"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "D"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": null,
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "3",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "awaiting_decision",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": null
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000003",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": null,
+          "candidate_revision": "1",
+          "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000004",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "awaiting_decision"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_approve",
+    "payload": {
+      "candidate": {
+        "candidate_id": "00000000000000000000000000000003",
+        "instance_id": "00000000000000000000000000000001",
+        "schemaVersion": 1
+      },
+      "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000004",
+      "format": "jsonl",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate": {
+            "candidate_id": "00000000000000000000000000000003",
+            "instance_id": "00000000000000000000000000000001",
+            "schemaVersion": 1
+          },
+          "review": {
+            "base_generation": null,
+            "candidate_revision": "1",
+            "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000004",
+            "schemaVersion": 1
+          },
+          "schemaVersion": 1,
+          "state": "approve_requested"
+        },
+        "disposition": "requested",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": {
+          "files": {
+            "destination": {
+              "local_files": "4",
+              "remote_files": "0",
+              "schemaVersion": 1,
+              "undetermined_files": "0",
+              "warning_acknowledged": false
+            },
+            "published_roles": [
+              "report",
+              "summary",
+              "audit",
+              "audit_summary"
+            ],
+            "schemaVersion": 1
+          },
+          "outcome": "committed",
+          "resolution": null,
+          "revision": "1",
+          "schemaVersion": 1
+        },
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": "approved",
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "3",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "1",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": null,
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": false,
+          "candidate": null,
+          "completeness": "partial",
+          "missing_origins": "1",
+          "non_definitive": true,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "1"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "partial",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000003",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": null,
+          "candidate_revision": "1",
+          "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000004",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "approve_requested"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "partial",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "2",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "results_overview",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "2",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "by_code": [],
+        "by_trace": [
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "A"
+            },
+            "trace_ref": "trace_0"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B1"
+            },
+            "trace_ref": "trace_1"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B2"
+            },
+            "trace_ref": "trace_2"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "C"
+            },
+            "trace_ref": "trace_3"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "D"
+            },
+            "trace_ref": "trace_4"
+          }
+        ],
+        "invalid_records": "0",
+        "records_processed": "4",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "total_errors": "0",
+        "valid_records": "4"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_origins_page",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "offset": "0",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive_ref": "00000000000000000000000000000002",
+        "entries": [
+          {
+            "attestation": null,
+            "join_id": "B1_INITIAL_HISTORY",
+            "line_count": "1",
+            "lines": [
+              "1"
+            ],
+            "origin_ref": "00000000000000000000000000000005",
+            "schemaVersion": 1,
+            "trace_id": "B1"
+          }
+        ],
+        "has_more": false,
+        "next_offset": "1",
+        "offset": "0",
+        "period": {
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_origin_attest",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+      "origin_ref": "00000000000000000000000000000005",
+      "quarter": 1,
+      "reference": "cad83-public-origin-document",
+      "responsible": "public-synthetic-curator",
+      "schemaVersion": 1,
+      "year": 2026
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "origin_ref": "00000000000000000000000000000005",
+        "outcome": "attested",
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": null,
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "3",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": false,
+          "candidate": null,
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_invalid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "3",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_invalid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000003",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": null,
+          "candidate_revision": "1",
+          "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000004",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "approve_requested"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_invalid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "3",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "3",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "3",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "results_overview",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "3",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "by_code": [
+          {
+            "code": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "E_CAD_INITIAL_EVALUATION_REQUIRED"
+            },
+            "count": "1",
+            "schemaVersion": 1
+          }
+        ],
+        "by_trace": [
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "A"
+            },
+            "trace_ref": "trace_0"
+          },
+          {
+            "count": "1",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B1"
+            },
+            "trace_ref": "trace_1"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B2"
+            },
+            "trace_ref": "trace_2"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "C"
+            },
+            "trace_ref": "trace_3"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "D"
+            },
+            "trace_ref": "trace_4"
+          }
+        ],
+        "invalid_records": "1",
+        "records_processed": "4",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "3",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "total_errors": "1",
+        "valid_records": "3"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": null,
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T1-502",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "4",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "3",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [
+              {
+                "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+                "quarter": 1,
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "reference": "cad83-public-origin-document",
+                "responsible": "public-synthetic-curator",
+                "schemaVersion": 1,
+                "year": 2026
+              }
+            ],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "awaiting_decision",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "4",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": null
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000007",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": null,
+          "candidate_revision": "1",
+          "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000008",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "awaiting_decision"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_approve",
+    "payload": {
+      "candidate": {
+        "candidate_id": "00000000000000000000000000000007",
+        "instance_id": "00000000000000000000000000000001",
+        "schemaVersion": 1
+      },
+      "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000008",
+      "format": "jsonl",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate": {
+            "candidate_id": "00000000000000000000000000000007",
+            "instance_id": "00000000000000000000000000000001",
+            "schemaVersion": 1
+          },
+          "review": {
+            "base_generation": null,
+            "candidate_revision": "1",
+            "confirmation": "APPROVE 1 0000000000000000000000000000000000000000000000000000000000000008",
+            "schemaVersion": 1
+          },
+          "schemaVersion": 1,
+          "state": "approve_requested"
+        },
+        "disposition": "requested",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": {
+          "files": {
+            "destination": {
+              "local_files": "4",
+              "remote_files": "0",
+              "schemaVersion": 1,
+              "undetermined_files": "0",
+              "warning_acknowledged": false
+            },
+            "published_roles": [
+              "report",
+              "summary",
+              "audit",
+              "audit_summary"
+            ],
+            "schemaVersion": 1
+          },
+          "outcome": "committed",
+          "resolution": null,
+          "revision": "1",
+          "schemaVersion": 1
+        },
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": "approved",
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "3",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [
+              {
+                "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+                "quarter": 1,
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "reference": "cad83-public-origin-document",
+                "responsible": "public-synthetic-curator",
+                "schemaVersion": 1,
+                "year": 2026
+              }
+            ],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "4",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "4",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "4",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "4",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T2",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": "1",
+          "quarter": 2,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T2",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "5",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "3",
+              "inserted": "0",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "awaiting_decision",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "5",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": null
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000009",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "1",
+          "candidate_revision": "2",
+          "confirmation": "APPROVE 2 000000000000000000000000000000000000000000000000000000000000000a",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "awaiting_decision"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_approve",
+    "payload": {
+      "candidate": {
+        "candidate_id": "00000000000000000000000000000009",
+        "instance_id": "00000000000000000000000000000001",
+        "schemaVersion": 1
+      },
+      "confirmation": "APPROVE 2 000000000000000000000000000000000000000000000000000000000000000a",
+      "format": "jsonl",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate": {
+            "candidate_id": "00000000000000000000000000000009",
+            "instance_id": "00000000000000000000000000000001",
+            "schemaVersion": 1
+          },
+          "review": {
+            "base_generation": "1",
+            "candidate_revision": "2",
+            "confirmation": "APPROVE 2 000000000000000000000000000000000000000000000000000000000000000a",
+            "schemaVersion": 1
+          },
+          "schemaVersion": 1,
+          "state": "approve_requested"
+        },
+        "disposition": "requested",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": {
+          "files": {
+            "destination": {
+              "local_files": "4",
+              "remote_files": "0",
+              "schemaVersion": 1,
+              "undetermined_files": "0",
+              "warning_acknowledged": false
+            },
+            "published_roles": [
+              "report",
+              "summary",
+              "audit",
+              "audit_summary"
+            ],
+            "schemaVersion": 1
+          },
+          "outcome": "committed",
+          "resolution": null,
+          "revision": "2",
+          "schemaVersion": 1
+        },
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": "approved",
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "3",
+              "inserted": "0",
+              "reactivated": "0",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "5",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "5",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "5",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "5",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": "2",
+          "quarter": 3,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "6",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": false,
+          "candidate": null,
+          "completeness": "partial",
+          "missing_origins": "1",
+          "non_definitive": true,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "1"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "6",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "partial",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000009",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "1",
+          "candidate_revision": "2",
+          "confirmation": "APPROVE 2 000000000000000000000000000000000000000000000000000000000000000a",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "approve_requested"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "partial",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "6",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "6",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "6",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "results_overview",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "6",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "by_code": [],
+        "by_trace": [
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "A"
+            },
+            "trace_ref": "trace_0"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B1"
+            },
+            "trace_ref": "trace_1"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B2"
+            },
+            "trace_ref": "trace_2"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "C"
+            },
+            "trace_ref": "trace_3"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "D"
+            },
+            "trace_ref": "trace_4"
+          }
+        ],
+        "invalid_records": "0",
+        "records_processed": "4",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "6",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "total_errors": "0",
+        "valid_records": "4"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_origins_page",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "offset": "0",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive_ref": "00000000000000000000000000000002",
+        "entries": [
+          {
+            "attestation": null,
+            "join_id": "B1_INITIAL_HISTORY",
+            "line_count": "1",
+            "lines": [
+              "1"
+            ],
+            "origin_ref": "0000000000000000000000000000000b",
+            "schemaVersion": 1,
+            "trace_id": "B1"
+          }
+        ],
+        "has_more": false,
+        "next_offset": "1",
+        "offset": "0",
+        "period": {
+          "quarter": 3,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_origin_attest",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+      "origin_ref": "0000000000000000000000000000000b",
+      "quarter": 1,
+      "reference": "cad83-public-origin-document",
+      "responsible": "public-synthetic-curator",
+      "schemaVersion": 1,
+      "year": 2026
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "origin_ref": "0000000000000000000000000000000b",
+        "outcome": "attested",
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": "2",
+          "quarter": 3,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3-reeval",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "7",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": false,
+          "candidate": null,
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_invalid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "7",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_invalid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000009",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "1",
+          "candidate_revision": "2",
+          "confirmation": "APPROVE 2 000000000000000000000000000000000000000000000000000000000000000a",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "approve_requested"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_invalid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "7",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "7",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "7",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "results_overview",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "7",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "by_code": [
+          {
+            "code": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "E_CAD_INITIAL_EVALUATION_REQUIRED"
+            },
+            "count": "1",
+            "schemaVersion": 1
+          }
+        ],
+        "by_trace": [
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "A"
+            },
+            "trace_ref": "trace_0"
+          },
+          {
+            "count": "1",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B1"
+            },
+            "trace_ref": "trace_1"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "B2"
+            },
+            "trace_ref": "trace_2"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "C"
+            },
+            "trace_ref": "trace_3"
+          },
+          {
+            "count": "0",
+            "schemaVersion": 1,
+            "trace": {
+              "complete": true,
+              "schemaVersion": 1,
+              "text": "D"
+            },
+            "trace_ref": "trace_4"
+          }
+        ],
+        "invalid_records": "1",
+        "records_processed": "4",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "7",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "total_errors": "1",
+        "valid_records": "3"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "398",
+          "lf": "2",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "398",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "00000000000000000000000000000001_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000002",
+          "base_generation": "2",
+          "quarter": 3,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "submission_id": "T3",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "8",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": null,
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "1",
+              "reactivated": "3",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [
+              {
+                "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+                "quarter": 1,
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "reference": "cad83-public-origin-document",
+                "responsible": "public-synthetic-curator",
+                "schemaVersion": 1,
+                "year": 2026
+              }
+            ],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "2",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "awaiting_decision",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "8",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": null
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "0000000000000000000000000000000c",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "2",
+          "candidate_revision": "3",
+          "confirmation": "APPROVE 3 000000000000000000000000000000000000000000000000000000000000000d",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "awaiting_decision"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_decide",
+    "payload": {
+      "candidate": {
+        "candidate_id": "0000000000000000000000000000000c",
+        "instance_id": "00000000000000000000000000000001",
+        "schemaVersion": 1
+      },
+      "confirmation": "APPROVE 3 000000000000000000000000000000000000000000000000000000000000000d",
+      "decision": "abandon",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "0000000000000000000000000000000c",
+          "instance_id": "00000000000000000000000000000001",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "2",
+          "candidate_revision": "3",
+          "confirmation": "APPROVE 3 000000000000000000000000000000000000000000000000000000000000000d",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "abandon_requested"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000002",
+        "decision": "abandoned",
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "1",
+              "reactivated": "3",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [
+              {
+                "evidence_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+                "quarter": 1,
+                "recorded_at": "2026-01-01T00:00:00Z",
+                "reference": "cad83-public-origin-document",
+                "responsible": "public-synthetic-curator",
+                "schemaVersion": 1,
+                "year": 2026
+              }
+            ],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "2",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "8",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "00000000000000000000000000000001_schema_0",
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "8",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "00000000000000000000000000000001",
+        "run_id": "8",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "00000000000000000000000000000001",
+          "run_id": "8",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_snapshots",
+    "payload": {
+      "after": null,
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "generation": "2",
+        "next": null,
+        "rejection": null,
+        "schemaVersion": 1,
+        "snapshots": [
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "1",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T1",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "2",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T2",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "app_info",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "app_version": "0.1.1-rc.5",
+        "schemaVersion": 1,
+        "validation_available": false
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "client_ready",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "ready": true,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "catalog_page",
+    "payload": {
+      "offset": "0",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "entries": [
+          {
+            "flow_id": "CAD",
+            "schemaVersion": 1,
+            "schema_ref": "0000000000000000000000000000000e_schema_0",
+            "schema_version": "2024-06.runtime-candidate.1",
+            "trace_count": "5"
+          }
+        ],
+        "next_offset": null,
+        "offset": "0",
+        "provenance": {
+          "bundle_manifest_status": "absent",
+          "bundle_source": "external",
+          "bundle_version": null,
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_parameters",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "parameters": [
+          {
+            "namespace": true,
+            "parameter_id": "sending_ulss",
+            "schemaVersion": 1,
+            "value_kind": "text"
+          },
+          {
+            "namespace": false,
+            "parameter_id": "year",
+            "schemaVersion": 1,
+            "value_kind": "integer"
+          },
+          {
+            "namespace": false,
+            "parameter_id": "quarter",
+            "schemaVersion": 1,
+            "value_kind": "integer"
+          }
+        ],
+        "rejection": null,
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_key_choose",
+    "payload": {
+      "key_id": "synthetic-history-key",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": null,
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_archive_choose",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": {
+          "archive_ref": "0000000000000000000000000000000f",
+          "schemaVersion": 1,
+          "storage_format": "3"
+        },
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_traces",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "traces": [
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "A"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "B1"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "B2"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "C"
+          },
+          {
+            "input": null,
+            "schemaVersion": 1,
+            "trace_id": "D"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_key_choose",
+    "payload": {
+      "key_id": "synthetic-history-key",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": null,
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_archive_choose",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": null,
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": "key_mismatch",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_key_choose",
+    "payload": {
+      "key_id": "synthetic-history-key",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": null,
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_archive_choose",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive": {
+          "archive_ref": "00000000000000000000000000000010",
+          "schemaVersion": 1,
+          "storage_format": "3"
+        },
+        "key": {
+          "key_id": "synthetic-history-key",
+          "schemaVersion": 1
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_snapshots",
+    "payload": {
+      "after": null,
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "error": {
+        "category": "technical",
+        "code": "IPC_STALE_CONTEXT",
+        "schemaVersion": 1
+      },
+      "kind": "error",
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_snapshots",
+    "payload": {
+      "after": null,
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "generation": "2",
+        "next": null,
+        "rejection": null,
+        "schemaVersion": 1,
+        "snapshots": [
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "1",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T1",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "2",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T2",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_snapshots",
+    "payload": {
+      "after": null,
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "generation": "1",
+        "next": null,
+        "rejection": null,
+        "schemaVersion": 1,
+        "snapshots": [
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "1",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T1-502",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_origins_page",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "offset": "0",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "archive_ref": "00000000000000000000000000000010",
+        "entries": [],
+        "has_more": false,
+        "next_offset": "0",
+        "offset": "0",
+        "period": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "398",
+          "lf": "2",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "398",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "submission_id": "T3",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000010",
+          "base_generation": "2",
+          "quarter": 3,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "submission_id": "T3",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000010",
+        "decision": null,
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "1",
+              "reactivated": "3",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "2",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "awaiting_decision",
+        "rejection": null,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": null
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_state",
+    "payload": {
+      "candidate": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate_id": "00000000000000000000000000000011",
+          "instance_id": "0000000000000000000000000000000e",
+          "schemaVersion": 1
+        },
+        "review": {
+          "base_generation": "2",
+          "candidate_revision": "3",
+          "confirmation": "APPROVE 3 0000000000000000000000000000000000000000000000000000000000000012",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "awaiting_decision"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_candidate_approve",
+    "payload": {
+      "candidate": {
+        "candidate_id": "00000000000000000000000000000011",
+        "instance_id": "0000000000000000000000000000000e",
+        "schemaVersion": 1
+      },
+      "confirmation": "APPROVE 3 0000000000000000000000000000000000000000000000000000000000000012",
+      "format": "jsonl",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "candidate": {
+          "candidate": {
+            "candidate_id": "00000000000000000000000000000011",
+            "instance_id": "0000000000000000000000000000000e",
+            "schemaVersion": 1
+          },
+          "review": {
+            "base_generation": "2",
+            "candidate_revision": "3",
+            "confirmation": "APPROVE 3 0000000000000000000000000000000000000000000000000000000000000012",
+            "schemaVersion": 1
+          },
+          "schemaVersion": 1,
+          "state": "approve_requested"
+        },
+        "disposition": "requested",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": {
+          "files": {
+            "destination": {
+              "local_files": "4",
+              "remote_files": "0",
+              "schemaVersion": 1,
+              "undetermined_files": "0",
+              "warning_acknowledged": false
+            },
+            "published_roles": [
+              "report",
+              "summary",
+              "audit",
+              "audit_summary"
+            ],
+            "schemaVersion": 1
+          },
+          "outcome": "committed",
+          "resolution": null,
+          "revision": "3",
+          "schemaVersion": 1
+        },
+        "archive_ref": "00000000000000000000000000000010",
+        "decision": "approved",
+        "outcome": {
+          "approvable": true,
+          "candidate": {
+            "audit": {
+              "disappeared": "0",
+              "inserted": "1",
+              "reactivated": "3",
+              "schemaVersion": 1,
+              "unchanged": "0",
+              "updated": "0"
+            },
+            "origins": [],
+            "schemaVersion": 1,
+            "state": "validated"
+          },
+          "completeness": "complete",
+          "missing_origins": "0",
+          "non_definitive": false,
+          "reference_completeness": "complete",
+          "schemaVersion": 1,
+          "skipped_evaluations": "0",
+          "status": "completed_valid",
+          "traces": [
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "A"
+            },
+            {
+              "presence": "present",
+              "records": "2",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "presence": "present",
+              "records": "0",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "presence": "present",
+              "records": "1",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ],
+          "truncated": false,
+          "unknown_evaluations": "0"
+        },
+        "phase": "finished",
+        "rejection": null,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "completeness": "complete",
+          "kind": "validation",
+          "report_available": true,
+          "schemaVersion": 1,
+          "status": "completed_valid",
+          "truncated": false
+        },
+        "plan_ref": "0000000000000000000000000000000e_schema_0",
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "0000000000000000000000000000000e",
+        "run_id": "1",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "1",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "A"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "219",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "219",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "A"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "B1"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "199",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "199",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "B1"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "B2"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "0",
+          "lf": "0",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "0",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "B2"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "C"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "46",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "46",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "C"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_input_choose",
+    "payload": {
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "D"
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "selected",
+        "input": {
+          "crlf": "0",
+          "file_size": "40",
+          "lf": "1",
+          "lone_cr": "0",
+          "reached_eof": true,
+          "sampled_bytes": "40",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "schema_ref": "0000000000000000000000000000000e_schema_0",
+        "trace_id": "D"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_namespace_check",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "submission_id": "T1",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "preflight": {
+          "archive_ref": "00000000000000000000000000000010",
+          "base_generation": "3",
+          "quarter": 1,
+          "schemaVersion": 1,
+          "year": 2026
+        },
+        "rejection": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_start",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "reference_policy": "strict",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "submission_id": "T1",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        },
+        {
+          "parameter_id": "year",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "2026"
+          }
+        },
+        {
+          "parameter_id": "quarter",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_run_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "approval": null,
+        "archive_ref": "00000000000000000000000000000010",
+        "decision": null,
+        "outcome": null,
+        "phase": "finished",
+        "rejection": "submission_already_approved",
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "terminal": {
+          "error": {
+            "category": "technical",
+            "code": "IPC_TECHNICAL_FAILURE",
+            "schemaVersion": 1
+          },
+          "kind": "technical_failure",
+          "schemaVersion": 1
+        }
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_state",
+    "payload": {
+      "run": null,
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "cancel_requested": false,
+        "mode": "full",
+        "outcome": {
+          "error": {
+            "category": "technical",
+            "code": "IPC_TECHNICAL_FAILURE",
+            "schemaVersion": 1
+          },
+          "kind": "technical_failure",
+          "schemaVersion": 1
+        },
+        "plan_ref": "0000000000000000000000000000000e_schema_0",
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1,
+        "state": "terminal"
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "validation_acknowledge",
+    "payload": {
+      "run": {
+        "instance_id": "0000000000000000000000000000000e",
+        "run_id": "2",
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "acknowledged": true,
+        "run": {
+          "instance_id": "0000000000000000000000000000000e",
+          "run_id": "2",
+          "schemaVersion": 1
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_snapshots",
+    "payload": {
+      "after": null,
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "generation": "3",
+        "next": null,
+        "rejection": null,
+        "schemaVersion": 1,
+        "snapshots": [
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "1",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T1",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "2",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T2",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [
+              {
+                "dataset_id": "cad-icd9-cm-clinical-signs",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf7.1"
+              },
+              {
+                "dataset_id": "cad-prestation-types",
+                "schemaVersion": 1,
+                "version": "2024-06.pdf5.1"
+              }
+            ],
+            "revision": "3",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "T3",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "A"
+              },
+              {
+                "presence": "present",
+                "record_count": "2",
+                "schemaVersion": 1,
+                "trace_id": "B1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "B2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "C"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "D"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "revision": "2",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "schemaVersion": 1,
+        "started": true
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "diff": {
+          "archive_ref": "00000000000000000000000000000010",
+          "counts": {
+            "disappeared": "3",
+            "inserted": "0",
+            "reactivated": "0",
+            "schemaVersion": 1,
+            "unchanged": "0",
+            "updated": "0"
+          },
+          "export": null,
+          "phase": "ready",
+          "reason": null,
+          "revision": "2",
+          "schemaVersion": 1,
+          "traces": [
+            {
+              "baseline_revision": "1",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "B1"
+            },
+            {
+              "baseline_revision": "1",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "B2"
+            },
+            {
+              "baseline_revision": "1",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "C"
+            },
+            {
+              "baseline_revision": "1",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "D"
+            }
+          ]
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff_export",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "revision": "2",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "published",
+        "export": {
+          "destination": {
+            "local_files": "2",
+            "remote_files": "0",
+            "schemaVersion": 1,
+            "undetermined_files": "0",
+            "warning_acknowledged": false
+          },
+          "published_roles": [
+            "audit",
+            "audit_summary"
+          ],
+          "schemaVersion": 1
+        },
+        "reason": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_record",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "A",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "501"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "found",
+        "field_id": null,
+        "generation": "3",
+        "occurrence": {
+          "created_at": "2026-01-01T00:00:00Z",
+          "current": true,
+          "revision": "3",
+          "schemaVersion": 1,
+          "submission_id": "T3"
+        },
+        "reason": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_record",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000010",
+      "schemaVersion": 1,
+      "schema_ref": "0000000000000000000000000000000e_schema_0",
+      "trace_id": "A",
+      "values": [
+        {
+          "parameter_id": "sending_ulss",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "text",
+            "schemaVersion": 1,
+            "text": "502"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "found",
+        "field_id": null,
+        "generation": "1",
+        "occurrence": {
+          "created_at": "2026-01-01T00:00:00Z",
+          "current": true,
+          "revision": "1",
+          "schemaVersion": 1,
+          "submission_id": "T1-502"
+        },
+        "reason": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  }
+]

@@ -100,6 +100,15 @@ CSP offline di P7-02 restano applicati.
 Su Windows, all'avvio, la finestra viene ridotta e spostata dentro la work
 area del monitor (anche a 200%); su Wayland decide il compositor.
 
+Il profilo CAD storico arriva all'app solo da un bundle esterno
+(`LINTRA_SCHEMA_DIR` con `CAD/2024-06.runtime-candidate.1/flow.json` e
+`LINTRA_REFERENCE_DATA_DIR` con i due dataset in `data/`): senza i dataset,
+con la politica `strict` la run è un errore tecnico e con l'altra politica
+resta parziale e non approvabile. U-CAD-08 percorre T1/T2/T3 di due ULSS su
+questo bundle attraverso il dispatcher reale (`src-tauri/src/state/cad_e2e.rs`);
+i frame scambiati sono in `tests/cad-e2e-transcript.json` e
+`tests/cad-e2e.test.mjs` li ripete con il client della GUI.
+
 `--shell-smoke-test` verifica caricamento del documento e chiusura; `--smoke-test`
 aspetta anche l'ack React/IPC dopo il rendering. Entrambi terminano con exit 0
 e un marker fisso soltanto sul percorso riuscito. Un harness deve imporre un

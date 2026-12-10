@@ -1,0 +1,144 @@
+// Public synthetic CAD83 records (no PHI) of the operational profile
+// `CAD/2024-06.runtime-candidate.1`: one event per namespace, quarterly
+// T1/T2/T3 files. Shared by the core CAD tests and the desktop end-to-end
+// test (U-CAD-08), so both drive the profile with the same bytes.
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+/// The event identifier every fixture record correlates on.
+pub const EVENT: &str = "000000000001";
+pub fn declaration() -> Value {
+    serde_json::from_str(include_str!(
+        "../../schemas/operational/CAD/2024-06.runtime-candidate.1/flow.json"
+    ))
+    .unwrap()
+}
+pub fn row(trace: &str, values: &[(&str, &str)]) -> Vec<u8> {
+    let schema = declaration();
+    let t = schema["traces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == trace)
+        .unwrap();
+    let mut bytes = vec![b' '; t["record_length"].as_u64().unwrap() as usize];
+    for field in t["fields"].as_array().unwrap() {
+        let start = field["physical"]["start"].as_u64().unwrap() as usize - 1;
+        let width = field["physical"]["length"].as_u64().unwrap() as usize;
+        if field["missing_value"]["kind"] == "exact" {
+            let missing = field["missing_value"]["raw"].as_str().unwrap();
+            assert_eq!(missing.len(), width);
+            bytes[start..start + width].copy_from_slice(missing.as_bytes());
+        }
+        if let Some((_, value)) = values.iter().find(|(id, _)| field["id"] == *id) {
+            assert!(value.len() <= width, "{}", field["id"]);
+            bytes[start..start + width].fill(b' ');
+            bytes[start..start + value.len()].copy_from_slice(value.as_bytes());
+        }
+    }
+    for (id, _) in values {
+        assert!(
+            t["fields"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|f| f["id"] == *id),
+            "unknown source field {id}"
+        );
+    }
+    bytes
+}
+pub fn demographic(unit: &str) -> Vec<u8> {
+    row(
+        "A",
+        &[
+            ("1.1", unit),
+            ("1.2", "PUBLIC-FIXTURE-00001"),
+            ("1.3", "1"),
+            ("1.10", "1"),
+            ("1.11", "01011980"),
+            ("1.12", "999999"),
+            ("1.13", "100"),
+            ("1.14", "999999"),
+            ("1.15", "050501"),
+            ("1.19", "1"),
+            ("1.20", "01"),
+            ("1.21", "1"),
+            ("1.22", "1"),
+            ("1.23", EVENT),
+        ],
+    )
+}
+pub fn evaluation(kind: &str, date: &str, progressive: u64) -> Vec<u8> {
+    let sequence = format!("{progressive:012}");
+    let bits = format!("{} {}", "2".repeat(59), "2".repeat(10));
+    row(
+        "B1",
+        &[
+            ("2.1", EVENT),
+            ("2.2", "01"),
+            ("2.3", "1"),
+            ("2.4", "01012026"),
+            ("2.8", kind),
+            ("2.9", date),
+            ("2.11", "000"),
+            ("2.12", "000"),
+            ("2.13", "1"),
+            ("2.14", "1"),
+            ("2.17", "1"),
+            ("2.18", "1"),
+            ("2.20", "1"),
+            ("2.21", "1"),
+            ("2.22", &bits),
+            ("2.23", "1"),
+            ("2.36", &sequence),
+        ],
+    )
+}
+pub fn access(date: &str) -> Vec<u8> {
+    row(
+        "C",
+        &[
+            ("4.1", EVENT),
+            ("4.2", date),
+            ("4.3", "1"),
+            ("4.4", "1"),
+            ("4.5", "03"),
+            ("4.7", "1"),
+            ("4.8", "2"),
+            ("4.11", "000000000001"),
+        ],
+    )
+}
+pub fn provision(date: &str) -> Vec<u8> {
+    row(
+        "D",
+        &[
+            ("5.1", EVENT),
+            ("5.2", date),
+            ("5.3", "1"),
+            ("5.4", "03"),
+            ("5.5", "01"),
+            ("5.6", "01"),
+            ("5.7", "000000000099"),
+        ],
+    )
+}
+pub fn rows(unit: &str, quarter: u8) -> BTreeMap<String, Vec<Vec<u8>>> {
+    let date = match quarter {
+        1 => "01032026",
+        2 => "01062026",
+        _ => "01092026",
+    };
+    let mut evaluations = vec![evaluation("1", "01012026", 1)];
+    if quarter > 1 {
+        evaluations.push(evaluation("2", date, 2));
+    }
+    BTreeMap::from([
+        ("A".into(), vec![demographic(unit)]),
+        ("B1".into(), evaluations),
+        ("B2".into(), vec![]),
+        ("C".into(), vec![access(date)]),
+        ("D".into(), vec![provision(date)]),
+    ])
+}
