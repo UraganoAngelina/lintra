@@ -8,6 +8,7 @@
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
+    "build:cad-gui": "tsc --noEmit -p tests/cad-gui && vite build --config tests/cad-gui/vite.config.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

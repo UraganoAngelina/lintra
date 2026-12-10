@@ -108,6 +108,18 @@ resta parziale e non approvabile. U-CAD-08 percorre T1/T2/T3 di due ULSS su
 questo bundle attraverso il dispatcher reale (`src-tauri/src/state/cad_e2e.rs`);
 i frame scambiati sono in `tests/cad-e2e-transcript.json` e
 `tests/cad-e2e.test.mjs` li ripete con il client della GUI.
+Lo stesso scenario guidato dalla GUI vera (`src-tauri/src/state/cad_e2e/gui.rs`):
+un browser headless della famiglia Chromium apre l'intera app, e uno script
+nella pagina (`tests/cad-gui/probe.ts`) clicca e scrive come l'operatore; le
+richieste IPC arrivano a `AppState::handle` attraverso un ponte HTTP locale,
+i dialoghi nativi li risponde il test. Test ignorato di default:
+
+```sh
+npm run build:cad-gui
+LINTRA_CAD_GUI_BROWSER=/usr/bin/chromium cargo test --manifest-path src-tauri/Cargo.toml cad_gui -- --include-ignored
+```
+
+Su Windows `LINTRA_CAD_GUI_BROWSER` è il percorso di `msedge.exe`.
 
 `--shell-smoke-test` verifica caricamento del documento e chiusura; `--smoke-test`
 aspetta anche l'ack React/IPC dopo il rendering. Entrambi terminano con exit 0

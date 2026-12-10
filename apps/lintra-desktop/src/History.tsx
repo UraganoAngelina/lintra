@@ -189,18 +189,27 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       if (candidate !== undefined) update.candidate = candidate;
       // Finished means the job is terminal (Rust ties the two): acknowledge it
       // so the slot is free for the next run, ordinary or historical.
+      let published: RunRef | null = null;
+      let done = false;
       if (state.phase === "finished" && state.run !== null && state.terminal !== null && runKey(state.run) === runKey(polled)) {
         try { await validationAcknowledge(state.run); }
         catch (reason) {
           // Acknowledged before a reload of the page, or replaced since.
           if (!(reason instanceof IpcError && reason.code === "IPC_STALE_CONTEXT")) throw reason;
         }
-        acknowledged.current = runKey(state.run);
-        if (state.terminal.kind === "validation" && state.terminal.report_available) report.current(state.run);
+        if (state.terminal.kind === "validation" && state.terminal.report_available) published = state.run;
         Object.assign(update, { candidate: null }, await listing(state.archive_ref));
+        done = true;
       }
-      if (alive) patch(update);
-      return acknowledged.current !== runKey(polled);
+      if (!alive) return false;
+      // Marked acknowledged only once the finished state is patched: a render
+      // in between (Risultati told of the report, for one) would see the run
+      // acknowledged, end this effect and drop the patch, leaving the run
+      // shown as in progress for good (U-CAD-08).
+      patch(update);
+      if (done) acknowledged.current = runKey(polled);
+      if (published !== null) report.current(published);
+      return !done;
     };
     const loop = () => void tick().then(again => { if (alive && again) timer = setTimeout(loop, POLL_MS); },
       () => { if (alive) timer = setTimeout(loop, POLL_MS); });

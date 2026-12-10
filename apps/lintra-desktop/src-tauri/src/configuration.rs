@@ -1981,8 +1981,9 @@ impl Configuration {
         };
         let payload = match request {
             RunRequest::State => match &self.history_run {
+                // Every field of `RunState::dto`, null (contract HISTORY.md).
                 None => json!({"schemaVersion":1,"run":null,"archive_ref":null,"phase":null,
-                    "rejection":null,"outcome":null,"decision":null,"terminal":null}),
+                    "rejection":null,"outcome":null,"decision":null,"approval":null,"terminal":null}),
                 Some(current) => current.dto()?,
             },
             RunRequest::Traces { schema_ref } => {

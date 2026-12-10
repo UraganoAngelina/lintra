@@ -1,6 +1,6 @@
 # U-CAD-08 — End-to-end T1/T2/T3 cross-OS
 
-Data 10 dicembre 2026. Stato: **IN_REVIEW** (riconsegna a Codex dopo il round 1).
+Data 10 dicembre 2026. Stato: **IN_REVIEW** (riconsegna a Codex dopo il round 2).
 Gate G-CADUI3 NOT_VERIFIED: si chiude con U-CAD-09. Prerequisito U-CAD-07
 DONE (chiusura `fadfc0a`). Branch `work/U-CAD-08` da `integration`
 `fadfc0a`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-08`.
@@ -34,8 +34,10 @@ GUI, e il controllo dei decoder TypeScript sulle risposte reali.
 
 ## Cosa è stato fatto
 
-Nessun file di prodotto cambia: la task aggiunge test, fixture e
-documentazione.
+Round 1: nessun file di prodotto cambia, la task aggiunge test, fixture e
+documentazione. Il round 2 aggiunge il test guidato dalla GUI vera e corregge
+i due difetti di prodotto che quel test ha trovato (sezione «Rework della
+review Codex 2»).
 
 **Test end-to-end** `apps/lintra-desktop/src-tauri/src/state/cad_e2e.rs`,
 `cad83_t1_t2_t3_two_namespaces_through_the_real_ipc`:
@@ -104,10 +106,11 @@ del backend sul profilo reale. In concreto:
 - i decoder della GUI accettano le 156 risposte reali e il client produce le
   156 richieste registrate.
 
-Non provato: il componente React guidato dalla trascrizione. L'ordine delle
-chiamate dell'hook `useHistory` (polling, rilettura di origini e omissioni)
-non coincide con quello del test; vista e hook restano coperti dai test di
-U-CAD-05…07 con IPC finto.
+Questo bastava a provare il contratto, non la GUI: Codex (R2-01) ha
+mostrato che rendere inutilizzabile `useHistory` lasciava verdi entrambi i
+test. Dal round 2 lo scenario è guidato dall'app React vera (sezione
+«Rework della review Codex 2»), e quel test ha trovato due difetti che
+bloccavano l'operatore.
 
 ## Criteri di accettazione
 
@@ -119,12 +122,13 @@ U-CAD-05…07 con IPC finto.
 | Report | quattro file per ogni approvazione, riepilogo `VALID`; codice della violazione nel riepilogo dei risultati; export del diff identico all'audit | PASS |
 | Errori | chiave sbagliata, riferimento vecchio, run non approvabili, replay, abbandono | PASS |
 | Restart | nuova istanza sullo stesso archivio: storico, riferimenti, attestazione non approvata | PASS |
-| No UI fittizia | trascrizione ripetuta dal client della GUI (sezione sopra) | PASS, con il limite indicato |
+| No UI fittizia | round 2: lo scenario guidato dall'app React vera (`cad_e2e/gui.rs`, `tests/cad-gui/probe.ts`) sul backend reale; 5 controlli negativi sul controller | PASS (browser Chromium/Edge, dialoghi scriptati: vedi i limiti) |
 | Cross-OS | stesso test e stessa trascrizione su Linux (CI locale) e su Windows 11 MSVC in VM (`U-CAD-08-evidence/windows/`) | PASS Linux e Windows VM; CI remota NOT_RUN |
 
 ## Verifiche
 
-CI locale Linux con i comandi delle workflow (script
+Round 1 (su `7f29812`); gli esiti del round 2 sono nella sua sezione. CI
+locale Linux con i comandi delle workflow (script
 `~/.cache/lintra-u-cad-08-tmp/ci.zsh`, riepilogo `ci.summary`, log
 `ci-*.log`).
 
@@ -219,6 +223,130 @@ toccato con le `RUSTFLAGS` di `ci.yml`.
 Che la trascrizione sia uguale su Windows dice anche che le risposte del
 backend nello scenario non dipendono dall'OS: nessun percorso, separatore o
 classificazione delle destinazioni diversa nei frame.
+
+## Rework della review Codex 2
+
+Rapporto `lintra-review-handoffs/U-CAD-08-CODEX-REVIEW.md` (round 2, su
+`c69fefd`): `CHANGES_REQUESTED`. R1-01 risolto.
+
+**R2-01 (MAJOR), fondato.** Il test Rust chiamava il backend con frame
+scritti dal test, e il test Node sceglieva da sé le funzioni del client: né
+l'uno né l'altro passava dal controller `useHistory` o dalle azioni della
+vista. Con l'hook reso inutilizzabile restavano verdi.
+
+Nuovo test `cad_gui_t1_t2_t3_driven_by_the_real_react_app`
+(`apps/lintra-desktop/src-tauri/src/state/cad_e2e/gui.rs`):
+- `npm run build:cad-gui` compila l'intera app di `src/main.tsx` con lo
+  script di pagina `tests/cad-gui/probe.ts` (stessi plugin di Vite;
+  `tests/cad-gui/tsconfig.json` controlla anche i tipi dello script);
+- il test apre un browser headless della famiglia Chromium
+  (`LINTRA_CAD_GUI_BROWSER`: Chromium su Linux, Edge su Windows) su un server
+  HTTP locale del test, `127.0.0.1` su porta libera;
+- nella pagina il trasporto Tauri (`invoke`) è sostituito con
+  `@tauri-apps/api/mocks`: ogni richiesta va al server, che la passa a
+  `AppState::handle` con l'identità della webview (`main`,
+  `tauri://localhost`), e la risposta torna al client come ArrayBuffer, come
+  dal comando `lintra_ipc`;
+- lo script della pagina fa solo quello che farebbe l'operatore: clic su
+  pulsanti abilitati, testo nei campi e scelte nei menu (con gli eventi che
+  React ascolta), navigazione fra Storico e Risultati; legge esiti, candidato,
+  origini, storico, diff e ricerca dal testo della pagina;
+- i dialoghi nativi li risponde l'operatore scriptato di `cad_e2e`, con la
+  coda completa dello scenario in ordine; un dialogo inatteso fa fallire il
+  test. Percorsi e valori del record non arrivano mai alla pagina;
+- il riavvio chiude l'istanza (`close`, `shutdown`), ne crea una nuova sullo
+  stesso archivio e ricarica la pagina, come un nuovo avvio del programma;
+- è ignorato di default, perché richiede il browser e il bundle.
+
+Lo scenario della GUI è quello di `cad83_t1_t2_t3_…`: T1 di 501 approvato;
+502 Unknown, poi attestazione C1 dal modulo «Eventi senza origine» e
+violazione `E_CAD_INITIAL_EVALUATION_REQUIRED` letta in Risultati; T1 di 502
+approvato; T2 di 501 (L1) approvato sulla base 1; T3 sola rivalutazione
+Unknown, attestazione, violazione in Risultati; T3 completo abbandonato;
+storico 501 = T1, T2. Dopo il riavvio: chiave sbagliata rifiutata
+(«La chiave non corrisponde all’archivio.»), chiave giusta, storici 501 e
+502, T3 approvato come revisione 3, T1 ripresentato rifiutato come già
+approvato, diff della revisione 2 esportato, ricerca del record in 501
+(revisione 3, T3) e 502 (revisione 1, T1-502).
+
+Il test Rust verifica poi che le richieste che fanno avanzare lo scenario
+siano arrivate dalla pagina (3 scelte della chiave e dell'archivio, 50
+input, 10 avvii, 4 approvazioni, 1 abbandono, 2 attestazioni, 1 export del
+diff, 2 ricerche), i quattro file di ogni approvazione con riepilogo
+`VALID`, l'export identico all'audit di T2, la coda dei dialoghi vuota e
+nessun dato privato in alcuna risposta.
+
+**Difetti trovati dal test e corretti.** Entrambi impedivano all'operatore
+di completare lo scenario, quindi l'acceptance «no UI fittizia»; nessuno dei
+test precedenti li vedeva.
+
+1. *Lo Storico non si caricava all'avvio.* Senza run in corso,
+   `history_run_state` rispondeva senza il campo `approval`
+   (`configuration.rs`), aggiunto in U-CAD-06 solo allo stato di una run.
+   Il contratto (`docs/migration/ipc-v1/HISTORY.md`, «Stato»: tutti i campi
+   `null` se non c'è una run) e il decoder TypeScript lo richiedono: il
+   decoder rifiutava la risposta, la sezione restava su «Caricamento…» con
+   «La risposta del servizio non è compatibile». La trascrizione non
+   conteneva mai lo stato vuoto, per questo la replica non lo trovava.
+   Corretto aggiungendo `"approval":null`; il test
+   `absent_traces_ask_proceed_first_and_the_consented_run_stays_partial`
+   ora confronta lo stato vuoto per intero (fallito prima della correzione,
+   `idle-red.log`).
+2. *Dopo l'approvazione la run restava «in corso».* In `useHistory`
+   (`History.tsx`) il polling segnava la run come confermata nel ref
+   `acknowledged` prima delle ultime attese, e avvisava Risultati del report.
+   Quell'avviso fa ri-renderizzare l'app; l'effetto, vedendo la run già
+   confermata, si chiudeva e scartava l'ultimo aggiornamento. La vista
+   restava su «Approvazione in corso» con il modulo bloccato, e nessuna run
+   successiva si poteva avviare. Ora la run è segnata confermata e Risultati
+   avvisato solo dopo aver applicato lo stato finale.
+
+**Controlli negativi del test GUI** (script
+`~/.cache/lintra-u-cad-08-tmp/mutate-gui.py`, riepiloghi `mutation-gui.summary`
+e `mutation-gui-rerun.summary`, log `mutation-gui-<n>.log`; file ripristinati
+con hash verificato):
+
+| # | Mutazione | Esito |
+| --- | --- | --- |
+| 1 | «Avvia run storica» non manda la richiesta | CAUGHT: `timeout: run started` |
+| 2 | «Approva…» non manda la richiesta | CAUGHT: `timeout: revision 1 committed` |
+| 3 | il polling si ferma al primo giro | CAUGHT: `timeout: outcome of T1` |
+| 4 | correzione 2 annullata, ordine originale del polling | CAUGHT: `timeout: revision 1 committed` |
+| 5 | correzione 1 annullata, stato vuoto senza `approval` | CAUGHT: `timeout: Storico loaded` |
+
+La prima formulazione del controllo 4 spostava solo l'avviso a Risultati e
+lasciava il ref aggiornato dopo lo stato finale: mutante equivalente,
+sopravvissuto (`mutation-gui.summary`). Riformulato come ripristino esatto
+del codice originale, viene preso.
+
+**R2-02 (MINOR), fondato.** Il controllo cercava il percorso nel JSON
+serializzato, dove un percorso Windows ha le barre inverse raddoppiate. Ora
+`leaked` cerca nelle stringhe e nelle chiavi decodificate di ogni frame; lo
+usano `cad83_t1_t2_t3_…` e il ponte della GUI (ogni risposta). Il test
+`the_leak_check_finds_a_windows_path_in_a_decoded_frame` prova un percorso
+Windows: il vecchio controllo non lo vede, il nuovo sì.
+
+**Verifiche del round 2 (Linux, CI locale `ci.zsh`, riepilogo `ci.summary`;
+quello del round 1 è `ci-r1.summary`).**
+
+| Verifica | Esito |
+| --- | --- |
+| core: fmt, Clippy (default e all-features), test default, all-features, no-default-features | PASS, exit 0; 1081, 1089 e 1081 test, 8 ignorati preesistenti (nessun file del core cambia) |
+| Node: lint, test, build | PASS, 243/243 |
+| `npm run build:cad-gui` (tipi dello script e bundle) | PASS |
+| desktop: fmt, test release | PASS, 151 passati, 5 ignorati (4 preesistenti e il test GUI) |
+| desktop: `cad_gui -- --include-ignored` con Chromium | PASS, 3 esecuzioni su 3, circa 9 s |
+| desktop: Clippy `--all-targets -D warnings`, build release, `verify-artifact`, smoke nativo Wayland | PASS |
+| `verify_*.py` | PASS, tranne `verify_full_contract.py`: FAIL preesistente su `tests/cli_full.rs`, invariato |
+| `check_unified_plan.py`, `check_workspace.py`, unittest degli script, `git diff --check fadfc0a` | PASS |
+| CI remota | NOT_RUN (nessun push) |
+
+**Limiti del test GUI.** La pagina gira in Chromium o Edge, non in WebKitGTK
+o WebView2, e il trasporto è il ponte HTTP al posto di quello di Tauri: il
+ponte serializza le richieste, mentre nell'app due richieste simultanee
+possono avere `IPC_BUSY`. I dialoghi GTK/Win32 restano scriptati. Avvio
+della webview e comando `lintra_ipc` sono coperti dallo smoke nativo, non
+da questo scenario.
 
 ## Prossima task READY
 

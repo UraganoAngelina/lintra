@@ -518,7 +518,14 @@ fn absent_traces_ask_proceed_first_and_the_consented_run_stays_partial() {
     // The absent traces Rust computed are open for PROCEED; no job ran.
     let omissions = h.omissions();
     assert_eq!(omissions["omission"]["traces"], json!(["T"]));
-    assert_eq!(h.state()["run"], Value::Null);
+    // No run: every field of the state is null, `approval` included, as
+    // the contract and the renderer's decoder require (U-CAD-08: without
+    // it the Storico section failed to load on a fresh start).
+    assert_eq!(
+        h.state(),
+        json!({"schemaVersion":1,"run":null,"archive_ref":null,"phase":null,"rejection":null,
+            "outcome":null,"decision":null,"approval":null,"terminal":null})
+    );
     let omission_ref = omissions["omission"]["omission_ref"]
         .as_str()
         .unwrap()

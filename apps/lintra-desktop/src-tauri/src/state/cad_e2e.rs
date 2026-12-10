@@ -25,6 +25,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod gui;
+
 mod cad83 {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -172,6 +174,23 @@ fn bundle(root: &Path) -> AnalysisBundle {
     .unwrap()
 }
 
+/// A fresh app instance configured with the operator's bundle.
+fn app_state(files: &Files) -> AppState {
+    let state = AppState::new(false);
+    #[cfg(target_os = "windows")]
+    state
+        .guards
+        .resource_guard_ready
+        .store(true, Ordering::Release);
+    // Configuration::resolve reads the bundle from the environment
+    // (LINTRA_SCHEMA_DIR, LINTRA_REFERENCE_DATA_DIR); a test must not
+    // change the process environment, so the same bundle is given here.
+    // The bundle directory is rewritten with the same files at each start.
+    *state.gate.lock().unwrap() =
+        Some(Configuration::new(bundle(&files.dir.path().join("bundle"))).unwrap());
+    state
+}
+
 /// One app instance: its state, the operator and the recorded frames.
 struct App<'a> {
     state: AppState,
@@ -187,19 +206,8 @@ impl<'a> App<'a> {
     /// Starts the app as the renderer does, with the operator's bundle,
     /// and loads the key and the archive through the native pickers.
     fn start(files: &'a Files, transcript: &'a RefCell<Vec<Value>>) -> Self {
-        let state = AppState::new(false);
-        #[cfg(target_os = "windows")]
-        state
-            .guards
-            .resource_guard_ready
-            .store(true, Ordering::Release);
-        // Configuration::resolve reads the bundle from the environment
-        // (LINTRA_SCHEMA_DIR, LINTRA_REFERENCE_DATA_DIR); a test must not
-        // change the process environment, so the same bundle is given here.
-        *state.gate.lock().unwrap() =
-            Some(Configuration::new(bundle(&files.dir.path().join("bundle"))).unwrap());
         let mut app = Self {
-            state,
+            state: app_state(files),
             operator: Operator::default(),
             files,
             transcript,
@@ -690,14 +698,11 @@ fn cad83_t1_t2_t3_two_namespaces_through_the_real_ipc() {
     let frames = transcript.into_inner();
     // No path, record value or event identity reaches the renderer (checked
     // before the placeholders, which are runs of zeros).
-    let raw = serde_json::to_string(&frames).unwrap();
-    for leak in [
-        files.dir.path().to_str().unwrap(),
-        cad83::EVENT,
-        "PUBLIC-FIXTURE",
-    ] {
-        assert!(!raw.contains(leak), "{leak} in the transcript");
-    }
+    let frames = Value::Array(frames);
+    assert_eq!(leaked(&frames, &private(&files)), None);
+    let Value::Array(frames) = frames else {
+        unreachable!()
+    };
     let transcript = normalized(&frames);
     let text = serde_json::to_string_pretty(&transcript).unwrap();
     let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join(TRANSCRIPT);
@@ -708,6 +713,48 @@ fn cad83_t1_t2_t3_two_namespaces_through_the_real_ipc() {
     assert_eq!(
         transcript, expected,
         "transcript changed: LINTRA_UPDATE_GOLDEN=1"
+    );
+}
+
+/// What must never reach the renderer: the fixture's directory (every path
+/// of the test is under it), the event identity and the fixture marker.
+fn private(files: &Files) -> [String; 3] {
+    [
+        files.dir.path().to_str().unwrap().to_owned(),
+        cad83::EVENT.to_owned(),
+        "PUBLIC-FIXTURE".to_owned(),
+    ]
+}
+
+/// The first private text found in a decoded string or key of `value`.
+/// Decoded, not in the serialized JSON, where a Windows path has its
+/// backslashes escaped and a plain substring search misses it (Codex R2-02).
+fn leaked<'a>(value: &Value, private: &'a [String]) -> Option<&'a str> {
+    let found = |text: &str| private.iter().find(|p| text.contains(p.as_str()));
+    match value {
+        Value::String(text) => found(text).map(String::as_str),
+        Value::Array(items) => items.iter().find_map(|item| leaked(item, private)),
+        Value::Object(map) => map.iter().find_map(|(key, item)| {
+            found(key)
+                .map(String::as_str)
+                .or_else(|| leaked(item, private))
+        }),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_leak_check_finds_a_windows_path_in_a_decoded_frame() {
+    let path = r"C:\Users\synthetic\Lintra\target\history-preflight-tests\fixture";
+    let private = [path.to_owned()];
+    let frames = json!([{"reply":{"payload":{"note":format!(r"{path}\inputs\A.dat")}}}]);
+    // The serialized frame escapes each backslash: the old search missed it.
+    assert!(!serde_json::to_string(&frames).unwrap().contains(path));
+    assert_eq!(leaked(&frames, &private), Some(path));
+    assert_eq!(leaked(&json!({path: 1}), &private), Some(path));
+    assert_eq!(
+        leaked(&json!([{"note": r"C:\Users\other"}]), &private),
+        None
     );
 }
 
