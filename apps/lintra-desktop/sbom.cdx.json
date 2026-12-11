@@ -16,7 +16,7 @@
       },
       {
         "name": "lintra:cargo-lock-sha256",
-        "value": "7d3aa27091d01acceb914cb545853f3387d1a1bd0d7247bce0c48a1501c96c7e"
+        "value": "b2f09316b31e991d75fcd7250f99c0babb40b3235b35a0564cad4fc4bbc4ff68"
       },
       {
         "name": "lintra:npm-lock-sha256",
@@ -6691,11 +6691,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/serde_json@1.0.151",
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
       "name": "serde_json",
-      "version": "1.0.151",
+      "version": "1.0.157",
       "scope": "required",
-      "purl": "pkg:cargo/serde_json@1.0.151",
+      "purl": "pkg:cargo/serde_json@1.0.157",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -6704,7 +6704,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+          "content": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
         }
       ],
       "properties": [

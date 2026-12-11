@@ -13,7 +13,7 @@ zip = { version = "=9.1.3", default-features = false }
 tempfile = { version = "=3.27.0", default-features = false }
 
 [dev-dependencies]
-serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
+serde_json = { version = "=1.0.157", features = ["arbitrary_precision"] }
 
 # Standalone build tooling; the product remains the current single package.
 [workspace]
