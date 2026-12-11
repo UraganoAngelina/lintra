@@ -1,7 +1,8 @@
 # U-OPS-03 — Permessi OS e continuità file locali
 
-Data 11 dicembre 2026. Stato: **IN_REVIEW**. Gate G-OPS1 (con U-OPS-04 e
-U-OPS-05, già DONE): esito proposto in «Gate G-OPS1».
+Data 11 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED,
+integrazione autorizzata). Gate G-OPS1 (con U-OPS-04 e U-OPS-05): **PASS
+con limiti**, vedi «Gate G-OPS1» e «Chiusura».
 Prerequisito U-OPS-02 DONE. Branch `work/U-OPS-03` da `integration`
 `85ad440` (chiusura U-CAD-09), worktree
 `/home/alberto/Desktop/LINTRA/lintra-u-ops-03`.
@@ -226,9 +227,9 @@ backend rifiuta davvero; il comportamento non cambia.
 
 G-OPS1 aggrega U-OPS-03, U-OPS-04 (DONE) e U-OPS-05 (DONE). Con questa task
 l'acceptance di U-OPS-03 è soddisfatta su Linux (CachyOS, test e
-eseguibile) e su Windows 11 (VM, due account; test MSVC in CI). Propongo
-**G-OPS1 PASS alla chiusura di U-OPS-03**, dopo la review di Codex;
-fino ad allora resta NOT_VERIFIED.
+eseguibile) e su Windows 11 (VM, due account; test MSVC in CI). Alla chiusura,
+dopo la review round 2 APPROVED e per decisione dell'autore, **G-OPS1 PASS
+con i limiti di questa task e dei dossier U-OPS-04 e U-OPS-05**.
 
 ## Limiti
 
@@ -258,8 +259,40 @@ fino ad allora resta NOT_VERIFIED.
    prova di T-MIG-P8-04.
 8. `verify_full_contract.py` FAIL preesistente, non legato a questa task.
 
+## Chiusura
+
+- **Review Codex:**
+  - round 1 su `58e2a00`: CHANGES_REQUESTED (`U-OPS-03.review-1.md`). R1-01
+    MAJOR: contenitore `Lintra` non verificato su Windows. R1-02 MINOR:
+    l'avviso dichiarava bloccate anche letture che non usano lo spool;
+  - round 2 su `3af91a4`: **APPROVED** (`U-OPS-03.review-2.md`). Entrambi i
+    rilievi chiusi; nessun nuovo BLOCKER, MAJOR o MINOR; nessuna condizione
+    tecnica prima del merge.
+- **Verifiche di Codex nel round 2:**
+  - su GitHub, CI 48815502611 e Desktop 48815508721 su `b24a90f`, con la
+    regressione del contenitore eseguita in Windows MSVC e Linux;
+  - in proprio: Node 249/249 e build; test core del contenitore e di
+    `private_directory`; suite desktop release (162 passati, 5 ignorati);
+    fmt e `git diff --check 85ad440`.
+  - Non ripetuti da Codex: VM, test GUI, smoke, suite complete del core,
+    controllo per mutazione.
+- **Integrazione autorizzata dall'autore** l'11 dicembre: fast-forward di
+  `integration` da `85ad440` a `3af91a4`, nessun push di `integration`
+  (`work/U-OPS-03` era già su origin per la CI).
+- **G-OPS1 PASS con limiti**, per decisione dell'autore.
+- **Restano NOT_RUN:**
+  - VM Windows 11 sull'eseguibile di `b24a90f`: il caso del contenitore
+    permissivo è provato dalla sola CI Windows Server;
+  - prova GUI della creazione di un archivio e dell'avviso.
+- `verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+  identico alla base).
+- Il commento «pinned» di `file_security/windows.rs::open_directory` va
+  corretto in una task del core.
+
 ## Prossima task
 
-Dopo review e integrazione: U-OPS-06 (dipende da U-OPS-03 e U-OPS-05), che
-riprende il backup legato alla prima distribuzione (decisione dell'autore
-del 3 dicembre: nessun backup alla prima distribuzione).
+U-OPS-06 (BACKUP-B manuale consistente, G-OPS2): dipendenze U-OPS-03 e
+U-OPS-05 DONE, sul percorso verso U-OPS-08, U-REL-01 e U-REL-02. Il 3
+dicembre l'autore ha deciso di non avere backup alla prima distribuzione:
+la decisione va ridiscussa all'avvio di U-OPS-06. Disponibili anche U-PERF-02
+e la ripresa di U-NORM-04 (WAITING_INTEGRATION).

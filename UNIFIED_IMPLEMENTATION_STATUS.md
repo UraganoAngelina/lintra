@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **120/128 DONE;8 rimanenti** (8U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **121/128 DONE;7 rimanenti** (7U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -25,7 +25,8 @@ G-MIG-8 PASS: [gate P8-08](docs/verification/unified-post-m9/G-MIG-8.md), CI4713
 G-MIG-9 PASS: [gate P9-07](docs/verification/unified-post-m9/G-MIG-9.md), CI47354773784 e desktop47354781681 (installer) su 39c1ffa, app 0.1.1-rc.5; firme LocalOnly (P9-01) e Full (P9-08, riusata per decisione dell'autore); limiti nel gate. Migrazione tecnica conclusa, non distribuzione.
 G-CADUI0 PASS documentale di scope: [U-CAD-01](docs/verification/unified-post-m9/U-CAD-01.md), review Codex round 2 APPROVED su b02ea6c; non prova lo storico nella GUI.
 G-CADUI1..3 PASS con limiti: [gate U-CAD-09](docs/verification/unified-post-m9/G-CADUI3.md), CI48775290187 e desktop48775295451 (installer) su 1817f8b; Windows 11 dalla VM di U-CAD-08 su 4184d15; review Codex round 1 APPROVED. Non qualifica distribuzione né dati reali.
-G-OPS0/1/2, G-SIOC1, G-PERF e G-REL:
+G-OPS1 PASS con limiti: [U-OPS-03](docs/verification/unified-post-m9/U-OPS-03.md) con [U-OPS-04](docs/verification/unified-post-m9/U-OPS-04.md) e [U-OPS-05](docs/verification/unified-post-m9/U-OPS-05.md); CI48815502611 e desktop48815508721 (installer) su b24a90f, VM Windows 11 con due account; review Codex round 2 APPROVED. Non qualifica backup/restore (G-OPS2), dati reali né distribuzione.
+G-OPS0/2, G-SIOC1, G-PERF e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -44,7 +45,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-FIX-05 | U-GOV-02 | DONE | [Ignored e confronto fonte](docs/verification/unified-post-m9/U-FIX-05.md) | 539b9bc; due ignored espliciti pass, workbook SHA oracle confermato; nessun delta runtime | Acceptance PASS; G-HARD PASS su CI42990775714 |
 | U-OPS-01 | U-GOV-03 | DONE | [Modello uso interno](docs/verification/unified-post-m9/U-OPS-01.md) | Scope ratificato; documenti soltanto, provisioning Tauri ancora da qualificare | Acceptance di scope PASS; G-OPS0 aggregato NOT_VERIFIED |
 | U-OPS-02 | U-OPS-01 | DONE | [Inventario dati/report/spool](docs/verification/unified-post-m9/U-OPS-02.md) | Riscontri statici dei percorsi attuali, target Tauri separati; nessun delta runtime | Acceptance inventario PASS; G-OPS0 tecnico ancora NOT_VERIFIED |
-| U-OPS-03 | U-OPS-02 | IN_REVIEW | [Permessi OS e continuità file locali](docs/verification/unified-post-m9/U-OPS-03.md) | Decisioni dell'autore 11/12: radice per account `Lintra` (`%LOCALAPPDATA%`, `$XDG_DATA_HOME`) con `spool` e `archives` privati tramite la nuova API core `PrivateDirectory` (confine della root d'archivio, rifiuto senza riparazione); spool di run, anteprime e diff spostati lì, nessun ripiego sulla temp di sistema; `history_archive_create` solo in `archives`; `app_info.account_data` e avviso in Analisi/Storico; core 1082, desktop 162, Node 249 PASS, clippy, build, smoke; f0944f7, fcd08b4 (niente pinning su Windows); review round 1 CHANGES (R1-01 contenitore `Lintra` non verificato su Windows, R1-02 avviso), b24a90f con `PrivateDirectory::verify_container`; CI48815502611 e Desktop48815508721 success; VM Win11 due account PASS (round 1) | Acceptance PASS proposta; G-OPS1 NOT_VERIFIED fino a review |
+| U-OPS-03 | U-OPS-02 | DONE | [Permessi OS e continuità file locali](docs/verification/unified-post-m9/U-OPS-03.md) | Decisioni dell'autore 11/12: radice per account `Lintra` (`%LOCALAPPDATA%`, `$XDG_DATA_HOME`) con `spool` e `archives` privati tramite le API core additive `PrivateDirectory::provision` e `verify_container` (contenitore `Lintra` controllato, rifiuto senza riparazione); spool di run, anteprime e diff spostati lì, nessun ripiego sulla temp di sistema; `history_archive_create` solo in `archives`; `app_info.account_data` e avviso in Analisi/Storico; f0944f7, fcd08b4, 58e2a00, b24a90f, 3af91a4; CI48815502611 e Desktop48815508721 (installer) success su b24a90f; VM Win11 due account PASS (round 1); review Codex round 1 CHANGES (R1-01, R1-02), round 2 APPROVED | Acceptance PASS; **G-OPS1 PASS con limiti** |
 | U-OPS-04 | U-OPS-02 | DONE | [Policy Rust e integrazione export](docs/verification/unified-post-m9/U-OPS-04.md) | 3aa0d14;CI43078048297 SUCCESS,7job;SMB/drive mappato Windows e suite Linux PASS | Acceptance backend/CLI/Slint PASS;G-OPS1 aggregato attende03;React in MIG |
 | U-OPS-05 | U-OPS-01 | DONE | [Custodia e drill sintetici](docs/verification/unified-post-m9/U-OPS-05.md) | 556c5c6;18pass, file32B/copia corretta/KeyMismatch/restore/sentinelle; crypto invariata | Acceptance provider/runbook PASS; G-OPS1 aggregato NOT_VERIFIED |
 | U-OPS-06 | U-OPS-03, U-OPS-05 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-OPS-06.md) | —; Non eseguite | G-OPS2 NOT_VERIFIED |
@@ -1321,3 +1322,19 @@ limiti**; G-REL resta NOT_VERIFIED. Integrazione autorizzata: fast-forward di
 integration, nessun push di integration. Prossima scelta dall'autore U-OPS-03
 (WAITING_INTEGRATION); disponibili anche U-NORM-04 e U-PERF-02; U-REL-01
 bloccata da U-NORM-04 e U-OPS-08.
+
+Chiusura U-OPS-03, 11 dicembre 2026: **DONE**, **121/128 (94,5%)**, 7
+rimanenti, tutte U-*. Autore Claude Code, commit f0944f7, fcd08b4, 58e2a00,
+b24a90f e 3af91a4 su base 85ad440. Radice per account `Lintra` con `spool` e
+`archives` privati (API core additive `PrivateDirectory::provision` e
+`verify_container`), spool di run, anteprime e diff fuori dalla temp di
+sistema, creazione di archivi solo nella cartella dell'account,
+`app_info.account_data` e avviso. Per decisione dell'autore push del solo
+branch: CI48815502611 e desktop48815508721 (installer) success su b24a90f;
+VM Windows 11 con due account sull'eseguibile di f0944f7. Review Codex round 1
+CHANGES (R1-01 contenitore Windows non verificato, R1-02 avviso troppo ampio),
+round 2 APPROVED. `verify_full_contract.py` resta FAIL preesistente.
+**G-OPS1 PASS con limiti**; G-OPS0, G-OPS2 e G-REL restano NOT_VERIFIED.
+Integrazione autorizzata: fast-forward di integration, nessun push di
+integration. Prossima U-OPS-06 (BACKUP-B, G-OPS2; dipendenze DONE); disponibili
+anche U-PERF-02 e U-NORM-04; U-REL-01 bloccata da U-NORM-04 e U-OPS-08.
