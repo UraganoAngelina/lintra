@@ -48,7 +48,7 @@ struct Inner {
     connection: Mutex<Connection>,
     protector: IdentityProtector,
     _database: File,
-    _root: security::RootGuard,
+    root: security::RootGuard,
     #[cfg(test)]
     fault: Mutex<Option<TestFault>>,
 }
@@ -220,7 +220,7 @@ impl SQLitePersistenceAdapter {
                 connection: Mutex::new(connection),
                 protector,
                 _database: file,
-                _root: root,
+                root,
                 #[cfg(test)]
                 fault: Mutex::new(None),
             }),
@@ -293,7 +293,7 @@ impl SQLitePersistenceAdapter {
                 connection: Mutex::new(connection),
                 protector,
                 _database: file,
-                _root: root,
+                root,
                 #[cfg(test)]
                 fault: Mutex::new(None),
             }),
@@ -394,7 +394,14 @@ impl SQLitePersistenceAdapter {
     ///   content digest must equal this archive's, digested right after the
     ///   copy under the same lock: a write from another process in between
     ///   fails the verification instead of passing unnoticed.
-    /// - On any failure after the folder is made, the folder and its files are
+    /// - Owned: the folder is reserved by creating it atomically; one that
+    ///   exists, or that another caller creates first, is
+    ///   `StorageAlreadyExists` and is left untouched (R1-01).
+    /// - Outside the archive: a destination inside this archive's root is
+    ///   `UnsafeStorageLocation` before anything is created, since the root
+    ///   holds only the database and its journal and would no longer open
+    ///   (R1-02).
+    /// - On any failure after the reservation, the folder and its files are
     ///   removed (`BackupUnverified` for a copy that does not verify), so no
     ///   unverified backup is left looking like a good one. The archive itself
     ///   is only read.
@@ -404,14 +411,26 @@ impl SQLitePersistenceAdapter {
         key_id: Option<&str>,
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<VerifiedBackup, PersistenceError> {
-        match std::fs::symlink_metadata(destination) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Ok(_) => return Err(PersistenceError::StorageAlreadyExists),
-            Err(_) => return Err(PersistenceError::StorageUnavailable),
+        if !destination.is_absolute() {
+            return Err(PersistenceError::UnsafeStorageLocation);
         }
-        let result = self.backup_into(destination, key_id, provider);
+        // Canonical paths: one spelling of each existing folder on both OSes.
+        let canonical = |path: &Path| {
+            std::fs::canonicalize(path).map_err(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => PersistenceError::StorageUninitialized,
+                _ => PersistenceError::StorageUnavailable,
+            })
+        };
+        let parent = destination
+            .parent()
+            .ok_or(PersistenceError::UnsafeStorageLocation)?;
+        if canonical(parent)?.starts_with(canonical(&self.inner.root.path)?) {
+            return Err(PersistenceError::UnsafeStorageLocation);
+        }
+        let root = security::new_root(destination)?;
+        let result = self.backup_into(root, key_id, provider);
         if result.is_err() {
-            // Only what this call made: the folder did not exist before.
+            // Only what this call made: it created the folder itself.
             for name in ["lintra.db", "lintra.db-journal"] {
                 let _ = std::fs::remove_file(destination.join(name));
             }
@@ -421,11 +440,12 @@ impl SQLitePersistenceAdapter {
     }
     fn backup_into(
         &self,
-        destination: &Path,
+        root: security::RootGuard,
         key_id: Option<&str>,
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<VerifiedBackup, PersistenceError> {
-        let root = security::root(destination, true)?;
+        let destination = root.path.clone();
+        let destination = destination.as_path();
         let file = security::database(&root.path, true)?;
         let target = root.path.join("lintra.db");
         let target = target

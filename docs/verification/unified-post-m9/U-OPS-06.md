@@ -1,7 +1,8 @@
 # U-OPS-06 — BACKUP-B manuale consistente
 
-Data 11 dicembre 2026. Stato: **IN REVIEW** (non DONE prima della review
-Codex e dell'integrazione autorizzata). Gate G-OPS2 (con U-OPS-07 e
+Data 11 dicembre 2026. Stato: **IN REVIEW**, round 2 dopo
+`U-OPS-06.review-1.md` (CHANGES_REQUESTED); non DONE prima di review positiva e
+integrazione autorizzata. Gate G-OPS2 (con U-OPS-07 e
 U-OPS-08): **NOT_VERIFIED**, U-OPS-08 manca.
 Prerequisiti U-OPS-03 e U-OPS-05 DONE. Branch `work/U-OPS-06` da
 `integration` `6937096` (chiusura U-OPS-03), worktree
@@ -197,6 +198,53 @@ Su `746d82a`, workflow avviate a mano con `--ref work/U-OPS-06`:
   - Installer NSIS saltato, perché la workflow lo esegue solo su richiesta.
 
 Non è una qualifica Windows 11: nessuna prova sulla VM in questa task.
+
+## Rework dopo la review round 1
+
+Rapporto `lintra-review-handoffs/U-OPS-06.review-1.md` su `871bdd0`,
+CHANGES_REQUESTED. Ho verificato i due rilievi sul codice: sono fondati e li
+ho corretti.
+
+**R1-01 (MAJOR): la pulizia poteva cancellare la destinazione di un'altra
+richiesta.**
+- Causa: l'assenza si controllava prima, e `security::root(…, true)` usava
+  una cartella esistente oppure mappava una creazione persa su
+  `UnsafeStorageLocation`. Ogni errore successivo ripuliva la destinazione
+  come se fosse propria.
+- Correzione:
+  - Nuova `file_security::new_root`: con la creazione atomica (mkdir 0700 su
+    Unix, `CreateDirectoryW` con DACL protetta su Windows) la richiesta
+    prenota la cartella. Una cartella esistente, o creata da altri fra i
+    controlli e la creazione, dà `StorageAlreadyExists`.
+  - Ora `create_directory` mappa `AlreadyExists` su quell'errore su tutti e
+    due gli OS, invece che su `UnsafeStorageLocation`. Per gli altri chiamanti
+    cambia solo l'errore della gara.
+  - `backup` ripulisce soltanto dopo una prenotazione riuscita, cioè soltanto
+    ciò che ha creato. Il lock della connessione non c'entra: vale anche fra
+    due istanze.
+- Regressione `a_backup_never_removes_a_destination_another_request_took`:
+  - Un hook di test (`BEFORE_CREATE`, solo `cfg(test)`) fa completare il
+    backup di un'altra istanza esattamente fra i controlli e la creazione. La
+    richiesta perdente riceve `StorageAlreadyExists`, mentre la copia vincente
+    resta intera e si riapre.
+  - Poi 20 gare fra due thread e due adapter: al massimo un vincitore, gli
+    altri in conflitto, e la copia vincente si riapre sempre.
+- Mutazione: con la pulizia anche sulla prenotazione persa, il test fallisce.
+
+**R1-02 (MAJOR): un backup dentro la radice dell'archivio la rendeva non più
+apribile.**
+- Correzione: prima di creare qualunque cosa, `backup` confronta il percorso
+  canonico del genitore della destinazione con quello della radice
+  dell'archivio. Se la destinazione è all'interno, dà `UnsafeStorageLocation`.
+  Un genitore che non esiste dà `StorageUninitialized`, senza creare nulla.
+- Regressione `a_backup_inside_the_archive_root_is_refused_and_the_archive_still_opens`:
+  - con `archive/my-backup` e `archive/nested/backup` la radice contiene
+    ancora solo `lintra.db`;
+  - l'archivio si riapre con lo stesso snapshot;
+  - un backup accanto all'archivio riesce.
+- Mutazione: senza il controllo, il test fallisce.
+
+Il campo `_root` dell'adapter si chiama ora `root`, perché viene letto.
 
 ## Limiti
 

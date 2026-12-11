@@ -131,7 +131,11 @@ pub(super) fn create_directory(path: &Path) -> Result<(), PersistenceError> {
     let path = wide(path)?;
     // SAFETY: path/descriptor/attributes remain valid through the synchronous call.
     if unsafe { CreateDirectoryW(path.as_ptr(), &attrs) } == 0 {
-        return Err(bad());
+        // A concurrent creation is a conflict, not an unsafe location (U-OPS-06).
+        return Err(match std::io::Error::last_os_error().kind() {
+            std::io::ErrorKind::AlreadyExists => PersistenceError::StorageAlreadyExists,
+            _ => bad(),
+        });
     }
     Ok(())
 }

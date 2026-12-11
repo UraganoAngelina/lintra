@@ -242,7 +242,8 @@ della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
   una transazione: una scrittura di un altro processo in quell'istante fa
   fallire la verifica, non passa inosservata). Se non coincide, `backup_unverified`: la cartella
   viene rimossa e l'archivio resta com'era.
-- `backup_exists`: c'è già una cartella con quel nome; Rust non scrive sopra.
+- `backup_exists`: c'è già una cartella con quel nome, anche se l'ha appena
+  creata un'altra istanza; Rust non scrive sopra e non la rimuove.
   Gli altri motivi sono quelli di archivio elencati sopra.
 - Il renderer riceve solo il nome della cartella, mai un percorso. L'archivio
   corrente resta scelto in ogni caso.

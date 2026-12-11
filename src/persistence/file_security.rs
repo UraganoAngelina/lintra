@@ -13,10 +13,27 @@ pub(super) struct RootGuard {
     pub path: PathBuf,
     _directory: File,
 }
+#[cfg(test)]
+thread_local! {
+    /// Runs once between the checks of a root and its creation, so tests can
+    /// let a concurrent caller take the path at exactly that point.
+    pub(super) static BEFORE_CREATE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        std::cell::RefCell::new(None);
+}
 fn bad() -> PersistenceError {
     PersistenceError::UnsafeStorageLocation
 }
 pub(super) fn root(path: &Path, create: bool) -> Result<RootGuard, PersistenceError> {
+    checked_root(path, create, false)
+}
+/// U-OPS-06 R1-01: a root this call creates itself. The creation is the
+/// atomic reservation: a path that exists, or that a concurrent caller
+/// creates after any check, is `StorageAlreadyExists`, so whatever the
+/// returned root holds belongs to the caller.
+pub(super) fn new_root(path: &Path) -> Result<RootGuard, PersistenceError> {
+    checked_root(path, true, true)
+}
+fn checked_root(path: &Path, create: bool, new: bool) -> Result<RootGuard, PersistenceError> {
     if !path.is_absolute()
         || path
             .components()
@@ -45,7 +62,11 @@ pub(super) fn root(path: &Path, create: bool) -> Result<RootGuard, PersistenceEr
             Err(_) => return Err(PersistenceError::StorageUnavailable),
         }
     }
-    if create && !path.exists() {
+    if new || (create && !path.exists()) {
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_CREATE.with(|h| h.borrow_mut().take()) {
+            hook();
+        }
         create_directory(path)?;
     }
     if !path.is_dir() {
@@ -205,7 +226,10 @@ fn create_directory(p: &Path) -> Result<(), PersistenceError> {
     fs::DirBuilder::new()
         .mode(0o700)
         .create(p)
-        .map_err(|_| bad())
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::AlreadyExists => PersistenceError::StorageAlreadyExists,
+            _ => bad(),
+        })
 }
 #[cfg(unix)]
 fn open_directory(p: &Path) -> Result<File, PersistenceError> {

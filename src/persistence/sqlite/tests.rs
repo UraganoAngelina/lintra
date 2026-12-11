@@ -1322,6 +1322,128 @@ fn an_unverified_backup_is_removed_and_leaves_the_archive_as_it_was() {
     backup(&repo, &copy);
 }
 
+/// U-OPS-06 R1-01: a destination another request takes after this one's
+/// checks is a conflict; the losing request removes nothing, and the winning
+/// backup stays complete and verified.
+#[test]
+fn a_backup_never_removes_a_destination_another_request_took() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(
+        &repo,
+        &snapshot(
+            &repo,
+            "A",
+            1,
+            "backup-one",
+            vec![row(repo.protector(), "A", 1, "A")],
+        ),
+    )
+    .unwrap();
+    let other = open(&root);
+    let copy = dir.path().join("backup");
+    let winner = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let (slot, target) = (winner.clone(), copy.clone());
+    // The other instance completes its backup between this request's checks
+    // and its creation of the folder.
+    security::BEFORE_CREATE.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            *slot.borrow_mut() =
+                Some(other.backup(&target, Some("synthetic-key"), &Provider(0xaa)));
+        }))
+    });
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::StorageAlreadyExists
+    );
+    let proof = winner.borrow_mut().take().unwrap().unwrap();
+    assert_eq!(proof.format_version(), 3);
+    assert_eq!(fs::read_dir(&copy).unwrap().count(), 1);
+    open(&copy);
+    // Without the hook, requests racing from two threads: one wins, every
+    // other is a conflict, and the winner's copy is never removed.
+    for round in 0..20 {
+        let copy = dir.path().join(format!("race-{round}"));
+        let outcomes = std::thread::scope(|scope| {
+            let racers: Vec<_> = [&repo, &open(&root)]
+                .into_iter()
+                .map(|adapter| {
+                    let copy = &copy;
+                    let adapter = adapter.clone();
+                    scope
+                        .spawn(move || adapter.backup(copy, Some("synthetic-key"), &Provider(0xaa)))
+                })
+                .collect();
+            racers
+                .into_iter()
+                .map(|r| r.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        let won = outcomes.iter().filter(|o| o.is_ok()).count();
+        assert!(won <= 1, "round {round}");
+        assert!(
+            outcomes.iter().all(|o| matches!(
+                o,
+                Ok(_) | Err(PersistenceError::StorageAlreadyExists | PersistenceError::StorageBusy)
+            )),
+            "round {round}: {outcomes:?}"
+        );
+        if won == 1 {
+            open(&copy);
+        } else {
+            assert!(!copy.exists(), "round {round}");
+        }
+    }
+}
+
+/// U-OPS-06 R1-02: a backup inside the archive's own root would leave the
+/// archive unopenable; it is refused before anything is created.
+#[test]
+fn a_backup_inside_the_archive_root_is_refused_and_the_archive_still_opens() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    let first = snapshot(
+        &repo,
+        "A",
+        1,
+        "backup-one",
+        vec![row(repo.protector(), "A", 1, "A")],
+    );
+    publish(&repo, &first).unwrap();
+    for inside in [root.join("my-backup"), root.join("nested").join("backup")] {
+        assert!(matches!(
+            repo.backup(&inside, Some("synthetic-key"), &Provider(0xaa)),
+            Err(PersistenceError::UnsafeStorageLocation | PersistenceError::StorageUninitialized)
+        ));
+        let mut names: Vec<_> = fs::read_dir(&root)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["lintra.db"]);
+    }
+    assert_eq!(
+        repo.backup(
+            &root.join("my-backup"),
+            Some("synthetic-key"),
+            &Provider(0xaa)
+        )
+        .unwrap_err(),
+        PersistenceError::UnsafeStorageLocation
+    );
+    drop(repo);
+    assert_eq!(
+        open(&root).load_current_snapshot(&namespace("A")).unwrap(),
+        Some(first)
+    );
+    // Next to the archive, not inside it, is fine.
+    let repo = open(&root);
+    backup(&repo, &dir.path().join("archive-backup"));
+}
+
 /// BACKUP-B: the irreversible v1 -> v2 upgrade runs only against a verified
 /// backup of the exact current content; otherwise it stops with nothing
 /// written.

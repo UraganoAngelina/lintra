@@ -64,7 +64,9 @@ confrontata con il contenuto logico dell'archivio letto subito dopo la copia
 sotto lo stesso lock (SHA-256 su versione, schema e righe di ogni tabella; una
 scrittura di un altro processo in mezzo fa fallire la verifica). Una copia
 che non si riapre o non coincide viene rimossa. Il core non scrive mai sopra
-una cartella esistente. Il valore restituito (`VerifiedBackup`) è la prova che
+una cartella esistente: la crea lui in modo atomico, e se un'altra richiesta
+la prende prima risponde con un conflitto senza toccarla. Rifiuta una
+destinazione dentro la cartella dell'archivio, che poi non si riaprirebbe. Il valore restituito (`VerifiedBackup`) è la prova che
 `upgrade_storage_v1_to_v2` richiede: senza un backup del contenuto attuale
 l'upgrade si ferma con `BackupRequired` prima di scrivere. Nessuna copia
 automatica, rotazione o pulizia dei backup. La CLI non espone il backup: per
