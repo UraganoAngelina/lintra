@@ -54,12 +54,15 @@ Fonti:
 | `tests/cad-e2e-transcript.json` | riscritta con `LINTRA_UPDATE_GOLDEN=1`: cambiano solo le due risposte di `app_info` (frame 0 e 112), gli altri 154 frame sono identici |
 | `tests/ipc.test.mjs`, `tests/information.test.mjs` | decoder ai limiti esatti (16 voci, 120 e 300 code point con caratteri fuori dal BMP) e 15 rifiuti; resa della sezione con testo escapato e posizione |
 | `apps/lintra-desktop/README.md` | il campo `capabilities` |
+| `Cargo.toml`, `apps/lintra-desktop/src-tauri/Cargo.toml`, `xtask/Cargo.toml`, i tre `Cargo.lock`, `apps/lintra-desktop/sbom.cdx.json` | `serde_json` 1.0.151 → 1.0.157 (`8fe9933`, «CI remota») |
+| `src-tauri/src/history/preflight.rs`, `src-tauri/src/state/cad_e2e.rs` | fixture: cartella privata per il bundle del test CAD83 (`1817f8b`, «CI remota») |
 | `G-CADUI3.md` (nuovo), questo dossier, `UNIFIED_IMPLEMENTATION_STATUS.md` | gate, evidenze, riga IN_REVIEW |
 
 Contratto IPC v1: `app_info` cambia in modo additivo lato server, ma il
 decoder del client è esatto, quindi client e server vanno insieme (come il
 flag `namespace` di U-CAD-07). Nessuna operazione nuova, nessuna modifica al
-core, a schemi, dipendenze, lock, permessi Tauri o workflow. Payload: circa 2
+codice del core, a schemi, permessi Tauri o workflow; l'unica dipendenza che
+cambia è `serde_json`. Payload: circa 2
 KB, lontano da 1 MiB.
 
 Il testo della disclosure non contiene regole normative: ripete limiti già
@@ -102,8 +105,41 @@ seguente.
 
 ## CI remota
 
-Da registrare dopo il push del branch: ID ed esito di `ci.yml` e
-`desktop.yml` (`installer=true`) sullo SHA del commit di codice.
+Su `1817f8b`: [CI 48775290187](https://github.com/UraganoAngelina/lintra/actions/runs/48775290187)
+e [Desktop 48775295451](https://github.com/UraganoAngelina/lintra/actions/runs/48775295451)
+(`installer=true`), **success** in tutti i job: Verify Linux e Windows MSVC,
+riapertura degli snapshot, confronto dei byte JSONL; desktop Linux (154
+passati, smoke X11, supply chain e advisory PASS), desktop Windows Server
+(151 passati, compreso lo scenario CAD83, smoke), installer NSIS rc.5
+`fd6dd4b0…2897`. Dettagli e digest degli artefatti in
+[G-CADUI3.md](G-CADUI3.md), «CI».
+
+### Primo giro remoto e correzioni
+
+Su `cbe461e` la CI era verde e la Desktop 48766610016 è fallita in due job.
+Decisioni dell'autore (11/12): aggiornare la dipendenza invece di
+un'eccezione, e fare un giro di diagnosi sul runner Windows.
+
+1. **Advisory su `serde_json` 1.0.151** (RUSTSEC-2026-0649, -0650, -0659,
+   pubblicati il 6/12; la -0650 è uno stack overflow nel parsing di un `Value`
+   da input non fidato, il percorso dell'IPC). `8fe9933`: pin e lock a
+   1.0.157 in core, desktop e xtask, nessun altro crate cambia, SBOM
+   rigenerato. CI locale completa rieseguita: tutto PASS salvo il FAIL
+   preesistente (`ci.summary`; il primo giro è in `ci-round1/`).
+   `supply_chain.py check` e `advisories` PASS (4 advisory con eccezione
+   valida).
+2. **Test CAD83 sul runner Windows.** Prima esecuzione remota del test di
+   U-CAD-08: la prima run finiva in errore tecnico. Il backend non conserva
+   la causa, quindi un branch temporaneo `work/U-CAD-09-diag` (mai da
+   integrare, cancellato da origin e in locale) l'ha stampata in una run
+   Desktop: `ReferenceData(Provider(UntrustedTree { violation:
+   SharedMutation }))`. Il controllo di U-FIX-04 rifiutava la cartella del
+   test perché sul runner altri account possono scriverci; nella VM la
+   cartella era nel profilo utente, e `ci.yml` usa già un `TEMP` con ACL
+   controllata. Il core ha ragione. `1817f8b`: il bundle del test sta in una
+   cartella privata creata dal core, come la chiave di U-CAD-03 (helper
+   `private_dir` del fixture comune). Su Linux 4/4 test `cad_` (GUI
+   compresa) e 154 test desktop PASS, Clippy e fmt PASS.
 
 ## Limiti
 

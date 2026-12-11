@@ -1,8 +1,9 @@
 # G-CADUI0..3 — Gate CAD UI finale (U-CAD-09)
 
 Data 11 dicembre 2026. Esito proposto: **PASS con i limiti dichiarati sotto**
-per G-CADUI1, G-CADUI2 e G-CADUI3, subordinato alla CI remota sullo SHA
-qualificato (sezione «CI») e alla review Codex di U-CAD-09. G-CADUI0 è già
+per G-CADUI1, G-CADUI2 e G-CADUI3, con la CI remota verde sullo SHA
+qualificato `1817f8b` (sezione «CI»); subordinato alla review Codex di
+U-CAD-09. G-CADUI0 è già
 PASS documentale (U-CAD-01). Questo gate non è la release interna: G-REL
 richiede anche G-SIOC1, G-OPS2 e G-DUR.
 
@@ -20,10 +21,9 @@ nell'app (sezione di Informazioni con testo fisso nel backend, campo IPC
 additivo); un solo documento qualifica G-CADUI1, G-CADUI2 e G-CADUI3; Windows 11
 dalla VM di U-CAD-08, senza un nuovo giro.
 
-**Codice qualificato:** lo SHA del commit di U-CAD-09 su cui gira la CI
-(sezione «CI»). Rispetto a `4184d15`, su cui è stata fatta la prova Windows 11
-di U-CAD-08, il prodotto cambia solo per la disclosure (U-CAD-09.md, «Cosa
-cambia»).
+**Codice qualificato:** `1817f8b` (sezione «CI»). Rispetto a `4184d15`, su
+cui è stata fatta la prova Windows 11 di U-CAD-08, il prodotto cambia per la
+disclosure e per `serde_json` 1.0.157 (U-CAD-09.md, «Cosa cambia»).
 
 ## Voci dei gate
 
@@ -33,7 +33,7 @@ cambia»).
 | G-CADUI1 | U-CAD-02, 03, 04 | candidato non forgiabile, preflight archivio/chiave/namespace, origini C1, omissioni e consenso | handle opaco del candidato nel backend; chiave e archivio solo da dialoghi nativi Rust, nessun percorso al client; eventi senza origine calcolati dal core, PROCEED mai Complete; review APPROVED (round 2, 5, 2) | PASS (limiti 1, 2) |
 | G-CADUI2 | U-CAD-05, 06, 07 | preview e gating Unknown/Partial, review esatta e CAS commit, lettura storico e diff | solo `Preview` è un candidato, Unknown/Partial mai approvabili; approvazione del candidato verificato con export nel callback e CAS provato con due istanze; storico, diff e ricerca del record senza dati massivi nel JS; review APPROVED (round 2, 3, 2) | PASS (limiti 2, 3, 4) |
 | G-CADUI3 | U-CAD-08 | T1/T2/T3 dalla nuova GUI, due namespace, annullamenti L1, C1, report, errori, riavvio | scenario CAD83 su ULSS 501 e 502 attraverso `AppState::handle` e guidato dall'app React vera; Linux e VM Windows 11 (Edge) su `4184d15`; review round 3 APPROVED | PASS (limiti 5, 6) |
-| G-CADUI3 | U-CAD-09 | CI Windows/Linux applicabili | sezione «CI» | da registrare con gli ID delle run |
+| G-CADUI3 | U-CAD-09 | CI Windows/Linux applicabili | sezione «CI»: CI 48775290187 e Desktop 48775295451 (installer) su `1817f8b` | PASS |
 | G-CADUI3 | U-CAD-09 | disclosure delle capability | sezione «Disclosure» | PASS |
 | G-CADUI3 | U-CAD-09 | readiness interna per funzione | sezione «Readiness per funzione» | PASS |
 
@@ -79,9 +79,36 @@ ai colleghi: quello è G-REL.
 
 ## CI
 
-Da completare dopo l'esecuzione: push del solo branch `work/U-CAD-09`, avvio di
-`ci.yml` e `desktop.yml` (`installer=true`) sullo SHA del commit di codice,
-ID ed esito delle run, SHA dell'installer. Nessun push di `integration`.
+Push del solo branch `work/U-CAD-09` (nessun push di `integration`), `ci.yml`
+e `desktop.yml` con `installer=true` avviati sul branch.
+
+**Codice qualificato: `1817f8b6a11da584b3d7f924fc480add929bd5b0`.**
+
+| Run | Job | Esito |
+|---|---|---|
+| [CI 48775290187](https://github.com/UraganoAngelina/lintra/actions/runs/48775290187) | Verify Linux e Windows MSVC, Reopen counterpart snapshot Linux e Windows, Compare Linux and Windows JSONL bytes | success |
+| [Desktop 48775295451](https://github.com/UraganoAngelina/lintra/actions/runs/48775295451) | Linux: test 154 passati e 5 ignorati, smoke X11, supply chain `CHECK_PASS` e `ADVISORIES_PASS` | success |
+| | Windows Server MSVC: test 151 passati e 4 ignorati, compreso `cad83_t1_t2_t3_two_namespaces_through_the_real_ipc`; smoke | success |
+| | installer NSIS `Lintra_0.1.1-rc.5_x64-setup.exe` `fd6dd4b0…2897`, exe installato `067526db…781a`, WebView2 offline firmato Microsoft | success |
+
+Artefatti della run: installer `sha256:580eeabf…ae4c`, eseguibile Windows
+`sha256:b17d5008…6327`, eseguibile Linux `sha256:c7e70d88…4fc2`.
+
+Prima run, su `cbe461e`: [CI 48766604196](https://github.com/UraganoAngelina/lintra/actions/runs/48766604196)
+success, [Desktop 48766610016](https://github.com/UraganoAngelina/lintra/actions/runs/48766610016)
+failure in due job, nessuno dovuto alla disclosure:
+- Linux, audit degli advisory: RUSTSEC-2026-0649, -0650 e -0659 su
+  `serde_json 1.0.151`, pubblicati il 6 dicembre. Corretti con 1.0.157
+  (`8fe9933`), per decisione dell'autore;
+- Windows, test CAD83 di U-CAD-08, alla sua prima esecuzione remota: il
+  controllo dell'albero dei dati di riferimento (U-FIX-04) rifiutava la
+  cartella del test con `SharedMutation`, perché sul runner altri account
+  possono scriverci. Causa trovata con una build di diagnosi su un branch
+  temporaneo, poi cancellato; il test ora mette il bundle in una cartella
+  privata creata dal core (`1817f8b`). Il prodotto non cambia.
+
+La disclosure resta come in `cbe461e`; i due commit successivi cambiano solo
+una dipendenza e il fixture di un test.
 
 ## Limiti
 
@@ -95,8 +122,8 @@ ID ed esito delle run, SHA dell'installer. Nessun push di `integration`.
 5. **Webview e trasporto.** Il test GUI usa Chromium/Edge e un ponte HTTP che
    serializza le richieste; WebKitGTK/WebView2 e la concorrenza del trasporto
    Tauri sono coperti solo dallo smoke nativo (U-CAD-08).
-6. **Windows 11.** La prova in VM è su `4184d15`; la disclosure di U-CAD-09 è
-   coperta su Windows dalla CI (Windows Server) e dalla build dell'installer,
-   non da un nuovo giro in VM (decisione dell'autore).
+6. **Windows 11.** La prova in VM è su `4184d15`. Su `1817f8b` Windows è
+   provato dalla CI (Windows Server: test, compreso lo scenario CAD83, smoke e
+   installer), non da un nuovo giro in VM (decisione dell'autore).
 7. **Dati.** Solo fixture sintetiche; CAD83 resta candidato di runtime e non
    FROZEN. Con dati reali vale G-REAL (U-OPS-09).
