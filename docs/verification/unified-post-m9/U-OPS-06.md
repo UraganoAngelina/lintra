@@ -246,6 +246,28 @@ apribile.**
 
 Il campo `_root` dell'adapter si chiama ora `root`, perché viene letto.
 
+### Verifiche del round 2 (`52901b9`)
+
+**Locali**, stesso script `ci.zsh`, tutto sul nuovo albero:
+- Fmt, clippy (default e all-features), build, verify-artifact, smoke nativo,
+  smoke della radice per account (`backups` 0700; allargata, non riparata),
+  security audit, scenario CAD83 nella GUI, verificatori IPC, piano, workspace,
+  unittest e `git diff --check 6937096`: PASS 0.
+- Test: core 1088/1096/1088 passati (8 ignorati), desktop 164 passati
+  (5 ignorati), Node 251.
+- `verify_full_contract.py`: FAIL 1, lo stesso errore preesistente.
+
+**CI remota** su `52901b9`:
+- CI 48848932032: success, tutti e cinque i job. Su Windows MSVC la suite
+  passa 171 test, 5 ignorati, nelle tre varianti; i cinque test del backup,
+  compresi i due nuovi, passano in ognuna.
+- Desktop adapter 48848937871: success.
+  - Windows: 161 passati, 4 ignorati.
+  - Linux con smoke X11: 164 passati, 5 ignorati.
+  - NSIS saltato.
+
+Nessuna prova sulla VM Windows 11.
+
 ## Limiti
 
 - Il backup è sincrono nel comando IPC (thread principale), come `open` e
