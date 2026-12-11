@@ -176,10 +176,22 @@ L'alias tocca solo una dichiarazione `cfg(test)`. Le suite core complete sono
 state eseguite prima dell'alias, mentre fmt, clippy e test di persistenza sono
 stati rieseguiti dopo.
 
-### CI remota
+### CI remota (push del solo branch e dispatch autorizzati l'11/12)
 
-Push del solo branch e dispatch autorizzati dall'autore l'11/12. Esiti nella
-sezione aggiornata dopo l'esecuzione.
+Su `588bdf1`, con `--ref work/U-OPS-08`:
+- **CI 48867907135: success**, tutti e cinque i job: Verify Linux e Windows
+  MSVC, confronto dei byte JSONL e riapertura degli snapshot dell'altro OS.
+  - Su Windows la suite passa 174 test, 5 ignorati, nelle tre varianti.
+  - I tre test core nuovi passano in tutte e tre: restore isolato, storia
+    danneggiata rimossa, R2-01.
+  - Passa anche il test T-PERSIST-12 della copia chiusa.
+- **Desktop adapter 48867912186: success.**
+  - Windows: 162 passati, 4 ignorati, compreso
+    `a_backup_is_restored_only_into_a_new_archive_of_the_account`.
+  - Linux con smoke X11: 165 passati, 5 ignorati.
+  - NSIS saltato.
+
+Non è una qualifica Windows 11: nessuna prova sulla VM.
 
 ## Limiti
 
