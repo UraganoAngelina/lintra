@@ -52,7 +52,7 @@ U-CAD-07 e G-CADUI3.
 
 | File | Cambio |
 |---|---|
-| `src/persistence/mod.rs`, `src/lib.rs` | API additiva `PrivateDirectory::provision`: lo stesso confine della root di un archivio (`file_security::root(path, true)`). Crea l'ultima componente privata se manca, rifiuta e non ripara una cartella esistente non privata, tiene l'handle aperto (su Windows senza condivisione in cancellazione). `Debug` senza percorso. Nessun nuovo crypto |
+| `src/persistence/mod.rs`, `src/lib.rs` | API additiva `PrivateDirectory::provision`: lo stesso confine della root di un archivio (`file_security::root(path, true)`). Crea l'ultima componente privata se manca, rifiuta e non ripara una cartella esistente non privata. `Debug` senza percorso. Nessun nuovo crypto |
 | `apps/lintra-desktop/src-tauri/src/account.rs` (nuovo) | `AccountData`: radice `Lintra` nella cartella dati locale dell'account (`%LOCALAPPDATA%` su Windows, `$XDG_DATA_HOME` o `~/.local/share` su Linux), con `spool` e `archives` come `PrivateDirectory`. Su Unix una radice mancante nasce 0700; su Windows eredita l'ACL di `%LOCALAPPDATA%`, come `config` e `webview` di P8-04. Motivi `unsafe`, `filesystem`, `unavailable` |
 | `main.rs`, `state.rs` | Provisioning nel setup, prima della finestra; l'esito resta in `AppState` per tutta la vita del processo. `app_info.account_data` (campo additivo): `ready` o il motivo, mai un percorso |
 | `configuration.rs`, `jobs.rs`, `history/read.rs` | `with_account` collega `spool` a run, anteprime storiche e diff, e `archives` alla creazione. `jobs::spool_parent`: in produzione, senza radice, nessuna run e nessun diff (`IPC_INVALID_STATE`), mai il ripiego sulla temp di sistema condivisa; i test unitari senza radice continuano a usarla |

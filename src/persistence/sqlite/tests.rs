@@ -1183,7 +1183,7 @@ fn busy_at_commit_is_unknown_until_a_fresh_connection_resolves_the_candidate() {
 }
 
 /// U-OPS-03: the per-account directory applies the archive root boundary,
-/// creates owner-only, reopens without repair and keeps the directory pinned.
+/// creates owner-only and reopens without repair.
 #[test]
 fn private_directory_is_created_private_reopened_and_never_repaired() {
     let dir = parent();
@@ -1255,12 +1255,6 @@ fn private_directory_is_created_private_reopened_and_never_repaired() {
     }
     #[cfg(windows)]
     {
-        // Pinned: no rename or removal while held.
-        let held = PrivateDirectory::provision(&path).unwrap();
-        fs::remove_file(path.join("left-by-a-crash")).unwrap();
-        assert!(fs::rename(&path, dir.path().join("moved")).is_err());
-        assert!(fs::remove_dir(&path).is_err());
-        drop(held);
         let alias = dir.path().join("alias");
         std::os::windows::fs::symlink_dir(&path, &alias).unwrap();
         assert_eq!(

@@ -46,8 +46,8 @@ pub use protection::{
     ProtectionAudit, ProtectionError,
 };
 
-/// A private directory of the current OS account (U-OPS-03, D03), held open
-/// for as long as this value lives.
+/// A private directory of the current OS account (U-OPS-03, D03), verified
+/// when provisioned.
 ///
 /// `provision` applies exactly the archive root boundary of
 /// `SQLitePersistenceAdapter::create`: an absolute path without `.`/`..`,
@@ -56,9 +56,9 @@ pub use protection::{
 /// is created owner-only (0700, or a protected DACL for this user and
 /// LocalSystem on Windows); an existing one must already be private and owned
 /// by this user, and is refused, never repaired. Its contents are not
-/// inspected: callers own what they put inside. On Windows the handle is open
-/// without delete sharing, so the directory cannot be renamed or removed
-/// while held.
+/// inspected: callers own what they put inside. The verification holds at
+/// provisioning; the open handle (attributes only) does not stop this same
+/// account from renaming or removing the directory later, on either OS.
 pub struct PrivateDirectory(file_security::RootGuard);
 impl PrivateDirectory {
     pub fn provision(path: &std::path::Path) -> Result<Self, PersistenceError> {

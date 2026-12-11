@@ -10,7 +10,7 @@
 //! - `archives`: where the app creates new historical archives.
 //!
 //! Both are `PrivateDirectory`s of the core: created owner-only when absent,
-//! verified and never repaired when present, held open for the life of the
+//! verified and never repaired when present, kept for the life of the
 //! process. When either cannot be provisioned the app reports why
 //! (`app_info.account_data`) and starts no run, read or archive creation:
 //! it never falls back to the shared system temporary directory.
