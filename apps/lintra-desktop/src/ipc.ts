@@ -76,7 +76,10 @@ type RequestPayloads = {
 type ReadLineWire = { schemaVersion: 1; schema_ref: string; archive_ref: string; values: NamespaceWire[] };
 type Operation = keyof RequestPayloads;
 type ObjectDto = Record<string, unknown>;
-export type AppInfo = { schemaVersion: 1; app_version: string; validation_available: false };
+/** One function of the build as Rust discloses it (U-CAD-09): whether it is
+ * offered and the limits its verification left open. Display only. */
+export type Capability = { schemaVersion: 1; id: string; function: string; readiness: "available" | "unavailable"; limits: string[] };
+export type AppInfo = { schemaVersion: 1; app_version: string; validation_available: false; capabilities: Capability[] };
 
 export class IpcError extends Error {
   readonly code: ErrorCode;
@@ -202,11 +205,32 @@ async function exchange<K extends Operation>(operation: K, payload: RequestPaylo
 
 export async function appInfo(): Promise<AppInfo> {
   const dto = await exchange("app_info", { schemaVersion: 1 });
-  exact(dto, ["schemaVersion", "app_version", "validation_available"]);
+  exact(dto, ["schemaVersion", "app_version", "validation_available", "capabilities"]);
   if (typeof dto.app_version !== "string" || dto.app_version.length < 1
       || dto.app_version.length > 64 || !/^[A-Za-z0-9.+-]+$/.test(dto.app_version)
       || dto.validation_available !== false) invalid();
-  return { schemaVersion: 1, app_version: dto.app_version, validation_available: false };
+  return { schemaVersion: 1, app_version: dto.app_version, validation_available: false, capabilities: readCapabilities(dto.capabilities) };
+}
+
+// Same bounds as the tests of src-tauri/src/disclosure.rs, counted in
+// Unicode scalar values like Rust's chars().
+function bounded(value: unknown, max: number): string {
+  const result = text(value);
+  if ([...result].length > max) invalid();
+  return result;
+}
+function readCapabilities(value: unknown): Capability[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 16) invalid();
+  const ids = new Set<string>();
+  return value.map(item => {
+    const dto = versioned(item, ["schemaVersion", "id", "function", "readiness", "limits"]);
+    if (typeof dto.id !== "string" || !/^[a-z_]{1,64}$/.test(dto.id) || ids.has(dto.id)) invalid();
+    ids.add(dto.id);
+    if (!Array.isArray(dto.limits) || dto.limits.length < 1 || dto.limits.length > 8) invalid();
+    return { schemaVersion: 1, id: dto.id, function: bounded(dto.function, 120),
+      readiness: oneOf(dto.readiness, ["available", "unavailable"] as const),
+      limits: dto.limits.map(limit => bounded(limit, 300)) };
+  });
 }
 
 export async function clientReady(): Promise<void> {

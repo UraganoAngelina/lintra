@@ -9,7 +9,8 @@ afterEach(clearMocks);
 const id = "fixture_1";
 const raw = text => new TextEncoder().encode(text).buffer;
 const frame = payload => ({ schemaVersion: 1, request_id: id, kind: "result", payload });
-const info = { schemaVersion: 1, app_version: "0.1.1-rc.3", validation_available: false };
+const capability = { schemaVersion: 1, id: "history_run", function: "Approvazione", readiness: "available", limits: ["Solo dati sintetici."] };
+const info = { schemaVersion: 1, app_version: "0.1.1-rc.3", validation_available: false, capabilities: [capability] };
 const reject = (run, code = "IPC_INVALID_MESSAGE") => assert.throws(run,
   error => error instanceof IpcError && error.code === code);
 
@@ -87,10 +88,37 @@ test("typed client invokes only the raw dispatcher and verifies both exact DTOs"
   assert.deepEqual(operations, ["app_info", "client_ready"]);
 });
 
+test("the disclosure is decoded at its exact bounds, counted in code points", async () => {
+  const edge = { ...capability, function: "è".repeat(120), limits: Array(8).fill("😊".repeat(300)), readiness: "unavailable" };
+  const payload = { ...info, capabilities: Array.from({ length: 16 }, (_, index) => ({ ...edge, id: "f" + "_".repeat(index) })) };
+  mockIPC((_command, bytes) => {
+    const request = JSON.parse(new TextDecoder().decode(bytes));
+    return raw(JSON.stringify({ ...frame(payload), request_id: request.request_id }));
+  });
+  assert.deepEqual(await appInfo(), payload);
+});
+
 test("unknown fields and changed capability cannot enter the typed client", async () => {
   for (const payload of [
     { ...info, extra: true }, { ...info, app_version: "" }, { ...info, app_version: "<script>" },
     { ...info, validation_available: true }, { ...info, schemaVersion: 2 },
+    // Disclosure: empty, not a list, repeated id, more than 16 entries,
+    // unknown or missing members, unknown state, bad id, text out of bounds.
+    { ...info, capabilities: [] },
+    { ...info, capabilities: null },
+    { ...info, capabilities: [capability, capability] },
+    { ...info, capabilities: Array(17).fill(capability).map((c, i) => ({ ...c, id: `f_${"x".repeat(i)}` })) },
+    { ...info, capabilities: [{ ...capability, extra: true }] },
+    { ...info, capabilities: [{ ...capability, schemaVersion: 2 }] },
+    { ...info, capabilities: [{ ...capability, readiness: "certified" }] },
+    { ...info, capabilities: [{ ...capability, id: "History" }] },
+    { ...info, capabilities: [{ ...capability, function: "" }] },
+    { ...info, capabilities: [{ ...capability, function: "x".repeat(121) }] },
+    { ...info, capabilities: [{ ...capability, limits: [] }] },
+    { ...info, capabilities: [{ ...capability, limits: Array(9).fill("x") }] },
+    { ...info, capabilities: [{ ...capability, limits: ["x".repeat(301)] }] },
+    { ...info, capabilities: [{ ...capability, limits: [7] }] },
+    { ...info, capabilities: undefined },
     { schemaVersion: 1, ready: true, extra: true }, { schemaVersion: 1, ready: false },
   ]) {
     mockIPC((_command, bytes) => {

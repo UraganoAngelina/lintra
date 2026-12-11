@@ -88,7 +88,9 @@ function App() {
     </div> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}
     history={service.kind === "ready" ? <HistoryView model={history} actions={historyActions} /> : null}
-    information={<About version={service.kind === "ready" ? service.version : null} selection={selection} report={about} notices={NOTICES} />} />;
+    information={<About version={service.kind === "ready" ? service.version : null}
+      capabilities={service.kind === "ready" && info ? info.capabilities : null}
+      selection={selection} report={about} notices={NOTICES} />} />;
 }
 
 const root = document.getElementById("root");

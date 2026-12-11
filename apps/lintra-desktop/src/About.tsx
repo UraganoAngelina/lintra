@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { reportAbout, type BundleProvenance, type RunRef } from "./ipc";
+import { reportAbout, type BundleProvenance, type Capability, type RunRef } from "./ipc";
 import { provenanceText, type SelectionState } from "./analysis";
 import { previewText, reportStatusText, type AboutReport, type Notice } from "./information";
 
@@ -21,13 +21,15 @@ export function useReportAbout(report: RunRef | null, visible: boolean): AboutRe
 
 /**
  * Informazioni section, the Slint About view (ui/ui/main.slint) without its
- * Slint-only widget: version, provenance of the current selection, provenance
- * of the published report, and the license texts of the shipped components.
+ * Slint-only widget: version, the functions of the build with their limits
+ * (U-CAD-09, as Rust discloses them), provenance of the current selection,
+ * provenance of the published report, and the license texts of the shipped
+ * components.
  * The Slint attribution belongs to the legacy executable only; this one
  * contains no Slint code.
  */
-export function About({ version, selection, report, notices }:
-  { version: string | null; selection: SelectionState; report: AboutReport; notices: Notice[] }) {
+export function About({ version, capabilities = null, selection, report, notices }:
+  { version: string | null; capabilities?: Capability[] | null; selection: SelectionState; report: AboutReport; notices: Notice[] }) {
   return <>
     <section aria-labelledby="about-version">
       <h2 id="about-version">Lintra</h2>
@@ -36,6 +38,7 @@ export function About({ version, selection, report, notices }:
         <dt>Versione</dt><dd>{version ?? "Non ancora disponibile"}</dd>
       </dl>
     </section>
+    <Capabilities capabilities={capabilities} />
     <SelectionProvenance selection={selection} />
     <ReportProvenance report={report} />
     <section className="about-block" aria-labelledby="about-licenses">
@@ -52,6 +55,28 @@ export function About({ version, selection, report, notices }:
       </ul>
     </section>
   </>;
+}
+
+const READINESS = { available: "Disponibile, con i limiti indicati", unavailable: "Non disponibile in questa versione" } as const;
+
+/** What the build offers and what its verification left open. The state is
+ * written out, never shown by colour alone; nothing here is decided by the
+ * renderer. */
+function Capabilities({ capabilities }: { capabilities: Capability[] | null }) {
+  return <section className="about-block" aria-labelledby="about-capabilities">
+    <h2 id="about-capabilities">Funzioni e limiti</h2>
+    {capabilities === null ? <p>Non ancora disponibile.</p> : <>
+      <p>Funzioni dello storico in questa versione e limiti ancora aperti, come li dichiara il servizio.</p>
+      <ul className="capabilities">
+        {capabilities.map(capability => <li key={capability.id}>
+          <h3>{capability.function}</h3>
+          <p><strong>{READINESS[capability.readiness]}</strong></p>
+          {/* A fixed list from Rust: its order is its identity. */}
+          <ul>{capability.limits.map((limit, index) => <li key={index}>{limit}</li>)}</ul>
+        </li>)}
+      </ul>
+    </>}
+  </section>;
 }
 
 function Bundle({ bundle }: { bundle: BundleProvenance }) {

@@ -8,6 +8,58 @@
       "kind": "result",
       "payload": {
         "app_version": "0.1.1-rc.5",
+        "capabilities": [
+          {
+            "function": "Archivio, chiave e linea dello storico",
+            "id": "history_archive",
+            "limits": [
+              "L'app non crea archivi: apre solo un archivio esistente, creato con «lintra history init».",
+              "Archivio e chiave restano nelle cartelle scelte dall'operatore: la cartella dati separata per ogni account non è ancora collegata."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Origini degli eventi e consenso alle omissioni",
+            "id": "history_origins",
+            "limits": [
+              "Un'origine attestata e non ancora approvata si perde alla chiusura dell'app."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Anteprima, revisione e approvazione di una revisione",
+            "id": "history_run",
+            "limits": [
+              "Il profilo CAD83 è un candidato di runtime, non un profilo FROZEN, e arriva solo da un bundle esterno con i suoi dataset di riferimento.",
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Le destinazioni di rete per i report sono state provate solo su cartelle locali."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Consultazione dello storico, diff e ricerca di un record",
+            "id": "history_read",
+            "limits": [
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Con storici molto grandi l'esportazione del diff può bloccare la finestra per qualche tempo: non ci sono prove di carico.",
+              "Su Windows il dialogo in cui si scrive la chiave del record non è ancora stato provato a mano."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Controllo della chiave primaria SIOC fra invii diversi",
+            "id": "sioc_cross_run",
+            "limits": [
+              "Non presente in questa versione: arriva con il gate G-SIOC1."
+            ],
+            "readiness": "unavailable",
+            "schemaVersion": 1
+          }
+        ],
         "schemaVersion": 1,
         "validation_available": false
       },
@@ -4583,6 +4635,58 @@
       "kind": "result",
       "payload": {
         "app_version": "0.1.1-rc.5",
+        "capabilities": [
+          {
+            "function": "Archivio, chiave e linea dello storico",
+            "id": "history_archive",
+            "limits": [
+              "L'app non crea archivi: apre solo un archivio esistente, creato con «lintra history init».",
+              "Archivio e chiave restano nelle cartelle scelte dall'operatore: la cartella dati separata per ogni account non è ancora collegata."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Origini degli eventi e consenso alle omissioni",
+            "id": "history_origins",
+            "limits": [
+              "Un'origine attestata e non ancora approvata si perde alla chiusura dell'app."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Anteprima, revisione e approvazione di una revisione",
+            "id": "history_run",
+            "limits": [
+              "Il profilo CAD83 è un candidato di runtime, non un profilo FROZEN, e arriva solo da un bundle esterno con i suoi dataset di riferimento.",
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Le destinazioni di rete per i report sono state provate solo su cartelle locali."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Consultazione dello storico, diff e ricerca di un record",
+            "id": "history_read",
+            "limits": [
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Con storici molto grandi l'esportazione del diff può bloccare la finestra per qualche tempo: non ci sono prove di carico.",
+              "Su Windows il dialogo in cui si scrive la chiave del record non è ancora stato provato a mano."
+            ],
+            "readiness": "available",
+            "schemaVersion": 1
+          },
+          {
+            "function": "Controllo della chiave primaria SIOC fra invii diversi",
+            "id": "sioc_cross_run",
+            "limits": [
+              "Non presente in questa versione: arriva con il gate G-SIOC1."
+            ],
+            "readiness": "unavailable",
+            "schemaVersion": 1
+          }
+        ],
         "schemaVersion": 1,
         "validation_available": false
       },

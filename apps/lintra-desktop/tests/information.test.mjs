@@ -130,6 +130,19 @@ test("version, selection and report provenance come from Rust and stay apart", (
   assert.match(render({ report: { status: "failed" } }), /<p role="alert">Non è stato possibile leggere/);
 });
 
+test("Funzioni e limiti shows Rust's disclosure in words, and nothing before it arrives", () => {
+  assert.match(render({}), /<h2 id="about-capabilities">Funzioni e limiti<\/h2><p>Non ancora disponibile\.<\/p><\/section>/);
+  const capabilities = [
+    { schemaVersion: 1, id: "history_run", function: "Approvazione di una revisione", readiness: "available", limits: ["Solo dati <b>sintetici</b>.", "Nessuna prova di carico."] },
+    { schemaVersion: 1, id: "sioc_cross_run", function: "Controllo SIOC", readiness: "unavailable", limits: ["Arriva con G-SIOC1."] },
+  ];
+  const html = render({ capabilities });
+  assert.match(html, /<li><h3>Approvazione di una revisione<\/h3><p><strong>Disponibile, con i limiti indicati<\/strong><\/p><ul><li>Solo dati &lt;b&gt;sintetici&lt;\/b&gt;\.<\/li><li>Nessuna prova di carico\.<\/li><\/ul><\/li>/);
+  assert.match(html, /<h3>Controllo SIOC<\/h3><p><strong>Non disponibile in questa versione<\/strong><\/p><ul><li>Arriva con G-SIOC1\.<\/li><\/ul>/);
+  // The section sits right after the version, before the selection.
+  assert.ok(html.indexOf("about-capabilities") > html.indexOf("about-version") && html.indexOf("about-capabilities") < html.indexOf("about-selection"));
+});
+
 test("license texts are closed disclosures with keyboard-scrollable verbatim text", () => {
   const html = render({});
   assert.equal((html.match(/<details>/g) ?? []).length, list.length);
@@ -137,7 +150,7 @@ test("license texts are closed disclosures with keyboard-scrollable verbatim tex
   assert.equal((html.match(/<pre tabindex="0" aria-label="Testo della licenza: [^"]+">/g) ?? []).length, list.length);
   assert.match(html, /<summary>tauri 2\.12\.5, tauri-runtime 2\.12\.2, tauri-runtime-wry 2\.12\.3, tauri-utils 2\.10\.2 \/ LICENSE-MIT<\/summary>/);
   assert.match(html, /Copyright \(c\) 2017 - Present Tauri Apps Contributors/);
-  assert.equal(count(html, /<h2\b/g), 4);
+  assert.equal(count(html, /<h2\b/g), 5);
   assert.doesNotMatch(html, /slint/i);
 });
 

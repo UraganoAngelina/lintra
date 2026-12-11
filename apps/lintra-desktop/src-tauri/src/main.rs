@@ -2,6 +2,7 @@
 
 mod budget;
 mod configuration;
+mod disclosure;
 mod exports;
 mod history;
 mod ipc;

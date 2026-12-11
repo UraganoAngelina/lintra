@@ -410,9 +410,13 @@ impl AppState {
             return ipc::error(Some(id), ErrorCode::InvalidMessage);
         }
         let payload = match request.operation.as_str() {
-            "app_info" => {
-                json!({"schemaVersion":1,"app_version":env!("CARGO_PKG_VERSION"),"validation_available":false})
-            }
+            // `capabilities`: the fixed disclosure Informazioni shows (U-CAD-09).
+            "app_info" => json!({
+                "schemaVersion":1,
+                "app_version":env!("CARGO_PKG_VERSION"),
+                "validation_available":false,
+                "capabilities":crate::disclosure::payload(),
+            }),
             "client_ready" if self.info_sent.load(Ordering::Acquire) => {
                 json!({"schemaVersion":1,"ready":true})
             }
@@ -647,6 +651,10 @@ mod tests {
             Some(&request("app_info", json!({"schemaVersion":1}))),
         );
         assert_eq!(info["payload"]["validation_available"], false);
+        assert_eq!(
+            info["payload"]["capabilities"],
+            crate::disclosure::payload()
+        );
         assert_eq!(info["request_id"], "test_1");
         assert_eq!(
             call(

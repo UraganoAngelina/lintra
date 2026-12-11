@@ -48,7 +48,11 @@ capture e prove di tastiera native; non sono gate CI.
 
 L'unico comando `lintra_ipc` riceve e restituisce byte raw UTF-8: envelope e DTO
 v1, massimo 1 MiB completo e profondità 32. La capability vale soltanto per la
-finestra locale `main`, con ricontrollo Rust dell'origine. Il registry comprende
+finestra locale `main`, con ricontrollo Rust dell'origine. `app_info` porta
+anche `capabilities`, la disclosure fissa di `src-tauri/src/disclosure.rs`
+(U-CAD-09): per ogni funzione dello storico dice se questa versione la offre e
+quali limiti restano aperti. Informazioni la mostra in «Funzioni e limiti»; il
+renderer non decide nulla. Il registry comprende
 `app_info`, `client_ready`, catalogo, configurazione e selezione esplicita,
 pagine dei descrittori, `plan_create`, `plan_input_choose`,
 `plan_parameter_set` e `plan_prepare`. Il worker comprende `validation_start`,
