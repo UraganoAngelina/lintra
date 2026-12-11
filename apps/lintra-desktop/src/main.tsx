@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { appInfo, clientReady, errorText, type AppInfo, type RunRef } from "./ipc";
-import { AppShell, type ServiceState } from "./AppShell";
+import { AccountNotice, AppShell, type ServiceState } from "./AppShell";
 import { AnalysisForm, useAnalysisSelection } from "./AnalysisForm";
 import { RunPanel, useRun } from "./RunPanel";
 import { About, useReportAbout } from "./About";
@@ -80,14 +80,15 @@ function App() {
   // Flow and version of the configuration Rust accepted for the current form.
   const configured = selection.configuration.status === "ready" ? selection.configuration.selection : null;
   const activeFlow = configured ? `${configured.flow_id} · ${configured.schema_version}` : null;
+  const account = info ? <AccountNotice state={info.account_data} /> : null;
   return <AppShell view={view} onView={setView} theme={theme} onTheme={setTheme}
     service={service} reportAvailable={reportAvailable} running={running} activeFlow={activeFlow}
-    analysis={service.kind === "ready" ? <div className="analysis-layout">
+    analysis={service.kind === "ready" ? <>{account}<div className="analysis-layout">
       <AnalysisForm state={selection} onEvent={onSelection} busy={running} />
       <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
-    </div> : null}
+    </div></> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}
-    history={service.kind === "ready" ? <HistoryView model={history} actions={historyActions} /> : null}
+    history={service.kind === "ready" ? <>{account}<HistoryView model={history} actions={historyActions} /></> : null}
     information={<About version={service.kind === "ready" ? service.version : null}
       capabilities={service.kind === "ready" && info ? info.capabilities : null}
       selection={selection} report={about} notices={NOTICES} />} />;

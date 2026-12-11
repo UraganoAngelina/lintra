@@ -14,7 +14,7 @@
 // up by a key typed in a native dialog. No record or key value reaches React.
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
-  IpcError, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
+  IpcError, archiveNameValid, catalogPage, errorText, integerText, historyArchiveChoose, historyArchiveCreate, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
   historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
@@ -34,6 +34,8 @@ import { Badge, Button, Card } from "./ui";
 export type HistoryModel = {
   archive: HistoryArchiveState | null;
   keyId: string;
+  /** Folder name of a new archive in the per-account folder (U-OPS-03). */
+  archiveName: string;
   schemas: SchemaDescriptor[] | null;
   schemaRef: string | null;
   parameters: NamespaceParameter[] | null;
@@ -70,6 +72,8 @@ export type HistoryActions = {
   setKeyId: (value: string) => void;
   chooseKey: () => void;
   chooseArchive: () => void;
+  setArchiveName: (value: string) => void;
+  createArchive: () => void;
   chooseSchema: (schemaRef: string) => void;
   setValue: (parameterId: string, text: string) => void;
   setSubmissionId: (value: string) => void;
@@ -118,7 +122,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
-  archive: null, keyId: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
+  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
   origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
@@ -256,6 +260,8 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     setKeyId: keyId => patch({ keyId }),
     chooseKey: () => request(async () => archiveAnswer(await historyKeyChoose(current.current.keyId))),
     chooseArchive: () => request(async () => archiveAnswer(await historyArchiveChoose())),
+    setArchiveName: archiveName => patch({ archiveName }),
+    createArchive: () => request(async () => archiveAnswer(await historyArchiveCreate(current.current.archiveName))),
     chooseSchema: schemaRef => request(async () => {
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
       return { schemaRef, parameters: parameters.parameters, traces: traces.traces, values: {}, preflight: null, startRejection: null,
@@ -383,6 +389,14 @@ export function historyErrorText(error: unknown): string {
 
 /** Namespace values and submission ID in the syntax of the wire; domains,
  * period and binding are checked by Rust. */
+/** Why a typed archive name would be refused, before sending it; an empty
+ * field is not a problem yet, the button just stays unavailable. */
+export function archiveNameProblem(name: string): string | null {
+  if (name === "" || archiveNameValid(name)) return null;
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name) ? "«CON», «NUL», «COM1» e simili sono nomi riservati da Windows."
+    : "Da 1 a 64 caratteri: lettere senza accenti, cifre, «-» e «_», iniziando con una lettera o una cifra.";
+}
+
 export function namespaceProblem(parameters: NamespaceParameter[], values: Record<string, string>, submissionId: string): string | null {
   for (const parameter of parameters) {
     const text = values[parameter.parameter_id] ?? "";
@@ -458,6 +472,8 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
   const missing = missingForStart({ archiveRef: archive?.archive_ref ?? null, parameters: model.parameters, values: model.values,
     submissionId: model.submissionId, traces: model.traces, policy: model.policy });
   const keyProblem = identifierProblem(model.keyId, "il Key ID");
+  const nameProblem = archiveNameProblem(model.archiveName);
+  const canCreate = !locked && model.archive?.key != null && model.archiveName !== "" && nameProblem === null;
   const namespace = model.parameters === null ? null : archive === null ? "Scegli prima chiave e archivio."
     : namespaceProblem(model.parameters, model.values, model.submissionId);
   return <div className="history-layout">
@@ -481,7 +497,19 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
         </div>
         <p className="selection-status" role="status">{archive
           ? `Archivio verificato con la chiave «${model.archive?.key?.key_id}» (formato ${archive.storage_format}).`
-          : model.archive?.key ? `Chiave «${model.archive.key.key_id}» caricata: scegli l’archivio.` : "Nessuna chiave caricata."}</p>
+          : model.archive?.key ? `Chiave «${model.archive.key.key_id}» caricata: scegli l’archivio o creane uno nuovo.` : "Nessuna chiave caricata."}</p>
+        <div className="fields">
+          <div className="field">
+            <label htmlFor="history-archive-name">Nuovo archivio</label>
+            <input id="history-archive-name" type="text" value={model.archiveName} spellCheck={false} autoComplete="off" readOnly={locked}
+              aria-describedby="history-archive-name-note" onChange={event => actions.setArchiveName(event.target.value)} />
+            <p id="history-archive-name-note" className="sample-note">{nameProblem
+              ?? "Lintra lo crea nella cartella dati del tuo account, con la chiave caricata. Nel nome niente dati personali."}</p>
+          </div>
+        </div>
+        <div className="history-actions">
+          <Button aria-disabled={!canCreate} onClick={() => { if (canCreate) actions.createArchive(); }}>Crea l’archivio</Button>
+        </div>
       </Card>
 
       <Card className="history-card" aria-labelledby="history-namespace">

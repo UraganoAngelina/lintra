@@ -225,7 +225,9 @@ struct Diff {
 #[derive(Default)]
 pub(crate) struct Reads {
     diff: Option<Diff>,
-    /// Parent of the private spool; `None` is the system temporary folder.
+    /// Parent of the private spool: the per-account `spool` (U-OPS-03).
+    /// Without it no diff starts in production; unit tests without one use
+    /// the system temporary folder.
     pub(crate) spool_root: Option<PathBuf>,
 }
 
@@ -379,6 +381,7 @@ impl Reads {
 
     /// Starts the worker of a diff, replacing a finished one.
     fn start(&mut self, line: Line, archive_ref: String, revision: u64) -> Result<(), ErrorCode> {
+        crate::jobs::spool_parent(self.spool_root.as_deref(), cfg!(not(test)))?;
         let progress = Arc::new(Mutex::new(Progress {
             phase: "running",
             ..Default::default()

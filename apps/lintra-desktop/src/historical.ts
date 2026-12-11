@@ -26,6 +26,7 @@ const REJECTIONS: Record<string, string> = {
   key_mismatch: "La chiave non corrisponde all’archivio.",
   protection_incompatible: "La protezione dell’archivio non è compatibile.",
   key_inside_archive: "La chiave non può stare dentro la cartella dell’archivio.",
+  archive_exists: "Nella cartella dati dell’account c’è già un archivio con questo nome: scegline un altro o aprilo con «Scegli l’archivio».",
   invalid_request: "I valori del namespace non sono validi per lo schema.",
   not_historical: "Lo schema scelto non ha un profilo storico.",
   invalid_binding: "I valori non corrispondono al namespace dello schema.",

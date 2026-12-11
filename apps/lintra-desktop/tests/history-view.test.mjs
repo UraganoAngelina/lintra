@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./tsx.mjs";
 import { attestProblem, blockingFacts, identifierProblem, runActive } from "../src/historical.ts";
 
-const { HistoryView, INITIAL_HISTORY, lineKeyOf, missingForStart, namespaceProblem, readProblem } = await loadComponent("History");
+const { HistoryView, INITIAL_HISTORY, archiveNameProblem, lineKeyOf, missingForStart, namespaceProblem, readProblem } = await loadComponent("History");
 const archiveRef = "c".repeat(32);
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
 const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "4" };
@@ -25,7 +25,7 @@ const parameters = [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind
 const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1", crlf: "0", lone_cr: "0", reached_eof: true };
 const base = {
   archive: { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null },
-  keyId: "synthetic-key", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
+  keyId: "synthetic-key", archiveName: "", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
   schemaRef: "i_schema_0", parameters, traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,
   run: null, gate: null, candidate: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
@@ -35,6 +35,27 @@ const render = model => renderToStaticMarkup(createElement(HistoryView, { model:
 const buttons = html => [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]+>/g, ""));
 const review = { schemaVersion: 1, base_generation: null, candidate_revision: "1", confirmation: `APPROVE 1 ${"0f".repeat(32)}` };
 const candidate = { schemaVersion: 1, candidate: { schemaVersion: 1, instance_id: "a".repeat(32), candidate_id: "b".repeat(32) }, state: "awaiting_decision", review };
+
+// U-OPS-03: a new archive by a plain name, with the loaded key.
+test("a new archive is offered only with a key and a plain name", () => {
+  const create = html => html.match(/<button\b[^>]*>Crea l’archivio<\/button>/)[0];
+  const keyOnly = { archive: { ...base.archive, archive: null } };
+  assert.equal(INITIAL_HISTORY.archiveName, "");
+  const empty = render(keyOnly);
+  assert.match(empty, /<label for="history-archive-name">Nuovo archivio<\/label>/);
+  assert.match(empty, /aria-describedby="history-archive-name-note"/);
+  assert.match(empty, /cartella dati del tuo account/);
+  assert.match(create(empty), /aria-disabled="true"/);
+  assert.match(create(render({ ...keyOnly, archiveName: "cad-2026" })), /aria-disabled="false"/);
+  assert.match(create(render({ archive: null, archiveName: "cad-2026" })), /aria-disabled="true"/);
+  for (const [name, message] of [["../cad", /Da 1 a 64 caratteri/], ["città", /Da 1 a 64 caratteri/], ["con", /nomi riservati da Windows/]]) {
+    const html = render({ ...keyOnly, archiveName: name });
+    assert.match(html, message, name);
+    assert.match(create(html), /aria-disabled="true"/, name);
+  }
+  assert.equal(archiveNameProblem("COM10"), null);
+  assert.equal(archiveNameProblem(""), null);
+});
 
 test("the reference policy has no default and gates the start", () => {
   assert.equal(INITIAL_HISTORY.policy, null);

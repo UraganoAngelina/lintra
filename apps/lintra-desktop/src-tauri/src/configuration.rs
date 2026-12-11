@@ -1871,6 +1871,7 @@ impl Configuration {
             request,
             crate::history::preflight::PreflightRequest::ChooseKey { .. }
                 | crate::history::preflight::PreflightRequest::ChooseArchive
+                | crate::history::preflight::PreflightRequest::CreateArchive { .. }
         ) && self.history_run.as_ref().is_some_and(|r| r.active())
         {
             return Err(ErrorCode::Busy);
@@ -2195,6 +2196,18 @@ impl Configuration {
     /// resolver in production, from a temporary directory in tests).
     pub(crate) fn with_budget_directory(mut self, directory: Option<PathBuf>) -> Self {
         self.budget_directory = directory;
+        self
+    }
+    /// Per-account data root (U-OPS-03): spools of runs and diffs go to its
+    /// `spool`, new archives to its `archives`. `None` (root not provisioned)
+    /// leaves them unset, and no run, diff or archive creation starts.
+    pub(crate) fn with_account(mut self, account: Option<&crate::account::AccountData>) -> Self {
+        if let Some(account) = account {
+            self.jobs.set_spool_root(account.spool().to_owned());
+            self.history_reads.spool_root = Some(account.spool().to_owned());
+            self.history_preflight
+                .set_archives(account.archives().to_owned());
+        }
         self
     }
     /// Run whose report Rust holds as last published (tests only).

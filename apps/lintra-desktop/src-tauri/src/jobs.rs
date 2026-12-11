@@ -488,8 +488,8 @@ fn execute(
 /// Unix the mode is set to owner-only at creation (T-MIG-P7-03, ADR-MIG-003:
 /// private temporaries). The files inside keep their own mode: the directory
 /// alone denies other accounts any traversal. On Windows the directory
-/// inherits the ACL of the per-user %TEMP% under the profile; its two-account
-/// proof belongs to the P8 Windows checkpoint, not to this function.
+/// inherits the protected user/System DACL of the per-account `spool` the
+/// core provisioned (U-OPS-03); with `None` (tests only) that of %TEMP%.
 pub(crate) fn run_spool(root: Option<&std::path::Path>) -> std::io::Result<tempfile::TempDir> {
     let mut builder = tempfile::Builder::new();
     builder.prefix("lintra-desktop-run-");
@@ -501,8 +501,23 @@ pub(crate) fn run_spool(root: Option<&std::path::Path>) -> std::io::Result<tempf
     }
 }
 
-/// `spool_root` is `None` in production (system temporary directory); tests
-/// pass a private directory so cleanup of every run spool is observable.
+/// Where the spools of a run or a diff may go: the per-account `spool`
+/// (U-OPS-03). Without it a `production` build refuses (`IPC_INVALID_STATE`)
+/// rather than fall back to the system temporary directory, which every
+/// local account shares; unit tests that set no root use that directory.
+pub(crate) fn spool_parent(
+    root: Option<&std::path::Path>,
+    production: bool,
+) -> Result<Option<&std::path::Path>, ErrorCode> {
+    match root {
+        None if production => Err(ErrorCode::InvalidState),
+        root => Ok(root),
+    }
+}
+
+/// `spool_root` is the per-account `spool` in production (U-OPS-03); tests
+/// pass a private directory so cleanup of every run spool is observable, or
+/// `None` for the system temporary directory.
 fn execute_in(
     intent: Arc<PreparedIntent>,
     references: Arc<dyn ReferenceDataPreparer>,
@@ -724,12 +739,14 @@ pub(crate) struct Jobs {
     // the instance's life: a later rename or a new file at the old path
     // never turns one into an export destination (U-CAD-07 R1-01).
     read: Vec<ProtectedInput>,
-    // Test-only observation points for the integration tests of the Full
+    // Test-only observation point for the integration tests of the Full
     // lifecycle (T-MIG-P4-12): a probe called by the worker after each
-    // progress event is recorded, and a private root for run spools.
+    // progress event is recorded.
     #[cfg(test)]
     probe: Option<Probe>,
-    #[cfg(test)]
+    // `spool` of the per-account data root (U-OPS-03). Without it no run
+    // starts in production; unit tests without one use the system temporary
+    // directory.
     spool_root: Option<std::path::PathBuf>,
 }
 /// Test probe: runs on the worker thread after the event updated the shared
@@ -794,9 +811,8 @@ impl Jobs {
         self.refresh();
         self.last_report.clone()
     }
-    /// Private root for run spools (tests only): the dispatcher tests of
-    /// T-MIG-P7-05 count the spools of their own instance, not the system's.
-    #[cfg(test)]
+    /// Private root of the run spools: the per-account `spool` (U-OPS-03),
+    /// or in tests a directory whose spools they count (T-MIG-P7-05).
     pub(crate) fn set_spool_root(&mut self, root: std::path::PathBuf) {
         self.spool_root = Some(root);
     }
@@ -878,6 +894,7 @@ impl Jobs {
         work: Work,
         respond: impl FnOnce(&RunRef) -> Result<Vec<u8>, ErrorCode>,
     ) -> Result<Vec<u8>, ErrorCode> {
+        spool_parent(self.spool_root.as_deref(), cfg!(not(test)))?;
         if let Some(job) = &mut self.current {
             job.poll();
             if job.result.is_none() {
@@ -922,9 +939,8 @@ impl Jobs {
             .map(|path| ProtectedInput::capture(path))
             .collect();
         #[cfg(test)]
-        let (probe, spool_root) = (self.probe.clone(), self.spool_root.clone());
-        #[cfg(not(test))]
-        let spool_root: Option<std::path::PathBuf> = None;
+        let probe = self.probe.clone();
+        let spool_root = self.spool_root.clone();
         let thread = thread::Builder::new()
             .name("lintra-desktop-validation".into())
             .spawn(move || {
@@ -1346,9 +1362,18 @@ pub(crate) mod tests {
             .unwrap();
     }
 
-    /// T-MIG-P7-03: the spool of a real run (production path: system
-    /// temporary directory) and of a test root is owner-only, whatever the
-    /// directory it is created in allows.
+    /// U-OPS-03: no production spool outside the per-account folder.
+    #[test]
+    fn a_production_spool_needs_the_account_folder() {
+        let account = std::path::Path::new("/account/spool");
+        assert_eq!(spool_parent(None, true), Err(ErrorCode::InvalidState));
+        assert_eq!(spool_parent(Some(account), true), Ok(Some(account)));
+        assert_eq!(spool_parent(None, false), Ok(None));
+    }
+
+    /// T-MIG-P7-03: the spool of a run in the system temporary directory
+    /// (tests without a root) and in a given root is owner-only, whatever
+    /// the directory it is created in allows.
     #[cfg(unix)]
     #[test]
     fn run_spool_is_owner_only_in_the_system_and_in_a_given_temporary_root() {

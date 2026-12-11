@@ -41,7 +41,21 @@ test("an explicit theme sets data-theme and the system theme removes it", () => 
   assert.equal("theme" in root.dataset, false);
 });
 
-const { AppShell } = await loadComponent("AppShell");
+const { AppShell, AccountNotice } = await loadComponent("AppShell");
+
+// U-OPS-03: an unusable per-account data root is announced, with no path.
+test("an unusable account folder is an alert saying what Lintra will not do", () => {
+  assert.equal(renderToStaticMarkup(createElement(AccountNotice, { state: "ready" })), "");
+  for (const state of ["unsafe", "filesystem", "unavailable"]) {
+    const html = renderToStaticMarkup(createElement(AccountNotice, { state }));
+    assert.match(html, /^<p class="notice-warn" role="alert">/);
+    assert.match(html, /<svg[^>]*aria-hidden="true"/);
+    assert.match(html, /Cartella dati dell’account non utilizzabile\./);
+    assert.match(html, /non avvia analisi, letture dello storico né nuovi archivi/);
+    assert.doesNotMatch(html, /LOCALAPPDATA|\.local\/share/);
+  }
+  assert.match(renderToStaticMarkup(createElement(AccountNotice, { state: "unsafe" })), /Lintra non la modifica/);
+});
 const noop = () => {};
 function render(props) {
   return renderToStaticMarkup(createElement(AppShell, {

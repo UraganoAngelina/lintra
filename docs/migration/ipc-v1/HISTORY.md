@@ -115,15 +115,26 @@ sessioni e non scrive.
 File della chiave e cartella dell'archivio si scelgono in dialoghi nativi
 aperti da Rust. Il renderer invia solo il Key ID (non segreto, D06), i
 riferimenti opachi, l'ID dell'invio e i valori del namespace, e non riceve
-mai un percorso. Un archivio non viene mai creato qui: un archivio nuovo
-appartiene al provisioning della root per account (U-OPS-03) o a
-`lintra history init`.
+mai un percorso. Un archivio nuovo si crea solo nella cartella `archives`
+della radice dati per account (U-OPS-03, decisione dell'autore dell'11
+dicembre 2026): il renderer manda un nome, Rust crea
+`<radice>/archives/<nome>` con `SQLitePersistenceAdapter::create` e la chiave
+caricata, e lo tiene come archivio verificato. Fuori dall'app gli archivi si
+creano con `lintra history init`.
+
+Il nome è un solo nome di cartella, uguale su Windows e Linux: da 1 a 64
+caratteri ASCII fra lettere, cifre, `-` e `_`, che inizia con una lettera o
+una cifra e non è un nome di dispositivo Windows (`CON`, `PRN`, `AUX`, `NUL`,
+`COM1`…`COM9`, `LPT1`…`LPT9`, senza distinzione di maiuscole). Niente punti,
+spazi, separatori o lettere accentate. Il nome non deve contenere dati
+personali.
 
 | Operazione | Payload | Risposta |
 | --- | --- | --- |
 | `history_archive_state` | `{schemaVersion}` | stato |
 | `history_key_choose` | `{schemaVersion, key_id}` | stato; apre il dialogo del file |
 | `history_archive_choose` | `{schemaVersion}` | stato; apre il dialogo della cartella |
+| `history_archive_create` | `{schemaVersion, name}` | stato; crea l'archivio nella cartella per account |
 | `history_namespace_parameters` | `{schemaVersion, schema_ref}` | parametri del profilo storico |
 | `history_namespace_check` | `{schemaVersion, schema_ref, archive_ref, submission_id, values}` | esito del preflight |
 
@@ -202,13 +213,21 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
   - `not_historical`;
   - `invalid_binding`: valore assente, in più, fuori dominio o oltre i64;
   - `key_mismatch`, `protection_incompatible`;
-  - i motivi di archivio elencati sopra.
+  - i motivi di archivio elencati sopra;
+  - solo per `history_archive_create`: `archive_exists`, la cartella ha già
+    un archivio (il core non scrive sopra). Una cartella esistente vuota e
+    privata viene usata; una non privata dà `archive_unsafe` e resta com'è.
+- Una creazione rifiutata, come una scelta rifiutata, toglie l'archivio
+  corrente e conserva la chiave.
 
 | Caso | Codice |
 | --- | --- |
 | Campo mancante o in più, tipo sbagliato, testo vuoto, troppo lungo o con controlli, ID ripetuto, più di 32 valori, intero non decimale | `IPC_INVALID_MESSAGE` |
 | `schemaVersion` ≠ 1, anche in un valore | `IPC_UNSUPPORTED_VERSION` |
-| `history_archive_choose` senza chiave caricata | `IPC_INVALID_STATE` |
+| `history_archive_choose` o `history_archive_create` senza chiave caricata | `IPC_INVALID_STATE` |
+| `history_archive_create` con la radice per account non disponibile (`app_info.account_data` ≠ `ready`) | `IPC_INVALID_STATE` |
+| `history_archive_create` con un nome fuori dalla regola | `IPC_INVALID_MESSAGE` |
+| `history_archive_choose` o `history_archive_create` durante una run storica attiva | `IPC_BUSY` |
 | `history_key_choose` mentre un export sta scrivendo | `IPC_BUSY` |
 | `schema_ref` o `archive_ref` diversi da quelli correnti | `IPC_STALE_CONTEXT` |
 | Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |

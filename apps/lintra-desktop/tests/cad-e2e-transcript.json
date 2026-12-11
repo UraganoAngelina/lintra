@@ -7,14 +7,15 @@
     "reply": {
       "kind": "result",
       "payload": {
+        "account_data": "ready",
         "app_version": "0.1.1-rc.5",
         "capabilities": [
           {
             "function": "Archivio, chiave e linea dello storico",
             "id": "history_archive",
             "limits": [
-              "L'app non crea archivi: apre solo un archivio esistente, creato con «lintra history init».",
-              "Archivio e chiave restano nelle cartelle scelte dall'operatore: la cartella dati separata per ogni account non è ancora collegata."
+              "Un archivio nuovo si crea solo nella cartella dati dell'account; uno esistente, anche creato dall'app, si apre scegliendo la sua cartella nel dialogo di sistema.",
+              "La chiave resta nella cartella scelta dall'operatore: l'app non ne fa copie."
             ],
             "readiness": "available",
             "schemaVersion": 1
@@ -4634,14 +4635,15 @@
     "reply": {
       "kind": "result",
       "payload": {
+        "account_data": "ready",
         "app_version": "0.1.1-rc.5",
         "capabilities": [
           {
             "function": "Archivio, chiave e linea dello storico",
             "id": "history_archive",
             "limits": [
-              "L'app non crea archivi: apre solo un archivio esistente, creato con «lintra history init».",
-              "Archivio e chiave restano nelle cartelle scelte dall'operatore: la cartella dati separata per ogni account non è ancora collegata."
+              "Un archivio nuovo si crea solo nella cartella dati dell'account; uno esistente, anche creato dall'app, si apre scegliendo la sua cartella nel dialogo di sistema.",
+              "La chiave resta nella cartella scelta dall'operatore: l'app non ne fa copie."
             ],
             "readiness": "available",
             "schemaVersion": 1

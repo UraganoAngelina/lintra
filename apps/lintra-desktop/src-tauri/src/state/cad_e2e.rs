@@ -188,8 +188,19 @@ fn app_state(files: &Files) -> AppState {
     // The bundle directory is rewritten with the same files at each start,
     // in a private folder: an operator's reference tree must not be writable
     // by other accounts, and the core refuses one that is.
-    *state.gate.lock().unwrap() =
-        Some(Configuration::new(bundle(&files.private_dir("bundle"))).unwrap());
+    // The per-account data root as setup provisions it (U-OPS-03), in the
+    // same private local folder at every start: spools go to its `spool`.
+    let local = files.private_dir("local");
+    let _ = state
+        .account
+        .set(crate::account::AccountData::provision(&local));
+    let account = state.account.get().and_then(|a| a.as_ref().ok());
+    assert!(account.is_some(), "per-account root");
+    *state.gate.lock().unwrap() = Some(
+        Configuration::new(bundle(&files.private_dir("bundle")))
+            .unwrap()
+            .with_account(account),
+    );
     state
 }
 
@@ -498,8 +509,24 @@ impl<'a> App<'a> {
 
     fn close(self) {
         assert!(self.operator.0.borrow().is_empty(), "unanswered dialogs");
+        // The published report's spool is in the account folder, not in
+        // the system temporary directory, and leaves with the instance.
+        let spool = self.files.dir.path().join("local/Lintra/spool");
+        let entries = || {
+            std::fs::read_dir(&spool)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        assert!(
+            entries()
+                .iter()
+                .any(|n| n.starts_with("lintra-desktop-run-")),
+            "run spool in the account folder"
+        );
         self.state.close();
         self.state.shutdown();
+        assert_eq!(entries(), Vec::<String>::new(), "spools removed at close");
     }
 }
 

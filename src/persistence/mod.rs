@@ -46,6 +46,35 @@ pub use protection::{
     ProtectionAudit, ProtectionError,
 };
 
+/// A private directory of the current OS account (U-OPS-03, D03), held open
+/// for as long as this value lives.
+///
+/// `provision` applies exactly the archive root boundary of
+/// `SQLitePersistenceAdapter::create`: an absolute path without `.`/`..`,
+/// no link or reparse point on the way, ancestors that other users cannot
+/// rename into (Unix), a qualified local filesystem. A missing last component
+/// is created owner-only (0700, or a protected DACL for this user and
+/// LocalSystem on Windows); an existing one must already be private and owned
+/// by this user, and is refused, never repaired. Its contents are not
+/// inspected: callers own what they put inside. On Windows the handle is open
+/// without delete sharing, so the directory cannot be renamed or removed
+/// while held.
+pub struct PrivateDirectory(file_security::RootGuard);
+impl PrivateDirectory {
+    pub fn provision(path: &std::path::Path) -> Result<Self, PersistenceError> {
+        file_security::root(path, true).map(Self)
+    }
+    pub fn path(&self) -> &std::path::Path {
+        &self.0.path
+    }
+}
+impl fmt::Debug for PrivateDirectory {
+    // The path may name the account: keep it out of diagnostics.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PrivateDirectory")
+    }
+}
+
 /// Technical storage/structural failures. Messages deliberately omit tenant,
 /// submission identifiers, fingerprints and record contents.
 #[derive(Debug, Clone, PartialEq, Eq)]

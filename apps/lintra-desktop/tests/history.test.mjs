@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { loadComponent } from "./tsx.mjs";
 import { historyCandidateState, historyCandidateDecide, historyCandidateApprove, encodeRequest, IpcError,
-  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyNamespaceParameters, historyNamespaceCheck,
+  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
   historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
 
@@ -219,8 +219,28 @@ test("malformed preflight requests never leave the renderer", async () => {
     ["i_schema_0", archiveRef, "T1", [{ parameter_id: "year", kind: "integer", text: "1", path: "/x" }]],
     ["i_schema_0", archiveRef, "T1", Array.from({ length: 33 }, (_, i) => ({ parameter_id: `p${i}`, kind: "text", text: "x" }))],
   ]) await rejects(historyNamespaceCheck(schemaRef, ref, id, list));
+  // An archive name is one plain folder name, checked before sending (U-OPS-03).
+  for (const name of ["", "../x", "a/b", "a\\b", "C:x", "-x", "_x", "x.y", "x ", "città", "n".repeat(65), "con", "NUL", "Com1", "lpt9"]) {
+    assert.equal(archiveNameValid(name), false, name);
+    await rejects(historyArchiveCreate(name));
+  }
   assert.equal(sent, 0);
-  assert.throws(() => encodeRequest("history_archive_create", "r1", { schemaVersion: 1 }), IpcError);
+  assert.throws(() => encodeRequest("history_archive_open", "r1", { schemaVersion: 1 }), IpcError);
+});
+
+// U-OPS-03: a new archive is created by name in the per-account folder.
+test("archive creation sends only the name and keeps the archive state shape", async () => {
+  for (const name of ["cad-2026_q1", "A", "COM10", "console", "n".repeat(64)]) assert.equal(archiveNameValid(name), true, name);
+  mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1, name: "cad-2026_q1" }));
+  assert.deepEqual(await historyArchiveCreate("cad-2026_q1"), verified);
+  for (const rejection of ["archive_exists", "archive_unsafe", "archive_filesystem", "archive_unavailable"]) {
+    mock({ ...keyState, rejection }); assert.equal((await historyArchiveCreate("cad")).rejection, rejection);
+  }
+  // No archive without a key, none next to a rejection, no reason of another operation.
+  for (const bad of [nothing, { ...verified, rejection: "archive_exists" }, { ...keyState, rejection: "key_inside_archive" },
+    { ...keyState, rejection: "key_length" }, { ...verified, archive: { ...verified.archive, path: "/x" } }]) {
+    mock(bad); await rejects(historyArchiveCreate("cad"));
+  }
 });
 
 // U-CAD-04: origins, omissions and PROCEED consent of the next run.

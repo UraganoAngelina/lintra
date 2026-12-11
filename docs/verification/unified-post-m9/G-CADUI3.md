@@ -78,6 +78,16 @@ ai colleghi: quello è G-REL.
 | Consultazione dello storico, diff e ricerca di un record | `history_read_snapshots`, `history_read_diff`, `history_read_diff_state`, `history_read_diff_cancel`, `history_read_diff_export`, `history_read_record` | U-CAD-07 | disponibile | solo dati sintetici; export del diff sul thread della GUI senza prove di carico; dialogo Win32 della chiave del record mai provato a mano | U-CAD-07 (`shortcut:` in `read.rs`, Win32 verificato per tipi) |
 | Controllo della chiave primaria SIOC fra invii diversi | nessuna | U-NORM-03/04 | non disponibile | arriva con G-SIOC1 | G-MIG-9 (scoreboard) |
 
+**Aggiornamento U-OPS-03 (11 dicembre 2026).** La riga «Archivio, chiave e
+linea dello storico» descrive la qualifica su `1817f8b`. Con U-OPS-03 l'app
+crea un archivio nuovo solo in `<radice per account>/archives/<nome>`
+(`history_archive_create`) e la disclosure lo dice: i limiti della voce
+`history_archive` in `disclosure.rs` sono ora «un archivio nuovo si crea solo
+nella cartella dati dell'account…» e «la chiave resta nella cartella scelta
+dall'operatore: l'app non ne fa copie». Il limite 2 qui sotto vale per la
+chiave e per i report; per gli archivi vale il dossier
+[U-OPS-03](U-OPS-03.md). Il resto della tabella non cambia.
+
 ## CI
 
 Push del solo branch `work/U-CAD-09` (nessun push di `integration`), `ci.yml`

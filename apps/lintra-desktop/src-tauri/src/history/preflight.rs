@@ -29,8 +29,10 @@
 //!   loaded (`Exports::dispatch`, Codex U-CAD-03 R3-01); while an export
 //!   worker may still write, no key is chosen at all (`IPC_BUSY`, R4-01);
 //! - a rejection names the core error it comes from; nothing is inferred;
-//! - an archive is never created here: new archives belong to the per-account
-//!   root provisioning (U-OPS-03) or `lintra history init`.
+//! - an archive is created only as `<per-account root>/archives/<name>`
+//!   (U-OPS-03), with the key loaded now, by the core's `create` (private
+//!   folder, never over an existing archive); the name is a plain folder
+//!   name, never a path. Elsewhere `lintra history init` creates archives.
 use super::hex32;
 use crate::configuration::{fields, handle, parameter_value};
 use crate::ipc::{self, ErrorCode};
@@ -49,6 +51,33 @@ use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
 const MAX_TEXT: usize = 128;
 /// Most namespace values in one check; profiles declare a handful.
 const MAX_VALUES: usize = 32;
+/// Longest archive folder name.
+const MAX_ARCHIVE_NAME: usize = 64;
+
+/// A new archive's folder name: 1..64 ASCII letters, digits, `-` or `_`,
+/// starting with a letter or digit, and not a Windows device name (`CON`,
+/// `NUL`, `COM1`...), so it is one plain component on both OSes and never a
+/// path. Anything else is a malformed request.
+fn archive_name(payload: &Map<String, Value>) -> Result<String, ErrorCode> {
+    let name = payload
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or(ErrorCode::InvalidMessage)?;
+    let plain = name.len() <= MAX_ARCHIVE_NAME
+        && name.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let upper = name.to_ascii_uppercase();
+    let device = matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (upper.len() == 4
+            && (upper.starts_with("COM") || upper.starts_with("LPT"))
+            && upper.ends_with(|c: char| ('1'..='9').contains(&c)));
+    if !plain || device {
+        return Err(ErrorCode::InvalidMessage);
+    }
+    Ok(name.to_owned())
+}
 
 pub(super) fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
     payload
@@ -87,6 +116,9 @@ pub(crate) enum PreflightRequest {
         key_id: String,
     },
     ChooseArchive,
+    CreateArchive {
+        name: String,
+    },
     Parameters {
         schema_ref: String,
     },
@@ -114,6 +146,12 @@ impl PreflightRequest {
             "history_archive_choose" => {
                 fields(payload, &[])?;
                 Ok(Self::ChooseArchive)
+            }
+            "history_archive_create" => {
+                fields(payload, &["name"])?;
+                Ok(Self::CreateArchive {
+                    name: archive_name(payload)?,
+                })
             }
             "history_namespace_parameters" => {
                 fields(payload, &["schema_ref"])?;
@@ -223,6 +261,9 @@ pub(crate) struct Preflight {
     evidence: Vec<ProtectedInput>,
     /// Origins and consent of the next run, bound to the archive above.
     origins: super::origins::Origins,
+    /// `archives` of the per-account root, where new archives go (U-OPS-03);
+    /// `None` when the root is not provisioned.
+    archives: Option<PathBuf>,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
@@ -248,6 +289,7 @@ fn protection_reason(error: &ProtectionError) -> &'static str {
 pub(super) fn storage_reason(error: &PersistenceError) -> Result<&'static str, ErrorCode> {
     Ok(match error {
         PersistenceError::StorageUninitialized => "archive_missing",
+        PersistenceError::StorageAlreadyExists => "archive_exists",
         PersistenceError::UnrecognizedStorage => "archive_unrecognized",
         PersistenceError::CorruptStorage => "archive_corrupt",
         PersistenceError::UnsafeStorageLocation => "archive_unsafe",
@@ -275,6 +317,29 @@ pub(super) fn preflight_reason(
 }
 
 impl Preflight {
+    pub(crate) fn set_archives(&mut self, archives: PathBuf) {
+        self.archives = Some(archives);
+    }
+
+    /// Hold `repository`, opened or created at `root` with the current key,
+    /// as the verified archive under a fresh reference.
+    fn adopt(
+        &mut self,
+        repository: SQLitePersistenceAdapter,
+        storage_format: u32,
+        root: PathBuf,
+    ) -> Result<(), ErrorCode> {
+        let mut nonce = [0u8; 16];
+        getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
+        self.archive = Some(Archive {
+            reference: nonce.iter().map(|b| format!("{b:02x}")).collect(),
+            storage_format,
+            repository: Arc::new(repository),
+            root,
+        });
+        Ok(())
+    }
+
     /// Whether `path` names a file loaded as key in this instance, the
     /// current key or any earlier one.
     pub(crate) fn is_key(&self, path: &std::path::Path) -> bool {
@@ -480,14 +545,36 @@ impl Preflight {
                 })();
                 match opened {
                     Ok((repository, storage_format, root)) => {
-                        let mut nonce = [0u8; 16];
-                        getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
-                        self.archive = Some(Archive {
-                            reference: nonce.iter().map(|b| format!("{b:02x}")).collect(),
-                            storage_format,
-                            repository: Arc::new(repository),
-                            root,
+                        self.adopt(repository, storage_format, root)?;
+                        self.snapshot(None)
+                    }
+                    Err(reason) => self.snapshot(Some(reason)),
+                }
+            }
+            PreflightRequest::CreateArchive { name } => {
+                let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
+                let archives = self.archives.as_ref().ok_or(ErrorCode::InvalidState)?;
+                self.archive = None;
+                self.origins = Default::default();
+                let root = archives.join(&name);
+                // `create` refuses an existing archive (`archive_exists`) and a
+                // folder that is not private (`archive_unsafe`); it never
+                // overwrites or repairs.
+                let created =
+                    SQLitePersistenceAdapter::create(&root, Some(&key.key_id), &key.provider)
+                        .and_then(|repository| {
+                            let format = repository.settings()?.format_version;
+                            Ok((repository, format))
+                        })
+                        .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))
+                        .and_then(|(repository, format)| {
+                            let canonical =
+                                fs::canonicalize(&root).map_err(|_| "archive_unavailable")?;
+                            Ok((repository, format, canonical))
                         });
+                match created {
+                    Ok((repository, storage_format, root)) => {
+                        self.adopt(repository, storage_format, root)?;
                         self.snapshot(None)
                     }
                     Err(reason) => self.snapshot(Some(reason)),
@@ -835,13 +922,144 @@ mod tests {
                 )])),
                 ErrorCode::UnsupportedVersion,
             ),
-            (
-                "history_archive_create",
-                json!({"schemaVersion":1}),
-                ErrorCode::UnknownOperation,
-            ),
         ] {
             assert_eq!(decode(op, payload).err(), Some(code), "{op}");
+        }
+    }
+
+    #[test]
+    fn an_archive_name_is_one_plain_folder_name_on_both_oses() {
+        let create = |name: Value| {
+            decode(
+                "history_archive_create",
+                json!({"schemaVersion":1,"name":name}),
+            )
+        };
+        for name in ["cad-2026_q1", "A", "0", "COM10", "console", &"n".repeat(64)] {
+            let Ok(PreflightRequest::CreateArchive { name: decoded }) = create(json!(name)) else {
+                panic!("{name} should be accepted")
+            };
+            assert_eq!(decoded, name);
+        }
+        for name in [
+            json!(""),
+            json!("../x"),
+            json!(".."),
+            json!("a/b"),
+            json!("a\\b"),
+            json!("C:x"),
+            json!("-x"),
+            json!("_x"),
+            json!("x.y"),
+            json!("x "),
+            json!("città"),
+            json!("n".repeat(65)),
+            json!("con"),
+            json!("NUL"),
+            json!("Com1"),
+            json!("lpt9"),
+            json!(7),
+        ] {
+            assert_eq!(
+                create(name.clone()).err(),
+                Some(ErrorCode::InvalidMessage),
+                "{name}"
+            );
+        }
+        for (payload, code) in [
+            (json!({"schemaVersion":1}), ErrorCode::InvalidMessage),
+            (
+                json!({"schemaVersion":1,"name":"a","path":"/x"}),
+                ErrorCode::InvalidMessage,
+            ),
+            (
+                json!({"schemaVersion":2,"name":"a"}),
+                ErrorCode::UnsupportedVersion,
+            ),
+        ] {
+            assert_eq!(decode("history_archive_create", payload).err(), Some(code));
+        }
+    }
+
+    #[test]
+    fn an_archive_is_created_only_in_the_account_folder_and_never_over_another() {
+        let files = files();
+        let create = |slot: &mut Preflight, name: &str| {
+            let picks = Picks {
+                key: None,
+                archive: None,
+            };
+            let request = PreflightRequest::CreateArchive { name: name.into() };
+            let bytes = slot.dispatch(request, "t", &picks, None, &[])?;
+            Ok::<Value, ErrorCode>(
+                serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone(),
+            )
+        };
+        let mut slot = Preflight::default();
+        let folder = files.dir.path().join("archives");
+        let held = lintra::PrivateDirectory::provision(&folder).unwrap();
+        // No key, then no account folder: nothing is created.
+        slot.set_archives(held.path().to_owned());
+        assert_eq!(
+            create(&mut slot, "cad").err(),
+            Some(ErrorCode::InvalidState)
+        );
+        let mut unprovisioned = Preflight::default();
+        key(&mut unprovisioned, KEY_ID, Some(files.key.clone()));
+        assert_eq!(
+            create(&mut unprovisioned, "cad").err(),
+            Some(ErrorCode::InvalidState)
+        );
+        assert!(fs::read_dir(&folder).unwrap().next().is_none());
+        // Created with the loaded key, private, and held as the verified archive.
+        key(&mut slot, KEY_ID, Some(files.key.clone()));
+        let created = create(&mut slot, "cad").unwrap();
+        assert_eq!(created["rejection"], Value::Null);
+        assert_eq!(created["key"]["key_id"], KEY_ID);
+        let archive_ref = created["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(slot.is_current(&archive_ref));
+        let root = folder.join("cad");
+        assert!(root.join("lintra.db").is_file());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&root).unwrap().permissions().mode() & 0o7777,
+                0o700
+            );
+        }
+        // Continuity: the same folder opens with the same key.
+        let reopened = archive(&mut slot, Some(root.clone())).unwrap();
+        assert_eq!(reopened["rejection"], Value::Null);
+        assert_eq!(
+            reopened["archive"]["storage_format"],
+            created["archive"]["storage_format"]
+        );
+        // Never over an existing archive; the failed attempt drops the
+        // current one, as a rejected choice does.
+        let again = create(&mut slot, "cad").unwrap();
+        assert_eq!(again["rejection"], "archive_exists");
+        assert_eq!(again["archive"], Value::Null);
+        assert!(archive(&mut slot, Some(root)).unwrap()["rejection"].is_null());
+        // A folder someone else made readable is refused and left as found.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let open = folder.join("open");
+            fs::create_dir(&open).unwrap();
+            fs::set_permissions(&open, fs::Permissions::from_mode(0o755)).unwrap();
+            assert_eq!(
+                create(&mut slot, "open").unwrap()["rejection"],
+                "archive_unsafe"
+            );
+            assert_eq!(
+                fs::metadata(&open).unwrap().permissions().mode() & 0o7777,
+                0o755
+            );
+            assert!(fs::read_dir(&open).unwrap().next().is_none());
         }
     }
 

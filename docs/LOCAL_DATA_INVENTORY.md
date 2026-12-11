@@ -2,10 +2,12 @@
 
 Verificato sul codice post-M9 con U-FIX-03/04, novembre 2026; righe del
 desktop Tauri aggiornate con T-MIG-P7-03 (27 novembre) e T-MIG-P9-05
-(4 dicembre 2026). Le colonne «corrente» descrivono sorgenti effettivi. Su
-Windows l'app usa già `%LOCALAPPDATA%\Lintra\config` e `%LOCALAPPDATA%\Lintra\webview`
-(T-MIG-P8-04, provate con due account); le root per archivi, report e spool per
-account non sono ancora collegate (U-OPS-03). Slint è stato rimosso in
+(4 dicembre 2026) e U-OPS-03 (11 dicembre 2026). Le colonne «corrente»
+descrivono sorgenti effettivi. Su Windows l'app usa `%LOCALAPPDATA%\Lintra\config`
+e `%LOCALAPPDATA%\Lintra\webview` (T-MIG-P8-04, provate con due account) e, da
+U-OPS-03, `spool` e `archives` sotto la stessa radice; su Linux la radice è
+`$XDG_DATA_HOME/Lintra`. Le destinazioni dei report restano quelle scelte
+dall'operatore (U-OPS-04). Slint è stato rimosso in
 T-MIG-P9-04: le voci «Slint» descrivono il prodotto legacy ritirato, utile solo
 al rollback.
 
@@ -13,15 +15,15 @@ al rollback.
 |---|---|---|---|
 | Input selezionati | Path esplicito CLI; desktop: dialogo nativo aperto da Rust, PathBuf solo in Rust; file letto da Rust | Byte originali esterni, nessuna copia raw persistente implicita | Selezione backend, nessun file intero in JS |
 | Schema/reference | Bundle esplicito, adiacente all'eseguibile o embedded; Rust registry/preparer | Cataloghi e schema, hash dei byte realmente caricati, snapshot immutabile | Statici sotto app/bundle controllato, controlli tree U-FIX-04 |
-| SQLite | `--archive` esplicito; `<root>/lintra.db`, adapter Rust | Snapshot/provenienza/PK protette/metadati/fatti, persistenti | `%LOCALAPPDATA%/Lintra/archives` per account; U-OPS-03 e bridge storico |
+| SQLite | `--archive` esplicito; `<root>/lintra.db`, adapter Rust. Desktop: archivio scelto nel dialogo (U-CAD-03) o creato dall'app solo in `<radice>/archives/<nome>` (U-OPS-03) | Snapshot/provenienza/PK protette/metadati/fatti, persistenti | Radice per account collegata (U-OPS-03): cartella `archives` privata, archivio privato del core; un archivio esistente si apre da qualsiasi cartella privata scelta |
 | Rollback journal | `<archive>/lintra.db-journal`, SQLite DELETE/EXTRA | Temporaneo transazionale/recovery; non cancellarlo manualmente | Stessa root privata; fault/reopen in G-DUR |
 | SQLite temporanei | Gestione SQLite/OS, `temp_store=FILE` | Lavorazione interna, senza promessa di cancellazione fisica | Controlli OS/root e recovery, non finta transazione con i report |
 | Chiave comune | CLI `--key-file` + Key ID; convenzione `hmac.key` del bundle Slint, ritirato; l'app desktop non usa la chiave (nessuna operazione storica) | 32 byte originali, provider in Rust con redazione/zeroize; nessuna rotazione | Copia per account/private bundle con continuità e custodia U-OPS-05; mai artefatto CI operativo |
 | Spool CLI | ErrorSpool: NamedTempFile OS se JSONL non richiesto; altrimenti AtomicReportFile | JSONL canonico completo, può contenere valori diagnostici sensibili; close/cleanup espliciti | Spool privato della root account, senza nomi paziente; UI/core cleanup verificato |
 | Spool Slint (ritirato) | TempDir `lintra-analysis-*`, worker Rust; errors.jsonl e `.part` dentro la directory | Report owned dal risultato; resta vivo mentre risultati/export ne hanno ownership | `%LOCALAPPDATA%/Lintra/spool`, ownership Rust Job Manager e no cache persistente JS |
-| Spool desktop Tauri | TempDir `lintra-desktop-run-*` nel TMPDIR, Job Manager Rust (`jobs.rs` `run_spool`); `errors.jsonl` dentro la directory | JSONL canonico con i valori diagnostici; directory 0700 su Unix; rimossa alla chiusura normale e quando una nuova run sostituisce il report; dopo un crash resta (D05, gestione manuale) | Osservato su Linux in [P7-03](verification/unified-post-m9/T-MIG-P7-03.md); Windows: spool nel `%TEMP%` dell'account, con ACL dell'account e permanenza dopo un kill, provati su WebView2 in [P7-08](verification/unified-post-m9/T-MIG-P7-08.md); root `%LOCALAPPDATA%/Lintra/spool` resta U-OPS-03 |
+| Spool desktop Tauri | TempDir `lintra-desktop-run-*` in `<radice>/spool` (U-OPS-03; prima nel TMPDIR), Job Manager Rust (`jobs.rs` `run_spool`), anche per audit di anteprime e diff storici; `errors.jsonl` dentro la directory. Senza radice per account nessuna run parte | JSONL canonico con i valori diagnostici; directory 0700 su Unix; rimossa alla chiusura normale e quando una nuova run sostituisce il report; dopo un crash resta (D05, gestione manuale) | Osservato su Linux in [P7-03](verification/unified-post-m9/T-MIG-P7-03.md); Windows: spool nel `%TEMP%` dell'account, con ACL dell'account e permanenza dopo un kill, provati su WebView2 in [P7-08](verification/unified-post-m9/T-MIG-P7-08.md) quando stava in `%TEMP%`; da U-OPS-03 in `%LOCALAPPDATA%\Lintra\spool` con DACL protetta utente/System ([U-OPS-03](verification/unified-post-m9/U-OPS-03.md)) |
 | Indici/cache risultati | Rust JsonlModel: offset su file e cache128 righe | Memoria dell'istanza, può contenere dettagli selezionati; nessun archivio globale di tutti gli errori | Paging/query Rust bounded e virtualizzazione DOM, MIG-P2/P4/P6 |
-| XLSX temporanei | Il desktop Tauri passa (come faceva Slint) la directory privata del report a with_temp_dir (desktop: `report.private_root()`, cioè lo spool 0700 della run, tramite `src/report/export.rs`); la CLI usa il temp OS del backend; in entrambi i casi file anonimi `tempfile_in` | Worksheet/spool necessari a constant-memory; RAII/cleanup backend | Directory privata per job, verifiche U-OPS-03/MIG-P7-03; nessuna promessa di secure erase |
+| XLSX temporanei | Il desktop Tauri passa (come faceva Slint) la directory privata del report a with_temp_dir (desktop: `report.private_root()`, cioè lo spool 0700 della run, in `<radice>/spool` da U-OPS-03, tramite `src/report/export.rs`); la CLI usa il temp OS del backend; in entrambi i casi file anonimi `tempfile_in` | Worksheet/spool necessari a constant-memory; RAII/cleanup backend | Directory privata per job, verifiche U-OPS-03/MIG-P7-03; nessuna promessa di secure erase |
 | Report esportati | Path scelto dall'operatore; JSONL/CSV/XLSX e summary separati | Possono contenere dati reali autorizzati; nessuna TTL o redazione silenziosa | Default report per account; locale scrivibile libero, shared con warning/consenso U-OPS-04 |
 | Report `.part` | Stessa directory della destinazione, create_new; AtomicReportFile Rust | Staging, no follow/truncate di part preesistenti; pulizia/parzialità esplicite | Eredita il confine della destinazione; non confonderlo con spool privato interno |
 | Export receipt | UI ExportReceipt/ExportFailure Rust, elenco file pubblicati | Stato di singoli output, nessuna transazione globale inventata | DTO bounded e gestione parziale MIG export |
@@ -34,9 +36,11 @@ al rollback.
 Root target Windows: `%LOCALAPPDATA%/Lintra`; Linux solo personale:
 `$XDG_DATA_HOME/Lintra`, fallback `$HOME/.local/share/Lintra`. App e asset statici
 Windows in Program Files; nessun database mutabile presso l'eseguibile.
-Su Windows l'app usa già `config` e `webview` sotto questa root; archivi,
-report e spool per account richiedono provisioning e ACL nativi (U-OPS-03) e
-non sono ancora collegati. La CLI usa i percorsi espliciti dell'operatore.
+Su Windows l'app usa `config` e `webview` sotto questa root (ACL ereditata
+da `%LOCALAPPDATA%`) e, da U-OPS-03, `spool` e `archives`, create dal core
+private (DACL protetta utente/System, 0700 su Linux) e mai riparate. I report
+esportati vanno dove li salva l'operatore. La CLI usa i percorsi espliciti
+dell'operatore.
 
 I report normativi e il riepilogo umano CLI sono output intenzionali: possono
 mostrare diagnostici o basename selezionati dall'operatore. Non sono log tecnici

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account;
 mod budget;
 mod configuration;
 mod disclosure;
@@ -157,6 +158,15 @@ fn main() {
                 windows_account_directories(&app.path().local_data_dir()?);
             #[cfg(target_os = "windows")]
             let _ = app.state::<AppState>().budget_directory.set(budget);
+            // U-OPS-03: `%LOCALAPPDATA%\Lintra` on Windows (as `config` and
+            // `webview` above), `$XDG_DATA_HOME/Lintra` on Linux. A failure
+            // does not stop the window: `app_info` reports it and no run starts.
+            let account = app
+                .path()
+                .local_data_dir()
+                .map_err(|_| "unavailable")
+                .and_then(|local| account::AccountData::provision(&local));
+            let _ = app.state::<AppState>().account.set(account);
             let config = app
                 .config()
                 .app

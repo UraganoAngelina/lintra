@@ -1,7 +1,19 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ClipboardCheck, History as HistoryIcon, Info, Plus, Table2, type LucideIcon } from "lucide-react";
-import { THEMES, VIEWS, isThemePreference, type ThemePreference, type ViewId } from "./shell";
+import { AlertTriangle, ClipboardCheck, History as HistoryIcon, Info, Plus, Table2, type LucideIcon } from "lucide-react";
+import { ACCOUNT_DATA_TEXT, THEMES, VIEWS, isThemePreference, type ThemePreference, type ViewId } from "./shell";
+import type { AccountData } from "./ipc";
 import { Button } from "./ui";
+
+/** Shown above Analisi and Storico when Rust reports the per-account data
+ * root unusable (U-OPS-03): runs, history reads and new archives are refused
+ * there, and the operator should know why before trying. */
+export function AccountNotice({ state }: { state: AccountData }) {
+  if (state === "ready") return null;
+  return <p className="notice-warn" role="alert">
+    <AlertTriangle aria-hidden="true" />
+    <span><strong>Cartella dati dell’account non utilizzabile.</strong> {ACCOUNT_DATA_TEXT[state]}</span>
+  </p>;
+}
 
 /** Local service state as reported by the Rust bootstrap (app_info + ack). */
 export type ServiceState =

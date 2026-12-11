@@ -77,6 +77,9 @@ pub(crate) struct AppState {
     gate: Mutex<Option<Configuration>>,
     // Per-user configuration directory resolved by Tauri at setup (D09).
     pub budget_directory: std::sync::OnceLock<std::path::PathBuf>,
+    // Per-account data root provisioned at setup (U-OPS-03), or the reason it
+    // could not be; unset (tests without setup) reads as unavailable.
+    pub account: std::sync::OnceLock<Result<crate::account::AccountData, &'static str>>,
     closed: AtomicBool,
     info_sent: AtomicBool,
     ready: AtomicBool,
@@ -90,6 +93,7 @@ impl AppState {
         Self {
             gate: Mutex::new(None),
             budget_directory: std::sync::OnceLock::new(),
+            account: std::sync::OnceLock::new(),
             closed: AtomicBool::new(false),
             info_sent: AtomicBool::new(false),
             ready: AtomicBool::new(false),
@@ -119,6 +123,15 @@ impl AppState {
         if let Some(configuration) = configuration {
             configuration.cancel_on_close();
             drop(configuration);
+        }
+    }
+    /// `ready`, or why the per-account data root is unusable (U-OPS-03):
+    /// `unsafe` (permissions, owner or links), `filesystem`, `unavailable`.
+    fn account_data(&self) -> &'static str {
+        match self.account.get() {
+            Some(Ok(_)) => "ready",
+            Some(Err(reason)) => reason,
+            None => "unavailable",
         }
     }
     pub(crate) fn closed(&self) -> bool {
@@ -349,6 +362,7 @@ impl AppState {
             "history_archive_state"
                 | "history_key_choose"
                 | "history_archive_choose"
+                | "history_archive_create"
                 | "history_namespace_parameters"
                 | "history_namespace_check"
         ) {
@@ -391,7 +405,8 @@ impl AppState {
                     Ok(configuration) => {
                         *permit = Some(
                             configuration
-                                .with_budget_directory(self.budget_directory.get().cloned()),
+                                .with_budget_directory(self.budget_directory.get().cloned())
+                                .with_account(self.account.get().and_then(|a| a.as_ref().ok())),
                         )
                     }
                     Err(code) => return ipc::error(Some(id), code),
@@ -416,6 +431,7 @@ impl AppState {
                 "app_version":env!("CARGO_PKG_VERSION"),
                 "validation_available":false,
                 "capabilities":crate::disclosure::payload(),
+                "account_data":self.account_data(),
             }),
             "client_ready" if self.info_sent.load(Ordering::Acquire) => {
                 json!({"schemaVersion":1,"ready":true})
@@ -746,7 +762,8 @@ mod tests {
 
     /// U-CAD-03 through the real entry point: same gating as the other
     /// backend operations, no archive without a key, and no operation that
-    /// takes a path, creates an archive or names a key file.
+    /// takes a path or names a key file. An archive is created only by name,
+    /// with a key and the per-account folder (U-OPS-03).
     #[test]
     fn history_preflight_operations_are_gated_and_take_no_path() {
         let state = state();
@@ -786,13 +803,92 @@ mod tests {
             ),
             "IPC_INVALID_MESSAGE"
         );
-        for operation in [
-            "history_archive_create",
-            "history_archive_open",
-            "history_key_load",
-        ] {
+        assert_eq!(
+            code("history_archive_create", empty.clone()),
+            "IPC_INVALID_MESSAGE"
+        );
+        assert_eq!(
+            code(
+                "history_archive_create",
+                json!({"schemaVersion":1,"name":"../cad"})
+            ),
+            "IPC_INVALID_MESSAGE"
+        );
+        assert_eq!(
+            code(
+                "history_archive_create",
+                json!({"schemaVersion":1,"name":"cad"})
+            ),
+            "IPC_INVALID_STATE"
+        );
+        for operation in ["history_archive_open", "history_key_load"] {
             assert_eq!(code(operation, empty.clone()), "IPC_UNKNOWN_OPERATION");
         }
+    }
+
+    /// U-OPS-03: `app_info` says whether the per-account data root is usable,
+    /// and why not, without any path.
+    #[test]
+    fn app_info_reports_the_per_account_root() {
+        let info = |state: &AppState| {
+            call(
+                state,
+                Some(&request("app_info", json!({"schemaVersion":1}))),
+            )["payload"]["account_data"]
+                .clone()
+        };
+        assert_eq!(info(&state()), "unavailable");
+        let refused = state();
+        let _ = refused.account.set(Err("unsafe"));
+        assert_eq!(info(&refused), "unsafe");
+        let files = crate::history::preflight::fixture::files();
+        let ready = state();
+        let _ = ready.account.set(crate::account::AccountData::provision(
+            &files.private_dir("local"),
+        ));
+        assert_eq!(info(&ready), "ready");
+    }
+
+    /// U-OPS-03: a configuration creates archives in the account's
+    /// `archives`, and none without the account root.
+    #[test]
+    fn archives_are_created_in_the_account_folder_only() {
+        use crate::history::preflight::{
+            PreflightRequest,
+            fixture::{KEY_ID, Picks, files},
+        };
+        let files = files();
+        let picks = Picks {
+            key: Some(files.key.clone()),
+            archive: None,
+        };
+        let account = crate::account::AccountData::provision(&files.private_dir("local")).unwrap();
+        let create = |configuration: &mut Configuration| {
+            configuration
+                .history_preflight(
+                    PreflightRequest::ChooseKey {
+                        key_id: KEY_ID.into(),
+                    },
+                    "t",
+                    &picks,
+                )
+                .unwrap();
+            configuration.history_preflight(
+                PreflightRequest::CreateArchive { name: "cad".into() },
+                "t",
+                &picks,
+            )
+        };
+        let builtin = || Configuration::new(lintra::AnalysisBundle::builtin().unwrap()).unwrap();
+        assert_eq!(
+            create(&mut builtin().with_account(None)).err(),
+            Some(ErrorCode::InvalidState)
+        );
+        let answer: Value =
+            serde_json::from_slice(&create(&mut builtin().with_account(Some(&account))).unwrap())
+                .unwrap();
+        assert_eq!(answer["payload"]["rejection"], Value::Null, "{answer}");
+        assert!(account.archives().join("cad/lintra.db").is_file());
     }
 
     #[test]

@@ -41,3 +41,12 @@ export function applyTheme(root: { dataset: DOMStringMap }, preference: ThemePre
   if (preference === "system") delete root.dataset.theme;
   else root.dataset.theme = preference;
 }
+
+/** Why the per-account data root is unusable, as `app_info.account_data`
+ * reports it (U-OPS-03). Lintra never repairs it, so the text says what it
+ * does not do rather than promise a fix. */
+export const ACCOUNT_DATA_TEXT = {
+  unsafe: "La cartella Lintra nei dati locali del tuo account ha permessi o proprietario non sicuri, oppure passa per un collegamento. Lintra non la modifica: finché non torna privata non avvia analisi, letture dello storico né nuovi archivi.",
+  filesystem: "La cartella Lintra nei dati locali del tuo account è su un file system non supportato: Lintra non avvia analisi, letture dello storico né nuovi archivi.",
+  unavailable: "Lintra non ha potuto preparare la cartella Lintra nei dati locali del tuo account: non avvia analisi, letture dello storico né nuovi archivi.",
+} as const;

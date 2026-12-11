@@ -1181,3 +1181,91 @@ fn busy_at_commit_is_unknown_until_a_fresh_connection_resolves_the_candidate() {
     drop(repo);
     assert_eq!(resolve_finished_contender(&root, &candidate), 0);
 }
+
+/// U-OPS-03: the per-account directory applies the archive root boundary,
+/// creates owner-only, reopens without repair and keeps the directory pinned.
+#[test]
+fn private_directory_is_created_private_reopened_and_never_repaired() {
+    let dir = parent();
+    assert_eq!(
+        PrivateDirectory::provision(Path::new("relative/spool")).unwrap_err(),
+        PersistenceError::UnsafeStorageLocation
+    );
+    assert_eq!(
+        PrivateDirectory::provision(&dir.path().join("missing/spool")).unwrap_err(),
+        PersistenceError::StorageUninitialized
+    );
+    let path = dir.path().join("spool");
+    let first = PrivateDirectory::provision(&path).unwrap();
+    assert_eq!(first.path(), path);
+    // Contents are the caller's: an existing private directory is reused.
+    fs::write(path.join("left-by-a-crash"), b"synthetic").unwrap();
+    drop(first);
+    PrivateDirectory::provision(&path).unwrap();
+    assert_eq!(
+        format!("{:?}", PrivateDirectory::provision(&path).unwrap()),
+        "PrivateDirectory"
+    );
+    // A regular file is not a directory to provision.
+    let file = dir.path().join("file");
+    fs::write(&file, b"synthetic").unwrap();
+    assert_eq!(
+        PrivateDirectory::provision(&file).unwrap_err(),
+        PersistenceError::UnsafeStorageLocation
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o700
+        );
+        // Widened by someone else: refused, and the mode is left as found.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            PrivateDirectory::provision(&path).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o7777,
+            0o755
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+        // A link, as the last component or on the way, is never followed.
+        let alias = dir.path().join("alias");
+        symlink(&path, &alias).unwrap();
+        assert_eq!(
+            PrivateDirectory::provision(&alias).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        assert_eq!(
+            PrivateDirectory::provision(&alias.join("inner")).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        // A parent other accounts may write to (no sticky bit) could swap the
+        // directory: refused before anything is created.
+        let shared = dir.path().join("shared");
+        fs::create_dir(&shared).unwrap();
+        fs::set_permissions(&shared, fs::Permissions::from_mode(0o777)).unwrap();
+        assert_eq!(
+            PrivateDirectory::provision(&shared.join("spool")).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        assert!(!shared.join("spool").exists());
+    }
+    #[cfg(windows)]
+    {
+        // Pinned: no rename or removal while held.
+        let held = PrivateDirectory::provision(&path).unwrap();
+        fs::remove_file(path.join("left-by-a-crash")).unwrap();
+        assert!(fs::rename(&path, dir.path().join("moved")).is_err());
+        assert!(fs::remove_dir(&path).is_err());
+        drop(held);
+        let alias = dir.path().join("alias");
+        std::os::windows::fs::symlink_dir(&path, &alias).unwrap();
+        assert_eq!(
+            PrivateDirectory::provision(&alias).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+    }
+}

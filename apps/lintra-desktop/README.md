@@ -16,7 +16,14 @@ P5-05: «Avvia analisi», progresso letto da Rust ogni 250 ms (una richiesta
 alla volta, avanzamento indeterminato) ed esito; form bloccato durante il run.
 Budget di risorse soft D09: file `resource-budget.json` nella directory di
 configurazione per-utente (vedi `docs/RESOURCE_BUDGETS.md`), avviso con
-Annulla / Procedi comunque deciso in Rust. P5-06: «Interrompi analisi»
+Annulla / Procedi comunque deciso in Rust. Dati per account (U-OPS-03):
+all'avvio Rust prepara `Lintra/spool` e `Lintra/archives` nella cartella dati
+locale dell'account (`%LOCALAPPDATA%` su Windows, `$XDG_DATA_HOME` o
+`~/.local/share` su Linux) con `lintra::PrivateDirectory`: create private se
+mancano, rifiutate e mai riparate se esistono con permessi, proprietario o
+collegamenti non sicuri. Gli spool delle run, dei diff e delle anteprime
+storiche stanno in `spool`, non nella cartella temporanea di sistema; dopo un
+crash restano lì (gestione manuale D05). P5-06: «Interrompi analisi»
 finché Rust può fermare il lavoro; l'esito annullato dichiara che non c'è un
 report nuovo e che un eventuale report precedente riguarda l'analisi
 precedente. P5-07: Informazioni con versione, provenienza
@@ -52,7 +59,10 @@ finestra locale `main`, con ricontrollo Rust dell'origine. `app_info` porta
 anche `capabilities`, la disclosure fissa di `src-tauri/src/disclosure.rs`
 (U-CAD-09): per ogni funzione dello storico dice se questa versione la offre e
 quali limiti restano aperti. Informazioni la mostra in «Funzioni e limiti»; il
-renderer non decide nulla. Il registry comprende
+renderer non decide nulla. `app_info.account_data` dice se la radice dati per
+account è pronta (`ready`) o perché no (`unsafe`, `filesystem`,
+`unavailable`; U-OPS-03): Analisi e Storico mostrano un avviso e Rust non avvia
+run, diff né creazioni di archivi. Il registry comprende
 `app_info`, `client_ready`, catalogo, configurazione e selezione esplicita,
 pagine dei descrittori, `plan_create`, `plan_input_choose`,
 `plan_parameter_set` e `plan_prepare`. Il worker comprende `validation_start`,
@@ -70,8 +80,9 @@ insieme al candidato storico CAD (`history_candidate_state`,
 run di U-CAD-05, e al preflight storico (`history_archive_state`,
 `history_key_choose`, `history_archive_choose`,
 `history_namespace_parameters`, `history_namespace_check`, U-CAD-03: chiave e
-archivio scelti in dialoghi nativi, nessun percorso al client, nessuna
-creazione di archivi), e alle origini C1 e al consenso PROCEED della run
+archivio scelti in dialoghi nativi, nessun percorso al client; più
+`history_archive_create`, U-OPS-03: un archivio nuovo per nome, solo nella
+cartella per account), e alle origini C1 e al consenso PROCEED della run
 successiva (`history_origins_page`, `history_origin_attest`,
 `history_origin_withdraw`, `history_omissions_state`,
 `history_omissions_consent`, U-CAD-04: eventi citati per riferimento opaco e

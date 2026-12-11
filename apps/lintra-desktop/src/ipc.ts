@@ -52,6 +52,7 @@ type RequestPayloads = {
   history_archive_state: { schemaVersion: 1 };
   history_key_choose: { schemaVersion: 1; key_id: string };
   history_archive_choose: { schemaVersion: 1 };
+  history_archive_create: { schemaVersion: 1; name: string };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
     values: { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } }[] };
@@ -79,7 +80,9 @@ type ObjectDto = Record<string, unknown>;
 /** One function of the build as Rust discloses it (U-CAD-09): whether it is
  * offered and the limits its verification left open. Display only. */
 export type Capability = { schemaVersion: 1; id: string; function: string; readiness: "available" | "unavailable"; limits: string[] };
-export type AppInfo = { schemaVersion: 1; app_version: string; validation_available: false; capabilities: Capability[] };
+/** Per-account data root (U-OPS-03): `ready`, or why runs, diffs and new archives are refused. */
+export type AccountData = "ready" | "unsafe" | "filesystem" | "unavailable";
+export type AppInfo = { schemaVersion: 1; app_version: string; validation_available: false; capabilities: Capability[]; account_data: AccountData };
 
 export class IpcError extends Error {
   readonly code: ErrorCode;
@@ -185,7 +188,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -205,11 +208,12 @@ async function exchange<K extends Operation>(operation: K, payload: RequestPaylo
 
 export async function appInfo(): Promise<AppInfo> {
   const dto = await exchange("app_info", { schemaVersion: 1 });
-  exact(dto, ["schemaVersion", "app_version", "validation_available", "capabilities"]);
+  exact(dto, ["schemaVersion", "app_version", "validation_available", "capabilities", "account_data"]);
   if (typeof dto.app_version !== "string" || dto.app_version.length < 1
       || dto.app_version.length > 64 || !/^[A-Za-z0-9.+-]+$/.test(dto.app_version)
       || dto.validation_available !== false) invalid();
-  return { schemaVersion: 1, app_version: dto.app_version, validation_available: false, capabilities: readCapabilities(dto.capabilities) };
+  return { schemaVersion: 1, app_version: dto.app_version, validation_available: false, capabilities: readCapabilities(dto.capabilities),
+    account_data: oneOf(dto.account_data, ["ready", "unsafe", "filesystem", "unavailable"] as const) };
 }
 
 // Same bounds as the tests of src-tauri/src/disclosure.rs, counted in
@@ -1099,8 +1103,9 @@ const KEY_REJECTIONS = ["key_id_invalid", "key_source_invalid", "key_unavailable
 const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_corrupt", "archive_unsafe", "archive_filesystem",
   "archive_version", "archive_upgrade_required", "archive_busy", "archive_unavailable", "key_mismatch", "protection_incompatible"] as const;
 const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;
+const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
-export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number];
+export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number];
 export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
   archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
@@ -1151,6 +1156,20 @@ export async function historyKeyChoose(keyId: string): Promise<HistoryArchiveSta
 /** Opens the native folder dialog and verifies the archive with the loaded key. */
 export async function historyArchiveChoose(): Promise<HistoryArchiveState> {
   const result = readArchiveState(await exchange("history_archive_choose", { schemaVersion: 1 }), ARCHIVE_REJECTIONS);
+  if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
+  return result;
+}
+/** A new archive's folder name as Rust accepts it: 1–64 ASCII letters,
+ * digits, `-` or `_`, starting with a letter or digit, not a Windows device
+ * name. One plain folder name on both OSes, never a path. */
+export function archiveNameValid(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name) && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name);
+}
+/** Creates the archive `name` in the per-account folder with the loaded key
+ * and verifies it as the current archive (U-OPS-03). */
+export async function historyArchiveCreate(name: string): Promise<HistoryArchiveState> {
+  if (!archiveNameValid(name)) invalid();
+  const result = readArchiveState(await exchange("history_archive_create", { schemaVersion: 1, name }), CREATE_REJECTIONS);
   if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
   return result;
 }

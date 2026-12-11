@@ -4,7 +4,8 @@
 //! offers it and the limits the verification left open. The statements are
 //! fixed here, in the backend, so the renderer only displays them: it never
 //! decides what is available (DEC-MIG-07, `MIGRATION_SCOPE_PARITY.md`). Each
-//! limit is taken from a verification dossier (U-CAD-03…08, G-CADUI3.md);
+//! limit is taken from a verification dossier (U-CAD-03…08, G-CADUI3.md,
+//! U-OPS-03 for the per-account folder);
 //! changing a qualification means changing this table and its gate document
 //! together.
 //!
@@ -52,8 +53,8 @@ const CAPABILITIES: &[Capability] = &[
         function: "Archivio, chiave e linea dello storico",
         readiness: Readiness::Available,
         limits: &[
-            "L'app non crea archivi: apre solo un archivio esistente, creato con «lintra history init».",
-            "Archivio e chiave restano nelle cartelle scelte dall'operatore: la cartella dati separata per ogni account non è ancora collegata.",
+            "Un archivio nuovo si crea solo nella cartella dati dell'account; uno esistente, anche creato dall'app, si apre scegliendo la sua cartella nel dialogo di sistema.",
+            "La chiave resta nella cartella scelta dall'operatore: l'app non ne fa copie.",
         ],
     },
     Capability {

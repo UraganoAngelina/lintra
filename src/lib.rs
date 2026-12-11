@@ -398,7 +398,9 @@ pub use persistence::{
     ProtectionAudit, ProtectionError,
 };
 
-pub use persistence::{CommitResolution, SQLitePersistenceAdapter, SQLiteStorageSettings};
+pub use persistence::{
+    CommitResolution, PrivateDirectory, SQLitePersistenceAdapter, SQLiteStorageSettings,
+};
 pub use persistence::{FileKeyError, FilePersistenceKeyProvider, portable_persistence_key_path};
 
 // Explicit application approval lifecycle, separate from technical transactions.
