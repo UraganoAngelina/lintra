@@ -1,6 +1,7 @@
 # U-CAD-08 — End-to-end T1/T2/T3 cross-OS
 
-Data 10 dicembre 2026. Stato: **IN_REVIEW** (riconsegna a Codex dopo il round 2).
+Data 10 dicembre 2026. Stato: **DONE** (review Codex round 3 APPROVED su
+`00aad6a`, integrazione autorizzata l'11 dicembre).
 Gate G-CADUI3 NOT_VERIFIED: si chiude con U-CAD-09. Prerequisito U-CAD-07
 DONE (chiusura `fadfc0a`). Branch `work/U-CAD-08` da `integration`
 `fadfc0a`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-08`.
@@ -368,7 +369,36 @@ possono avere `IPC_BUSY`. I dialoghi GTK/Win32 restano scriptati. Avvio
 della webview e comando `lintra_ipc` sono coperti dallo smoke nativo, non
 da questo scenario.
 
-## Prossima task READY
+## Chiusura
 
-U-CAD-09 (Gate CAD UI finale, G-CADUI3) dopo review e integrazione di
-U-CAD-08. Già disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
+Review Codex in tre round (`lintra-review-handoffs/U-CAD-08-CODEX-REVIEW.md`):
+- round 1 su `7f29812`: BLOCKED, R1-01 (BLOCKER, nessuna prova Windows per
+  una task cross-OS);
+- round 2 su `c69fefd`: CHANGES_REQUESTED, R1-01 chiuso con la VM Windows 11;
+  R2-01 (MAJOR, il test non passava dalla GUI) e R2-02 (MINOR, controllo dei
+  percorsi cieco sulle stringhe Windows serializzate);
+- round 3 su `00aad6a`: **APPROVED**, R2-01 e R2-02 chiusi, nessun BLOCKER,
+  MAJOR o MINOR aperto.
+
+Verifiche indipendenti di Codex al round 3: `npm run build` e
+`build:cad-gui` PASS; Node 243/243; suite desktop release 151 passati e 5
+ignorati; `cad_ -- --include-ignored` 4/4 PASS, compreso il test GUI
+(`ok: true`, conteggi attesi); fmt desktop e `git diff --check fadfc0a`
+PASS; hash di `windows-r2/SHA256SUMS` e archivio Git di `4184d15` identici
+alla ricevuta della VM. Un primo tentativo del test GUI è fallito per il
+launcher di Chromium (`about:blank` in più in headless), non per il
+prodotto; ripetuto senza cambiare app, probe o test, PASS.
+
+Integrazione autorizzata l'11 dicembre: fast-forward di `integration` da
+`fadfc0a` a `00aad6a`, nessun push. Restano NOT_RUN CI remota, processo
+Tauri interattivo con WebKitGTK/WebView2 e dialoghi GTK/Win32 reali, smoke
+nativo Windows e build riproducibile; le prove Windows sono della VM, non
+CI ufficiale. `verify_full_contract.py` resta FAIL preesistente
+(`tests/cli_full.rs`, identico alla base). Rischi residui: ponte HTTP che
+serializza le richieste (nessun `IPC_BUSY`), riavvio di `AppState` e della
+pagina e non dell'eseguibile, trascrizione legata ad `app_version`.
+
+## Prossima task
+
+U-CAD-09 (Gate CAD UI finale, G-CADUI3; dipende da U-CAD-08, ora DONE). Già
+disponibili U-OPS-03, U-NORM-04 e U-PERF-02.

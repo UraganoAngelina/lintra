@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **118/128 DONE;10 rimanenti** (10U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **119/128 DONE;9 rimanenti** (9U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -64,7 +64,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-CAD-05 | U-CAD-04 | DONE | [Preview e gating Unknown/Partial](docs/verification/unified-post-m9/U-CAD-05.md) | Decisioni dell'autore 9/12: nessuna approvazione prima di U-CAD-06 (solo abbandono, il worker non scrive), input storici separati dal piano, politica dei dati di riferimento scelta a ogni run, sezione «Storico» nella GUI; producer della run nello slot di validazione unico, la run finisce con il suo job (`terminal`), gating del core (solo `Preview` è un candidato), D09 anche sul percorso storico (`historical_resource_preflight`, ricontrollo `verify_unchanged`), fine tecnica mostrata e report precedente conservato; 4 operazioni additive (HISTORY.md), API core additive; core 1076, desktop 132, Node 227 PASS, clippy, build, smoke; 9e75167, c1fafd2; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI2 NOT_VERIFIED (con U-CAD-06) |
 | U-CAD-06 | U-CAD-05, U-OPS-04 | DONE | [Review esatta e CAS commit](docs/verification/unified-post-m9/U-CAD-06.md) | Decisioni dell'autore 9/12: export nativo nel callback di `approve_reviewed` (report, riepilogo, diff e riepilogo di audit, regole U-OPS-04, file atomici, nessun commit se uno fallisce), dopo `NotPublished` nuova decisione esplicita senza tentativi automatici; `history_candidate_approve`, `approval` in `history_run_state`, esiti del core senza rollback dichiarati, CAS testato con due istanze, approvazione fallita o incerta come errore tecnico del job, documenti attestati protetti come destinazioni; nessuna modifica al core; core 1076, desktop 143, Node 232 PASS, clippy, build, smoke; b734e46, 52891ef, efa5ada; review Codex round 3 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI2 NOT_VERIFIED (con U-CAD-07) |
 | U-CAD-07 | U-CAD-06 | DONE | [History read/diff e isolamento account](docs/verification/unified-post-m9/U-CAD-07.md) | Decisioni dell'autore 9/12: diff di una revisione approvata come audit del core sullo storico precedente (`prepare_committed`, nuova query di porta `lookup_identity_occurrence_before`), al renderer solo conteggi, righe con export nativo; provenienza per revisione e ricerca di un record con la chiave scritta in un dialogo nativo Rust (GTK; Win32 verificato solo per tipi); letture solo sull'archivio verificato e sul namespace esatto, radice per account a U-OPS-03; 6 operazioni additive `history_read_*` e flag `namespace` dei parametri (HISTORY.md), API core additive; identità degli input letti conservate per l'istanza come destinazioni protette, storico e diff legati alla linea selezionata, pagina ferma alla generazione riportata; core 1081, desktop 149, Node 242 PASS, clippy, build, smoke; 2c59990, 10dce03; review Codex round 2 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI2 NOT_VERIFIED (task tutte DONE; qualifica del gate da decidere) |
-| U-CAD-08 | U-CAD-07 | IN_REVIEW | [End-to-end T1/T2/T3 cross-OS](docs/verification/unified-post-m9/U-CAD-08.md) | Test end-to-end sul profilo CAD83 operativo attraverso `AppState::handle` con dialoghi nativi scriptati: ULSS 501 e 502, C1 (Unknown poi violazione con origine attestata), L1 (T2 senza record, T3 senza iniziale non approvabile), quattro file per approvazione, errori, riavvio sullo stesso archivio, replay; 156 frame in `tests/cad-e2e-transcript.json` ripetuti dal client della GUI (`cad-e2e.test.mjs`); fixture CAD83 condivisa in `tests/support/cad83_records.rs`; round 1 senza file di prodotto; CI locale Linux e comandi del job Windows di `desktop.yml` in VM Windows 11 PASS su 7f29812 (rework R1-01); round 2 (R2-01): scenario guidato dall'app React vera, corretti lo stato vuoto di `history_run_state` senza `approval` e il polling di `useHistory` che lasciava la run «in corso»; test GUI PASS su Linux (Chromium) e VM Windows 11 (Edge) su 4184d15; CI remota NOT_RUN | G-CADUI3 NOT_VERIFIED (in review) |
+| U-CAD-08 | U-CAD-07 | DONE | [End-to-end T1/T2/T3 cross-OS](docs/verification/unified-post-m9/U-CAD-08.md) | Test end-to-end sul profilo CAD83 operativo attraverso `AppState::handle` con dialoghi nativi scriptati: ULSS 501 e 502, C1 (Unknown poi violazione con origine attestata), L1 (T2 senza record, T3 senza iniziale non approvabile), quattro file per approvazione, errori, riavvio sullo stesso archivio, replay; 156 frame in `tests/cad-e2e-transcript.json` ripetuti dal client della GUI (`cad-e2e.test.mjs`); fixture CAD83 condivisa in `tests/support/cad83_records.rs`; round 1 senza file di prodotto; CI locale Linux e comandi del job Windows di `desktop.yml` in VM Windows 11 PASS su 7f29812 (rework R1-01); round 2 (R2-01): scenario guidato dall'app React vera, corretti lo stato vuoto di `history_run_state` senza `approval` e il polling di `useHistory` che lasciava la run «in corso»; test GUI PASS su Linux (Chromium) e VM Windows 11 (Edge) su 4184d15; core 1081/1089/1081, desktop 151, Node 243 PASS, clippy, build, smoke; 7f29812, c69fefd, 4184d15, 00aad6a; review Codex round 3 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI3 NOT_VERIFIED (con U-CAD-09) |
 | U-CAD-09 | U-CAD-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-CAD-09.md) | —; Non eseguite | G-CADUI3 NOT_VERIFIED |
 | U-PERF-01 | U-GOV-02 | DONE | [Volumi aggregati e oracle](docs/verification/unified-post-m9/U-PERF-01.md) | Fonte anonima CAD187926 record;conteggi/larghezze/byte verificati;SIOC non calibrato;solo documenti | Acceptance analisi PASS;G-PERF aggregato NOT_VERIFIED,misure end-to-end in02 |
 | U-PERF-02 | U-PERF-01, T-MIG-P7-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-PERF-02.md) | —; Non eseguite | G-PERF NOT_VERIFIED |
@@ -1281,3 +1281,23 @@ U-CAD-05, 06 e 07 sono DONE, la qualifica del gate resta all'autore.
 Integrazione autorizzata: fast-forward di integration, nessun push. Prossima
 tecnicamente disponibile U-CAD-08 (dipendenza U-CAD-07 DONE, G-CADUI3); già
 disponibili U-OPS-03, U-NORM-04 e U-PERF-02.
+
+Chiusura U-CAD-08, 11 dicembre 2026: **DONE**, **119/128 (93,0%)**, 9
+rimanenti, tutte U-*. Autore Claude Code, commit 7f29812, c69fefd, 4184d15 e
+00aad6a su base fadfc0a. Scenario CAD83 T1/T2/T3 su ULSS 501 e 502 attraverso
+`AppState::handle` con dialoghi nativi scriptati (C1, L1, report, errori,
+riavvio, replay), trascrizione di 156 frame ripetuta dal client della GUI, e
+lo stesso percorso guidato dall'app React vera in Chromium/Edge. Il test ha
+trovato e corretto due difetti di prodotto: lo stato vuoto di
+`history_run_state` senza `approval` e il polling di `useHistory` che
+lasciava la run «in corso»; nessuna modifica al core fuori dai test. Per
+decisione dell'autore del 10 dicembre le prove Windows vengono dalla VM
+Windows 11 MSVC, senza push. Review Codex in tre round: R1-01 (prove
+Windows), R2-01 (percorso GUI) e R2-02 (percorsi Windows serializzati)
+corretti, round 3 APPROVED (`lintra-review-handoffs/U-CAD-08-CODEX-REVIEW.md`).
+CI remota, processo Tauri interattivo con webview e dialoghi reali, smoke
+Windows e riproducibilità NOT_RUN. `verify_full_contract.py` resta FAIL
+preesistente. G-CADUI3 NOT_VERIFIED, si chiude con U-CAD-09. Integrazione
+autorizzata: fast-forward di integration, nessun push. Prossima tecnicamente
+disponibile U-CAD-09 (dipendenza U-CAD-08 DONE, G-CADUI3); già disponibili
+U-OPS-03, U-NORM-04 e U-PERF-02.
