@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { loadComponent } from "./tsx.mjs";
 import { historyCandidateState, historyCandidateDecide, historyCandidateApprove, encodeRequest, IpcError,
-  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, historyArchiveBackup, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
+  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, historyArchiveBackup, historyArchiveRestore, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
   historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
 
@@ -264,6 +264,36 @@ test("a backup returns a plain dated name or a backup reason, never a path", asy
     { ...made, backup: { ...made.backup, path: "/x" } },
     { ...made, backup: { ...made.backup, storage_format: 3 } },
   ]) { mock(bad); await rejects(historyArchiveBackup()); }
+});
+
+// U-OPS-08: Rust restores a backup chosen in its dialog into a new archive;
+// the renderer gets the archive state, the folder name and counts only.
+test("a restore returns the new current archive and its inventory, never a path", async () => {
+  const inventory = { schemaVersion: 1, name: "cad-20261211-142101-ripristino-20261211-150000", namespaces: "2", revisions: "3", records: "3", facts: "2" };
+  const done = { schemaVersion: 1, state: verified, restored: inventory };
+  mock(done, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
+  assert.deepEqual(await historyArchiveRestore(), done);
+  // A cancelled dialog: the state as it was, nothing restored.
+  for (const state of [verified, keyState]) {
+    mock({ schemaVersion: 1, state, restored: null }); assert.deepEqual((await historyArchiveRestore()).state, state);
+  }
+  for (const rejection of ["restore_exists", "restore_unverified", "key_mismatch", "key_inside_archive", "archive_corrupt", "archive_unsafe"]) {
+    mock({ schemaVersion: 1, state: { ...keyState, rejection }, restored: null });
+    assert.equal((await historyArchiveRestore()).state.rejection, rejection);
+  }
+  for (const bad of [
+    { schemaVersion: 1, state: nothing, restored: null },
+    { schemaVersion: 1, state: keyState, restored: inventory },
+    { schemaVersion: 1, state: { ...verified, rejection: "restore_exists" }, restored: null },
+    { schemaVersion: 1, state: { ...keyState, rejection: "backup_unverified" }, restored: null },
+    { schemaVersion: 1, state: { ...keyState, rejection: "archive_exists" }, restored: null },
+    ...["/x/cad-ripristino-20261211-150000", "cad-20261211-150000", "../cad-ripristino-20261211-150000", "cad-ripristino-2026121-150000"]
+      .map(name => ({ ...done, restored: { ...inventory, name } })),
+    { ...done, restored: { ...inventory, facts: 2 } },
+    { ...done, restored: { ...inventory, facts: "-1" } },
+    { ...done, restored: { ...inventory, path: "/x" } },
+    { ...done, path: "/x" },
+  ]) { mock(bad); await rejects(historyArchiveRestore()); }
 });
 
 // U-CAD-04: origins, omissions and PROCEED consent of the next run.

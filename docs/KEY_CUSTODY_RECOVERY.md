@@ -32,7 +32,8 @@ per account deve rispettare il contratto di accesso e le prove MIG/OPS.
 5. Se il Key ID è uguale ma i byte differiscono, l'apertura deve fallire. Non
    cancellare audit, modificare metadati o considerare il DB vuoto per proseguire.
 6. Per ripristino dati completo verificare separatamente inventario, namespace,
-   revisioni e snapshot attesi in destinazione isolata, come U-OPS-08. Un check
+   revisioni e snapshot attesi in destinazione isolata, come fa il ripristino
+   dell'app (U-OPS-08, `verify_history`, con i conteggi). Un check
    positivo della chiave non è già la prova di freschezza/completamento del backup.
 
 ## Compromissione

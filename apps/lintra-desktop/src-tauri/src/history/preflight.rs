@@ -83,11 +83,12 @@ fn plain_name(name: &str) -> bool {
     plain && !device
 }
 
-/// Folder name of a backup taken at `now` (U-OPS-06): the archive's folder
-/// name when it is a plain one (`archivio` otherwise: a folder chosen in the
-/// dialog may carry spaces or personal data), then the UTC date and time to
-/// the second, `<nome>-AAAAMMGG-hhmmss`. Plain on both OSes, never a path.
-fn backup_name(archive: &std::path::Path, now: std::time::SystemTime) -> String {
+/// Folder name of a backup (U-OPS-06) or restore (U-OPS-08, `tag`
+/// `-ripristino`) made at `now`: the source folder's name when it is a plain
+/// one (`archivio` otherwise: a folder chosen in the dialog may carry spaces
+/// or personal data), the tag, then the UTC date and time to the second,
+/// `<nome><tag>-AAAAMMGG-hhmmss`. Plain on both OSes, never a path.
+fn dated_name(archive: &std::path::Path, tag: &str, now: std::time::SystemTime) -> String {
     let base = archive
         .file_name()
         .and_then(|n| n.to_str())
@@ -108,7 +109,7 @@ fn backup_name(archive: &std::path::Path, now: std::time::SystemTime) -> String 
     let year = yoe + era * 400 + i64::from(month <= 2);
     let time = seconds % 86_400;
     format!(
-        "{base}-{year:04}{month:02}{day:02}-{:02}{:02}{:02}",
+        "{base}{tag}-{year:04}{month:02}{day:02}-{:02}{:02}{:02}",
         time / 3_600,
         time / 60 % 60,
         time % 60
@@ -157,6 +158,9 @@ pub(crate) enum PreflightRequest {
     },
     /// BACKUP-B (U-OPS-06): back up the verified archive.
     BackupArchive,
+    /// U-OPS-08: restore a backup chosen in the folder dialog into a new
+    /// archive of the account's `archives`.
+    RestoreArchive,
     Parameters {
         schema_ref: String,
     },
@@ -194,6 +198,10 @@ impl PreflightRequest {
             "history_archive_backup" => {
                 fields(payload, &[])?;
                 Ok(Self::BackupArchive)
+            }
+            "history_archive_restore" => {
+                fields(payload, &[])?;
+                Ok(Self::RestoreArchive)
             }
             "history_namespace_parameters" => {
                 fields(payload, &["schema_ref"])?;
@@ -634,7 +642,7 @@ impl Preflight {
                     return Err(ErrorCode::InvalidState);
                 };
                 let backups = self.backups.as_ref().ok_or(ErrorCode::InvalidState)?;
-                let name = backup_name(&archive.root, std::time::SystemTime::now());
+                let name = dated_name(&archive.root, "", std::time::SystemTime::now());
                 // shortcut: synchronous on the IPC thread like `open` and
                 // `create`; a very large archive freezes the window until the
                 // copy is verified. Move to a backend job if archives grow.
@@ -654,6 +662,62 @@ impl Preflight {
                             other => storage_reason(&other)?,
                         };
                         json!({"schemaVersion":1,"backup":null,"rejection":reason})
+                    }
+                }
+            }
+            PreflightRequest::RestoreArchive => {
+                let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
+                let archives = self.archives.as_ref().ok_or(ErrorCode::InvalidState)?;
+                let Some(backup) = pickers.archive_folder()? else {
+                    return ipc::response(
+                        request_id,
+                        json!({"schemaVersion":1,"state":self.snapshot(None),"restored":null}),
+                    );
+                };
+                // As a choice of archive: whatever happens, the current one
+                // is dropped, and the restored one is held only once verified.
+                self.archive = None;
+                self.origins = Default::default();
+                let name = dated_name(&backup, "-ripristino", std::time::SystemTime::now());
+                let root = archives.join(&name);
+                let restored = (|| {
+                    let canonical = fs::canonicalize(&backup).map_err(|_| "archive_unavailable")?;
+                    if key.path.starts_with(&canonical) {
+                        return Err("key_inside_archive");
+                    }
+                    // shortcut: synchronous on the IPC thread, like `backup`;
+                    // a very large archive freezes the window until its whole
+                    // history is verified. Move to a backend job if archives grow.
+                    let (repository, inventory) = SQLitePersistenceAdapter::restore(
+                        &backup,
+                        &root,
+                        Some(&key.key_id),
+                        &key.provider,
+                    )
+                    .map_err(|error| match error {
+                        PersistenceError::BackupUnverified => "restore_unverified",
+                        PersistenceError::StorageAlreadyExists => "restore_exists",
+                        other => storage_reason(&other).unwrap_or("archive_unavailable"),
+                    })?;
+                    let format = repository
+                        .settings()
+                        .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?
+                        .format_version;
+                    let canonical = fs::canonicalize(&root).map_err(|_| "archive_unavailable")?;
+                    Ok((repository, inventory, format, canonical))
+                })();
+                match restored {
+                    Ok((repository, inventory, storage_format, root)) => {
+                        self.adopt(repository, storage_format, root)?;
+                        json!({"schemaVersion":1,"state":self.snapshot(None),
+                            "restored":{"schemaVersion":1,"name":name,
+                                "namespaces":inventory.namespaces.to_string(),
+                                "revisions":inventory.revisions.to_string(),
+                                "records":inventory.records.to_string(),
+                                "facts":inventory.facts.to_string()}})
+                    }
+                    Err(reason) => {
+                        json!({"schemaVersion":1,"state":self.snapshot(Some(reason)),"restored":null})
                     }
                 }
             }
@@ -1148,22 +1212,22 @@ mod tests {
         let at = |seconds| UNIX_EPOCH + Duration::from_secs(seconds);
         let path = std::path::Path::new;
         assert_eq!(
-            backup_name(path("/x/cad"), at(1_709_251_199)),
+            dated_name(path("/x/cad"), "", at(1_709_251_199)),
             "cad-20240229-235959"
         );
         assert_eq!(
-            backup_name(path("/x/cad"), at(951_868_800)),
+            dated_name(path("/x/cad"), "", at(951_868_800)),
             "cad-20000301-000000"
         );
         assert_eq!(
-            backup_name(path("/x/Dati Rossi"), at(0)),
+            dated_name(path("/x/Dati Rossi"), "", at(0)),
             "archivio-19700101-000000"
         );
         assert_eq!(
-            backup_name(path("/x/NUL"), at(0)),
+            dated_name(path("/x/NUL"), "", at(0)),
             "archivio-19700101-000000"
         );
-        assert_eq!(backup_name(path("/"), at(0)), "archivio-19700101-000000");
+        assert_eq!(dated_name(path("/"), "", at(0)), "archivio-19700101-000000");
     }
 
     /// U-OPS-06 BACKUP-B: the verified archive, with the key that verified
@@ -1233,8 +1297,9 @@ mod tests {
         let now = std::time::SystemTime::now();
         let taken: Vec<_> = (0..5)
             .map(|s| {
-                folder.join(backup_name(
+                folder.join(dated_name(
                     &files.archive,
+                    "",
                     now + std::time::Duration::from_secs(s),
                 ))
             })
@@ -1259,6 +1324,128 @@ mod tests {
             chosen["archive"]["storage_format"],
             verified["archive"]["storage_format"]
         );
+    }
+
+    /// U-OPS-08: a backup chosen in the dialog is restored into a new folder
+    /// of the account's `archives` and held as the verified archive, with its
+    /// inventory; the backup is only read, a cancelled dialog changes nothing,
+    /// a wrong key or a key inside the chosen folder restores nothing.
+    #[test]
+    fn a_backup_is_restored_only_into_a_new_archive_of_the_account() {
+        let files = files();
+        let dispatch = |slot: &mut Preflight, request, chosen: Option<PathBuf>| {
+            let picks = Picks {
+                key: None,
+                archive: chosen,
+            };
+            let bytes = slot.dispatch(request, "t", &picks, None, &[])?;
+            Ok::<Value, ErrorCode>(
+                serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone(),
+            )
+        };
+        assert!(matches!(
+            decode("history_archive_restore", json!({"schemaVersion":1})),
+            Ok(PreflightRequest::RestoreArchive)
+        ));
+        assert_eq!(
+            decode(
+                "history_archive_restore",
+                json!({"schemaVersion":1,"path":"/x"})
+            )
+            .err(),
+            Some(ErrorCode::InvalidMessage)
+        );
+        let archives = files.dir.path().join("archives");
+        let backups = files.dir.path().join("backups");
+        let held_archives = lintra::PrivateDirectory::provision(&archives).unwrap();
+        let held_backups = lintra::PrivateDirectory::provision(&backups).unwrap();
+        let mut slot = Preflight::default();
+        slot.set_archives(held_archives.path().to_owned());
+        slot.set_backups(held_backups.path().to_owned());
+        // No key, then no account folder: nothing, and no dialog result used.
+        assert_eq!(
+            dispatch(
+                &mut slot,
+                PreflightRequest::RestoreArchive,
+                Some(files.archive.clone())
+            )
+            .err(),
+            Some(ErrorCode::InvalidState)
+        );
+        let mut unprovisioned = Preflight::default();
+        key(&mut unprovisioned, KEY_ID, Some(files.key.clone()));
+        assert_eq!(
+            dispatch(
+                &mut unprovisioned,
+                PreflightRequest::RestoreArchive,
+                Some(files.archive.clone())
+            )
+            .err(),
+            Some(ErrorCode::InvalidState)
+        );
+        key(&mut slot, KEY_ID, Some(files.key.clone()));
+        archive(&mut slot, Some(files.archive.clone())).unwrap();
+        let made = dispatch(&mut slot, PreflightRequest::BackupArchive, None).unwrap();
+        let chosen = backups.join(made["backup"]["name"].as_str().unwrap());
+        let saved = fs::read(chosen.join("lintra.db")).unwrap();
+        // A cancelled dialog: the current archive stays, nothing is restored.
+        let current = slot.snapshot(None);
+        let cancelled = dispatch(&mut slot, PreflightRequest::RestoreArchive, None).unwrap();
+        assert_eq!(
+            cancelled,
+            json!({"schemaVersion":1,"state":current,"restored":null})
+        );
+        assert!(fs::read_dir(&archives).unwrap().next().is_none());
+        // Restored, verified and held as the current archive.
+        let restored = dispatch(
+            &mut slot,
+            PreflightRequest::RestoreArchive,
+            Some(chosen.clone()),
+        )
+        .unwrap();
+        assert_eq!(restored["state"]["rejection"], Value::Null);
+        let name = restored["restored"]["name"].as_str().unwrap();
+        let stamp = "-AAAAMMGG-hhmmss".len();
+        assert!(
+            name[..name.len() - stamp].ends_with("-ripristino"),
+            "{name}"
+        );
+        assert!(name.starts_with(chosen.file_name().unwrap().to_str().unwrap()));
+        assert_eq!(restored["restored"]["schemaVersion"], 1);
+        for count in ["namespaces", "revisions", "records", "facts"] {
+            assert_eq!(restored["restored"][count], "0", "{count}");
+        }
+        let reference = restored["state"]["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(slot.is_current(&reference));
+        let provider = FilePersistenceKeyProvider::load(KEY_ID, &files.key).unwrap();
+        SQLitePersistenceAdapter::open(&archives.join(name), Some(KEY_ID), &provider).unwrap();
+        assert_eq!(fs::read(chosen.join("lintra.db")).unwrap(), saved);
+        // A wrong key restores nothing and drops the current archive.
+        let other = files.key_file("other", &[0x5a; 32]);
+        key(&mut slot, KEY_ID, Some(other));
+        let refused = dispatch(
+            &mut slot,
+            PreflightRequest::RestoreArchive,
+            Some(chosen.clone()),
+        )
+        .unwrap();
+        assert_eq!(refused["state"]["rejection"], "key_mismatch");
+        assert_eq!(refused["state"]["archive"], Value::Null);
+        assert_eq!(refused["restored"], Value::Null);
+        // The key file must not be inside the chosen folder.
+        key(&mut slot, KEY_ID, Some(files.key.clone()));
+        let inside = dispatch(
+            &mut slot,
+            PreflightRequest::RestoreArchive,
+            Some(files.key.parent().unwrap().to_owned()),
+        )
+        .unwrap();
+        assert_eq!(inside["state"]["rejection"], "key_inside_archive");
+        assert_eq!(fs::read_dir(&archives).unwrap().count(), 1);
+        assert_eq!(fs::read(chosen.join("lintra.db")).unwrap(), saved);
     }
 
     #[test]

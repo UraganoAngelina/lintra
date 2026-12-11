@@ -477,4 +477,6 @@ pub enum CommitResolution {
 }
 
 mod sqlite;
-pub use sqlite::{SQLitePersistenceAdapter, SQLiteStorageSettings, VerifiedBackup};
+pub use sqlite::{
+    HistoryInventory, SQLitePersistenceAdapter, SQLiteStorageSettings, VerifiedBackup,
+};

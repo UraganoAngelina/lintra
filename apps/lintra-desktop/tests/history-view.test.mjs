@@ -69,6 +69,16 @@ test("a backup is offered only for the verified archive", () => {
   assert.match(button(render({ pending: true })), /aria-disabled="true"/);
 });
 
+// U-OPS-08: «Ripristina un backup» needs only the key, never during a request.
+test("a restore is offered with the key loaded", () => {
+  const button = html => html.match(/<button\b[^>]*>Ripristina un backup<\/button>/)[0];
+  assert.match(button(render({})), /aria-disabled="false"/);
+  assert.match(button(render({ archive: { ...base.archive, archive: null } })), /aria-disabled="false"/);
+  assert.match(button(render({ archive: null })), /aria-disabled="true"/);
+  assert.match(button(render({ pending: true })), /aria-disabled="true"/);
+  assert.match(render({}), /Il ripristino copia il backup scelto in un archivio nuovo/);
+});
+
 test("the reference policy has no default and gates the start", () => {
   assert.equal(INITIAL_HISTORY.policy, null);
   const html = render({});

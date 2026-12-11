@@ -54,6 +54,7 @@ type RequestPayloads = {
   history_archive_choose: { schemaVersion: 1 };
   history_archive_create: { schemaVersion: 1; name: string };
   history_archive_backup: { schemaVersion: 1 };
+  history_archive_restore: { schemaVersion: 1 };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
     values: { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } }[] };
@@ -189,7 +190,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1106,8 +1107,13 @@ const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_
 const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;
 const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
 const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified"] as const;
+const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_unverified"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
-export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number];
+export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number]
+  | typeof RESTORE_REJECTIONS[number];
+/** What Rust verified in a restored archive (U-OPS-08): counts as decimal text. */
+export type HistoryInventory = { schemaVersion: 1; name: string; namespaces: string; revisions: string; records: string; facts: string };
+export type HistoryArchiveRestore = { schemaVersion: 1; state: HistoryArchiveState; restored: HistoryInventory | null };
 export type HistoryBackupRejection = typeof BACKUP_REJECTIONS[number];
 /** A verified backup Rust wrote in the account's `backups` (U-OPS-06): its folder name, never a path. */
 export type HistoryArchiveBackup =
@@ -1195,6 +1201,24 @@ export async function historyArchiveBackup(): Promise<HistoryArchiveBackup> {
   if (backup !== null && rejection === null) return { schemaVersion: 1, backup, rejection };
   if (backup === null && rejection !== null) return { schemaVersion: 1, backup, rejection };
   invalid();
+}
+/** U-OPS-08: Rust opens the native folder dialog; the chosen backup is
+ * copied into a new folder of the account's `archives`
+ * (`<nome>-ripristino-AAAAMMGG-hhmmss`), its whole history verified, and it
+ * becomes the current archive. A cancelled dialog changes nothing. */
+export async function historyArchiveRestore(): Promise<HistoryArchiveRestore> {
+  const dto = versioned(await exchange("history_archive_restore", { schemaVersion: 1 }), ["schemaVersion", "state", "restored"]);
+  const state = readArchiveState(dto.state, RESTORE_REJECTIONS);
+  const restored = nullable(dto.restored, item => {
+    const inventory = versioned(item, ["schemaVersion", "name", "namespaces", "revisions", "records", "facts"]);
+    if (typeof inventory.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}-ripristino-\d{8}-\d{6}$/.test(inventory.name)) invalid();
+    return { schemaVersion: 1 as const, name: inventory.name, namespaces: unsigned(inventory.namespaces),
+      revisions: unsigned(inventory.revisions), records: unsigned(inventory.records), facts: unsigned(inventory.facts) };
+  });
+  // A restore needs the key; a restored archive is the current one, never next to a rejection.
+  if (state.key === null || (restored !== null && (state.archive === null || state.rejection !== null))
+    || (state.rejection !== null && state.archive !== null)) invalid();
+  return { schemaVersion: 1, state, restored };
 }
 export async function historyNamespaceParameters(schemaRef: string): Promise<NamespaceParameters> {
   opaque(schemaRef);

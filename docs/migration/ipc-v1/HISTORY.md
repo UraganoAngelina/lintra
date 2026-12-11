@@ -136,6 +136,7 @@ personali.
 | `history_archive_choose` | `{schemaVersion}` | stato; apre il dialogo della cartella |
 | `history_archive_create` | `{schemaVersion, name}` | stato; crea l'archivio nella cartella per account |
 | `history_archive_backup` | `{schemaVersion}` | backup verificato dell'archivio corrente (U-OPS-06) |
+| `history_archive_restore` | `{schemaVersion}` | ripristino isolato di un backup; apre il dialogo della cartella (U-OPS-08) |
 | `history_namespace_parameters` | `{schemaVersion, schema_ref}` | parametri del profilo storico |
 | `history_namespace_check` | `{schemaVersion, schema_ref, archive_ref, submission_id, values}` | esito del preflight |
 
@@ -247,12 +248,46 @@ della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
   Gli altri motivi sono quelli di archivio elencati sopra.
 - Il renderer riceve solo il nome della cartella, mai un percorso. L'archivio
   corrente resta scelto in ogni caso.
-- Il backup si apre poi come qualsiasi archivio, con «Scegli l'archivio» e la
-  stessa chiave. Il restore isolato guidato è di U-OPS-08.
+- Il backup si apre anche come qualsiasi archivio, con «Scegli l'archivio» e
+  la stessa chiave; ma da quel momento le run scrivono nel backup. Per
+  ripartire da un backup senza toccarlo c'è il ripristino (sotto).
 - Lo stesso valore di verifica è la prova che il core chiede prima
   dell'upgrade irreversibile 1→2 (`upgrade_storage_v1_to_v2`): senza un backup
   verificato del contenuto attuale l'upgrade si ferma con `BackupRequired` e
   non scrive nulla.
+
+Ripristino isolato (U-OPS-08; decisioni dell'autore dell'11 dicembre 2026:
+ripristino dall'app, nella stessa card, con verifica di tutta la storia).
+Con la chiave caricata, Rust apre il dialogo della cartella. Il backup scelto
+viene ripristinato con `SQLitePersistenceAdapter::restore` in una cartella
+nuova di `<radice>/archives`, chiamata `<nome>-ripristino-AAAAMMGG-hhmmss`
+(UTC; `<nome>` è quello della cartella scelta se rispetta la regola dei nomi,
+altrimenti `archivio`). Risposta:
+
+```json
+{"schemaVersion":1,"state":{…stato…},"restored":{"schemaVersion":1,"name":"cad-20261211-142101-ripristino-20261211-150000","namespaces":"2","revisions":"3","records":"3","facts":"2"}}
+{"schemaVersion":1,"state":{…stato con rejection…},"restored":null}
+```
+
+- Il backup viene aperto con la chiave (header, versione, `quick_check`,
+  audit HMAC, foreign key) e soltanto letto. La copia è quella di BACKUP-B:
+  `VACUUM INTO`, cartella prenotata in modo atomico, mai dentro il backup,
+  riaperta e confrontata.
+- Poi Rust verifica tutta la storia della copia (`verify_history`): ogni
+  namespace, ogni revisione da 1 alla generazione (una revisione mancante è un
+  danno, non un'assenza), con sorgente firmata, record, manifest e fatti.
+  `restored` riporta i conteggi, come testo u64. Una copia che non si verifica
+  viene rimossa.
+- Il ripristino diventa l'archivio corrente. Come per una scelta, un ripristino
+  rifiutato toglie l'archivio corrente e conserva la chiave. Un dialogo
+  annullato non cambia nulla e risponde con lo stato attuale e `restored` a
+  `null`.
+- Nessun archivio esistente, backup compreso, viene scritto; il renderer
+  riceve solo il nome della cartella e i conteggi.
+- Motivi del rifiuto: quelli di «Scegli l'archivio» (compreso
+  `key_inside_archive`), più `restore_exists` (il nome è già preso; Rust non
+  scrive sopra) e `restore_unverified` (la copia non corrisponde al backup ed
+  è stata rimossa). Un backup con la storia danneggiata dà `archive_corrupt`.
 
 | Caso | Codice |
 | --- | --- |
@@ -262,7 +297,8 @@ della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
 | `history_archive_create` con la radice per account non disponibile (`app_info.account_data` ≠ `ready`) | `IPC_INVALID_STATE` |
 | `history_archive_create` con un nome fuori dalla regola | `IPC_INVALID_MESSAGE` |
 | `history_archive_backup` senza archivio verificato o con la radice per account non disponibile | `IPC_INVALID_STATE` |
-| `history_archive_choose`, `history_archive_create` o `history_archive_backup` durante una run storica attiva | `IPC_BUSY` |
+| `history_archive_restore` senza chiave caricata o con la radice per account non disponibile | `IPC_INVALID_STATE` |
+| `history_archive_choose`, `history_archive_create`, `history_archive_backup` o `history_archive_restore` durante una run storica attiva | `IPC_BUSY` |
 | `history_key_choose` mentre un export sta scrivendo | `IPC_BUSY` |
 | `schema_ref` o `archive_ref` diversi da quelli correnti | `IPC_STALE_CONTEXT` |
 | Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |

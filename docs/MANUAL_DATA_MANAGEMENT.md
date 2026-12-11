@@ -49,7 +49,10 @@ BACKUP-B (U-OPS-06): nell'app, «Crea un backup» nella card «Chiave e
 archivio» scrive una copia verificata dell'archivio scelto nella cartella
 `backups` dei dati dell'account; i backup restano finché l'operatore non li
 rimuove. L'upgrade irreversibile 1→2 del core si ferma senza un backup
-verificato del contenuto attuale. Il restore isolato guidato resta di U-OPS-08. L'uninstaller Windows deve
+verificato del contenuto attuale. Ripristino isolato (U-OPS-08): «Ripristina un
+backup» copia il backup scelto in un archivio nuovo della cartella `archives`,
+ne verifica tutta la storia e lo usa come archivio corrente; backup e archivi
+esistenti non cambiano. L'uninstaller Windows deve
 conservare database e report; questa guida non ne anticipa la qualifica.
 
 ## Report, export e temporanei

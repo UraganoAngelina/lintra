@@ -1398,6 +1398,44 @@ fn a_backup_never_removes_a_destination_another_request_took() {
     }
 }
 
+/// U-OPS-08 (R2-01 of U-OPS-06): a folder a backup reserved and its checks
+/// then refused (an unsupported filesystem, say) is removed while empty; one
+/// something else has written into is left alone.
+#[test]
+fn a_reserved_folder_its_checks_refuse_is_removed_unless_written() {
+    let dir = parent();
+    let repo = create(&dir.path().join("archive"));
+    let copy = dir.path().join("backup");
+    security::AFTER_CREATE.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(|| {
+            Err(PersistenceError::UnsupportedStorageFilesystem)
+        }))
+    });
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::UnsupportedStorageFilesystem
+    );
+    assert!(!copy.exists());
+    let target = copy.clone();
+    security::AFTER_CREATE.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            fs::write(target.join("other"), b"not this request's").unwrap();
+            Err(PersistenceError::UnsupportedStorageFilesystem)
+        }))
+    });
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::UnsupportedStorageFilesystem
+    );
+    assert_eq!(fs::read(copy.join("other")).unwrap(), b"not this request's");
+    // The name is free again after the first refusal: a backup now works.
+    fs::remove_file(copy.join("other")).unwrap();
+    fs::remove_dir(&copy).unwrap();
+    backup(&repo, &copy);
+}
+
 /// U-OPS-06 R1-02: a backup inside the archive's own root would leave the
 /// archive unopenable; it is refused before anything is created.
 #[test]

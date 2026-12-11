@@ -100,6 +100,20 @@ non aggiunge prerequisiti all’avvio ordinario di Lintra.
    associata al Key ID stabile. Nessuna chiave in Git, artifact pubblici, cache CI,
    log o prompt. Non rigenerarla, neppure al successivo aggiornamento.
 
+## Ripristino dall'app (U-OPS-08)
+
+Nell'app desktop, con la chiave caricata, «Ripristina un backup» chiede a Rust
+`SQLitePersistenceAdapter::restore`. Il backup scelto nel dialogo viene aperto
+con la chiave e solo letto, poi copiato come in BACKUP-B in una cartella nuova
+di `<radice>/archives`. Della copia si verifica tutta la storia
+(`verify_history`): tutti i namespace, tutte le revisioni consecutive da 1,
+ciascuna con sorgente firmata, record, manifest e fatti. L'operatore vede i
+conteggi (namespace, revisioni, record, fatti) da confrontare con quelli
+attesi; una copia che non si verifica viene rimossa. Nessun archivio esistente
+viene scritto. Il ripristino non prova la freschezza: un backup vecchio ma
+integro si ripristina, e l'operatore lo riconosce dai conteggi e dal nome con la
+data. La procedura seguente resta per la CLI e per il manutentore.
+
 ## Ripristino controllato in una destinazione isolata
 
 1. Preservare l'archivio attuale e la copia originale. Chiudere ogni utilizzatore;

@@ -1873,6 +1873,7 @@ impl Configuration {
                 | crate::history::preflight::PreflightRequest::ChooseArchive
                 | crate::history::preflight::PreflightRequest::CreateArchive { .. }
                 | crate::history::preflight::PreflightRequest::BackupArchive
+                | crate::history::preflight::PreflightRequest::RestoreArchive
         ) && self.history_run.as_ref().is_some_and(|r| r.active())
         {
             return Err(ErrorCode::Busy);

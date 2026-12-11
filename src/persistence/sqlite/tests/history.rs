@@ -437,3 +437,160 @@ fn logical_fact_v1_v2_are_explicit_and_v1_bytes_remain_unchanged() {
     nullable.format = 3;
     assert!(HistoryFactBatch::create(nullable, value.source(), repo.protector()).is_err());
 }
+
+/// U-OPS-08: an archive with two namespaces, history facts and three
+/// revisions, backed up; the backup's path.
+fn restorable(dir: &Path) -> (SQLitePersistenceAdapter, Vec<HistoricalSnapshot>, PathBuf) {
+    let repo = create(&dir.join("archive"));
+    let one = candidate(&repo, 1, "fact-one");
+    publish(&repo, &one).unwrap();
+    let two = candidate(&repo, 2, "fact-two");
+    publish(&repo, &two).unwrap();
+    let other = snapshot(
+        &repo,
+        "B",
+        1,
+        "other-one",
+        vec![row(repo.protector(), "B", 1, "B")],
+    );
+    publish(&repo, &other).unwrap();
+    let copy = dir.join("backup");
+    super::backup(&repo, &copy);
+    (repo, vec![one, two, other], copy)
+}
+fn restore(
+    backup: &Path,
+    destination: &Path,
+    key: u8,
+) -> Result<(SQLitePersistenceAdapter, HistoryInventory), PersistenceError> {
+    SQLitePersistenceAdapter::restore(backup, destination, Some("synthetic-key"), &Provider(key))
+}
+
+/// U-OPS-08: the restore is a new, private archive with the backup's whole
+/// history verified and counted; backup and original are only read, and no
+/// existing folder is ever written over.
+#[test]
+fn a_restore_is_an_isolated_copy_with_its_whole_history_verified() {
+    let dir = parent();
+    let (repo, published, backup) = restorable(dir.path());
+    let expected = HistoryInventory {
+        namespaces: 2,
+        revisions: 3,
+        records: 3,
+        facts: 2,
+    };
+    assert_eq!(repo.verify_history().unwrap(), expected);
+    let original = fs::read(dir.path().join("archive/lintra.db")).unwrap();
+    let saved = fs::read(backup.join("lintra.db")).unwrap();
+    let target = dir.path().join("restored");
+    let (restored, inventory) = restore(&backup, &target, 0xaa).unwrap();
+    assert_eq!(inventory, expected);
+    for snapshot in &published {
+        assert_eq!(
+            restored
+                .load_snapshot(snapshot.namespace(), snapshot.revision())
+                .unwrap()
+                .as_ref(),
+            Some(snapshot)
+        );
+    }
+    assert_eq!(restored.settings().unwrap().format_version, 3);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            fs::metadata(&target).unwrap().permissions().mode() & 0o7777,
+            0o700
+        );
+    }
+    drop(restored);
+    assert_eq!(fs::read(backup.join("lintra.db")).unwrap(), saved);
+    assert_eq!(
+        fs::read(dir.path().join("archive/lintra.db")).unwrap(),
+        original
+    );
+    // Never over an existing folder (the restored one, or the live archive),
+    // never inside the backup; both left as found.
+    let restored_bytes = fs::read(target.join("lintra.db")).unwrap();
+    for (taken, error) in [
+        (target.clone(), PersistenceError::StorageAlreadyExists),
+        (
+            dir.path().join("archive"),
+            PersistenceError::StorageAlreadyExists,
+        ),
+        (
+            backup.join("inside"),
+            PersistenceError::UnsafeStorageLocation,
+        ),
+    ] {
+        assert_eq!(
+            restore(&backup, &taken, 0xaa).err(),
+            Some(error),
+            "{taken:?}"
+        );
+    }
+    assert_eq!(fs::read(target.join("lintra.db")).unwrap(), restored_bytes);
+    assert_eq!(
+        fs::read(dir.path().join("archive/lintra.db")).unwrap(),
+        original
+    );
+    assert_eq!(fs::read_dir(&backup).unwrap().count(), 1);
+    // A wrong key or a damaged backup creates nothing.
+    let refused = dir.path().join("refused");
+    assert_eq!(
+        restore(&backup, &refused, 0xbb).err(),
+        Some(PersistenceError::Protection(ProtectionError::KeyMismatch))
+    );
+    assert!(!refused.exists());
+    let mut damaged = saved.clone();
+    let middle = damaged.len() / 2;
+    damaged[middle] ^= 0xff;
+    damaged[0] ^= 1;
+    let broken = dir.path().join("broken");
+    drop(create(&broken));
+    fs::write(broken.join("lintra.db"), &damaged).unwrap();
+    assert!(restore(&broken, &refused, 0xaa).is_err());
+    assert!(!refused.exists());
+    assert_eq!(fs::read(broken.join("lintra.db")).unwrap(), damaged);
+}
+
+/// U-OPS-08: a backup that opens but whose history does not verify (facts,
+/// manifest or a whole revision removed, head behind the revisions) is never
+/// restored: the copy is removed and the backup is left as it was.
+#[test]
+fn a_restore_whose_history_does_not_verify_is_removed() {
+    for mutation in [
+        "DELETE FROM history_batches WHERE revision=2",
+        "DELETE FROM snapshot_manifests WHERE revision=1",
+        "UPDATE namespaces SET generation=1 WHERE generation=2",
+        "DELETE FROM latest WHERE revision=1; DELETE FROM records WHERE revision=1; \
+         DELETE FROM history_batches WHERE revision=1; DELETE FROM snapshot_manifests WHERE revision=1; \
+         DELETE FROM snapshots WHERE revision=1 AND submission='fact-one'",
+    ] {
+        let dir = parent();
+        let (repo, _, backup) = restorable(dir.path());
+        drop(repo);
+        let db = backup.join("lintra.db");
+        Connection::open(&db)
+            .unwrap()
+            .execute_batch(mutation)
+            .unwrap();
+        // The damage is in the history, not in what `open` checks.
+        let opened = open(&backup);
+        assert_eq!(
+            opened.verify_history().err(),
+            Some(PersistenceError::CorruptStorage),
+            "{mutation}"
+        );
+        drop(opened);
+        let saved = fs::read(&db).unwrap();
+        let target = dir.path().join("restored");
+        assert_eq!(
+            restore(&backup, &target, 0xaa).err(),
+            Some(PersistenceError::CorruptStorage),
+            "{mutation}"
+        );
+        assert!(!target.exists(), "{mutation}");
+        assert_eq!(fs::read(&db).unwrap(), saved, "{mutation}");
+    }
+}

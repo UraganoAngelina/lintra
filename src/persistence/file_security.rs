@@ -14,10 +14,16 @@ pub(super) struct RootGuard {
     _directory: File,
 }
 #[cfg(test)]
+type Check = Box<dyn FnOnce() -> Result<(), PersistenceError>>;
+#[cfg(test)]
 thread_local! {
     /// Runs once between the checks of a root and its creation, so tests can
     /// let a concurrent caller take the path at exactly that point.
     pub(super) static BEFORE_CREATE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        std::cell::RefCell::new(None);
+    /// Runs once right after a root is created, before its checks; an error
+    /// stands for a check that refuses the new folder.
+    pub(super) static AFTER_CREATE: std::cell::RefCell<Option<Check>> =
         std::cell::RefCell::new(None);
 }
 fn bad() -> PersistenceError {
@@ -69,12 +75,32 @@ fn checked_root(path: &Path, create: bool, new: bool) -> Result<RootGuard, Persi
         }
         create_directory(path)?;
     }
-    if !path.is_dir() {
-        return Err(bad());
-    }
-    let directory = open_directory(path)?;
-    check_private(path, &directory.metadata().map_err(|_| bad())?, true)?;
-    check_filesystem(path)?;
+    let checked = (|| {
+        #[cfg(test)]
+        if let Some(hook) = AFTER_CREATE.with(|h| h.borrow_mut().take()) {
+            hook()?;
+        }
+        if !path.is_dir() {
+            return Err(bad());
+        }
+        let directory = open_directory(path)?;
+        check_private(path, &directory.metadata().map_err(|_| bad())?, true)?;
+        check_filesystem(path)?;
+        Ok(directory)
+    })();
+    let directory = match checked {
+        Ok(directory) => directory,
+        Err(error) => {
+            // U-OPS-08 (R2-01 of U-OPS-06): a folder `new_root` reserved
+            // but then refused is this call's own; remove it while still
+            // empty, so the name is free again. `remove_dir` never removes a
+            // folder something else has written into.
+            if new {
+                let _ = fs::remove_dir(path);
+            }
+            return Err(error);
+        }
+    };
     Ok(RootGuard {
         path: path.to_owned(),
         _directory: directory,

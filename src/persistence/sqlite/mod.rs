@@ -480,11 +480,121 @@ impl SQLitePersistenceAdapter {
             format_version,
         })
     }
+    /// U-OPS-08: read and verify the whole stored history, one revision at a
+    /// time: every namespace, every revision from 1 to its generation (a gap
+    /// is corruption, never an absence), each with its signed source, records,
+    /// manifest and fact batches, as `load_snapshot` verifies them. No
+    /// snapshot may lie outside a recorded namespace. Returns the counts an
+    /// operator can compare with what they expect; any failure is an error,
+    /// never a smaller count.
+    pub fn verify_history(&self) -> Result<HistoryInventory, PersistenceError> {
+        let c = self.lock()?;
+        let p = &self.inner.protector;
+        let orphan = c
+            .prepare("SELECT 1 FROM snapshots WHERE ns NOT IN (SELECT ns FROM namespaces)")
+            .map_err(sql)?
+            .exists([])
+            .map_err(sql)?;
+        if orphan {
+            return Err(PersistenceError::CorruptStorage);
+        }
+        let heads: Vec<(Vec<u8>, i64)> = c
+            .prepare("SELECT ns,generation FROM namespaces ORDER BY ns")
+            .map_err(sql)?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql)?
+            .collect::<Result<_, _>>()
+            .map_err(sql)?;
+        let mut inventory = HistoryInventory::default();
+        for (encoded, generation) in heads {
+            let revisions: Vec<i64> = c
+                .prepare("SELECT revision FROM snapshots WHERE ns=?1 ORDER BY revision")
+                .map_err(sql)?
+                .query_map([&encoded], |r| r.get(0))
+                .map_err(sql)?
+                .collect::<Result<_, _>>()
+                .map_err(sql)?;
+            if generation < 1 || revisions != (1..=generation).collect::<Vec<_>>() {
+                return Err(PersistenceError::CorruptStorage);
+            }
+            for revision in revisions {
+                let revision = SnapshotRevision::new(revision as u64);
+                let (body, proof): (Vec<u8>, Vec<u8>) = c
+                    .query_row(
+                        "SELECT source,proof FROM snapshots WHERE ns=?1 AND revision=?2",
+                        params![encoded, number(revision.value())?],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .map_err(|_| PersistenceError::CorruptStorage)?;
+                // The namespace comes from the signed source and must be the
+                // one the row is stored under.
+                let source = codec::read_source(&body, &proof, p)?;
+                if codec::encode(source.namespace())? != encoded {
+                    return Err(PersistenceError::CorruptStorage);
+                }
+                let snapshot = read_snapshot(&c, source.namespace(), &encoded, revision, p)?;
+                inventory.revisions += 1;
+                inventory.records += snapshot.identities().len() as u64;
+                inventory.facts += snapshot
+                    .history_facts()
+                    .iter()
+                    .map(|batch| batch.fact_count() as u64)
+                    .sum::<u64>();
+            }
+            inventory.namespaces += 1;
+        }
+        Ok(inventory)
+    }
+    /// U-OPS-08: isolated restore of `backup`, an archive folder (normally one
+    /// `backup` wrote), into `destination`, a new folder.
+    ///
+    /// - The backup is opened with the key (its header, version, integrity,
+    ///   protection audit and foreign keys checked) and only read.
+    /// - It is copied with `backup`: consistent copy, atomically reserved
+    ///   destination never inside the backup, reopened and found identical.
+    /// - The copy's whole history is then verified (`verify_history`).
+    ///
+    /// Nothing is written but the new folder: no existing archive is
+    /// overwritten. A copy whose history does not verify is removed. Returns
+    /// the restored archive, open, and its inventory.
+    pub fn restore(
+        backup: &Path,
+        destination: &Path,
+        key_id: Option<&str>,
+        provider: &dyn PersistenceKeyProvider,
+    ) -> Result<(Self, HistoryInventory), PersistenceError> {
+        let source = Self::open(backup, key_id, provider)?;
+        source.backup(destination, key_id, provider)?;
+        drop(source);
+        let restored = Self::open(destination, key_id, provider).and_then(|restored| {
+            let inventory = restored.verify_history()?;
+            Ok((restored, inventory))
+        });
+        if restored.is_err() {
+            // `backup` succeeded, so the folder and its files are this call's.
+            for name in ["lintra.db", "lintra.db-journal"] {
+                let _ = std::fs::remove_file(destination.join(name));
+            }
+            let _ = std::fs::remove_dir(destination);
+        }
+        restored
+    }
     /// Read-only access to the configured producer, already checked against the
     /// archive audit. Services still select fields via compiled profiles.
     pub fn protector(&self) -> &IdentityProtector {
         &self.inner.protector
     }
+}
+/// What `SQLitePersistenceAdapter::verify_history` read and verified: counts
+/// only, no content.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HistoryInventory {
+    pub namespaces: u64,
+    pub revisions: u64,
+    /// Stored identities over all revisions.
+    pub records: u64,
+    /// History facts over all revisions (empty before format 3).
+    pub facts: u64,
 }
 /// Proof returned only by `SQLitePersistenceAdapter::backup`: a backup of
 /// this content was written, reopened with the key and found identical. The

@@ -14,7 +14,7 @@
 // up by a key typed in a native dialog. No record or key value reaches React.
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
-  IpcError, archiveNameValid, catalogPage, errorText, integerText, historyArchiveBackup, historyArchiveChoose, historyArchiveCreate, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
+  IpcError, archiveNameValid, catalogPage, errorText, integerText, historyArchiveBackup, historyArchiveChoose, historyArchiveRestore, historyArchiveCreate, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
   historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
@@ -75,6 +75,7 @@ export type HistoryActions = {
   setArchiveName: (value: string) => void;
   createArchive: () => void;
   backupArchive: () => void;
+  restoreArchive: () => void;
   chooseSchema: (schemaRef: string) => void;
   setValue: (parameterId: string, text: string) => void;
   setSubmissionId: (value: string) => void;
@@ -263,6 +264,14 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     chooseArchive: () => request(async () => archiveAnswer(await historyArchiveChoose())),
     setArchiveName: archiveName => patch({ archiveName }),
     createArchive: () => request(async () => archiveAnswer(await historyArchiveCreate(current.current.archiveName))),
+    restoreArchive: () => request(async () => {
+      const answer = await historyArchiveRestore();
+      const { restored } = answer;
+      if (restored === null) return answer.state.rejection === null && answer.state.archive?.archive_ref === archiveRef()
+        ? {} : archiveAnswer(answer.state);
+      return { ...archiveAnswer(answer.state), message: { alert: false, text: `Backup ripristinato in «${restored.name}» e verificato: `
+        + `${restored.namespaces} namespace, ${restored.revisions} revisioni, ${restored.records} record, ${restored.facts} fatti. È l’archivio in uso.` } };
+    }),
     backupArchive: () => request(async () => {
       const answer = await historyArchiveBackup();
       return { message: answer.rejection === null
@@ -503,8 +512,11 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
             {archive ? "Scegli un altro archivio" : "Scegli l’archivio"}</Button>
           <Button aria-disabled={locked || archive === null} aria-describedby="history-backup-note"
             onClick={() => { if (!locked && archive !== null) actions.backupArchive(); }}>Crea un backup</Button>
+          <Button aria-disabled={locked || !model.archive?.key} aria-describedby="history-backup-note"
+            onClick={() => { if (!locked && model.archive?.key) actions.restoreArchive(); }}>Ripristina un backup</Button>
         </div>
-        <p id="history-backup-note" className="sample-note">Copia verificata dell’archivio scelto nella cartella dati del tuo account; prima di aggiornare Lintra fanne una.</p>
+        <p id="history-backup-note" className="sample-note">Copia verificata dell’archivio scelto nella cartella dati del tuo account; prima di aggiornare Lintra fanne una.
+          Il ripristino copia il backup scelto in un archivio nuovo e ne verifica tutta la storia: backup e archivi esistenti non cambiano.</p>
         <p className="selection-status" role="status">{archive
           ? `Archivio verificato con la chiave «${model.archive?.key?.key_id}» (formato ${archive.storage_format}).`
           : model.archive?.key ? `Chiave «${model.archive.key.key_id}» caricata: scegli l’archivio o creane uno nuovo.` : "Nessuna chiave caricata."}</p>

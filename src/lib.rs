@@ -399,8 +399,8 @@ pub use persistence::{
 };
 
 pub use persistence::{
-    CommitResolution, PrivateDirectory, SQLitePersistenceAdapter, SQLiteStorageSettings,
-    VerifiedBackup,
+    CommitResolution, HistoryInventory, PrivateDirectory, SQLitePersistenceAdapter,
+    SQLiteStorageSettings, VerifiedBackup,
 };
 pub use persistence::{FileKeyError, FilePersistenceKeyProvider, portable_persistence_key_path};
 

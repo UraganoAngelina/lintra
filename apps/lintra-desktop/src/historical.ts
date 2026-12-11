@@ -29,6 +29,8 @@ const REJECTIONS: Record<string, string> = {
   archive_exists: "Nella cartella dati dell’account c’è già un archivio con questo nome: scegline un altro o aprilo con «Scegli l’archivio».",
   backup_exists: "Esiste già un backup con questo nome: riprova tra qualche secondo.",
   backup_unverified: "Il backup non corrisponde all’archivio ed è stato rimosso; l’archivio non è cambiato. Riprova quando nessun altro programma lo sta usando.",
+  restore_exists: "Esiste già un archivio ripristinato con questo nome: riprova tra qualche secondo.",
+  restore_unverified: "La copia ripristinata non corrisponde al backup ed è stata rimossa; il backup non è cambiato.",
   invalid_request: "I valori del namespace non sono validi per lo schema.",
   not_historical: "Lo schema scelto non ha un profilo storico.",
   invalid_binding: "I valori non corrispondono al namespace dello schema.",

@@ -88,8 +88,9 @@ Nessuna nuova retention, purge, riparazione permissiva o rotazione della chiave.
 
 Backup-B consistente e verificato prima di upgrade irreversibile: U-OPS-06
 (`SQLitePersistenceAdapter::backup`, prova `VerifiedBackup` richiesta da
-`upgrade_storage_v1_to_v2`). Il restore applicativo isolato resta U-OPS-08; le
-fixture di copia non lo sostituiscono.
+`upgrade_storage_v1_to_v2`). Restore applicativo isolato: U-OPS-08
+(`SQLitePersistenceAdapter::restore`: copia di BACKUP-B in una cartella nuova,
+verifica di tutta la storia con `verify_history`, rimozione se non verificata).
 Windows11 clean-room, due account e installer restano G-MIG/G-REL. La CI MSVC
 su Server2025 non equivale a quelle prove. Ext4/Btrfs locali e runner Windows
 devono essere indicati con gli esiti realmente osservati nel dossier.

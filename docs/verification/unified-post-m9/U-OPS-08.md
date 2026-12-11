@@ -1,0 +1,205 @@
+# U-OPS-08 — Restore isolato
+
+Data 11 dicembre 2026. Stato: **IN REVIEW** (non DONE prima della review
+Codex e dell'integrazione autorizzata). Gate G-OPS2, insieme a U-OPS-06 e
+U-OPS-07, entrambe DONE: **NOT_VERIFIED** fino alla review. Con questa task
+il gate ha tutte le sue task.
+Prerequisito U-OPS-06 DONE. Branch `work/U-OPS-08` da `integration` `382b244`
+(chiusura U-OPS-06), worktree `/home/alberto/Desktop/LINTRA/lintra-u-ops-08`.
+
+Acceptance (prompt e master §11): «Reopen, manifest/namespace/fatti/chiave
+errata/danno verificati, nessuna sovrascrittura inconsapevole». D07: «restore
+isolato e controllato, chiave necessaria recuperabile».
+
+Fonti: prompt `PROMPT_ATOMICI/INTEGRAZIONE_39/U-OPS-08.md`;
+`MASTER_PLAN_UNIFICATO.md` §§3 (D07), 9 (GAP-05), 11;
+`docs/PERSISTENCE_OPERATIONS.md` (ripristino controllato, passi 1–7);
+`docs/KEY_CUSTODY_RECOVERY.md`; `docs/DURABILITY_AND_RECOVERY.md`;
+`docs/MANUAL_DATA_MANAGEMENT.md`; `docs/LOCAL_DATA_INVENTORY.md`; dossier
+[U-OPS-06](U-OPS-06.md) (con R2-01 rinviato qui), [U-OPS-07](U-OPS-07.md),
+[T-PERSIST-12](../T-PERSIST-12-qualification.md).
+
+## Stato trovato
+
+- **Test di copia chiusa.** `tests/persistence_qualification.rs`
+  (T-PERSIST-12) prova già la copia chiusa riaperta in isolamento, la chiave
+  errata e il danno, ma soltanto in un test che sostituisce a mano il file
+  di un archivio usa e getta. Nessun prodotto offre il restore.
+- **Desktop.** Un backup di U-OPS-06 si poteva solo aprire con «Scegli
+  l'archivio», e da quel momento le run scrivevano nel backup stesso.
+- **Core.** Non elenca i namespace e non verifica tutta la storia: le letture
+  partono sempre da una linea nota.
+- **R2-01 (U-OPS-06).** Una cartella prenotata da `new_root` e poi rifiutata
+  dai suoi controlli restava vuota.
+
+## Decisioni dell'autore (11 dicembre 2026)
+
+1. Ripristino nell'app: «Ripristina un backup» nella card «Chiave e archivio».
+   Il backup si sceglie in un dialogo nativo; Rust lo copia in una cartella
+   nuova di `Lintra/archives`, lo verifica con la chiave e lo mostra con un
+   riepilogo. Backup e archivio attivo non vengono mai toccati.
+2. Verifica di tutta la storia: tutti i namespace e tutte le revisioni
+   (manifest, fatti, invii, firme), con i conteggi mostrati all'operatore.
+3. R2-01 di U-OPS-06 va corretto in questa task.
+
+## Cosa cambia
+
+Core (`src/persistence/`):
+- **`verify_history() -> HistoryInventory`.** Legge e verifica la storia una
+  revisione alla volta.
+  - Nessuno snapshot può stare fuori da un namespace registrato.
+  - Per ogni namespace, le revisioni devono essere esattamente 1..=generazione:
+    una mancante, o una testa indietro, è `CorruptStorage`, mai un'assenza.
+  - Per ogni revisione, il namespace viene dalla sorgente firmata e deve essere
+    quello sotto cui è salvata. Poi `read_snapshot` verifica sorgente, record,
+    manifest e fatti, come `load_snapshot`.
+  - Restituisce i conteggi: namespace, revisioni, record, fatti.
+- **`restore(backup, destination, key_id, provider) -> (Self, HistoryInventory)`.**
+  - Apre il backup con la chiave e lo legge soltanto.
+  - Lo copia con `backup` di U-OPS-06: `VACUUM INTO`, prenotazione atomica,
+    mai dentro il backup, riapertura e confronto del digest.
+  - Verifica tutta la storia della copia. Una copia che non si verifica viene
+    rimossa: è di questa chiamata, perché `backup` l'ha prenotata.
+  - Non scrive altro che la cartella nuova.
+- **`HistoryInventory`**: solo conteggi, nessun contenuto.
+- **R2-01.** `file_security::checked_root`: se i controlli rifiutano una
+  cartella appena creata da `new_root`, la rimuove con `remove_dir`, che non
+  rimuove mai una cartella in cui altri hanno scritto.
+
+Desktop (`apps/lintra-desktop`):
+- **Nuova operazione IPC v1 `history_archive_restore {schemaVersion}`**
+  (`history/preflight.rs`).
+  - Richiede la chiave e la cartella `archives`, altrimenti
+    `IPC_INVALID_STATE`. Durante una run storica è `IPC_BUSY`.
+  - Il backup si sceglie con il dialogo nativo della cartella, lo stesso di
+    «Scegli l'archivio». Un dialogo annullato non cambia nulla.
+  - La destinazione è `archives/<nome>-ripristino-AAAAMMGG-hhmmss` (UTC).
+    `dated_name` generalizza il nome dei backup.
+  - La chiave non deve stare dentro la cartella scelta
+    (`key_inside_archive`).
+  - Il ripristino diventa l'archivio corrente.
+  - Risposta: `{schemaVersion, state, restored: {schemaVersion, name,
+    namespaces, revisions, records, facts} | null}`, con i conteggi come testo
+    u64.
+  - Motivi di rifiuto: quelli della scelta, più `restore_exists` e
+    `restore_unverified`.
+  - Aggiunta alla regola Busy, all'elenco del preflight e ai seed del fuzz,
+    che ora coprono 58 operazioni.
+- **Frontend.**
+  - `ipc.ts`: `historyArchiveRestore` con decoder esatto (regola del nome,
+    conteggi u64, ripristino solo con archivio corrente e senza rifiuto,
+    chiave obbligatoria).
+  - Testi dei due motivi.
+  - Pulsante «Ripristina un backup», abilitato con la chiave caricata, e nota.
+  - L'esito mostra nome e conteggi.
+
+Documentazione: `HISTORY.md` (operazione, DTO, errori), README del desktop,
+`PERSISTENCE_OPERATIONS.md` (nuova sezione; la procedura manuale resta per la
+CLI), `MANUAL_DATA_MANAGEMENT.md`, `DURABILITY_AND_RECOVERY.md`,
+`KEY_CUSTODY_RECOVERY.md`, `LOCAL_DATA_INVENTORY.md`.
+
+## Test
+
+Core:
+- **`a_restore_is_an_isolated_copy_with_its_whole_history_verified`.**
+  Archivio con due namespace, fatti storici e tre revisioni.
+  - L'inventario è 2/3/3/2 sull'originale e sul ripristino.
+  - Ogni snapshot pubblicato si rilegge uguale. Formato 3, cartella 0700.
+  - Backup e originale restano identici byte per byte.
+  - Rifiuti: destinazione esistente (il ripristino o l'archivio vivo,
+    `StorageAlreadyExists`) e destinazione dentro il backup
+    (`UnsafeStorageLocation`), tutte lasciate com'erano.
+  - Una chiave errata (`KeyMismatch`) e un backup danneggiato non creano
+    nulla.
+- **`a_restore_whose_history_does_not_verify_is_removed`.** Backup che si
+  aprono ma con la storia danneggiata:
+  - fatti della revisione 2 tolti;
+  - manifest della revisione 1 tolto;
+  - testa indietro;
+  - revisione 1 tolta per intero.
+
+  In ogni caso `verify_history` dà `CorruptStorage`, il restore lo stesso,
+  la copia viene rimossa e il backup resta identico.
+- **`a_reserved_folder_its_checks_refuse_is_removed_unless_written`** (R2-01).
+  Un hook `cfg(test)` (`AFTER_CREATE`) rifiuta la cartella appena prenotata,
+  come farebbe un filesystem non supportato: la cartella viene rimossa. Se
+  qualcuno ci ha scritto dentro, resta con il suo contenuto. Il nome torna
+  libero.
+- **Mutazioni:** senza la rimozione nel restore, senza il controllo delle
+  revisioni consecutive o senza la rimozione di R2-01, il test corrispondente
+  fallisce.
+
+Desktop:
+- `a_backup_is_restored_only_into_a_new_archive_of_the_account`:
+  - decodifica esatta;
+  - `IPC_INVALID_STATE` senza chiave e senza `archives`;
+  - dialogo annullato senza cambiamenti;
+  - ripristino del backup fatto dall'app: nome, conteggi, archivio corrente,
+    riapertura dal core, backup invariato;
+  - chiave errata: `key_mismatch`, archivio corrente tolto, nulla di nuovo;
+  - chiave dentro la cartella scelta: `key_inside_archive`.
+- `state.rs`: messaggio e stato. Fuzz: seed nuovo.
+
+Node:
+- `history.test.mjs`: esito, dialogo annullato e motivi sono accettati. Sono
+  rifiutati: senza chiave, ripristino senza archivio corrente, rifiuto con
+  archivio, motivi di altre operazioni, nomi fuori regola o con percorso,
+  conteggi non testuali o negativi, campi in più.
+- `history-view.test.mjs`: il pulsante è abilitato con la chiave e
+  disabilitato senza chiave o durante una richiesta; c'è la nota.
+
+## Verifiche
+
+### Locali (CachyOS)
+
+Script `~/.cache/lintra-u-ops-08-tmp/ci.zsh`, che ripete i passi delle workflow
+replicabili in locale (Node 26.13.0 del pin, `--locked --offline`). Exit code
+reali:
+
+| Passo | Esito |
+| --- | --- |
+| `cargo fmt --all -- --check` | PASS 0 |
+| clippy workspace `-D warnings`, default e `--all-features` | FAIL 101 / 101 al primo giro (`type_complexity` sul tipo dell'hook `AFTER_CREATE`, solo `cfg(test)`); dopo l'alias `Check`, PASS 0 / 0 (`ci2-core-clippy*.log`) |
+| `cargo test --workspace` | PASS 0: 1091 passati, 8 ignorati |
+| `cargo test --workspace --all-features` | PASS 0: 1099 passati, 8 ignorati |
+| `cargo test -p lintra --no-default-features` | PASS 0: 1091 passati, 8 ignorati |
+| test di persistenza dopo l'alias | PASS 0: 56 passati, 4 ignorati |
+| `npm run lint`, `npm test`, `npm run build` | PASS 0: 253 test Node |
+| desktop fmt, `cargo test` (release, `custom-protocol`), clippy, build, `verify-artifact` | PASS 0: 165 passati, 5 ignorati |
+| `build:cad-gui` e scenario CAD83 nella GUI reale | PASS 0 / 0 |
+| smoke nativo; `--smoke-test` con radice per account (`backups` 0700, allargata e non riparata) | PASS 0 |
+| `security_audit.py`, verificatori IPC (tranne il seguente), piano, workspace, unittest | PASS 0 |
+| `verify_full_contract.py` | FAIL 1 preesistente (`tests/cli_full.rs`, identico sulla base) |
+| `git diff --check 382b244` | PASS 0 |
+
+L'alias tocca solo una dichiarazione `cfg(test)`. Le suite core complete sono
+state eseguite prima dell'alias, mentre fmt, clippy e test di persistenza sono
+stati rieseguiti dopo.
+
+### CI remota
+
+Push del solo branch e dispatch autorizzati dall'autore l'11/12. Esiti nella
+sezione aggiornata dopo l'esecuzione.
+
+## Limiti
+
+- **Sincrono.** Il ripristino, come il backup, gira nel comando IPC sul
+  thread principale: con un archivio molto grande la finestra resta ferma fino
+  alla fine della verifica (`shortcut:` nel codice). `verify_history` tiene in
+  memoria una revisione alla volta, come `load_snapshot`.
+- **Freschezza.** Il ripristino non prova che il backup sia recente: un backup
+  vecchio ma integro si ripristina. L'operatore lo riconosce dalla data nel
+  nome e dai conteggi.
+- **Tabella `latest`.** `verify_history` non ricalcola l'indice `latest`;
+  ne verifica la coerenza referenziale il `foreign_key_check` di `open`.
+- **Copie.** Nessuna rotazione o pulizia di backup e ripristini (D05). Un
+  ripristino vive accanto agli altri archivi; l'operatore sceglie quale usare.
+- **CLI.** Non espone il ripristino: per la CLI resta la procedura manuale.
+- **Windows.** Il codice nuovo usa le primitive già qualificate di U-OPS-06.
+  Nessuna prova sulla VM Windows 11.
+
+## Prossima task
+
+Dopo la review: proposta G-OPS2. Restano disponibili U-PERF-02 e la ripresa di
+U-NORM-04 (WAITING_INTEGRATION). U-OPS-09 dipende ora solo da task DONE;
+U-REL-01 resta bloccata da U-NORM-04.

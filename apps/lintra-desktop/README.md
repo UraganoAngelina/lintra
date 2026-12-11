@@ -86,7 +86,9 @@ run di U-CAD-05, e al preflight storico (`history_archive_state`,
 archivio scelti in dialoghi nativi, nessun percorso al client; più
 `history_archive_create`, U-OPS-03: un archivio nuovo per nome, solo nella
 cartella per account; `history_archive_backup`, U-OPS-06: backup verificato
-dell'archivio corrente in `backups`, BACKUP-B), e alle origini C1 e al consenso PROCEED della run
+dell'archivio corrente in `backups`, BACKUP-B; `history_archive_restore`,
+U-OPS-08: ripristino isolato di un backup in un archivio nuovo di `archives`,
+con tutta la storia verificata), e alle origini C1 e al consenso PROCEED della run
 successiva (`history_origins_page`, `history_origin_attest`,
 `history_origin_withdraw`, `history_omissions_state`,
 `history_omissions_consent`, U-CAD-04: eventi citati per riferimento opaco e
