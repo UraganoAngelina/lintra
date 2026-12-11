@@ -68,16 +68,120 @@ dipendenze e lock.
 
 ## Verifiche
 
-Da completare con CI locale, VM e CI remota.
+### Locali (CachyOS, albero di `f0944f7`)
+
+Script `~/.cache/lintra-u-ops-03-tmp/ci.zsh` (passi di `ci.yml` e
+`desktop.yml`, Node 26.13.0 ufficiale, rimappatura dei percorsi):
+
+| Passo | Exit | Risultato |
+|---|---|---|
+| core fmt, Clippy (default e `--all-features`, `-D warnings`) | 0 | |
+| core test default / `--all-features` / `--no-default-features` | 0 | 1082 / 1090 / 1082 passati, 8 ignorati preesistenti |
+| `npm run lint`, `npm test`, `npm run build`, `npm run build:cad-gui` | 0 | 249/249 |
+| desktop fmt, test, Clippy `--all-targets -D warnings`, build | 0 | 162 passati, 5 ignorati (preesistenti e test GUI) |
+| `cad_gui -- --include-ignored` con Chromium | 0 | 1 passato: l'app React vera completa CAD83 |
+| `cargo xtask verify-artifact --product desktop` | 0 | |
+| `native_smoke.py` (Wayland) | 0 | `LINTRA_DESKTOP_READY` |
+| `security_audit.py` | 0 | `PRODUCTION_POLICY_AUDIT_PASS` |
+| `verify_*.py` di `docs/migration/ipc-v1` | 0, tranne `verify_full_contract.py` 1 | FAIL **preesistente**: stesso assert su `tests/cli_full.rs` su `85ad440`/U-CAD-09 |
+| `check_unified_plan.py`, `check_workspace.py`, test degli script | 0 | |
+| `git diff --check 85ad440` | 0 | |
+
+Due passi dello script (`account-provisioned`, `account-not-repaired`)
+erano scritti male: `native_smoke.py` imposta una sua `XDG_DATA_HOME` dentro
+`/tmp`, quindi la cartella che controllavano restava vuota. Rifatti
+lanciando l'eseguibile release direttamente con le cartelle XDG su btrfs
+(`~/.cache/lintra-u-ops-03-tmp/account_smoke.py`, log `ci2-account-*.log`):
+`Lintra`, `spool`, `archives` nascono `700` dell'utente, vuote; dopo
+`chmod 755` di `spool` l'app riparte e `spool` resta `755`.
+
+Dopo `fcd08b4`: core fmt, Clippy `--all-targets -D warnings`, test
+`private_directory` e fmt desktop di nuovo exit 0.
+
+### CI remota (push del solo branch e dispatch autorizzati)
+
+- Desktop [48800310191](https://github.com/UraganoAngelina/lintra/actions/runs/48800310191)
+  su `f0944f7` con `installer: true`: **success** (Linux build e smoke X11,
+  Windows build e test MSVC, installer NSIS).
+- CI [48800302256](https://github.com/UraganoAngelina/lintra/actions/runs/48800302256)
+  su `f0944f7`: **failure** su `Verify (x86_64-pc-windows-msvc)`, solo il
+  nuovo test core: assertiva su un rename che Windows ha permesso (vedi
+  «Correzione»). Linux success; i due job di confronto skipped per la
+  dipendenza.
+- CI [48804223427](https://github.com/UraganoAngelina/lintra/actions/runs/48804223427)
+  su `fcd08b4`: **success** in tutti i job (Verify Linux e Windows MSVC,
+  riapertura incrociata degli snapshot, confronto dei JSONL).
+- Il commit successivo cambia solo documenti ed evidenze: nessun nuovo
+  dispatch.
+
+### Correzione `fcd08b4`
+
+Il test del core verificava che su Windows la cartella tenuta da
+`PrivateDirectory` non si potesse rinominare né rimuovere, come dice il
+commento di `file_security/windows.rs::open_directory` («keep the verified
+root pinned»). La CI Windows l'ha smentito: l'handle è aperto con il solo
+`FILE_READ_ATTRIBUTES` e Windows applica i controlli di condivisione solo
+agli handle con accesso ai dati o in cancellazione, quindi omettere
+`FILE_SHARE_DELETE` non blocca nulla. Il test non lo afferma più e la
+documentazione di `PrivateDirectory` dice che la verifica vale al
+provisioning. Per lo spool non è un problema di sicurezza: la cartella
+padre `Lintra` eredita da `%LOCALAPPDATA%` una DACL senza altri account
+standard, quindi può spostarla solo lo stesso account o un amministratore.
+Il commento del core sulla root dell'archivio è **preesistente e non
+corretto qui** (fuori scope, contratto di persistenza): lo segnalo come
+rilievo per una task del core.
+
+### Windows 11 (VM, due account standard)
+
+[Ricevuta](U-OPS-03-evidence/win11/receipt.md), JSON del probe e script in
+`U-OPS-03-evidence/win11/` (`SHA256SUMS`). Eseguibile della run Desktop su
+`f0944f7` (`5e8411df…`); `fcd08b4` non cambia codice dell'app.
+
+- A (`lintra-agent`) e B (`lintra-test2`): `spool` e `archives` con
+  proprietario l'account, **DACL protetta con le sole voci dell'account e
+  SYSTEM**; `Lintra` eredita da `%LOCALAPPDATA%` (account, SYSTEM,
+  Administrators).
+- Elenco di `Lintra`, `spool`, `archives` dell'altro account negato 3/3 in
+  entrambe le direzioni.
+- `spool` di A allargata a Everyone: l'app parte e non la ripara.
+- Sentinella in `archives` di A uguale byte per byte dopo il riavvio.
+- Snapshot `LINTRA-U-OPS-03-PRETEST-20261211` ripristinato alla fine.
 
 ## Gate G-OPS1
 
-Da completare.
+G-OPS1 aggrega U-OPS-03, U-OPS-04 (DONE) e U-OPS-05 (DONE). Con questa task
+l'acceptance di U-OPS-03 è soddisfatta su Linux (CachyOS, test e
+eseguibile) e su Windows 11 (VM, due account; test MSVC in CI). Propongo
+**G-OPS1 PASS alla chiusura di U-OPS-03**, dopo la review di Codex;
+fino ad allora resta NOT_VERIFIED.
 
 ## Limiti
 
-Da completare.
+1. Il dialogo «Scegli l'archivio» non parte da `archives` (decisione
+   dell'autore): per riaprire dopo un riavvio un archivio creato dall'app
+   l'operatore lo cerca in `%LOCALAPPDATA%\Lintra\archives`. La disclosure
+   lo dice.
+2. Report, chiave e destinazioni XLSX restano dove li sceglie l'operatore,
+   con i controlli già esistenti (U-OPS-04, U-OPS-05).
+3. Gli spool lasciati da un crash restano in `spool` (D05): l'app non li
+   cancella all'avvio.
+4. Linux: `check_filesystem` accetta solo ext4 e btrfs, e la radice si
+   rifiuta se un antenato della home è un link simbolico. Su tmpfs (es.
+   `XDG_DATA_HOME` in `/tmp`, come nello smoke ufficiale) la cartella è
+   `filesystem`: la finestra parte, le run no. Lo smoke ufficiale prova
+   solo l'avvio, non che la cartella sia pronta.
+5. Su Windows la cartella non è bloccata contro rename o rimozione dello
+   stesso account mentre l'app gira (vedi «Correzione»).
+6. Nessuna prova GUI della creazione di un archivio né dell'avviso: il
+   probe `cad_gui` non le esercita; coperte da test Rust e Node.
+7. Nella VM l'app è stata avviata da sessioni SSH non interattive: lo smoke
+   stampa `LINTRA_DESKTOP_READY` ma il processo non termina da solo (chiuso
+   dal probe dopo 90 s). Avvio e chiusura in sessione desktop restano la
+   prova di T-MIG-P8-04.
+8. `verify_full_contract.py` FAIL preesistente, non legato a questa task.
 
 ## Prossima task
 
-Da completare.
+Dopo review e integrazione: U-OPS-06 (dipende da U-OPS-03 e U-OPS-05), che
+riprende il backup legato alla prima distribuzione (decisione dell'autore
+del 3 dicembre: nessun backup alla prima distribuzione).

@@ -1,0 +1,49 @@
+{
+    "account":  "lintra-agent",
+    "stage":  "first",
+    "local_app_data_is_under_profile":  true,
+    "launch":  {
+                   "exited":  false,
+                   "exit_code":  null,
+                   "ready":  true
+               },
+    "root":  {
+                 "exists":  true,
+                 "owner":  "DESKTOP-RLLAD2M\\lintra-agent",
+                 "protected":  false,
+                 "rules":  [
+                               "NT AUTHORITY\\SYSTEM|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=True",
+                               "BUILTIN\\Administrators|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=True",
+                               "DESKTOP-RLLAD2M\\lintra-agent|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=True"
+                           ],
+                 "entries":  [
+                                 "archives",
+                                 "spool",
+                                 "webview"
+                             ]
+             },
+    "spool":  {
+                  "exists":  true,
+                  "owner":  "DESKTOP-RLLAD2M\\lintra-agent",
+                  "protected":  true,
+                  "rules":  [
+                                "NT AUTHORITY\\SYSTEM|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=False",
+                                "DESKTOP-RLLAD2M\\lintra-agent|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=False"
+                            ],
+                  "entries":  [
+
+                              ]
+              },
+    "archives":  {
+                     "exists":  true,
+                     "owner":  "DESKTOP-RLLAD2M\\lintra-agent",
+                     "protected":  true,
+                     "rules":  [
+                                   "NT AUTHORITY\\SYSTEM|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=False",
+                                   "DESKTOP-RLLAD2M\\lintra-agent|FullControl|Allow|ContainerInherit, ObjectInherit|inherited=False"
+                               ],
+                     "entries":  [
+
+                                 ]
+                 }
+}
