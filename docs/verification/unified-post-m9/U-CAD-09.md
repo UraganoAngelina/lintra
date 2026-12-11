@@ -1,7 +1,7 @@
 # U-CAD-09 — Gate CAD UI finale
 
-Data 11 dicembre 2026. Stato: **IN_REVIEW**.
-Gate G-CADUI3: esito proposto PASS con limiti nel documento del gate
+Data 11 dicembre 2026. Stato: **DONE** (sezione «Chiusura»).
+Gate G-CADUI3: PASS con limiti nel documento del gate
 [G-CADUI3.md](G-CADUI3.md), che qualifica anche G-CADUI1 e G-CADUI2.
 Prerequisito U-CAD-08 DONE (chiusura `2f1132e`). Branch `work/U-CAD-09` da
 `integration` `2f1132e`, worktree `/home/alberto/Desktop/LINTRA/lintra-u-cad-09`.
@@ -148,7 +148,36 @@ la disclosure è un testo fisso, quindi va aggiornata a mano quando cambia una
 qualifica (il commento in testa a `disclosure.rs` lo dice); la nuova sezione
 non ha una cattura nativa né una prova in VM Windows 11.
 
-## Prossima task READY
+## Chiusura
 
-Dopo review e integrazione: U-REL-01 resta bloccata da U-NORM-04 e U-OPS-08.
-Disponibili U-OPS-03 e U-NORM-04 (WAITING_INTEGRATION) e U-PERF-02.
+Review Codex round 1 su `d86d86f`: **APPROVED**
+(`lintra-review-handoffs/U-CAD-09-CODEX-REVIEW.md`), nessun BLOCKER o MAJOR.
+Un rilievo MINOR documentale, R1-01: il limite 5 del gate attribuiva allo
+smoke nativo la concorrenza del trasporto Tauri, mentre lo smoke prova solo
+l'avvio della webview e l'handshake React/IPC. Recepito nella chiusura,
+riscrivendo il limite 5 di [G-CADUI3.md](G-CADUI3.md); nessuna modifica al
+prodotto o ai test.
+
+Verifiche di Codex: run CI 48775290187 e Desktop 48775295451 controllate su
+GitHub (SHA, job, log, installer rc.5 e digest degli archivi); Node 245/245 e
+build, fmt desktop, `git diff --check 2f1132e`, `check_unified_plan.py`,
+`supply_chain.py check` PASS; `security_audit.py` 27/27 PASS con i metadati
+ACL della build dello sviluppatore (il primo tentativo senza metadati è
+finito con exit 1, non per il prodotto); trascrizione CAD83 con i soli due
+frame `app_info` cambiati. Non ripetuti da Codex: suite Rust complete, test
+GUI, smoke, VM e installer.
+
+Integrazione autorizzata l'11 dicembre: fast-forward di `integration` da
+`2f1132e` a `d86d86f`, nessun push di `integration` (`work/U-CAD-09` era già
+su origin per la CI). G-CADUI1, G-CADUI2 e G-CADUI3 PASS con i limiti del
+gate. Restano NOT_RUN un nuovo giro in VM Windows 11 su `1817f8b`, la cattura
+nativa della sezione «Funzioni e limiti» e i dialoghi GTK/Win32 reali.
+`verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+identico alla base). Il gate non qualifica distribuzione interna, dati reali,
+profilo FROZEN né G-REL.
+
+## Prossima task
+
+U-REL-01 resta bloccata da U-NORM-04 e U-OPS-08. Disponibili U-OPS-03 e
+U-NORM-04 (WAITING_INTEGRATION) e U-PERF-02. Per scelta dell'autore si
+riprende U-OPS-03.

@@ -1,9 +1,10 @@
 # G-CADUI0..3 — Gate CAD UI finale (U-CAD-09)
 
-Data 11 dicembre 2026. Esito proposto: **PASS con i limiti dichiarati sotto**
+Data 11 dicembre 2026. Esito: **PASS con i limiti dichiarati sotto**
 per G-CADUI1, G-CADUI2 e G-CADUI3, con la CI remota verde sullo SHA
-qualificato `1817f8b` (sezione «CI»); subordinato alla review Codex di
-U-CAD-09. G-CADUI0 è già
+qualificato `1817f8b` (sezione «CI»). Review Codex di U-CAD-09 round 1
+APPROVED su `d86d86f`, con il rilievo documentale R1-01 recepito nel limite 5;
+integrazione autorizzata dall'autore l'11 dicembre. G-CADUI0 è già
 PASS documentale (U-CAD-01). Questo gate non è la release interna: G-REL
 richiede anche G-SIOC1, G-OPS2 e G-DUR.
 
@@ -120,8 +121,10 @@ una dipendenza e il fixture di un test.
 3. **Export del diff sul thread della GUI**, senza prove di carico (U-CAD-07).
 4. **Destinazioni condivise** provate solo su cartelle locali (U-CAD-06, 07).
 5. **Webview e trasporto.** Il test GUI usa Chromium/Edge e un ponte HTTP che
-   serializza le richieste; WebKitGTK/WebView2 e la concorrenza del trasporto
-   Tauri sono coperti solo dallo smoke nativo (U-CAD-08).
+   serializza le richieste. Lo smoke nativo prova solo l'avvio di
+   WebKitGTK/WebView2 e l'handshake React/IPC; la concorrenza del trasporto
+   Tauri nello scenario GUI non è provata (U-CAD-08). I test concorrenti del
+   backend sono evidenze distinte (R1-01 della review di U-CAD-09).
 6. **Windows 11.** La prova in VM è su `4184d15`. Su `1817f8b` Windows è
    provato dalla CI (Windows Server: test, compreso lo scenario CAD83, smoke e
    installer), non da un nuovo giro in VM (decisione dell'autore).
