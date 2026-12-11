@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { loadComponent } from "./tsx.mjs";
 import { historyCandidateState, historyCandidateDecide, historyCandidateApprove, encodeRequest, IpcError,
-  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
+  historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, historyArchiveBackup, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
   historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
 
@@ -241,6 +241,29 @@ test("archive creation sends only the name and keeps the archive state shape", a
     { ...keyState, rejection: "key_length" }, { ...verified, archive: { ...verified.archive, path: "/x" } }]) {
     mock(bad); await rejects(historyArchiveCreate("cad"));
   }
+});
+
+// U-OPS-06 BACKUP-B: Rust makes and verifies the backup; the renderer gets
+// the folder name, never a path, and only a backup or a known reason.
+test("a backup returns a plain dated name or a backup reason, never a path", async () => {
+  const made = { schemaVersion: 1, backup: { schemaVersion: 1, name: "cad-20261211-142101", storage_format: "3" }, rejection: null };
+  mock(made, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
+  assert.deepEqual(await historyArchiveBackup(), made);
+  mock({ ...made, backup: { ...made.backup, name: "archivio-19700101-000000" } });
+  assert.equal((await historyArchiveBackup()).backup.name, "archivio-19700101-000000");
+  for (const rejection of ["backup_exists", "backup_unverified", "archive_unsafe", "archive_filesystem", "archive_unavailable"]) {
+    mock({ schemaVersion: 1, backup: null, rejection }); assert.equal((await historyArchiveBackup()).rejection, rejection);
+  }
+  for (const bad of [
+    { schemaVersion: 1, backup: null, rejection: null },
+    { ...made, rejection: "backup_exists" },
+    { schemaVersion: 1, backup: null, rejection: "archive_exists" },
+    { schemaVersion: 1, backup: null, rejection: "key_length" },
+    ...["/x/cad-20261211-142101", "../cad-20261211-142101", "cad", "cad-2026-1211", "Dati Rossi-20261211-142101", "cad-20261211-142101\nx"]
+      .map(name => ({ ...made, backup: { ...made.backup, name } })),
+    { ...made, backup: { ...made.backup, path: "/x" } },
+    { ...made, backup: { ...made.backup, storage_format: 3 } },
+  ]) { mock(bad); await rejects(historyArchiveBackup()); }
 });
 
 // U-CAD-04: origins, omissions and PROCEED consent of the next run.

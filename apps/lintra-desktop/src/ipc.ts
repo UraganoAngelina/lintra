@@ -53,6 +53,7 @@ type RequestPayloads = {
   history_key_choose: { schemaVersion: 1; key_id: string };
   history_archive_choose: { schemaVersion: 1 };
   history_archive_create: { schemaVersion: 1; name: string };
+  history_archive_backup: { schemaVersion: 1 };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
     values: { schemaVersion: 1; parameter_id: string; value: { schemaVersion: 1; kind: "text" | "integer"; text: string } }[] };
@@ -188,7 +189,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1104,8 +1105,14 @@ const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_
   "archive_version", "archive_upgrade_required", "archive_busy", "archive_unavailable", "key_mismatch", "protection_incompatible"] as const;
 const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;
 const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
+const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
 export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number];
+export type HistoryBackupRejection = typeof BACKUP_REJECTIONS[number];
+/** A verified backup Rust wrote in the account's `backups` (U-OPS-06): its folder name, never a path. */
+export type HistoryArchiveBackup =
+  | { schemaVersion: 1; backup: { schemaVersion: 1; name: string; storage_format: string }; rejection: null }
+  | { schemaVersion: 1; backup: null; rejection: HistoryBackupRejection };
 export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
   archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
@@ -1172,6 +1179,22 @@ export async function historyArchiveCreate(name: string): Promise<HistoryArchive
   const result = readArchiveState(await exchange("history_archive_create", { schemaVersion: 1, name }), CREATE_REJECTIONS);
   if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
   return result;
+}
+/** BACKUP-B (U-OPS-06): Rust copies the verified archive into a new folder
+ * of the account's `backups`, reopens the copy with the key and checks it
+ * holds the same content; an unverified copy is removed. The name is
+ * `<archivio>-AAAAMMGG-hhmmss` (UTC). */
+export async function historyArchiveBackup(): Promise<HistoryArchiveBackup> {
+  const dto = versioned(await exchange("history_archive_backup", { schemaVersion: 1 }), ["schemaVersion", "backup", "rejection"]);
+  const backup = nullable(dto.backup, item => {
+    const backup = versioned(item, ["schemaVersion", "name", "storage_format"]);
+    if (typeof backup.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}-\d{8}-\d{6}$/.test(backup.name)) invalid();
+    return { schemaVersion: 1 as const, name: backup.name, storage_format: unsigned(backup.storage_format) };
+  });
+  const rejection = nullable(dto.rejection, item => oneOf(item, BACKUP_REJECTIONS));
+  if (backup !== null && rejection === null) return { schemaVersion: 1, backup, rejection };
+  if (backup === null && rejection !== null) return { schemaVersion: 1, backup, rejection };
+  invalid();
 }
 export async function historyNamespaceParameters(schemaRef: string): Promise<NamespaceParameters> {
   opaque(schemaRef);

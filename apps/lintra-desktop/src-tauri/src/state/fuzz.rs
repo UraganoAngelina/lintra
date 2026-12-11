@@ -407,6 +407,8 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
             "history_archive_create",
             json!({"schemaVersion":1,"name":"cad"}),
         ),
+        // U-OPS-06: no verified archive, so a backup is a state error.
+        ("history_archive_backup", json!({"schemaVersion":1})),
         (
             "history_namespace_parameters",
             json!({"schemaVersion":1,"schema_ref":schema_ref}),
@@ -657,7 +659,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 56, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 57, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

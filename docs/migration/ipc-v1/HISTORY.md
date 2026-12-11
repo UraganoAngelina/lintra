@@ -135,6 +135,7 @@ personali.
 | `history_key_choose` | `{schemaVersion, key_id}` | stato; apre il dialogo del file |
 | `history_archive_choose` | `{schemaVersion}` | stato; apre il dialogo della cartella |
 | `history_archive_create` | `{schemaVersion, name}` | stato; crea l'archivio nella cartella per account |
+| `history_archive_backup` | `{schemaVersion}` | backup verificato dell'archivio corrente (U-OPS-06) |
 | `history_namespace_parameters` | `{schemaVersion, schema_ref}` | parametri del profilo storico |
 | `history_namespace_check` | `{schemaVersion, schema_ref, archive_ref, submission_id, values}` | esito del preflight |
 
@@ -220,6 +221,38 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 - Una creazione rifiutata, come una scelta rifiutata, toglie l'archivio
   corrente e conserva la chiave.
 
+Backup (U-OPS-06, BACKUP-B; decisione dell'autore dell'11 dicembre 2026: il
+backup si fa dall'app, nella card «Chiave e archivio»). Rust copia l'archivio
+verificato con `SQLitePersistenceAdapter::backup` in una cartella nuova di
+`<radice>/backups`, chiamata `<nome>-AAAAMMGG-hhmmss` (UTC; `<nome>` è quello
+della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
+`archivio`). Risposta:
+
+```json
+{"schemaVersion":1,"backup":{"schemaVersion":1,"name":"cad-20261211-142101","storage_format":"3"},"rejection":null}
+{"schemaVersion":1,"backup":null,"rejection":"backup_unverified"}
+```
+
+- La copia è transazionale (`VACUUM INTO` della connessione dell'archivio),
+  mai una copia del file aperto: prende lo stato confermato, anche con un altro
+  processo che scrive.
+- Rust la riapre con la chiave dell'archivio (stessi controlli di «Scegli
+  l'archivio») e ne confronta il contenuto logico con quello dell'archivio letto
+  subito dopo la copia, sotto lo stesso lock (`VACUUM INTO` non può stare in
+  una transazione: una scrittura di un altro processo in quell'istante fa
+  fallire la verifica, non passa inosservata). Se non coincide, `backup_unverified`: la cartella
+  viene rimossa e l'archivio resta com'era.
+- `backup_exists`: c'è già una cartella con quel nome; Rust non scrive sopra.
+  Gli altri motivi sono quelli di archivio elencati sopra.
+- Il renderer riceve solo il nome della cartella, mai un percorso. L'archivio
+  corrente resta scelto in ogni caso.
+- Il backup si apre poi come qualsiasi archivio, con «Scegli l'archivio» e la
+  stessa chiave. Il restore isolato guidato è di U-OPS-08.
+- Lo stesso valore di verifica è la prova che il core chiede prima
+  dell'upgrade irreversibile 1→2 (`upgrade_storage_v1_to_v2`): senza un backup
+  verificato del contenuto attuale l'upgrade si ferma con `BackupRequired` e
+  non scrive nulla.
+
 | Caso | Codice |
 | --- | --- |
 | Campo mancante o in più, tipo sbagliato, testo vuoto, troppo lungo o con controlli, ID ripetuto, più di 32 valori, intero non decimale | `IPC_INVALID_MESSAGE` |
@@ -227,7 +260,8 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 | `history_archive_choose` o `history_archive_create` senza chiave caricata | `IPC_INVALID_STATE` |
 | `history_archive_create` con la radice per account non disponibile (`app_info.account_data` ≠ `ready`) | `IPC_INVALID_STATE` |
 | `history_archive_create` con un nome fuori dalla regola | `IPC_INVALID_MESSAGE` |
-| `history_archive_choose` o `history_archive_create` durante una run storica attiva | `IPC_BUSY` |
+| `history_archive_backup` senza archivio verificato o con la radice per account non disponibile | `IPC_INVALID_STATE` |
+| `history_archive_choose`, `history_archive_create` o `history_archive_backup` durante una run storica attiva | `IPC_BUSY` |
 | `history_key_choose` mentre un export sta scrivendo | `IPC_BUSY` |
 | `schema_ref` o `archive_ref` diversi da quelli correnti | `IPC_STALE_CONTEXT` |
 | Prima di `app_info` o della configurazione | `IPC_INVALID_STATE` |

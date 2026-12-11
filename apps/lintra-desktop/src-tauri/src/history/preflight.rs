@@ -63,6 +63,13 @@ fn archive_name(payload: &Map<String, Value>) -> Result<String, ErrorCode> {
         .get("name")
         .and_then(Value::as_str)
         .ok_or(ErrorCode::InvalidMessage)?;
+    if !plain_name(name) {
+        return Err(ErrorCode::InvalidMessage);
+    }
+    Ok(name.to_owned())
+}
+/// The rule of `archive_name` on any text.
+fn plain_name(name: &str) -> bool {
     let plain = name.len() <= MAX_ARCHIVE_NAME
         && name.starts_with(|c: char| c.is_ascii_alphanumeric())
         && name
@@ -73,10 +80,39 @@ fn archive_name(payload: &Map<String, Value>) -> Result<String, ErrorCode> {
         || (upper.len() == 4
             && (upper.starts_with("COM") || upper.starts_with("LPT"))
             && upper.ends_with(|c: char| ('1'..='9').contains(&c)));
-    if !plain || device {
-        return Err(ErrorCode::InvalidMessage);
-    }
-    Ok(name.to_owned())
+    plain && !device
+}
+
+/// Folder name of a backup taken at `now` (U-OPS-06): the archive's folder
+/// name when it is a plain one (`archivio` otherwise: a folder chosen in the
+/// dialog may carry spaces or personal data), then the UTC date and time to
+/// the second, `<nome>-AAAAMMGG-hhmmss`. Plain on both OSes, never a path.
+fn backup_name(archive: &std::path::Path, now: std::time::SystemTime) -> String {
+    let base = archive
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|n| plain_name(n))
+        .unwrap_or("archivio");
+    let seconds = now
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    // Civil date from days since 1970-01-01 (H. Hinnant's algorithm).
+    let days = (seconds / 86_400) as i64 + 719_468;
+    let era = days.div_euclid(146_097);
+    let doe = days - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let time = seconds % 86_400;
+    format!(
+        "{base}-{year:04}{month:02}{day:02}-{:02}{:02}{:02}",
+        time / 3_600,
+        time / 60 % 60,
+        time % 60
+    )
 }
 
 pub(super) fn text(payload: &Map<String, Value>, name: &str) -> Result<String, ErrorCode> {
@@ -119,6 +155,8 @@ pub(crate) enum PreflightRequest {
     CreateArchive {
         name: String,
     },
+    /// BACKUP-B (U-OPS-06): back up the verified archive.
+    BackupArchive,
     Parameters {
         schema_ref: String,
     },
@@ -152,6 +190,10 @@ impl PreflightRequest {
                 Ok(Self::CreateArchive {
                     name: archive_name(payload)?,
                 })
+            }
+            "history_archive_backup" => {
+                fields(payload, &[])?;
+                Ok(Self::BackupArchive)
             }
             "history_namespace_parameters" => {
                 fields(payload, &["schema_ref"])?;
@@ -264,6 +306,8 @@ pub(crate) struct Preflight {
     /// `archives` of the per-account root, where new archives go (U-OPS-03);
     /// `None` when the root is not provisioned.
     archives: Option<PathBuf>,
+    /// `backups` of the per-account root, where backups go (U-OPS-06).
+    backups: Option<PathBuf>,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
@@ -319,6 +363,9 @@ pub(super) fn preflight_reason(
 impl Preflight {
     pub(crate) fn set_archives(&mut self, archives: PathBuf) {
         self.archives = Some(archives);
+    }
+    pub(crate) fn set_backups(&mut self, backups: PathBuf) {
+        self.backups = Some(backups);
     }
 
     /// Hold `repository`, opened or created at `root` with the current key,
@@ -578,6 +625,36 @@ impl Preflight {
                         self.snapshot(None)
                     }
                     Err(reason) => self.snapshot(Some(reason)),
+                }
+            }
+            PreflightRequest::BackupArchive => {
+                // The key held is the one that verified this archive (an
+                // archive is dropped on any new key choice).
+                let (Some(key), Some(archive)) = (&self.key, &self.archive) else {
+                    return Err(ErrorCode::InvalidState);
+                };
+                let backups = self.backups.as_ref().ok_or(ErrorCode::InvalidState)?;
+                let name = backup_name(&archive.root, std::time::SystemTime::now());
+                // shortcut: synchronous on the IPC thread like `open` and
+                // `create`; a very large archive freezes the window until the
+                // copy is verified. Move to a backend job if archives grow.
+                let answer = archive.repository.backup(
+                    &backups.join(&name),
+                    Some(&key.key_id),
+                    &key.provider,
+                );
+                match answer {
+                    Ok(backup) => json!({"schemaVersion":1,"backup":{"schemaVersion":1,
+                        "name":name,"storage_format":backup.format_version().to_string()},
+                        "rejection":null}),
+                    Err(error) => {
+                        let reason = match error {
+                            PersistenceError::BackupUnverified => "backup_unverified",
+                            PersistenceError::StorageAlreadyExists => "backup_exists",
+                            other => storage_reason(&other)?,
+                        };
+                        json!({"schemaVersion":1,"backup":null,"rejection":reason})
+                    }
                 }
             }
             PreflightRequest::Parameters { schema_ref } => {
@@ -1061,6 +1138,127 @@ mod tests {
             );
             assert!(fs::read_dir(&open).unwrap().next().is_none());
         }
+    }
+
+    /// U-OPS-06: a backup folder name is plain and dated; a folder name that
+    /// is not plain (spaces, personal data) is never copied into it.
+    #[test]
+    fn backup_names_are_plain_and_dated_in_utc() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let at = |seconds| UNIX_EPOCH + Duration::from_secs(seconds);
+        let path = std::path::Path::new;
+        assert_eq!(
+            backup_name(path("/x/cad"), at(1_709_251_199)),
+            "cad-20240229-235959"
+        );
+        assert_eq!(
+            backup_name(path("/x/cad"), at(951_868_800)),
+            "cad-20000301-000000"
+        );
+        assert_eq!(
+            backup_name(path("/x/Dati Rossi"), at(0)),
+            "archivio-19700101-000000"
+        );
+        assert_eq!(
+            backup_name(path("/x/NUL"), at(0)),
+            "archivio-19700101-000000"
+        );
+        assert_eq!(backup_name(path("/"), at(0)), "archivio-19700101-000000");
+    }
+
+    /// U-OPS-06 BACKUP-B: the verified archive, with the key that verified
+    /// it, backed up only into the account's `backups`; the copy reopens with
+    /// that key, the archive stays current, nothing is written over.
+    #[test]
+    fn a_backup_of_the_verified_archive_goes_only_to_the_account_backups() {
+        let files = files();
+        let backup = |slot: &mut Preflight| {
+            let picks = Picks {
+                key: None,
+                archive: None,
+            };
+            let bytes = slot.dispatch(PreflightRequest::BackupArchive, "t", &picks, None, &[])?;
+            Ok::<Value, ErrorCode>(
+                serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone(),
+            )
+        };
+        assert!(matches!(
+            decode("history_archive_backup", json!({"schemaVersion":1})),
+            Ok(PreflightRequest::BackupArchive)
+        ));
+        assert_eq!(
+            decode(
+                "history_archive_backup",
+                json!({"schemaVersion":1,"name":"x"})
+            )
+            .err(),
+            Some(ErrorCode::InvalidMessage)
+        );
+        let folder = files.dir.path().join("backups");
+        let held = lintra::PrivateDirectory::provision(&folder).unwrap();
+        let mut slot = Preflight::default();
+        slot.set_backups(held.path().to_owned());
+        // No key, then no archive: nothing.
+        assert_eq!(backup(&mut slot).err(), Some(ErrorCode::InvalidState));
+        key(&mut slot, KEY_ID, Some(files.key.clone()));
+        assert_eq!(backup(&mut slot).err(), Some(ErrorCode::InvalidState));
+        // No account folder: nothing.
+        let mut unprovisioned = Preflight::default();
+        key(&mut unprovisioned, KEY_ID, Some(files.key.clone()));
+        archive(&mut unprovisioned, Some(files.archive.clone())).unwrap();
+        assert_eq!(
+            backup(&mut unprovisioned).err(),
+            Some(ErrorCode::InvalidState)
+        );
+        assert!(fs::read_dir(&folder).unwrap().next().is_none());
+        let verified = archive(&mut slot, Some(files.archive.clone())).unwrap();
+        let reference = verified["archive"]["archive_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let made = backup(&mut slot).unwrap();
+        assert_eq!(made["rejection"], Value::Null);
+        assert_eq!(made["backup"]["schemaVersion"], 1);
+        assert_eq!(
+            made["backup"]["storage_format"],
+            verified["archive"]["storage_format"]
+        );
+        let name = made["backup"]["name"].as_str().unwrap();
+        assert!(name.starts_with("archive-") && name.len() == "archive-AAAAMMGG-hhmmss".len());
+        let provider = FilePersistenceKeyProvider::load(KEY_ID, &files.key).unwrap();
+        SQLitePersistenceAdapter::open(&folder.join(name), Some(KEY_ID), &provider).unwrap();
+        assert!(slot.is_current(&reference));
+        // Never over an existing folder: the names of the next seconds are
+        // taken, so the next backup is refused and they stay empty.
+        let now = std::time::SystemTime::now();
+        let taken: Vec<_> = (0..5)
+            .map(|s| {
+                folder.join(backup_name(
+                    &files.archive,
+                    now + std::time::Duration::from_secs(s),
+                ))
+            })
+            .filter(|p| !p.exists())
+            .collect();
+        for path in &taken {
+            fs::create_dir(path).unwrap();
+        }
+        let again = backup(&mut slot).unwrap();
+        assert_eq!(again["rejection"], "backup_exists");
+        assert_eq!(again["backup"], Value::Null);
+        assert!(
+            taken
+                .iter()
+                .all(|p| fs::read_dir(p).unwrap().next().is_none())
+        );
+        assert!(slot.is_current(&reference));
+        // The backup is an archive the same key opens from «Scegli l'archivio».
+        let chosen = archive(&mut slot, Some(folder.join(name))).unwrap();
+        assert_eq!(chosen["rejection"], Value::Null);
+        assert_eq!(
+            chosen["archive"]["storage_format"],
+            verified["archive"]["storage_format"]
+        );
     }
 
     #[test]

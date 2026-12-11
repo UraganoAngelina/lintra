@@ -45,8 +45,11 @@ Per trasferire o dismettere un archivio locale:
    originale e le revisioni attese. Il solo successo di key-confirmation non
    dimostra che la copia sia completa o aggiornata.
 
-BACKUP-B verificato prima di upgrade persistenti irreversibili e restore
-isolato restano requisiti delle task U-OPS-06/08. L'uninstaller Windows deve
+BACKUP-B (U-OPS-06): nell'app, «Crea un backup» nella card «Chiave e
+archivio» scrive una copia verificata dell'archivio scelto nella cartella
+`backups` dei dati dell'account; i backup restano finché l'operatore non li
+rimuove. L'upgrade irreversibile 1→2 del core si ferma senza un backup
+verificato del contenuto attuale. Il restore isolato guidato resta di U-OPS-08. L'uninstaller Windows deve
 conservare database e report; questa guida non ne anticipa la qualifica.
 
 ## Report, export e temporanei

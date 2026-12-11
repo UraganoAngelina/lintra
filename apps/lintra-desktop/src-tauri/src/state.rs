@@ -363,6 +363,7 @@ impl AppState {
                 | "history_key_choose"
                 | "history_archive_choose"
                 | "history_archive_create"
+                | "history_archive_backup"
                 | "history_namespace_parameters"
                 | "history_namespace_check"
         ) {
@@ -819,6 +820,18 @@ mod tests {
                 "history_archive_create",
                 json!({"schemaVersion":1,"name":"cad"})
             ),
+            "IPC_INVALID_STATE"
+        );
+        // U-OPS-06: a backup needs a verified archive.
+        assert_eq!(
+            code(
+                "history_archive_backup",
+                json!({"schemaVersion":1,"name":"x"})
+            ),
+            "IPC_INVALID_MESSAGE"
+        );
+        assert_eq!(
+            code("history_archive_backup", empty.clone()),
             "IPC_INVALID_STATE"
         );
         for operation in ["history_archive_open", "history_key_load"] {

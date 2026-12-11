@@ -57,6 +57,18 @@ test("a new archive is offered only with a key and a plain name", () => {
   assert.equal(archiveNameProblem(""), null);
 });
 
+// U-OPS-06: «Crea un backup» only on the verified archive, never during a run.
+test("a backup is offered only for the verified archive", () => {
+  const button = html => html.match(/<button\b[^>]*>Crea un backup<\/button>/)[0];
+  const html = render({});
+  assert.match(button(html), /aria-disabled="false"/);
+  assert.match(button(html), /aria-describedby="history-backup-note"/);
+  assert.match(html, /id="history-backup-note"[^>]*>Copia verificata dell’archivio scelto/);
+  assert.match(button(render({ archive: { ...base.archive, archive: null } })), /aria-disabled="true"/);
+  assert.match(button(render({ archive: null })), /aria-disabled="true"/);
+  assert.match(button(render({ pending: true })), /aria-disabled="true"/);
+});
+
 test("the reference policy has no default and gates the start", () => {
   assert.equal(INITIAL_HISTORY.policy, null);
   const html = render({});

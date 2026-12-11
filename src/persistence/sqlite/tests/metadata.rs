@@ -31,6 +31,15 @@ fn legacy_namespace() -> PersistenceNamespace {
 fn legacy_open(root: &Path) -> SQLitePersistenceAdapter {
     SQLitePersistenceAdapter::open(root, Some("legacy-fixture-key"), &LegacyProvider).unwrap()
 }
+/// BACKUP-B: the verified backup an upgrade requires, next to the archive.
+fn legacy_backup(repo: &SQLitePersistenceAdapter, root: &Path, name: &str) -> VerifiedBackup {
+    repo.backup(
+        &root.with_file_name(name),
+        Some("legacy-fixture-key"),
+        &LegacyProvider,
+    )
+    .unwrap()
+}
 fn seed_legacy(root: &Path) {
     let raw = fixture();
     let guarded = security::root(root, true).unwrap();
@@ -133,19 +142,21 @@ fn legacy_signed_metadata_stays_readable_and_upgrade_is_explicit_atomic_and_idem
     assert_eq!(repo.load_current_snapshot(&ns).unwrap(), Some(old.clone()));
     // A real second SQLite connection holds the writer reservation. Upgrade must
     // fail without altering the format or any historical byte.
+    let proof = legacy_backup(&repo, &root, "backup");
     let mut blocker = Connection::open(root.join("lintra.db")).unwrap();
     let held = blocker
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
     assert_eq!(
-        repo.upgrade_storage_v1_to_v2().unwrap_err(),
+        repo.upgrade_storage_v1_to_v2(&proof).unwrap_err(),
         PersistenceError::StorageBusy
     );
     assert_eq!(repo.settings().unwrap().format_version, 1);
     drop(held);
     drop(blocker);
-    repo.upgrade_storage_v1_to_v2().unwrap();
-    repo.upgrade_storage_v1_to_v2().unwrap();
+    repo.upgrade_storage_v1_to_v2(&proof).unwrap();
+    // Idempotent: already v2, nothing to back up against.
+    repo.upgrade_storage_v1_to_v2(&proof).unwrap();
     assert_eq!(repo.settings().unwrap().format_version, 2);
     assert_eq!(legacy_blobs(&repo), blobs);
     assert_eq!(
@@ -179,12 +190,13 @@ fn metadata_restart_worker() {
     let root = PathBuf::from(std::env::var_os("LINTRA_METADATA_TEST_ROOT").unwrap());
     let repo = legacy_open(&root);
     if let Ok(mode) = std::env::var("LINTRA_METADATA_UPGRADE_CRASH") {
+        let proof = legacy_backup(&repo, &root, "backup");
         *repo.inner.fault.lock().unwrap() = Some(if mode == "during" {
             TestFault::DuringExit
         } else {
             TestFault::AfterExit
         });
-        repo.upgrade_storage_v1_to_v2().unwrap();
+        repo.upgrade_storage_v1_to_v2(&proof).unwrap();
         panic!("crash hook did not execute");
     }
     let current = repo
@@ -233,7 +245,8 @@ fn consent_is_authenticated_and_tampering_never_turns_into_valid_metadata() {
     let root = parent.path().join("archive");
     seed_legacy(&root);
     let repo = legacy_open(&root);
-    repo.upgrade_storage_v1_to_v2().unwrap();
+    repo.upgrade_storage_v1_to_v2(&legacy_backup(&repo, &root, "backup"))
+        .unwrap();
     let candidate = next(&repo);
     publish(&repo, &candidate).unwrap();
     let mut source = serde_json::to_value(candidate.source()).unwrap();
@@ -271,7 +284,8 @@ fn upgrade_preserves_all_identity_payloads_indices_and_generations() {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .unwrap();
-    repo.upgrade_storage_v1_to_v2().unwrap();
+    let proof = super::backup(&repo, &root.with_file_name("backup"));
+    repo.upgrade_storage_v1_to_v2(&proof).unwrap();
     let after: (Vec<u8>, Vec<u8>, Vec<u8>) = repo
         .lock()
         .unwrap()
@@ -305,11 +319,12 @@ fn upgrade_failure_before_commit_rolls_back_and_lost_ack_is_not_false_rollback()
         seed_legacy(&root);
         let repo = legacy_open(&root);
         let old = legacy_blobs(&repo);
+        let proof = legacy_backup(&repo, &root, "backup");
         let published = matches!(fault, TestFault::AfterLost);
         let before = matches!(fault, TestFault::Before);
         *repo.inner.fault.lock().unwrap() = Some(fault);
         assert_eq!(
-            repo.upgrade_storage_v1_to_v2().unwrap_err(),
+            repo.upgrade_storage_v1_to_v2(&proof).unwrap_err(),
             if before {
                 PersistenceError::StorageUnavailable
             } else {

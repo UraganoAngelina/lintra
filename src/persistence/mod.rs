@@ -110,6 +110,12 @@ pub enum PersistenceError {
         required: i64,
     },
     StorageUpgradeOutcomeUnknown,
+    /// BACKUP-B (U-OPS-06): an irreversible upgrade without a verified backup
+    /// of the archive's exact current content.
+    BackupRequired,
+    /// BACKUP-B: the copy did not reopen with the key or does not hold the
+    /// archive's content; it was removed and nothing else changed.
+    BackupUnverified,
     UnrecognizedStorage,
     CorruptStorage,
     UnsafeStorageLocation,
@@ -141,6 +147,8 @@ impl fmt::Display for PersistenceError {
             Self::StorageUpgradeOutcomeUnknown => {
                 "storage upgrade outcome requires reopening and verification"
             }
+            Self::BackupRequired => "a verified backup of the current archive is required first",
+            Self::BackupUnverified => "the archive backup could not be verified and was removed",
             Self::UnrecognizedStorage => "unrecognized local persistence storage",
             Self::CorruptStorage => "local persistence storage is corrupt or inconsistent",
             Self::UnsafeStorageLocation => {
@@ -469,4 +477,4 @@ pub enum CommitResolution {
 }
 
 mod sqlite;
-pub use sqlite::{SQLitePersistenceAdapter, SQLiteStorageSettings};
+pub use sqlite::{SQLitePersistenceAdapter, SQLiteStorageSettings, VerifiedBackup};

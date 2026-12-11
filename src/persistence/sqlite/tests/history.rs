@@ -217,7 +217,8 @@ fn legacy_two_is_not_implicitly_upgraded_or_given_fact_coverage() {
         })
     ));
     drop(tx);
-    repo.upgrade_storage_v1_to_v2().unwrap();
+    let proof = super::backup(&repo, &root.with_file_name("backup"));
+    repo.upgrade_storage_v1_to_v2(&proof).unwrap();
     assert_eq!(repo.settings().unwrap().format_version, 2);
     assert_eq!(repo.current_generation(&namespace("A")).unwrap(), None);
 }

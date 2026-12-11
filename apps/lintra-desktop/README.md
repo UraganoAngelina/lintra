@@ -17,7 +17,7 @@ alla volta, avanzamento indeterminato) ed esito; form bloccato durante il run.
 Budget di risorse soft D09: file `resource-budget.json` nella directory di
 configurazione per-utente (vedi `docs/RESOURCE_BUDGETS.md`), avviso con
 Annulla / Procedi comunque deciso in Rust. Dati per account (U-OPS-03):
-all'avvio Rust prepara `Lintra/spool` e `Lintra/archives` nella cartella dati
+all'avvio Rust prepara `Lintra/spool`, `Lintra/archives` e `Lintra/backups` nella cartella dati
 locale dell'account (`%LOCALAPPDATA%` su Windows, `$XDG_DATA_HOME` o
 `~/.local/share` su Linux) con `lintra::PrivateDirectory`: create private se
 mancano, rifiutate e mai riparate se esistono con permessi, proprietario o
@@ -85,7 +85,8 @@ run di U-CAD-05, e al preflight storico (`history_archive_state`,
 `history_namespace_parameters`, `history_namespace_check`, U-CAD-03: chiave e
 archivio scelti in dialoghi nativi, nessun percorso al client; più
 `history_archive_create`, U-OPS-03: un archivio nuovo per nome, solo nella
-cartella per account), e alle origini C1 e al consenso PROCEED della run
+cartella per account; `history_archive_backup`, U-OPS-06: backup verificato
+dell'archivio corrente in `backups`, BACKUP-B), e alle origini C1 e al consenso PROCEED della run
 successiva (`history_origins_page`, `history_origin_attest`,
 `history_origin_withdraw`, `history_omissions_state`,
 `history_omissions_consent`, U-CAD-04: eventi citati per riferimento opaco e

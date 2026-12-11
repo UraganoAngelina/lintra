@@ -46,7 +46,7 @@ export function applyTheme(root: { dataset: DOMStringMap }, preference: ThemePre
  * reports it (U-OPS-03). Lintra never repairs it, so the text says what it
  * does not do rather than promise a fix. */
 export const ACCOUNT_DATA_TEXT = {
-  unsafe: "La cartella Lintra nei dati locali del tuo account ha permessi o proprietario non sicuri, oppure passa per un collegamento. Lintra non la modifica: finché non torna privata non avvia analisi, diff delle revisioni né nuovi archivi.",
-  filesystem: "La cartella Lintra nei dati locali del tuo account è su un file system non supportato: Lintra non avvia analisi, diff delle revisioni né nuovi archivi.",
-  unavailable: "Lintra non ha potuto preparare la cartella Lintra nei dati locali del tuo account: non avvia analisi, diff delle revisioni né nuovi archivi.",
+  unsafe: "La cartella Lintra nei dati locali del tuo account ha permessi o proprietario non sicuri, oppure passa per un collegamento. Lintra non la modifica: finché non torna privata non avvia analisi, diff delle revisioni, nuovi archivi né backup.",
+  filesystem: "La cartella Lintra nei dati locali del tuo account è su un file system non supportato: Lintra non avvia analisi, diff delle revisioni, nuovi archivi né backup.",
+  unavailable: "Lintra non ha potuto preparare la cartella Lintra nei dati locali del tuo account: non avvia analisi, diff delle revisioni, nuovi archivi né backup.",
 } as const;

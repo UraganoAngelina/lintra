@@ -7,12 +7,14 @@
 //! - `spool`: run spools, historical audit spools and the XLSX temporaries
 //!   that live in a report's spool, instead of the system temporary
 //!   directory;
-//! - `archives`: where the app creates new historical archives.
+//! - `archives`: where the app creates new historical archives;
+//! - `backups`: where the app writes verified archive backups (U-OPS-06,
+//!   BACKUP-B), one new folder each.
 //!
-//! Both are `PrivateDirectory`s of the core: created owner-only when absent,
+//! All are `PrivateDirectory`s of the core: created owner-only when absent,
 //! verified and never repaired when present, kept for the life of the
-//! process. When either cannot be provisioned the app reports why
-//! (`app_info.account_data`) and starts no run, diff or archive creation:
+//! process. When one cannot be provisioned the app reports why
+//! (`app_info.account_data`) and starts no run, diff, archive creation or backup:
 //! it never falls back to the shared system temporary directory.
 //!
 //! The root itself is not a private directory on Windows: `config` and
@@ -29,10 +31,11 @@ use std::path::Path;
 pub(crate) struct AccountData {
     spool: PrivateDirectory,
     archives: PrivateDirectory,
+    backups: PrivateDirectory,
 }
 
 impl AccountData {
-    /// Provision `<local_data>/Lintra/{spool,archives}`; the error is the
+    /// Provision `<local_data>/Lintra/{spool,archives,backups}`; the error is the
     /// `app_info.account_data` value the renderer shows.
     pub(crate) fn provision(local_data: &Path) -> Result<Self, &'static str> {
         let root = local_data.join("Lintra");
@@ -43,6 +46,7 @@ impl AccountData {
         Ok(Self {
             spool: private("spool")?,
             archives: private("archives")?,
+            backups: private("backups")?,
         })
     }
     pub(crate) fn spool(&self) -> &Path {
@@ -50,6 +54,9 @@ impl AccountData {
     }
     pub(crate) fn archives(&self) -> &Path {
         self.archives.path()
+    }
+    pub(crate) fn backups(&self) -> &Path {
+        self.backups.path()
     }
 }
 
@@ -110,6 +117,7 @@ mod tests {
         let root = local.path().join("Lintra");
         assert_eq!(account.spool(), root.join("spool"));
         assert_eq!(account.archives(), root.join("archives"));
+        assert_eq!(account.backups(), root.join("backups"));
         std::fs::write(root.join("spool").join("leftover"), b"synthetic").unwrap();
         drop(account);
         // Continuity: a second start finds the same directories and contents.
@@ -122,6 +130,7 @@ mod tests {
             assert_eq!(mode(&root), 0o700);
             assert_eq!(mode(again.spool()), 0o700);
             assert_eq!(mode(again.archives()), 0o700);
+            assert_eq!(mode(again.backups()), 0o700);
         }
     }
 

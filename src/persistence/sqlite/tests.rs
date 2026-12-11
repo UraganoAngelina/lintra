@@ -17,8 +17,23 @@ pub(super) enum TestFault {
     AfterLost,
     AfterExit,
     PauseBeforeCommit,
+    /// BACKUP-B: alter the copy after `VACUUM INTO`, before verification.
+    TamperBackup,
 }
 impl SQLitePersistenceAdapter {
+    /// A change `open` accepts (structure, audit and keys intact) but the
+    /// content digest does not.
+    pub(super) fn tamper_backup(&self, copy: &str) {
+        if matches!(
+            self.inner.fault.lock().unwrap().take(),
+            Some(TestFault::TamperBackup)
+        ) {
+            Connection::open(copy)
+                .unwrap()
+                .execute("INSERT INTO namespaces VALUES(x'00',1)", [])
+                .unwrap();
+        }
+    }
     pub(super) fn configure_commit_fault(&self, c: &mut Connection) {
         let mut fault = self.inner.fault.lock().unwrap();
         match fault.as_ref() {
@@ -188,6 +203,11 @@ fn parent() -> tempfile::TempDir {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/sqlite-tests");
     fs::create_dir_all(&base).unwrap();
     tempfile::tempdir_in(base).unwrap()
+}
+/// BACKUP-B: a verified backup of `repo` at `path`, with the synthetic key.
+fn backup(repo: &SQLitePersistenceAdapter, path: &Path) -> VerifiedBackup {
+    repo.backup(path, Some("synthetic-key"), &Provider(0xaa))
+        .unwrap()
 }
 fn create(path: &Path) -> SQLitePersistenceAdapter {
     SQLitePersistenceAdapter::create(path, Some("synthetic-key"), &Provider(0xaa)).unwrap()
@@ -1180,6 +1200,186 @@ fn busy_at_commit_is_unknown_until_a_fresh_connection_resolves_the_candidate() {
     publish(&repo, &candidate).unwrap();
     drop(repo);
     assert_eq!(resolve_finished_contender(&root, &candidate), 0);
+}
+
+/// U-OPS-06 BACKUP-B: a backup is a consistent copy (never the uncommitted
+/// work of a concurrent writer), private, reopened with the key and equal to
+/// the archive; it never goes over an existing folder.
+#[test]
+fn a_backup_is_consistent_private_verified_and_never_overwritten() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    let first = snapshot(
+        &repo,
+        "A",
+        1,
+        "backup-one",
+        vec![row(repo.protector(), "A", 1, "A")],
+    );
+    publish(&repo, &first).unwrap();
+    // Another connection is writing, not yet committed: the backup reads the
+    // committed state, as SQLite readers do, and is not blocked by it.
+    let mut writer = Connection::open(root.join("lintra.db")).unwrap();
+    let pending = writer
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    pending
+        .execute("INSERT INTO namespaces VALUES(x'00',1)", [])
+        .unwrap();
+    let copy = dir.path().join("backup");
+    let proof = backup(&repo, &copy);
+    assert_eq!(proof.format_version(), 3);
+    assert_eq!(
+        format!("{proof:?}"),
+        "VerifiedBackup { format_version: 3, .. }"
+    );
+    drop(pending);
+    drop(writer);
+    let restored = open(&copy);
+    assert_eq!(
+        restored.load_current_snapshot(&namespace("A")).unwrap(),
+        Some(first)
+    );
+    let namespaces: i64 = restored
+        .lock()
+        .unwrap()
+        .query_row("SELECT count(*) FROM namespaces", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(namespaces, 1);
+    assert_eq!(fs::read_dir(&copy).unwrap().count(), 1);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o7777;
+        assert_eq!(mode(&copy), 0o700);
+        assert_eq!(mode(&copy.join("lintra.db")), 0o600);
+    }
+    drop(restored);
+    // Never over an existing folder, even an empty one: both are left as found.
+    let before = fs::read(copy.join("lintra.db")).unwrap();
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::StorageAlreadyExists
+    );
+    assert_eq!(fs::read(copy.join("lintra.db")).unwrap(), before);
+    let empty = dir.path().join("empty");
+    fs::create_dir(&empty).unwrap();
+    assert_eq!(
+        repo.backup(&empty, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::StorageAlreadyExists
+    );
+    assert!(empty.exists());
+    assert_eq!(
+        repo.backup(
+            Path::new("relative/backup"),
+            Some("synthetic-key"),
+            &Provider(0xaa)
+        )
+        .unwrap_err(),
+        PersistenceError::UnsafeStorageLocation
+    );
+}
+
+/// BACKUP-B: a copy that does not reopen with the given key is unverified;
+/// it is removed and the archive is untouched. No proof, no upgrade.
+#[test]
+fn an_unverified_backup_is_removed_and_leaves_the_archive_as_it_was() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(
+        &repo,
+        &snapshot(
+            &repo,
+            "A",
+            1,
+            "backup-one",
+            vec![row(repo.protector(), "A", 1, "A")],
+        ),
+    )
+    .unwrap();
+    let before = fs::read(root.join("lintra.db")).unwrap();
+    let copy = dir.path().join("backup");
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xbb))
+            .unwrap_err(),
+        PersistenceError::BackupUnverified
+    );
+    assert!(!copy.exists());
+    assert_eq!(fs::read(root.join("lintra.db")).unwrap(), before);
+    // A copy that reopens but differs from the archive is unverified too.
+    *repo.inner.fault.lock().unwrap() = Some(TestFault::TamperBackup);
+    assert_eq!(
+        repo.backup(&copy, Some("synthetic-key"), &Provider(0xaa))
+            .unwrap_err(),
+        PersistenceError::BackupUnverified
+    );
+    assert!(!copy.exists());
+    assert_eq!(fs::read(root.join("lintra.db")).unwrap(), before);
+    backup(&repo, &copy);
+}
+
+/// BACKUP-B: the irreversible v1 -> v2 upgrade runs only against a verified
+/// backup of the exact current content; otherwise it stops with nothing
+/// written.
+#[test]
+fn an_upgrade_needs_a_backup_of_the_current_content() {
+    let dir = parent();
+    let legacy = |name: &str| {
+        let root = dir.path().join(name);
+        let repo = create(&root);
+        repo.lock()
+            .unwrap()
+            .pragma_update(None, "user_version", 1)
+            .unwrap();
+        repo
+    };
+    let repo = legacy("archive");
+    let other = legacy("other");
+    publish(
+        &other,
+        &snapshot(
+            &other,
+            "B",
+            1,
+            "other-one",
+            vec![row(other.protector(), "B", 1, "B")],
+        ),
+    )
+    .unwrap();
+    // A backup of different content proves nothing about this archive.
+    let foreign = backup(&other, &dir.path().join("other-backup"));
+    assert_eq!(
+        repo.upgrade_storage_v1_to_v2(&foreign).unwrap_err(),
+        PersistenceError::BackupRequired
+    );
+    assert_eq!(repo.settings().unwrap().format_version, 1);
+    // A backup taken before a later write is stale.
+    let stale = backup(&repo, &dir.path().join("stale"));
+    assert_eq!(stale.format_version(), 1);
+    repo.lock()
+        .unwrap()
+        .execute("INSERT INTO namespaces VALUES(x'00',1)", [])
+        .unwrap();
+    assert_eq!(
+        repo.upgrade_storage_v1_to_v2(&stale).unwrap_err(),
+        PersistenceError::BackupRequired
+    );
+    assert_eq!(repo.settings().unwrap().format_version, 1);
+    let fresh = backup(&repo, &dir.path().join("fresh"));
+    repo.upgrade_storage_v1_to_v2(&fresh).unwrap();
+    assert_eq!(repo.settings().unwrap().format_version, 2);
+    // The backup keeps the format it was taken at.
+    assert_eq!(
+        open(&dir.path().join("fresh"))
+            .settings()
+            .unwrap()
+            .format_version,
+        1
+    );
 }
 
 /// U-OPS-03 R1-01: the container of private directories is refused, and left

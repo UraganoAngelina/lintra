@@ -15,7 +15,8 @@ Le versioni fisiche SQLite sono distinte da schema normative, HMAC e DTO pubblic
 Il numero3 deriva dal registro/codice effettivo1/2 e dalla ricerca di versioni già
 assegnate, non dalla versione dello schema clinico. Gli archivi1/2 rimangono leggibili
 nei loro modi precedenti; writer di fatti deve rifiutarli prima di una mutazione.
-L'operazione esistente upgrade_storage_v1_to_v2 continua a significare solo1→2.
+L'operazione esistente upgrade_storage_v1_to_v2 continua a significare solo1→2;
+da U-OPS-06 richiede la prova di un backup verificato del contenuto attuale (BACKUP-B).
 Non esiste qui un'autorizzazione a migrare archivi approvati o rigenerare fatti.
 Nessuna versione diventa qualificata per sola presenza in questa tabella.
 

@@ -1872,6 +1872,7 @@ impl Configuration {
             crate::history::preflight::PreflightRequest::ChooseKey { .. }
                 | crate::history::preflight::PreflightRequest::ChooseArchive
                 | crate::history::preflight::PreflightRequest::CreateArchive { .. }
+                | crate::history::preflight::PreflightRequest::BackupArchive
         ) && self.history_run.as_ref().is_some_and(|r| r.active())
         {
             return Err(ErrorCode::Busy);
@@ -2199,7 +2200,8 @@ impl Configuration {
         self
     }
     /// Per-account data root (U-OPS-03): spools of runs and diffs go to its
-    /// `spool`, new archives to its `archives`. `None` (root not provisioned)
+    /// `spool`, new archives to its `archives`, backups to its `backups`
+    /// (U-OPS-06). `None` (root not provisioned)
     /// leaves them unset, and no run, diff or archive creation starts.
     pub(crate) fn with_account(mut self, account: Option<&crate::account::AccountData>) -> Self {
         if let Some(account) = account {
@@ -2207,6 +2209,8 @@ impl Configuration {
             self.history_reads.spool_root = Some(account.spool().to_owned());
             self.history_preflight
                 .set_archives(account.archives().to_owned());
+            self.history_preflight
+                .set_backups(account.backups().to_owned());
         }
         self
     }

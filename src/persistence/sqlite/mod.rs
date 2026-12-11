@@ -334,7 +334,16 @@ impl SQLitePersistenceAdapter {
     /// Explicit, non-destructive capability upgrade. Open never calls this.
     /// Close older application instances before updating this local archive.
     /// No source, signature, snapshot, generation or index is rewritten.
-    pub fn upgrade_storage_v1_to_v2(&self) -> Result<(), PersistenceError> {
+    ///
+    /// Irreversible for older application versions, which cannot read v2:
+    /// BACKUP-B (U-OPS-06, D07) requires `backup`, a verified backup taken
+    /// from this archive's exact current content. Under the exclusive lock,
+    /// the content is digested again; any change since the backup (or a
+    /// backup of other content) is `BackupRequired` and nothing is written.
+    pub fn upgrade_storage_v1_to_v2(
+        &self,
+        backup: &VerifiedBackup,
+    ) -> Result<(), PersistenceError> {
         let mut c = self.lock()?;
         if storage_version(&c)? >= 2 {
             return Ok(());
@@ -346,6 +355,9 @@ impl SQLitePersistenceAdapter {
             .map_err(sql)?;
         // Another compatible process may have upgraded before this lock.
         if storage_version(&tx)? == 1 {
+            if digest(&tx)? != backup.digest {
+                return Err(PersistenceError::BackupRequired);
+            }
             // This explicit operation remains exactly v1 -> v2. It does not
             // create fact tables, reinterpret history or upgrade to v3.
             tx.pragma_update(None, "user_version", 2).map_err(sql)?;
@@ -367,11 +379,179 @@ impl SQLitePersistenceAdapter {
         }
         Ok(())
     }
+    /// BACKUP-B (U-OPS-06, D07): a manual, consistent and verified backup of
+    /// this archive into `destination`, a folder that must not exist yet.
+    ///
+    /// - Consistent: `VACUUM INTO` writes a transactionally consistent
+    ///   snapshot read through this connection, never a copy of the open
+    ///   database file. It runs under this adapter's lock, so no write of
+    ///   this instance interleaves.
+    /// - Private: the folder is created as an archive root (0700 or a
+    ///   protected DACL) and `lintra.db` as an empty owner-only file before
+    ///   SQLite fills it; the file is synced to disk before verification.
+    /// - Verified: the copy is reopened with `open` and the given key (header,
+    ///   version, integrity, protection audit, foreign keys) and its logical
+    ///   content digest must equal this archive's, digested right after the
+    ///   copy under the same lock: a write from another process in between
+    ///   fails the verification instead of passing unnoticed.
+    /// - On any failure after the folder is made, the folder and its files are
+    ///   removed (`BackupUnverified` for a copy that does not verify), so no
+    ///   unverified backup is left looking like a good one. The archive itself
+    ///   is only read.
+    pub fn backup(
+        &self,
+        destination: &Path,
+        key_id: Option<&str>,
+        provider: &dyn PersistenceKeyProvider,
+    ) -> Result<VerifiedBackup, PersistenceError> {
+        match std::fs::symlink_metadata(destination) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Ok(_) => return Err(PersistenceError::StorageAlreadyExists),
+            Err(_) => return Err(PersistenceError::StorageUnavailable),
+        }
+        let result = self.backup_into(destination, key_id, provider);
+        if result.is_err() {
+            // Only what this call made: the folder did not exist before.
+            for name in ["lintra.db", "lintra.db-journal"] {
+                let _ = std::fs::remove_file(destination.join(name));
+            }
+            let _ = std::fs::remove_dir(destination);
+        }
+        result
+    }
+    fn backup_into(
+        &self,
+        destination: &Path,
+        key_id: Option<&str>,
+        provider: &dyn PersistenceKeyProvider,
+    ) -> Result<VerifiedBackup, PersistenceError> {
+        let root = security::root(destination, true)?;
+        let file = security::database(&root.path, true)?;
+        let target = root.path.join("lintra.db");
+        let target = target
+            .to_str()
+            .ok_or(PersistenceError::UnsafeStorageLocation)?;
+        let (source, format_version) = {
+            let c = self.lock()?;
+            c.execute("VACUUM INTO ?1", [target]).map_err(sql)?;
+            #[cfg(test)]
+            self.tamper_backup(target);
+            file.sync_all()
+                .map_err(|_| PersistenceError::StorageUnavailable)?;
+            (digest(&c)?, storage_version(&c)? as u32)
+        };
+        drop(file);
+        drop(root);
+        #[cfg(unix)]
+        File::open(destination)
+            .and_then(|directory| directory.sync_all())
+            .map_err(|_| PersistenceError::StorageUnavailable)?;
+        let copy = Self::open(destination, key_id, provider)
+            .map_err(|_| PersistenceError::BackupUnverified)?;
+        let copied = copy
+            .lock()
+            .and_then(|c| digest(&c))
+            .map_err(|_| PersistenceError::BackupUnverified)?;
+        if copied != source {
+            return Err(PersistenceError::BackupUnverified);
+        }
+        Ok(VerifiedBackup {
+            digest: source,
+            format_version,
+        })
+    }
     /// Read-only access to the configured producer, already checked against the
     /// archive audit. Services still select fields via compiled profiles.
     pub fn protector(&self) -> &IdentityProtector {
         &self.inner.protector
     }
+}
+/// Proof returned only by `SQLitePersistenceAdapter::backup`: a backup of
+/// this content was written, reopened with the key and found identical. The
+/// digest stays private, so the proof cannot be forged or edited; it does
+/// not keep the backup on disk (removing it later is the operator's act).
+#[derive(Clone, PartialEq, Eq)]
+pub struct VerifiedBackup {
+    digest: [u8; 32],
+    format_version: u32,
+}
+impl VerifiedBackup {
+    /// Storage format of the archive (and of its backup) when it was taken.
+    pub fn format_version(&self) -> u32 {
+        self.format_version
+    }
+}
+impl fmt::Debug for VerifiedBackup {
+    // The digest covers protected content: keep it out of diagnostics.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("VerifiedBackup")
+            .field("format_version", &self.format_version)
+            .finish_non_exhaustive()
+    }
+}
+
+/// SHA-256 of an archive's logical content: storage version, every schema
+/// entry, and every row of every table in primary-key order, each value
+/// tagged with its type and length. Two archives with the same digest hold
+/// the same data whatever their page layout (`VACUUM INTO` rewrites pages).
+fn digest(c: &Connection) -> Result<[u8; 32], PersistenceError> {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    let mut put = |tag: u8, bytes: &[u8]| {
+        hash.update([tag]);
+        hash.update((bytes.len() as u64).to_be_bytes());
+        hash.update(bytes);
+    };
+    put(0, &storage_version(c)?.to_be_bytes());
+    let mut tables = Vec::new();
+    {
+        let mut schema = c
+            .prepare(
+                "SELECT type,name,tbl_name,coalesce(sql,'') FROM sqlite_schema \
+                 WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name",
+            )
+            .map_err(sql)?;
+        let mut rows = schema.query([]).map_err(sql)?;
+        while let Some(row) = rows.next().map_err(sql)? {
+            let text = |i| row.get::<_, String>(i).map_err(sql);
+            let (kind, name) = (text(0)?, text(1)?);
+            for value in [&kind, &name, &text(2)?, &text(3)?] {
+                put(1, value.as_bytes());
+            }
+            if kind == "table" {
+                tables.push(name);
+            }
+        }
+    }
+    for table in tables {
+        let quoted = format!("\"{}\"", table.replace('"', "\"\""));
+        let columns = c
+            .prepare(&format!("SELECT * FROM {quoted} LIMIT 0"))
+            .map_err(sql)?
+            .column_count();
+        let order = (1..=columns)
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        let mut statement = c
+            .prepare(&format!("SELECT * FROM {quoted} ORDER BY {order}"))
+            .map_err(sql)?;
+        let mut rows = statement.query([]).map_err(sql)?;
+        while let Some(row) = rows.next().map_err(sql)? {
+            put(2, &[]);
+            for index in 0..columns {
+                use rusqlite::types::ValueRef;
+                match row.get_ref(index).map_err(sql)? {
+                    ValueRef::Null => put(3, &[]),
+                    ValueRef::Integer(v) => put(4, &v.to_be_bytes()),
+                    ValueRef::Real(v) => put(5, &v.to_bits().to_be_bytes()),
+                    ValueRef::Text(v) => put(6, v),
+                    ValueRef::Blob(v) => put(7, v),
+                }
+            }
+        }
+    }
+    Ok(hash.finalize().into())
 }
 fn storage_version(c: &Connection) -> Result<i64, PersistenceError> {
     let version = c

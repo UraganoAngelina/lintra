@@ -54,10 +54,26 @@ Chi possiede la chiave comune può correlare input ipotizzati nello stesso scope
 Tutti i colleghi condividono il rischio di compromissione della chiave; ciascuno
 mantiene il proprio SQLite indipendente. Nessuna sincronizzazione è presente.
 
+## Backup verificato dall'app (BACKUP-B, U-OPS-06)
+
+Nell'app desktop, con chiave e archivio verificati, «Crea un backup» chiede a
+Rust `SQLitePersistenceAdapter::backup`: una copia transazionale (`VACUUM
+INTO` sulla connessione dell'archivio, mai una copia del file aperto) in una
+cartella nuova e privata di `<radice>/backups`, riaperta con la chiave e
+confrontata con il contenuto logico dell'archivio letto subito dopo la copia
+sotto lo stesso lock (SHA-256 su versione, schema e righe di ogni tabella; una
+scrittura di un altro processo in mezzo fa fallire la verifica). Una copia
+che non si riapre o non coincide viene rimossa. Il core non scrive mai sopra
+una cartella esistente. Il valore restituito (`VerifiedBackup`) è la prova che
+`upgrade_storage_v1_to_v2` richiede: senza un backup del contenuto attuale
+l'upgrade si ferma con `BackupRequired` prima di scrivere. Nessuna copia
+automatica, rotazione o pulizia dei backup. La CLI non espone il backup: per
+la CLI vale la procedura seguente.
+
 ## Copia manuale a database chiuso
 
-Non è disponibile un comando prodotto di backup/restore, un servizio di copie
-automatiche o un backup live. La seguente procedura è controllata e offline;
+Non è disponibile un servizio di copie automatiche o un backup live. La
+seguente procedura è controllata e offline;
 la sua qualifica sintetica non sostituisce la futura policy di backup operativo.
 È una procedura per il proprietario/manutentore della distribuzione. La verifica
 completa tramite API richiede il suo tooling controllato: il bundle attuale non
