@@ -59,6 +59,20 @@ pub(super) fn root(path: &Path, create: bool) -> Result<RootGuard, PersistenceEr
         _directory: directory,
     })
 }
+/// U-OPS-03 R1-01: the existing directory that holds private directories.
+/// Whoever may modify it could rename or replace a private child, whatever
+/// the child's own permissions: its owner must be this user or the OS, and
+/// no other account may modify it. Refused, never repaired.
+pub(super) fn container(path: &Path) -> Result<(), PersistenceError> {
+    let meta = fs::symlink_metadata(path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => PersistenceError::StorageUninitialized,
+        _ => PersistenceError::StorageUnavailable,
+    })?;
+    if meta.file_type().is_symlink() || reparse(&meta) || !meta.is_dir() {
+        return Err(bad());
+    }
+    check_container(path, &meta)
+}
 pub(super) fn check_files(root: &Path, create: bool) -> Result<(), PersistenceError> {
     check_files_with_hook(root, create, |_, _| {})
 }
@@ -173,6 +187,18 @@ fn check_ancestor(m: &fs::Metadata) -> Result<(), PersistenceError> {
 fn check_ancestor(_: &fs::Metadata) -> Result<(), PersistenceError> {
     Ok(())
 }
+/// Owned by this user or root, and not writable by group or others (a
+/// sticky bit is no excuse here: the container is not a shared directory).
+#[cfg(unix)]
+fn check_container(_: &Path, m: &fs::Metadata) -> Result<(), PersistenceError> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // SAFETY: geteuid has no arguments or pointer preconditions.
+    let uid = unsafe { libc::geteuid() };
+    if (m.uid() != uid && m.uid() != 0) || m.permissions().mode() & 0o022 != 0 {
+        return Err(bad());
+    }
+    Ok(())
+}
 #[cfg(unix)]
 fn create_directory(p: &Path) -> Result<(), PersistenceError> {
     use std::os::unix::fs::DirBuilderExt;
@@ -229,4 +255,4 @@ fn check_filesystem(_: &Path) -> Result<(), PersistenceError> {
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-use windows::{check_filesystem, check_private, create_directory, open_directory};
+use windows::{check_container, check_filesystem, check_private, create_directory, open_directory};

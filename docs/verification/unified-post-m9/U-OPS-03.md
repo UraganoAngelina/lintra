@@ -124,10 +124,10 @@ root pinned»). La CI Windows l'ha smentito: l'handle è aperto con il solo
 agli handle con accesso ai dati o in cancellazione, quindi omettere
 `FILE_SHARE_DELETE` non blocca nulla. Il test non lo afferma più e la
 documentazione di `PrivateDirectory` dice che la verifica vale al
-provisioning. Per lo spool non è un problema di sicurezza: la cartella
-padre `Lintra` eredita da `%LOCALAPPDATA%` una DACL senza altri account
-standard, quindi può spostarla solo lo stesso account o un amministratore.
-Il commento del core sulla root dell'archivio è **preesistente e non
+provisioning. Che altri account non possano modificare `Lintra` era qui
+un'assunzione non verificata per una cartella già esistente: la review
+round 1 (R1-01) l'ha rilevato e da allora è un controllo (vedi «Rework dopo
+la review round 1»). Il commento del core sulla root dell'archivio è **preesistente e non
 corretto qui** (fuori scope, contratto di persistenza): lo segnalo come
 rilievo per una task del core.
 
@@ -146,6 +146,56 @@ rilievo per una task del core.
 - `spool` di A allargata a Everyone: l'app parte e non la ripara.
 - Sentinella in `archives` di A uguale byte per byte dopo il riavvio.
 - Snapshot `LINTRA-U-OPS-03-PRETEST-20261211` ripristinato alla fine.
+
+## Rework dopo la review round 1
+
+Rapporto `lintra-review-handoffs/U-OPS-03.review-1.md` su `58e2a00`,
+`CHANGES_REQUESTED`. Entrambi i rilievi sono fondati e sono corretti.
+
+**R1-01 (MAJOR), DACL del contenitore `Lintra` non verificata su Windows.**
+Su Windows `check_ancestor` del core non controlla nulla e `create_dir_all`
+accetta un `Lintra` esistente così com'è: chi può modificare il contenitore
+può rinominare o sostituire `spool` e `archives`, qualunque sia la loro
+DACL. Correzione:
+- core, API additiva `PrivateDirectory::verify_container(path)`
+  (`file_security::container`): niente link o reparse point, una directory;
+  - Unix: proprietario l'utente o root, nessun permesso di scrittura per
+    gruppo o altri (il bit sticky non basta: non è una cartella condivisa);
+  - Windows: proprietario l'utente, LocalSystem o Administrators; DACL non
+    nulla; le voci di consenso per chiunque altro possono dare al massimo
+    lettura, elenco e attraversamento (`FILE_GENERIC_READ`,
+    `FILE_GENERIC_EXECUTE`, `GENERIC_READ`, `GENERIC_EXECUTE`); le voci di
+    negazione restano ammesse, ogni altro tipo di voce si rifiuta;
+    CREATOR OWNER è ammesso perché vale solo per ciò che crea chi ha già un
+    diritto controllato qui;
+  - mai riparato. Il confine della root d'archivio e le root già esistenti
+    non cambiano: il controllo vale solo dove lo chiama l'app;
+- `account.rs`: `Lintra` si controlla dopo `create_root` e prima di creare
+  qualunque cartella al suo interno; un rifiuto dà `account_data = unsafe`.
+  L'ACL ereditata da `%LOCALAPPDATA%` (utente, SYSTEM, Administrators) passa
+  invariata, quindi `config` e `webview` di T-MIG-P8-04 restano come sono;
+- test: core `a_container_other_accounts_may_modify_is_refused_and_left_as_found`
+  (Unix 0770, 0707, 01777 rifiutati e lasciati com'erano, 0755 accettato,
+  link rifiutato; Windows: Users con Modifica o con la sola
+  Eliminazione sottocartelle rifiutati, DACL invariata, Users in sola lettura
+  accettato, link rifiutato); desktop
+  `a_root_other_accounts_may_modify_is_refused_and_left_as_found` (Windows:
+  `spool` e `archives` private in un `Lintra` dove Users ha Modifica: `unsafe`,
+  `archives` rimossa non viene ricreata, DACL di `Lintra` invariata; con Users
+  in sola lettura il provisioning riesce) e `a_widened_directory_is_refused…`
+  esteso (Unix 0777, 0770, 01777 lasciati com'erano). I test desktop
+  preparano la cartella dati locale con il core, perché `Lintra` erediti
+  un'ACL privata qualunque cosa conceda lo spazio di lavoro del runner;
+- controllo per mutazione (Linux): con la regola Unix disattivata il test
+  del core fallisce.
+
+**R1-02 (MINOR), avviso troppo ampio.** L'elenco delle revisioni e la
+ricerca di un record non usano lo spool e non sono bloccati. Testo
+dell'avviso, commenti di `AppShell.tsx` e `account.rs` e test Node ora
+dicono «analisi, diff delle revisioni né nuovi archivi», cioè quello che il
+backend rifiuta davvero; il comportamento non cambia.
+
+Verifiche del rework: vedi «Verifiche del round 2».
 
 ## Gate G-OPS1
 
@@ -171,7 +221,10 @@ fino ad allora resta NOT_VERIFIED.
    `filesystem`: la finestra parte, le run no. Lo smoke ufficiale prova
    solo l'avvio, non che la cartella sia pronta.
 5. Su Windows la cartella non è bloccata contro rename o rimozione dello
-   stesso account mentre l'app gira (vedi «Correzione»).
+   stesso account mentre l'app gira (vedi «Correzione»). Il contenitore
+   `Lintra` si controlla una volta, all'avvio; gli antenati sopra
+   `Lintra` (`%LOCALAPPDATA%` e il profilo) restano quelli dell'OS e non
+   si controllano su Windows, come per la root d'archivio.
 6. Nessuna prova GUI della creazione di un archivio né dell'avviso: il
    probe `cad_gui` non le esercita; coperte da test Rust e Node.
 7. Nella VM l'app è stata avviata da sessioni SSH non interattive: lo smoke

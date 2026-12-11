@@ -12,14 +12,16 @@
 //! Both are `PrivateDirectory`s of the core: created owner-only when absent,
 //! verified and never repaired when present, kept for the life of the
 //! process. When either cannot be provisioned the app reports why
-//! (`app_info.account_data`) and starts no run, read or archive creation:
+//! (`app_info.account_data`) and starts no run, diff or archive creation:
 //! it never falls back to the shared system temporary directory.
 //!
 //! The root itself is not a private directory on Windows: `config` and
 //! `webview` (T-MIG-P8-04) already live there with the ACL inherited from
-//! `%LOCALAPPDATA%`, which other standard accounts cannot open. On Unix a
-//! missing root is created 0700, and the core refuses an existing one that
-//! other accounts can write to.
+//! `%LOCALAPPDATA%` (user, System, Administrators). It is checked instead as
+//! the container of the two (`PrivateDirectory::verify_container`, R1-01):
+//! whoever may modify it could rename or replace them, so a root owned by
+//! someone else or modifiable by another account is refused as found. On
+//! Unix a missing root is created 0700.
 use lintra::{PersistenceError, PrivateDirectory};
 use std::path::Path;
 
@@ -35,6 +37,8 @@ impl AccountData {
     pub(crate) fn provision(local_data: &Path) -> Result<Self, &'static str> {
         let root = local_data.join("Lintra");
         create_root(&root).map_err(|_| "unavailable")?;
+        // Before anything is created inside it.
+        PrivateDirectory::verify_container(&root).map_err(reason)?;
         let private = |name: &str| PrivateDirectory::provision(&root.join(name)).map_err(reason);
         Ok(Self {
             spool: private("spool")?,
@@ -78,11 +82,25 @@ mod tests {
     use super::*;
 
     /// A local data directory on the workspace filesystem (the core refuses
-    /// tmpfs), private like an account profile.
-    pub(crate) fn local_data() -> tempfile::TempDir {
+    /// tmpfs), private like an account profile: made by the core, so the
+    /// `Lintra` created inside inherits an ACL of this user and System only
+    /// on Windows, whatever the workspace grants.
+    struct Local {
+        _dir: tempfile::TempDir,
+        path: std::path::PathBuf,
+    }
+    impl Local {
+        fn path(&self) -> &Path {
+            &self.path
+        }
+    }
+    fn local_data() -> Local {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/account-tests");
         std::fs::create_dir_all(&base).unwrap();
-        tempfile::Builder::new().tempdir_in(base).unwrap()
+        let dir = tempfile::Builder::new().tempdir_in(base).unwrap();
+        let path = dir.path().join("local");
+        drop(PrivateDirectory::provision(&path).unwrap());
+        Local { _dir: dir, path }
     }
 
     #[test]
@@ -123,8 +141,61 @@ mod tests {
         // A root other accounts may write to is refused as well.
         std::fs::set_permissions(&archives, std::fs::Permissions::from_mode(0o700)).unwrap();
         let root = local.path().join("Lintra");
-        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o777)).unwrap();
+        for mode in [0o777, 0o770, 0o1777] {
+            std::fs::set_permissions(&root, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(AccountData::provision(local.path()).err(), Some("unsafe"));
+            assert_eq!(
+                std::fs::metadata(&root).unwrap().permissions().mode() & 0o7777,
+                mode
+            );
+        }
+    }
+
+    /// R1-01: private `spool` and `archives` in a root another account may
+    /// modify (here the local Users group): refused before anything is
+    /// created, and the root's DACL is left as found.
+    #[cfg(windows)]
+    #[test]
+    fn a_root_other_accounts_may_modify_is_refused_and_left_as_found() {
+        let local = local_data();
+        drop(AccountData::provision(local.path()).unwrap());
+        let root = local.path().join("Lintra");
+        let acl = || {
+            let out = std::process::Command::new("icacls")
+                .arg(&root)
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            out.stdout
+        };
+        let grant = std::process::Command::new("icacls")
+            .arg(&root)
+            .arg("/grant")
+            .arg("*S-1-5-32-545:(M)")
+            .status()
+            .unwrap();
+        assert!(grant.success());
+        let widened = acl();
+        std::fs::remove_dir(root.join("archives")).unwrap();
         assert_eq!(AccountData::provision(local.path()).err(), Some("unsafe"));
+        assert_eq!(acl(), widened);
+        assert!(!root.join("archives").exists());
+        // Reading and listing for others is no reason to refuse.
+        let reset = std::process::Command::new("icacls")
+            .arg(&root)
+            .arg("/remove:g")
+            .arg("*S-1-5-32-545")
+            .status()
+            .unwrap();
+        assert!(reset.success());
+        let read = std::process::Command::new("icacls")
+            .arg(&root)
+            .arg("/grant")
+            .arg("*S-1-5-32-545:(RX)")
+            .status()
+            .unwrap();
+        assert!(read.success());
+        AccountData::provision(local.path()).unwrap();
     }
 
     #[test]

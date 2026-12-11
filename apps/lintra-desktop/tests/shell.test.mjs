@@ -51,7 +51,7 @@ test("an unusable account folder is an alert saying what Lintra will not do", ()
     assert.match(html, /^<p class="notice-warn" role="alert">/);
     assert.match(html, /<svg[^>]*aria-hidden="true"/);
     assert.match(html, /Cartella dati dell’account non utilizzabile\./);
-    assert.match(html, /non avvia analisi, letture dello storico né nuovi archivi/);
+    assert.match(html, /non avvia analisi, diff delle revisioni né nuovi archivi/);
     assert.doesNotMatch(html, /LOCALAPPDATA|\.local\/share/);
   }
   assert.match(renderToStaticMarkup(createElement(AccountNotice, { state: "unsafe" })), /Lintra non la modifica/);

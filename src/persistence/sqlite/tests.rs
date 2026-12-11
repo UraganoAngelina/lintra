@@ -1182,6 +1182,86 @@ fn busy_at_commit_is_unknown_until_a_fresh_connection_resolves_the_candidate() {
     assert_eq!(resolve_finished_contender(&root, &candidate), 0);
 }
 
+/// U-OPS-03 R1-01: the container of private directories is refused, and left
+/// as found, when it is a link, owned by someone else or modifiable by
+/// another account; reading and listing by others is accepted.
+#[test]
+fn a_container_other_accounts_may_modify_is_refused_and_left_as_found() {
+    let dir = parent();
+    let container = dir.path().join("container");
+    assert_eq!(
+        PrivateDirectory::verify_container(&container).unwrap_err(),
+        PersistenceError::StorageUninitialized
+    );
+    // Made by the core: private, as an account profile would be.
+    drop(PrivateDirectory::provision(&container).unwrap());
+    PrivateDirectory::verify_container(&container).unwrap();
+    let file = dir.path().join("file");
+    fs::write(&file, b"synthetic").unwrap();
+    assert_eq!(
+        PrivateDirectory::verify_container(&file).unwrap_err(),
+        PersistenceError::UnsafeStorageLocation
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let mode = || fs::metadata(&container).unwrap().permissions().mode() & 0o7777;
+        for widened in [0o770, 0o707, 0o1777] {
+            fs::set_permissions(&container, fs::Permissions::from_mode(widened)).unwrap();
+            assert_eq!(
+                PrivateDirectory::verify_container(&container).unwrap_err(),
+                PersistenceError::UnsafeStorageLocation
+            );
+            assert_eq!(mode(), widened);
+        }
+        fs::set_permissions(&container, fs::Permissions::from_mode(0o755)).unwrap();
+        PrivateDirectory::verify_container(&container).unwrap();
+        let alias = dir.path().join("alias");
+        symlink(&container, &alias).unwrap();
+        assert_eq!(
+            PrivateDirectory::verify_container(&alias).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+    }
+    #[cfg(windows)]
+    {
+        let icacls = |args: &[&str]| {
+            let out = std::process::Command::new("icacls")
+                .arg(&container)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            out.stdout
+        };
+        // The local Users group may add, delete and rename children.
+        icacls(&["/grant", "*S-1-5-32-545:(M)"]);
+        let widened = icacls(&[]);
+        assert_eq!(
+            PrivateDirectory::verify_container(&container).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        assert_eq!(icacls(&[]), widened);
+        // Deleting children alone is enough to replace one.
+        icacls(&["/remove:g", "*S-1-5-32-545"]);
+        icacls(&["/grant", "*S-1-5-32-545:(DC)"]);
+        assert_eq!(
+            PrivateDirectory::verify_container(&container).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+        // Read, list and traverse only: accepted.
+        icacls(&["/remove:g", "*S-1-5-32-545"]);
+        icacls(&["/grant", "*S-1-5-32-545:(RX)"]);
+        PrivateDirectory::verify_container(&container).unwrap();
+        let alias = dir.path().join("alias");
+        std::os::windows::fs::symlink_dir(&container, &alias).unwrap();
+        assert_eq!(
+            PrivateDirectory::verify_container(&alias).unwrap_err(),
+            PersistenceError::UnsafeStorageLocation
+        );
+    }
+}
+
 /// U-OPS-03: the per-account directory applies the archive root boundary,
 /// creates owner-only and reopens without repair.
 #[test]

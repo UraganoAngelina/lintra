@@ -271,6 +271,77 @@ fn validate_descriptor(
     }
     Ok(())
 }
+/// U-OPS-03 R1-01: owner this user, LocalSystem or Administrators; every
+/// allow entry for anyone else grants at most reading, listing and traversal
+/// (no adding, deleting, renaming children, nor changing the DACL or owner).
+/// Deny entries only narrow access; any other entry type is refused. Inherited
+/// ACLs from `%LOCALAPPDATA%` (user, System, Administrators) pass unchanged.
+pub(super) fn check_container(path: &Path, _: &fs::Metadata) -> Result<(), PersistenceError> {
+    let path = wide(path)?;
+    let (mut owner, mut dacl, mut descriptor) = (ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
+    // SAFETY: as in check_private: writable outputs, terminated path; owner and
+    // DACL borrow descriptor, kept alive by Local until validation ends.
+    if unsafe {
+        GetNamedSecurityInfoW(
+            path.as_ptr(),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            &mut owner,
+            ptr::null_mut(),
+            &mut dacl,
+            ptr::null_mut(),
+            &mut descriptor,
+        )
+    } != ERROR_SUCCESS
+    {
+        return Err(bad());
+    }
+    let _owned = Local(descriptor);
+    // A null DACL grants everyone full access.
+    if owner.is_null() || dacl.is_null() {
+        return Err(bad());
+    }
+    let user = User::current()?;
+    let trusted = |sid: PSID| {
+        // SAFETY: sid and the user SID borrow live, OS-validated buffers.
+        unsafe {
+            EqualSid(sid, user.sid()) != 0
+                || IsWellKnownSid(sid, WinLocalSystemSid) != 0
+                || IsWellKnownSid(sid, WinBuiltinAdministratorsSid) != 0
+        }
+    };
+    if !trusted(owner) {
+        return Err(bad());
+    }
+    let read_only = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE | GENERIC_READ | GENERIC_EXECUTE;
+    // SAFETY: dacl is a validated ACL inside descriptor; GetAce validates indices.
+    let count = unsafe { (*dacl).AceCount };
+    for index in 0..u32::from(count) {
+        let mut entry = ptr::null_mut();
+        // SAFETY: the OS ACL lives and entry output is writable.
+        if unsafe { GetAce(dacl, index, &mut entry) } == 0 {
+            return Err(bad());
+        }
+        // SAFETY: every valid ACE begins with ACE_HEADER.
+        let header = unsafe { &*(entry as *const ACE_HEADER) };
+        match header.AceType {
+            1 => continue, // ACCESS_DENIED_ACE_TYPE
+            0 if usize::from(header.AceSize) >= size_of::<ACCESS_ALLOWED_ACE>() => {}
+            _ => return Err(bad()),
+        }
+        // SAFETY: type and size checked; the SID is the tail starting at SidStart.
+        let ace = unsafe { &*(entry as *const ACCESS_ALLOWED_ACE) };
+        let sid = ptr::addr_of!(ace.SidStart) as PSID;
+        // CREATOR OWNER only shapes what a creator inherits, and creating
+        // already needs a right checked here.
+        // SAFETY: the SID is supplied by the validated security descriptor.
+        let creator = unsafe { IsWellKnownSid(sid, WinCreatorOwnerSid) } != 0;
+        if !trusted(sid) && !creator && ace.Mask & !read_only != 0 {
+            return Err(bad());
+        }
+    }
+    Ok(())
+}
 pub(super) fn check_filesystem(path: &Path) -> Result<(), PersistenceError> {
     let path = wide(path)?;
     let mut volume = vec![0u16; 32768];

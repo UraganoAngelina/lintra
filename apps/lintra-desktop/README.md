@@ -21,7 +21,10 @@ all'avvio Rust prepara `Lintra/spool` e `Lintra/archives` nella cartella dati
 locale dell'account (`%LOCALAPPDATA%` su Windows, `$XDG_DATA_HOME` o
 `~/.local/share` su Linux) con `lintra::PrivateDirectory`: create private se
 mancano, rifiutate e mai riparate se esistono con permessi, proprietario o
-collegamenti non sicuri. Gli spool delle run, dei diff e delle anteprime
+collegamenti non sicuri. Prima di crearle Rust controlla anche `Lintra`, che
+le contiene (`PrivateDirectory::verify_container`): proprietario l'account o il
+sistema, nessun altro account con diritti di modifica, altrimenti la rifiuta
+com'è. Gli spool delle run, dei diff e delle anteprime
 storiche stanno in `spool`, non nella cartella temporanea di sistema; dopo un
 crash restano lì (gestione manuale D05). P5-06: «Interrompi analisi»
 finché Rust può fermare il lavoro; l'esito annullato dichiara che non c'è un

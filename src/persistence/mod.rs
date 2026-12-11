@@ -67,6 +67,15 @@ impl PrivateDirectory {
     pub fn path(&self) -> &std::path::Path {
         &self.0.path
     }
+    /// Checks the existing directory meant to hold private directories
+    /// (U-OPS-03 R1-01): no link or reparse point; owned by this user or the
+    /// OS; no other account may modify it (Unix: not group/other writable;
+    /// Windows: owner this user, LocalSystem or Administrators, other allow
+    /// entries read/list/traverse only). Whoever may modify the container
+    /// could rename or replace a private child. Refused, never repaired.
+    pub fn verify_container(path: &std::path::Path) -> Result<(), PersistenceError> {
+        file_security::container(path)
+    }
 }
 impl fmt::Debug for PrivateDirectory {
     // The path may name the account: keep it out of diagnostics.

@@ -5,7 +5,7 @@ import type { AccountData } from "./ipc";
 import { Button } from "./ui";
 
 /** Shown above Analisi and Storico when Rust reports the per-account data
- * root unusable (U-OPS-03): runs, history reads and new archives are refused
+ * root unusable (U-OPS-03): runs, revision diffs and new archives are refused
  * there, and the operator should know why before trying. */
 export function AccountNotice({ state }: { state: AccountData }) {
   if (state === "ready") return null;
