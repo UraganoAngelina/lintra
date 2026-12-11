@@ -195,7 +195,32 @@ dell'avviso, commenti di `AppShell.tsx` e `account.rs` e test Node ora
 dicono «analisi, diff delle revisioni né nuovi archivi», cioè quello che il
 backend rifiuta davvero; il comportamento non cambia.
 
-Verifiche del rework: vedi «Verifiche del round 2».
+### Verifiche del round 2 (`b24a90f`)
+
+- CI locale, stesso script: core 1083 / 1091 / 1083 test (uno nuovo),
+  desktop 162 passati e 5 ignorati, `cad_gui` 1 passato, Node 249/249,
+  fmt, Clippy, build, `verify-artifact`, smoke, `security_audit`, piano,
+  workspace, test degli script, `git diff --check` exit 0;
+  `verify_full_contract.py` ancora FAIL preesistente; i due passi account
+  dello script ancora scritti male come al round 1, rifatti a mano.
+- Eseguibile release Linux (`account_smoke.py`, log `ci3-*.log`): cartelle
+  700 alla prima esecuzione; `spool` a 755 lasciata così; con `Lintra` a
+  770 e `archives` rimossa l'app parte, `Lintra` resta 770 e `archives` non
+  viene ricreata.
+- Controllo per mutazione Linux sulla regola Unix del contenitore: il test
+  del core fallisce.
+- CI [48815502611](https://github.com/UraganoAngelina/lintra/actions/runs/48815502611)
+  su `b24a90f`: **success** in tutti i job. Nel job Windows MSVC
+  `a_container_other_accounts_may_modify_is_refused_and_left_as_found` e
+  `private_directory_is_created_private_reopened_and_never_repaired` passano
+  nelle tre esecuzioni della suite (166 passati, 5 ignorati ciascuna).
+- Desktop [48815508721](https://github.com/UraganoAngelina/lintra/actions/runs/48815508721)
+  su `b24a90f` con installer: **success**; nel job Windows
+  `account::tests::a_root_other_accounts_may_modify_is_refused_and_left_as_found`
+  passa (159 passati, 4 ignorati).
+- VM non rieseguita: il caso negativo di R1-01 è provato dal test Windows
+  della CI sul codice dell'app; le prove VM del round 1 (configurazione
+  normale, `spool` allargata) restano valide per ciò che esercitano.
 
 ## Gate G-OPS1
 
