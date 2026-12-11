@@ -1,8 +1,7 @@
 # U-OPS-06 — BACKUP-B manuale consistente
 
-Data 11 dicembre 2026. Stato: **IN REVIEW**, round 2 dopo
-`U-OPS-06.review-1.md` (CHANGES_REQUESTED); non DONE prima di review positiva e
-integrazione autorizzata. Gate G-OPS2 (con U-OPS-07 e
+Data 11 dicembre 2026. Stato: **DONE** (review Codex round 2 APPROVED,
+integrazione autorizzata). Gate G-OPS2: **NOT_VERIFIED**, manca U-OPS-08. Gate G-OPS2 (con U-OPS-07 e
 U-OPS-08): **NOT_VERIFIED**, U-OPS-08 manca.
 Prerequisiti U-OPS-03 e U-OPS-05 DONE. Branch `work/U-OPS-06` da
 `integration` `6937096` (chiusura U-OPS-03), worktree
@@ -288,6 +287,49 @@ Nessuna prova sulla VM Windows 11.
   sulla VM Windows 11 non c'è stata nessuna prova (dossier U-OPS-03, Windows
   ridotto al minimo).
 
+## Chiusura
+
+- **Review Codex:**
+  - round 1 su `871bdd0`: CHANGES_REQUESTED (`U-OPS-06.review-1.md`). R1-01
+    MAJOR: la pulizia di una richiesta poteva cancellare la destinazione di
+    un'altra. R1-02 MAJOR: un backup dentro la radice dell'archivio la rendeva
+    non più apribile;
+  - round 2 su `3fd40b7`: **APPROVED** (`U-OPS-06.review-2.md`). Entrambi i
+    MAJOR sono chiusi; nessuna condizione tecnica prima del merge. Resta il
+    MINOR R2-01.
+- **Verifiche di Codex nel round 2:**
+  - su GitHub: CI 48848932032 e Desktop 48848937871 su `52901b9`, con le due
+    regressioni eseguite su Windows MSVC e Linux;
+  - in proprio:
+    - Node 251/251 e build;
+    - test core `backup` (5) e `upgrade` (6);
+    - suite desktop release: 164 passati, 5 ignorati;
+    - fmt e `git diff --check 6937096`;
+    - probe concorrente: 300 coppie, 0 non valide;
+    - probe con destinazione interna: rifiuto, l'originale si riapre.
+  - Non ripetuti da Codex: VM, GUI, suite complete del core, CAD83,
+    controlli per mutazione.
+- **R2-01 (MINOR), rinviato a U-OPS-08 per decisione dell'autore.**
+  - Il problema: se la prenotazione fallisce dopo aver creato la cartella (per
+    esempio con `UnsupportedStorageFilesystem` su tmpfs), resta una cartella
+    vuota che occupa il nome. Non si crea un DB, non si rilascia una prova e
+    l'originale resta apribile. Dall'app non succede, perché il filesystem di
+    `backups` è verificato al provisioning.
+  - La correzione: in `new_root`, rimuovere solo la propria cartella ancora
+    vuota se i controlli dopo la creazione falliscono, con una regressione che
+    la distingua da una cartella creata da altri.
+- **Integrazione autorizzata dall'autore** l'11 dicembre: fast-forward di
+  `integration` da `6937096` a `3fd40b7`, nessun push di `integration`
+  (`work/U-OPS-06` era già su origin per la CI). Rimossi i due checkout di
+  review di Codex.
+- **Restano NOT_RUN:** VM Windows 11, prova GUI del pulsante, misure su
+  archivi grandi.
+- `verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+  identico alla base).
+
 ## Prossima task
 
-Dopo la review: U-OPS-08 (restore isolato, dipende da U-OPS-06).
+U-OPS-08 (restore isolato, G-OPS2). Dipende solo da U-OPS-06 ed è sul
+percorso verso U-OPS-09, U-REL-01 e U-REL-02. Comprende R2-01 per decisione
+dell'autore. Restano disponibili U-PERF-02 e la ripresa di U-NORM-04
+(WAITING_INTEGRATION).
