@@ -177,10 +177,26 @@ workflow `.github/workflows/` replicabili in locale (Node 26.13.0 del pin, targe
 | `check_unified_plan.py`, `check_workspace.py`, unittest `scripts/tests` | PASS 0 |
 | `git diff --check 6937096` | PASS 0 |
 
-### CI remota e Windows
+### CI remota (push del solo branch e dispatch autorizzati l'11/12)
 
-NOT_RUN: push del branch e dispatch delle workflow solo con autorizzazione
-dell'autore. Nessuna prova sulla VM Windows 11.
+Su `746d82a`, workflow avviate a mano con `--ref work/U-OPS-06`:
+- **CI 48836888728: success.**
+  - Verify `x86_64-pc-windows-msvc` e `x86_64-unknown-linux-gnu`.
+  - Confronto dei byte JSONL fra Linux e Windows.
+  - Riapertura dello snapshot dell'altro OS, sui due target.
+  - Su Windows la suite di integrazione passa 169 test, 5 ignorati, nelle tre
+    varianti.
+  - I tre test core del backup passano su MSVC: cartella privata, `VACUUM INTO`
+    nel file creato dal core con share mode lettura/scrittura, rimozione della
+    copia non verificata e gate dell'upgrade.
+- **Desktop adapter 48836895007: success.**
+  - Windows desktop build: 161 passati, 4 ignorati, compresi
+    `a_backup_of_the_verified_archive_goes_only_to_the_account_backups` e
+    `backup_names_are_plain_and_dated_in_utc`.
+  - Linux build e smoke X11: 164 passati, 5 ignorati.
+  - Installer NSIS saltato, perché la workflow lo esegue solo su richiesta.
+
+Non è una qualifica Windows 11: nessuna prova sulla VM in questa task.
 
 ## Limiti
 
@@ -198,8 +214,9 @@ dell'autore. Nessuna prova sulla VM Windows 11.
 - La CLI non espone il backup: per la CLI resta la procedura manuale a
   database chiuso. Nessun prodotto chiama `upgrade_storage_v1_to_v2`.
 - Windows: la DACL della cartella di backup è quella delle radici del core
-  (`security::root`), già qualificata. Nessuna nuova prova sulla VM in questa
-  task: vedi la CI remota se autorizzata.
+  (`security::root`), già qualificata. La CI MSVC esegue il codice nuovo, ma
+  sulla VM Windows 11 non c'è stata nessuna prova (dossier U-OPS-03, Windows
+  ridotto al minimo).
 
 ## Prossima task
 
