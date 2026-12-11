@@ -185,9 +185,11 @@ fn app_state(files: &Files) -> AppState {
     // Configuration::resolve reads the bundle from the environment
     // (LINTRA_SCHEMA_DIR, LINTRA_REFERENCE_DATA_DIR); a test must not
     // change the process environment, so the same bundle is given here.
-    // The bundle directory is rewritten with the same files at each start.
+    // The bundle directory is rewritten with the same files at each start,
+    // in a private folder: an operator's reference tree must not be writable
+    // by other accounts, and the core refuses one that is.
     *state.gate.lock().unwrap() =
-        Some(Configuration::new(bundle(&files.dir.path().join("bundle"))).unwrap());
+        Some(Configuration::new(bundle(&files.private_dir("bundle"))).unwrap());
     state
 }
 

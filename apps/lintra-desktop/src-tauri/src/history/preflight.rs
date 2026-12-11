@@ -596,6 +596,20 @@ pub(crate) mod fixture {
         }
     }
     impl Files {
+        /// The private folder `name`, made by the core on first use (see
+        /// `key_file`) and reused after: a CI checkout can let other accounts
+        /// write to it, which the reference-tree check rightly refuses
+        /// (`SharedMutation` on the Windows runner, U-CAD-09).
+        pub(crate) fn private_dir(&self, name: &str) -> PathBuf {
+            let folder = self.dir.path().join(name);
+            if !folder.exists() {
+                drop(
+                    SQLitePersistenceAdapter::create(&folder, Some("bootstrap"), &Bootstrap)
+                        .unwrap(),
+                );
+            }
+            folder
+        }
         /// A private folder holding one file with these bytes. As in the core
         /// CLI tests, the folder is made by the core so it has the private
         /// ACL on Windows and 0700 on Unix; its bootstrap database is not a
@@ -606,9 +620,7 @@ pub(crate) mod fixture {
         /// The same with the file name chosen; the provider ignores names,
         /// so a key may carry an export extension (Codex U-CAD-03 R3-01).
         pub(crate) fn key_file_named(&self, name: &str, file: &str, bytes: &[u8]) -> PathBuf {
-            let folder = self.dir.path().join(name);
-            drop(SQLitePersistenceAdapter::create(&folder, Some("bootstrap"), &Bootstrap).unwrap());
-            let path = folder.join(file);
+            let path = self.private_dir(name).join(file);
             let mut options = fs::OpenOptions::new();
             options.write(true).create_new(true);
             #[cfg(unix)]
