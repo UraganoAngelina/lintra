@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **122/128 DONE;6 rimanenti** (6U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **123/128 DONE;5 rimanenti** (5U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -50,7 +50,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-OPS-05 | U-OPS-01 | DONE | [Custodia e drill sintetici](docs/verification/unified-post-m9/U-OPS-05.md) | 556c5c6;18pass, file32B/copia corretta/KeyMismatch/restore/sentinelle; crypto invariata | Acceptance provider/runbook PASS; G-OPS1 aggregato NOT_VERIFIED |
 | U-OPS-06 | U-OPS-03, U-OPS-05 | DONE | [BACKUP-B manuale consistente](docs/verification/unified-post-m9/U-OPS-06.md) | Decisioni dell'autore 11/12: BACKUP-B implementato e fatto dall'app. Core `SQLitePersistenceAdapter::backup` (`VACUUM INTO` transazionale in una cartella prenotata in modo atomico, mai dentro l'archivio; riapertura con la chiave; digest logico uguale; rimozione se non verificato) e prova `VerifiedBackup` obbligatoria per `upgrade_storage_v1_to_v2` (`BackupRequired` senza scrivere). Desktop: `Lintra/backups`, IPC `history_archive_backup`, «Crea un backup». 746d82a, 871bdd0, 52901b9, 3fd40b7; CI48848932032 e Desktop48848937871 success su 52901b9; review Codex round 1 CHANGES (R1-01, R1-02 MAJOR), round 2 APPROVED; R2-01 MINOR rinviato a U-OPS-08 | Acceptance PASS; G-OPS2 NOT_VERIFIED (U-OPS-08 mancante) |
 | U-OPS-07 | U-OPS-01, U-OPS-02 | DONE | [Gestione manuale e conservazione](docs/verification/unified-post-m9/U-OPS-07.md) | D05 documentata con riscontri su archive/report/spool; delta solo documentale | Acceptance gestione manuale PASS; G-OPS2 tecnico NOT_VERIFIED |
-| U-OPS-08 | U-OPS-06 | IN_REVIEW | [Restore isolato](docs/verification/unified-post-m9/U-OPS-08.md) | Decisioni dell'autore 11/12: ripristino dall'app con verifica di tutta la storia. Core `SQLitePersistenceAdapter::restore` (backup aperto con la chiave e solo letto, copia BACKUP-B in una cartella nuova prenotata in modo atomico, `verify_history` su namespace, revisioni consecutive, sorgenti, record, manifest e fatti, rimozione se non verificata) e correzione R2-01 di U-OPS-06. Desktop: IPC `history_archive_restore`, «Ripristina un backup» in `Lintra/archives/<nome>-ripristino-<data>` | G-OPS2 NOT_VERIFIED; review Codex in attesa |
+| U-OPS-08 | U-OPS-06 | DONE | [Restore isolato](docs/verification/unified-post-m9/U-OPS-08.md) | Decisioni dell'autore 11/12: ripristino dall'app con verifica di tutta la storia. Core `SQLitePersistenceAdapter::restore` (backup aperto in sola lettura con la chiave, journal attivo rifiutato senza toccarlo, copia BACKUP-B in una cartella nuova prenotata in modo atomico, `verify_history` su namespace, revisioni consecutive, sorgenti, record, manifest, fatti, colonna delle identità e indice `latest`, rimozione se non verificata) e correzione R2-01 di U-OPS-06. Desktop: IPC `history_archive_restore`, «Ripristina un backup» in `Lintra/archives/<nome>-ripristino-<data>`. 588bdf1, 1af6305, 738e357, a43d9d6; CI48903440411 e Desktop48903444415 success su 738e357; review Codex round 1 CHANGES (R1-01, R1-02, R1-03 MAJOR), round 2 APPROVED | Acceptance PASS; G-OPS2 NOT_VERIFIED: tutte le task DONE, qualifica del gate in attesa della decisione dell'autore |
 | U-OPS-09 | U-OPS-03, U-OPS-04, U-OPS-05, U-OPS-07, U-OPS-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-OPS-09.md) | —; Non eseguite | G-REAL NOT_VERIFIED |
 | U-NORM-01 | U-GOV-03 | DONE | [PK e deferred inventariati](docs/verification/unified-post-m9/U-NORM-01.md) | 10dc66b;1 oracle pass;5 tuple identiche .1/.2/FROZEN/component;83+70+3 deferred | G-SIOC0/1 NOT_VERIFIED; D11 enforcement resta richiesto |
 | U-NORM-02 | U-NORM-01 | DONE | [Freeze dataset D12](docs/verification/unified-post-m9/U-NORM-02.md) | Otto fonti con hash/versioni;12 assenze SIOC dichiarate definitive; nessun sourcing o delta runtime | Acceptance inventario PASS; G-SIOC0/1 NOT_VERIFIED |
@@ -1353,3 +1353,20 @@ resta FAIL preesistente. G-OPS2 resta NOT_VERIFIED fino a U-OPS-08.
 Integrazione autorizzata: fast-forward di integration, nessun push di
 integration. Prossima U-OPS-08 (restore isolato, dipendenza DONE); disponibili
 anche U-PERF-02 e U-NORM-04; U-REL-01 bloccata da U-NORM-04 e U-OPS-08.
+
+Chiusura U-OPS-08 (12 dicembre 2026): restore isolato dall'app. Il core apre il
+backup in sola lettura con la chiave (un journal attivo lo fa rifiutare senza
+toccarlo), lo copia con BACKUP-B in una cartella nuova di `Lintra/archives` e
+ne verifica tutta la storia: namespace, revisioni consecutive, sorgenti
+firmate, record, manifest, fatti, colonna delle identità e indice `latest`. Una
+copia che non si verifica viene rimossa; nessun archivio esistente viene
+scritto. Corretto anche R2-01 di U-OPS-06. CI48903440411 e desktop48903444415
+success su 738e357. Review Codex round 1 CHANGES (R1-01 panic sulla
+generazione, R1-02 indice `latest` non verificato, R1-03 backup riscritto prima
+del rifiuto della chiave), round 2 APPROVED. `verify_full_contract.py` resta
+FAIL preesistente. Con U-OPS-08 tutte le task di G-OPS2 (U-OPS-01…08) sono
+DONE; il gate resta NOT_VERIFIED finché l'autore non decide se qualificarlo con
+limiti o dopo una prova backup/restore sulla VM Windows 11. Integrazione
+autorizzata: fast-forward di integration, nessun push di integration. Si
+sblocca U-OPS-09 (dipendenze DONE); disponibili anche U-PERF-02 e U-NORM-04;
+U-REL-01 bloccata da U-NORM-04.

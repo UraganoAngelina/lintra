@@ -1,9 +1,9 @@
 # U-OPS-08 — Restore isolato
 
-Data 11 dicembre 2026. Stato: **IN REVIEW** (non DONE prima della review
-Codex e dell'integrazione autorizzata). Gate G-OPS2, insieme a U-OPS-06 e
-U-OPS-07, entrambe DONE: **NOT_VERIFIED** fino alla review. Con questa task
-il gate ha tutte le sue task.
+Data 11 dicembre 2026, chiusura 12 dicembre. Stato: **DONE** (review Codex
+round 2 APPROVED, integrazione autorizzata). Gate G-OPS2: tutte le sue task
+(U-OPS-01…08) sono DONE, ma resta **NOT_VERIFIED** finché l'autore non decide
+come qualificarlo.
 Prerequisito U-OPS-06 DONE. Branch `work/U-OPS-08` da `integration` `382b244`
 (chiusura U-OPS-06), worktree `/home/alberto/Desktop/LINTRA/lintra-u-ops-08`.
 
@@ -319,8 +319,48 @@ dopo:
 - **Windows.** Il codice nuovo usa le primitive già qualificate di U-OPS-06.
   Nessuna prova sulla VM Windows 11.
 
+## Chiusura
+
+- **Review Codex:**
+  - round 1 su `1af6305`: CHANGES_REQUESTED (`U-OPS-08.review-1.md`), con tre
+    MAJOR:
+    - R1-01: una generazione incoerente provocava un panic invece di un
+      errore e lasciava la copia;
+    - R1-02: un indice `latest` incompleto passava la verifica, e le ricerche
+      non trovavano identità già pubblicate;
+    - R1-03: l'apertura del backup recuperava un journal attivo, riscrivendo
+      il sorgente prima del rifiuto della chiave;
+  - round 2 su `a43d9d6`: **APPROVED** (`U-OPS-08.review-2.md`). I tre MAJOR
+    sono chiusi; nessun nuovo rilievo né condizione prima del merge. Chiusura
+    di R2-01 di U-OPS-06 confermata.
+- **Verifiche di Codex nel round 2:**
+  - su GitHub: CI 48903440411 e Desktop 48903444415 su `738e357`, con i test
+    di ripristino e del journal eseguiti su Windows MSVC e Linux;
+  - in proprio:
+    - Node 253/253 e build;
+    - test di persistenza: 50 passati, filtro `upgrade` 6;
+    - suite desktop release: 165 passati;
+    - fmt e diff check;
+    - cinque probe con assert: generazione massima, `latest` vuoto, journal
+      attivo con chiave errata e giusta, tmpfs.
+  - Non ripetuti da Codex: VM, GUI, suite complete del core, CAD83,
+    controlli per mutazione.
+- **Integrazione autorizzata dall'autore** il 12 dicembre: fast-forward di
+  `integration` da `382b244` a `a43d9d6`, nessun push di `integration`
+  (`work/U-OPS-08` era già su origin per la CI).
+- **G-OPS2:** tutte le task sono DONE, ma la review non qualifica il gate. Le
+  due strade proposte all'autore:
+  - PASS con limiti (VM Windows 11, GUI manuale e archivi grandi non provati);
+  - attendere una prova backup → restore sulla VM Windows 11.
+
+  Finché l'autore non decide, il gate resta NOT_VERIFIED.
+- **Restano NOT_RUN:** VM Windows 11, prova GUI del pulsante, misure su
+  archivi grandi.
+- `verify_full_contract.py` resta FAIL preesistente (`tests/cli_full.rs`,
+  identico alla base).
+
 ## Prossima task
 
-Dopo la review: proposta G-OPS2. Restano disponibili U-PERF-02 e la ripresa di
-U-NORM-04 (WAITING_INTEGRATION). U-OPS-09 dipende ora solo da task DONE;
-U-REL-01 resta bloccata da U-NORM-04.
+Nessuna presa in carico, su indicazione dell'autore. Si sblocca U-OPS-09
+(tutte le dipendenze DONE); restano disponibili U-PERF-02 e la ripresa di
+U-NORM-04 (WAITING_INTEGRATION). U-REL-01 resta bloccata da U-NORM-04.
