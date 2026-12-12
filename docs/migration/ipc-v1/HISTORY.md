@@ -269,14 +269,18 @@ altrimenti `archivio`). Risposta:
 {"schemaVersion":1,"state":{…stato con rejection…},"restored":null}
 ```
 
-- Il backup viene aperto con la chiave (header, versione, `quick_check`,
-  audit HMAC, foreign key) e soltanto letto. La copia è quella di BACKUP-B:
+- Il backup viene aperto in sola lettura con la chiave (header, versione,
+  `quick_check`, audit HMAC, foreign key): SQLite non può scriverci. Un backup
+  con un journal da recuperare (una transazione interrotta) è rifiutato con
+  `restore_unverified`, e database e journal restano come sono. La copia è quella di BACKUP-B:
   `VACUUM INTO`, cartella prenotata in modo atomico, mai dentro il backup,
   riaperta e confrontata.
 - Poi Rust verifica tutta la storia della copia (`verify_history`): ogni
   namespace, ogni revisione da 1 alla generazione (una revisione mancante è un
   danno, non un'assenza), con sorgente firmata, record, manifest e fatti.
-  `restored` riporta i conteggi, come testo u64. Una copia che non si verifica
+  Verifica anche la colonna delle identità usata dalle ricerche e l'indice
+  `latest`: deve contenere esattamente l'occorrenza più recente di ogni
+  identità. `restored` riporta i conteggi, come testo u64. Una copia che non si verifica
   viene rimossa.
 - Il ripristino diventa l'archivio corrente. Come per una scelta, un ripristino
   rifiutato toglie l'archivio corrente e conserva la chiave. Un dialogo
@@ -287,7 +291,7 @@ altrimenti `archivio`). Risposta:
 - Motivi del rifiuto: quelli di «Scegli l'archivio» (compreso
   `key_inside_archive`), più `restore_exists` (il nome è già preso; Rust non
   scrive sopra) e `restore_unverified` (la copia non corrisponde al backup ed
-  è stata rimossa). Un backup con la storia danneggiata dà `archive_corrupt`.
+  è stata rimossa, oppure il backup ha un journal da recuperare). Un backup con la storia danneggiata dà `archive_corrupt`.
 
 | Caso | Codice |
 | --- | --- |

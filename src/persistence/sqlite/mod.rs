@@ -35,6 +35,12 @@ const OCCURRENCE_SQL: &str = "SELECT l.revision,r.payload,r.key_proof,r.record_p
 const OCCURRENCE_BEFORE_SQL: &str = "SELECT s.revision,r.payload,r.key_proof,r.record_proof,s.source,s.proof \
     FROM snapshots s JOIN records r ON r.ns=s.ns AND r.revision=s.revision AND r.identity=?2 \
     WHERE s.ns=?1 AND s.revision<?3 ORDER BY s.revision DESC LIMIT 1";
+// U-OPS-08: true when `latest` differs from each identity's newest occurrence
+// in `records`; UNIQUE(ns,revision,identity) leaves no tie.
+const LATEST_MISMATCH_SQL: &str = "WITH expected AS (SELECT ns,identity,revision,ordinal FROM \
+    (SELECT ns,identity,revision,ordinal,ROW_NUMBER() OVER (PARTITION BY ns,identity ORDER BY revision DESC) AS n FROM records) WHERE n=1) \
+    SELECT EXISTS(SELECT ns,identity,revision,ordinal FROM expected EXCEPT SELECT ns,identity,revision,ordinal FROM latest) \
+    OR EXISTS(SELECT ns,identity,revision,ordinal FROM latest EXCEPT SELECT ns,identity,revision,ordinal FROM expected)";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SQLiteStorageSettings {
     pub format_version: u32,
@@ -233,20 +239,41 @@ impl SQLitePersistenceAdapter {
         key_id: Option<&str>,
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<Self, PersistenceError> {
+        Self::open_as(root, key_id, provider, false)
+    }
+    /// `open`, or with `read_only` an open SQLite itself cannot write through:
+    /// no journal recovery, no pragma that persists. A hot journal, which only
+    /// a writer could roll back, is then `BackupUnverified` and both files stay
+    /// as they are (U-OPS-08 R1-03).
+    fn open_as(
+        root: &Path,
+        key_id: Option<&str>,
+        provider: &dyn PersistenceKeyProvider,
+        read_only: bool,
+    ) -> Result<Self, PersistenceError> {
         let root = security::root(root, false)?;
         security::check_files(&root.path, false)?;
         let file = security::database(&root.path, false)?;
         header(&file)?;
+        let mode = if read_only {
+            OpenFlags::SQLITE_OPEN_READ_ONLY
+        } else {
+            OpenFlags::SQLITE_OPEN_READ_WRITE
+        };
         let connection = Connection::open_with_flags(
             root.path.join("lintra.db"),
-            OpenFlags::SQLITE_OPEN_READ_WRITE
-                | OpenFlags::SQLITE_OPEN_NO_MUTEX
-                | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+            mode | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW,
         )
         .map_err(sql)?;
+        // The first read takes the shared lock, where SQLite finds a hot journal.
         let version: i64 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
-            .map_err(sql)?;
+            .map_err(|error| match error.sqlite_error_code() {
+                Some(rusqlite::ErrorCode::ReadOnly) if read_only => {
+                    PersistenceError::BackupUnverified
+                }
+                _ => sql(error),
+            })?;
         if !matches!(version, 1 | 2 | FORMAT) {
             return Err(PersistenceError::UnsupportedStorageVersion { found: version });
         }
@@ -483,8 +510,9 @@ impl SQLitePersistenceAdapter {
     /// U-OPS-08: read and verify the whole stored history, one revision at a
     /// time: every namespace, every revision from 1 to its generation (a gap
     /// is corruption, never an absence), each with its signed source, records,
-    /// manifest and fact batches, as `load_snapshot` verifies them. No
-    /// snapshot may lie outside a recorded namespace. Returns the counts an
+    /// manifest and fact batches, as `load_snapshot` verifies them, and the
+    /// identity column lookups seek. No snapshot may lie outside a recorded
+    /// namespace, and `latest` must index each identity's newest occurrence. Returns the counts an
     /// operator can compare with what they expect; any failure is an error,
     /// never a smaller count.
     pub fn verify_history(&self) -> Result<HistoryInventory, PersistenceError> {
@@ -514,7 +542,13 @@ impl SQLitePersistenceAdapter {
                 .map_err(sql)?
                 .collect::<Result<_, _>>()
                 .map_err(sql)?;
-            if generation < 1 || revisions != (1..=generation).collect::<Vec<_>>() {
+            // Compared with the rows actually read: the stored generation is
+            // not trusted to size anything (R1-01).
+            let consecutive = revisions
+                .iter()
+                .enumerate()
+                .all(|(index, revision)| *revision == index as i64 + 1);
+            if generation < 1 || revisions.len() as i64 != generation || !consecutive {
                 return Err(PersistenceError::CorruptStorage);
             }
             for revision in revisions {
@@ -533,6 +567,25 @@ impl SQLitePersistenceAdapter {
                     return Err(PersistenceError::CorruptStorage);
                 }
                 let snapshot = read_snapshot(&c, source.namespace(), &encoded, revision, p)?;
+                // Lookups seek the identity column, which the record proofs do
+                // not cover: it must be the verified record's identity (R1-02).
+                let stored: Vec<Vec<u8>> = c
+                    .prepare(
+                        "SELECT identity FROM records WHERE ns=?1 AND revision=?2 ORDER BY ordinal",
+                    )
+                    .map_err(sql)?
+                    .query_map(params![encoded, number(revision.value())?], |r| r.get(0))
+                    .map_err(sql)?
+                    .collect::<Result<_, _>>()
+                    .map_err(sql)?;
+                let verified = snapshot
+                    .identities()
+                    .iter()
+                    .map(|record| codec::encode(record.identity()))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if stored != verified {
+                    return Err(PersistenceError::CorruptStorage);
+                }
                 inventory.revisions += 1;
                 inventory.records += snapshot.identities().len() as u64;
                 inventory.facts += snapshot
@@ -543,13 +596,23 @@ impl SQLitePersistenceAdapter {
             }
             inventory.namespaces += 1;
         }
+        // `latest` is only ever upserted on commit: it must hold exactly each
+        // identity's newest occurrence, no row missing, stale or extra. Foreign
+        // keys only prove that its rows point at some record (R1-02).
+        let inconsistent: bool = c
+            .query_row(LATEST_MISMATCH_SQL, [], |r| r.get(0))
+            .map_err(sql)?;
+        if inconsistent {
+            return Err(PersistenceError::CorruptStorage);
+        }
         Ok(inventory)
     }
     /// U-OPS-08: isolated restore of `backup`, an archive folder (normally one
     /// `backup` wrote), into `destination`, a new folder.
     ///
-    /// - The backup is opened with the key (its header, version, integrity,
-    ///   protection audit and foreign keys checked) and only read.
+    /// - The backup is opened read-only with the key (its header, version,
+    ///   integrity, protection audit and foreign keys checked): SQLite cannot
+    ///   write to it, and a backup with a hot journal is `BackupUnverified`.
     /// - It is copied with `backup`: consistent copy, atomically reserved
     ///   destination never inside the backup, reopened and found identical.
     /// - The copy's whole history is then verified (`verify_history`).
@@ -563,7 +626,7 @@ impl SQLitePersistenceAdapter {
         key_id: Option<&str>,
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<(Self, HistoryInventory), PersistenceError> {
-        let source = Self::open(backup, key_id, provider)?;
+        let source = Self::open_as(backup, key_id, provider, true)?;
         source.backup(destination, key_id, provider)?;
         drop(source);
         let restored = Self::open(destination, key_id, provider).and_then(|restored| {

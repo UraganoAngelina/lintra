@@ -494,6 +494,21 @@ fn a_restore_is_an_isolated_copy_with_its_whole_history_verified() {
             Some(snapshot)
         );
     }
+    // Lookups see the same identities, through the same occurrences.
+    for snapshot in &published {
+        for record in snapshot.identities() {
+            let (ns, id) = (snapshot.namespace(), record.identity());
+            assert_eq!(
+                restored.lookup_identity(ns, id).unwrap(),
+                repo.lookup_identity(ns, id).unwrap()
+            );
+            assert!(restored.lookup_identity(ns, id).unwrap().is_some());
+            assert_eq!(
+                restored.lookup_identity_occurrence(ns, id).unwrap(),
+                repo.lookup_identity_occurrence(ns, id).unwrap()
+            );
+        }
+    }
     assert_eq!(restored.settings().unwrap().format_version, 3);
     #[cfg(unix)]
     {
@@ -555,14 +570,27 @@ fn a_restore_is_an_isolated_copy_with_its_whole_history_verified() {
 }
 
 /// U-OPS-08: a backup that opens but whose history does not verify (facts,
-/// manifest or a whole revision removed, head behind the revisions) is never
-/// restored: the copy is removed and the backup is left as it was.
+/// manifest or a whole revision removed, head behind or far beyond the
+/// revisions, a lookup index or identity column foreign keys cannot catch) is
+/// never restored: the copy is removed and the backup is left as it was.
 #[test]
 fn a_restore_whose_history_does_not_verify_is_removed() {
+    // Namespace B's only record: its row and its index entry.
+    let b = "ns IN (SELECT ns FROM snapshots WHERE submission='other-one')";
     for mutation in [
         "DELETE FROM history_batches WHERE revision=2",
         "DELETE FROM snapshot_manifests WHERE revision=1",
         "UPDATE namespaces SET generation=1 WHERE generation=2",
+        // R1-01: never sized by the stored head, never a panic.
+        "UPDATE namespaces SET generation=9223372036854775807 WHERE generation=2",
+        // R1-02: `latest` missing, stale (A's identity back at revision 1),
+        // extra, and an identity column changed together with its index entry.
+        "DELETE FROM latest WHERE revision=2",
+        "UPDATE latest SET revision=1 WHERE revision=2",
+        "INSERT INTO latest SELECT ns,x'00',revision,ordinal FROM records WHERE revision=2",
+        &format!(
+            "UPDATE records SET identity=x'00' WHERE {b}; UPDATE latest SET identity=x'00' WHERE {b}"
+        ),
         "DELETE FROM latest WHERE revision=1; DELETE FROM records WHERE revision=1; \
          DELETE FROM history_batches WHERE revision=1; DELETE FROM snapshot_manifests WHERE revision=1; \
          DELETE FROM snapshots WHERE revision=1 AND submission='fact-one'",
@@ -593,4 +621,49 @@ fn a_restore_whose_history_does_not_verify_is_removed() {
         assert!(!target.exists(), "{mutation}");
         assert_eq!(fs::read(&db).unwrap(), saved, "{mutation}");
     }
+}
+
+/// U-OPS-08 R1-03: a backup left with a hot journal (a transaction that wrote
+/// pages and never committed) is refused before anything is copied, with
+/// either key: restore opens it read-only, so SQLite cannot roll the journal
+/// back into the backup. The ordinary `open` still recovers it.
+#[test]
+fn a_backup_with_a_hot_journal_is_refused_and_left_as_it_is() {
+    let dir = parent();
+    let (repo, _, backup) = restorable(dir.path());
+    drop(repo);
+    let (db, journal) = (backup.join("lintra.db"), backup.join("lintra.db-journal"));
+    let saved = fs::read(&db).unwrap();
+    // PERSIST keeps the journal file SQLite created (its permissions are the
+    // database's); the bytes captured mid-transaction are written back into
+    // it, so no process holds a lock and the journal is hot.
+    let writer = Connection::open(&db).unwrap();
+    writer
+        .execute_batch(
+            "PRAGMA journal_mode=PERSIST; PRAGMA synchronous=FULL; PRAGMA cache_size=1; BEGIN; \
+             CREATE TABLE junk(x); \
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<64) \
+             INSERT INTO junk SELECT randomblob(3000) FROM n;",
+        )
+        .unwrap();
+    let (hot_db, hot_journal) = (fs::read(&db).unwrap(), fs::read(&journal).unwrap());
+    assert_ne!(hot_db, saved, "the transaction spilled into the database");
+    writer.execute_batch("ROLLBACK").unwrap();
+    drop(writer);
+    fs::write(&db, &hot_db).unwrap();
+    fs::write(&journal, &hot_journal).unwrap();
+    let target = dir.path().join("restored");
+    for key in [0xbb, 0xaa] {
+        assert_eq!(
+            restore(&backup, &target, key).err(),
+            Some(PersistenceError::BackupUnverified),
+            "{key:#x}"
+        );
+        assert!(!target.exists());
+        assert_eq!(fs::read(&db).unwrap(), hot_db);
+        assert_eq!(fs::read(&journal).unwrap(), hot_journal);
+    }
+    // The journal was really hot: the ordinary open rolls it back.
+    drop(open(&backup));
+    assert_eq!(fs::read(&db).unwrap(), saved);
 }

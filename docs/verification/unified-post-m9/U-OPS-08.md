@@ -193,6 +193,96 @@ Su `588bdf1`, con `--ref work/U-OPS-08`:
 
 Non è una qualifica Windows 11: nessuna prova sulla VM.
 
+## Rework dopo la review di Codex, round 1
+
+Il rapporto `U-OPS-08.review-1.md` (CHANGES_REQUESTED su `1af6305`) segnala
+tre MAJOR, riprodotti con la libreria pubblica. Sono tutti fondati e sono
+corretti in `src/persistence/sqlite/mod.rs`.
+
+- **R1-01: generazione non verificata.** Il controllo delle revisioni
+  costruiva il vettore `1..=generation`: con la generazione al massimo
+  `INTEGER` il risultato era un panic (`capacity overflow`), non un errore, e
+  la copia restava. Ora le revisioni lette si confrontano con la loro
+  posizione e il loro numero con la generazione, senza allocare in base al
+  valore memorizzato. Una generazione oltre le righe dà `CorruptStorage` e la
+  copia viene rimossa.
+- **R1-02: indice `latest` e colonna delle identità.** Le ricerche
+  (`lookup_identity`, `lookup_identity_occurrence`) usano la colonna
+  `records.identity` e l'indice `latest`, che le prove dei record non coprono.
+  Il `foreign_key_check` prova solo che le righe di `latest` puntano a un
+  record. Ora `verify_history` verifica due cose:
+  - per ogni revisione, che la colonna delle identità corrisponda, in ordine,
+    alle identità dei record verificati;
+  - con una query a finestra (`LATEST_MISMATCH_SQL`), che `latest` contenga
+    esattamente l'occorrenza più recente di ogni identità: nessuna riga
+    mancante, vecchia o in più.
+  Non c'è riparazione automatica: un indice incoerente rifiuta il ripristino.
+- **R1-03: sorgente riscritto prima del rifiuto.** `restore` apriva il backup
+  in lettura e scrittura, e SQLite recuperava un journal attivo prima del
+  controllo della chiave. Ora il backup si apre con `open_as(…, read_only)`
+  (`SQLITE_OPEN_READ_ONLY`), quindi SQLite non può scriverci. Un journal da
+  recuperare dà `BackupUnverified` (`restore_unverified` nell'app) con
+  qualsiasi chiave, e database e journal restano identici. L'apertura
+  ordinaria (`open`) non cambia e continua a recuperare il journal.
+
+### Regressioni
+
+- `a_restore_whose_history_does_not_verify_is_removed`, cinque mutazioni in
+  più:
+  - generazione `9223372036854775807`;
+  - righe di `latest` tolte;
+  - puntatore di `latest` riportato alla revisione 1, valido per le foreign
+    key;
+  - riga di `latest` in più;
+  - colonna delle identità di B cambiata insieme al suo indice, coerente per
+    `latest`.
+
+  Ognuna dà `CorruptStorage` sia in `verify_history` sia in `restore`, senza
+  panic. La copia viene rimossa e i byte del backup restano invariati.
+- `a_restore_is_an_isolated_copy_with_its_whole_history_verified`: dopo il
+  ripristino, `lookup_identity` e `lookup_identity_occurrence` danno per ogni
+  identità pubblicata lo stesso risultato dell'archivio originale, mai
+  `None`.
+- `a_backup_with_a_hot_journal_is_refused_and_left_as_it_is`:
+  - il test lascia nel backup un journal attivo: una transazione che ha
+    scaricato pagine nel database senza commit, di cui si catturano i byte di
+    database e journal;
+  - con la chiave errata e con quella giusta il ripristino dà
+    `BackupUnverified`, senza destinazione, con database e journal identici;
+  - un `open` ordinario poi recupera il journal e riporta il database al
+    backup originale: il journal era davvero attivo.
+
+### CI locale del rework
+
+Lo stesso script `ci.zsh` è stato eseguito sul codice corretto; i log del primo
+giro sono in `round0/`.
+
+| Passo | Esito |
+| --- | --- |
+| fmt core | PASS 0 |
+| clippy core, default e `--all-features` | FAIL 101 / 101 al primo giro (`needless_borrow` in un test); dopo la correzione PASS 0 / 0 (`ci2-*`) |
+| `cargo test --workspace` / `--all-features` / `--no-default-features` | PASS 0: 1092 / 1100 / 1092 passati, 8 ignorati |
+| test di persistenza dopo la correzione | PASS 0: 50 passati, 4 ignorati |
+| Node (lint, 253 test, build), desktop (fmt, 165 test, clippy, build, `verify-artifact`), CAD83 nella GUI, smoke e smoke della radice per account | PASS 0 |
+| `security_audit.py`, verificatori IPC, piano, workspace, unittest, `git diff --check 382b244` | PASS 0 |
+| `verify_full_contract.py` | FAIL 1 preesistente (`tests/cli_full.rs`) |
+
+La correzione di clippy toglie solo un `&` in un test. Le suite complete
+precedono la correzione; fmt, clippy e test di persistenza sono stati
+rieseguiti dopo.
+
+### Mutazioni
+
+Ognuna è stata eseguita su `persistence::sqlite::tests::history` e ripristinata
+dopo:
+
+| Mutazione | Esito |
+| --- | --- |
+| `restore` torna a `Self::open` (lettura e scrittura) | FAILED il test del journal |
+| controllo di `latest` disattivato | FAILED il test delle mutazioni |
+| controllo della colonna delle identità disattivato | FAILED il test delle mutazioni |
+| controllo con `(1..=generation).collect()` | FAILED il test delle mutazioni (panic) |
+
 ## Limiti
 
 - **Sincrono.** Il ripristino, come il backup, gira nel comando IPC sul
@@ -202,8 +292,12 @@ Non è una qualifica Windows 11: nessuna prova sulla VM.
 - **Freschezza.** Il ripristino non prova che il backup sia recente: un backup
   vecchio ma integro si ripristina. L'operatore lo riconosce dalla data nel
   nome e dai conteggi.
-- **Tabella `latest`.** `verify_history` non ricalcola l'indice `latest`;
-  ne verifica la coerenza referenziale il `foreign_key_check` di `open`.
+- **Indice `latest`.** Verificato in blocco con una query a finestra sulle
+  righe di `records` (ordinamento SQLite su file temporaneo): costo
+  proporzionale ai record dell'archivio, una volta per ripristino.
+- **Journal.** Un backup con un journal da recuperare non si ripristina:
+  l'operatore ne apre una copia con l'app o la CLI, che recuperano il journal,
+  e da lì fa un nuovo backup.
 - **Copie.** Nessuna rotazione o pulizia di backup e ripristini (D05). Un
   ripristino vive accanto agli altri archivi; l'operatore sceglie quale usare.
 - **CLI.** Non espone il ripristino: per la CLI resta la procedura manuale.
