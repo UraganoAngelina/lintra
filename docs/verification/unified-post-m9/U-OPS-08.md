@@ -271,6 +271,21 @@ La correzione di clippy toglie solo un `&` in un test. Le suite complete
 precedono la correzione; fmt, clippy e test di persistenza sono stati
 rieseguiti dopo.
 
+### CI remota del rework
+
+Su `738e357`, con `--ref work/U-OPS-08`, nel perimetro dell'autorizzazione al
+push del branch U-OPS-08:
+- **CI 48903440411: success**, tutti e cinque i job.
+  - Su Windows MSVC la suite passa 175 test, 5 ignorati, nelle tre varianti.
+  - I quattro test di ripristino passano su Windows e Linux: isolato, storia
+    danneggiata, journal attivo, R2-01.
+- **Desktop adapter 48903444415: success.**
+  - Windows: 162 passati, 4 ignorati, compreso il test IPC del restore.
+  - Linux con smoke X11: 165 passati, 5 ignorati.
+  - NSIS saltato.
+
+Nessuna prova sulla VM Windows 11.
+
 ### Mutazioni
 
 Ognuna è stata eseguita su `persistence::sqlite::tests::history` e ripristinata
