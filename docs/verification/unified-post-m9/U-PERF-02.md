@@ -550,3 +550,18 @@ negato ed errore di quoting): la run è proseguita e si è chiusa con exit 0.
 Dopo la prima lettura il controllo registrava valori vuoti, quindi non
 sappiamo se lo spazio sia davvero sceso sotto 8 GB; a fine prova l'host
 aveva 14 GB liberi, 23 dopo il ripristino dello snapshot.
+
+### Verifiche del round 3
+
+| Verifica | Esito |
+|---|---|
+| Locale, desktop: `cargo fmt --check`, `clippy --release --all-targets -D warnings`, `cargo test --release --features tauri/custom-protocol` su `889b98c` | PASS / PASS / PASS 167, 7 ignored |
+| Windows 11 VM su `9280061`: build MSVC del banco, test del generatore, sei scenari | PASS (sezione «Windows 11 in VM») |
+| [CI 49315314237](https://github.com/UraganoAngelina/lintra/actions/runs/49315314237) su `889b98c` | success: Verify Windows MSVC 3.280 passati e Linux 3.310, 0 falliti; riapertura degli snapshot e confronto JSONL fra OS success |
+| [Desktop adapter 49315323509](https://github.com/UraganoAngelina/lintra/actions/runs/49315323509) su `889b98c` | success: Windows 164 passati, Linux 167, 0 falliti; `a_complete_resubmission_after_proceed_for_b2_is_not_bound_to_that_consent` e il test del generatore ok su entrambi; installer NSIS skipped (`installer=false`) |
+
+Log dei job compressi e conteggi in
+[`U-PERF-02-perf/remote-r3/remote-ci.json`](U-PERF-02-perf/remote-r3/remote-ci.json).
+Il push del branch e l'avvio della CI sono stati autorizzati dall'autore
+(14 dicembre). Restano NOT_RUN: Windows 11 fisico, installer NSIS,
+`verify_full_contract.py` (FAIL preesistente, invariato).
