@@ -203,24 +203,26 @@ impl Bench {
     /// (T-MIG-P7-08, protocol P0-07 «per fase»): the phases in the order
     /// first seen, each with its ms from `started`, then `terminal`. The
     /// resolution is the 2 ms polling and the throttled progress samples: it
-    /// says where the time goes, it is not a profiler.
+    /// says where the time goes, it is not a profiler. Each sample also holds
+    /// this process's VmRSS/VmHWM when the phase was first seen (U-PERF-02:
+    /// which phase the memory grows in).
     pub(super) fn terminal_phases(
         &self,
         run: &Value,
         started: Instant,
-    ) -> (Value, Vec<(String, f64)>) {
+    ) -> (Value, Vec<(String, f64, Value)>) {
         let deadline = Instant::now() + Duration::from_secs(1800);
-        let mut seen: Vec<(String, f64)> = Vec::new();
+        let mut seen: Vec<(String, f64, Value)> = Vec::new();
         loop {
             let progress = self.call("validation_progress", json!({"schemaVersion":1,"run":run}));
             if let Some(phase) = progress["payload"]["phase"].as_str()
-                && seen.last().map(|(last, _)| last.as_str()) != Some(phase)
+                && seen.last().map(|(last, _, _)| last.as_str()) != Some(phase)
             {
-                seen.push((phase.to_owned(), ms(started)));
+                seen.push((phase.to_owned(), ms(started), memory()));
             }
             let state = self.ok("validation_state", json!({"schemaVersion":1,"run":run}));
             if state["state"] == "terminal" {
-                seen.push(("terminal".to_owned(), ms(started)));
+                seen.push(("terminal".to_owned(), ms(started), memory()));
                 return (state, seen);
             }
             assert!(Instant::now() < deadline, "run did not finish");

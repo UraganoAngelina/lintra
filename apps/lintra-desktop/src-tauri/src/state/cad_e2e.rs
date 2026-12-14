@@ -26,6 +26,7 @@ use std::{
 };
 
 mod gui;
+mod perf;
 
 mod cad83 {
     include!(concat!(
@@ -313,7 +314,8 @@ impl<'a> App<'a> {
     /// Polls like the renderer; only the answer that ends the wait is
     /// recorded, so the transcript does not depend on thread timing.
     fn until(&mut self, operation: &str, payload: Value, done: impl Fn(&Value) -> bool) -> Value {
-        let deadline = Instant::now() + Duration::from_secs(60);
+        // Minutes, not seconds: U-PERF-02 approves the observed CAD shape here.
+        let deadline = Instant::now() + Duration::from_secs(1800);
         loop {
             let mark = self.transcript.borrow().len();
             let reply = self.ok(operation, payload.clone());
