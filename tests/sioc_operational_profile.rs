@@ -1,0 +1,464 @@
+//! U-NORM-04, DEC-SIOC-SCOPE-01: the operational SIOC profile holds traces
+//! 1–3 only. It is `cross-run.1` without 4.1 and 4.2, which Azienda Zero
+//! sends on its own; `cross-run.1` and its 4.x logic stay unchanged.
+//!
+//! Loaded as the app loads it: filesystem repository rooted at
+//! `schemas/operational`, real historical service, synthetic golden records.
+use lintra::*;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const VERSION: &str = "2026-04-20.cross-run-monthly.1";
+const OPERATIONAL: [&str; 3] = ["1", "2", "3"];
+const PARENT: &str = "schemas/sioc/2026-04-20.cross-run.1/flow_schema.json";
+const PROFILE: &str = "schemas/operational/SIOC/2026-04-20.cross-run-monthly.1/flow.json";
+
+struct Key;
+impl PersistenceKeyProvider for Key {
+    fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
+        Ok(Arc::new(PersistenceKey::new(vec![0xab; 32])?))
+    }
+}
+fn protector() -> IdentityProtector {
+    IdentityProtector::preflight(Some("synthetic"), &Key, None).unwrap()
+}
+struct Fixed;
+impl Clock for Fixed {
+    fn now(&self) -> SystemTime {
+        UNIX_EPOCH
+    }
+}
+struct Audit;
+impl HistoricalAuditSink for Audit {
+    fn on_diff(&mut self, _: &HistoricalDiff) -> Result<(), ReportError> {
+        Ok(())
+    }
+    fn on_summary(&mut self, _: &HistoricalAuditSummary) -> Result<(), ReportError> {
+        Ok(())
+    }
+}
+fn root(path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
+}
+fn json(path: &str) -> Value {
+    serde_json::from_slice(&fs::read(root(path)).unwrap()).unwrap()
+}
+
+struct Fixture {
+    dir: tempfile::TempDir,
+    service: ValidationService,
+}
+impl Fixture {
+    fn new() -> Self {
+        let registry = Arc::new(SchemaRegistry::new(
+            Arc::new(FileSystemSchemaRepository::new(root("schemas/operational")).unwrap()),
+            SchemaCompiler,
+            RawResolvedEncoding::Utf8,
+        ));
+        // CARGO_TARGET_DIR may live elsewhere; the scratch parent must exist.
+        fs::create_dir_all(root("target")).unwrap();
+        let f = Self {
+            dir: tempfile::tempdir_in(root("target")).unwrap(),
+            service: ValidationService::with_clock(registry, Arc::new(Fixed)),
+        };
+        let golden = root("tests/golden/cross-trace/sioc-referential/v1/valid");
+        for id in ["1", "2", "3", "4.1", "4.2"] {
+            f.put(
+                id,
+                &fs::read(golden.join(format!("trace-{id}.dat"))).unwrap(),
+            );
+        }
+        f
+    }
+    fn path(&self, trace: &str) -> PathBuf {
+        self.dir.path().join(format!("{trace}.dat"))
+    }
+    fn put(&self, trace: &str, bytes: &[u8]) {
+        fs::write(self.path(trace), bytes).unwrap();
+    }
+    fn request(&self, id: &str, month: i64, traces: &[&str]) -> HistoricalValidationRequest {
+        HistoricalValidationRequest {
+            validation: ValidationRequest {
+                schema_key: SchemaKey {
+                    flow_id: FlowId("SIOC".into()),
+                    version: SchemaVersion(VERSION.into()),
+                },
+                scope: ValidationScope::Flow(FlowValidationInput {
+                    traces: traces
+                        .iter()
+                        .map(|id| TraceValidationInput {
+                            trace_id: TraceId((*id).into()),
+                            source: InputSource::Path(self.path(id)),
+                        })
+                        .collect(),
+                }),
+                mode: ValidationMode::Full,
+                options: ValidationOptions {
+                    record_length_policy: RecordLengthPolicy::StrictSkipRecord,
+                    newline_policy: NewlinePolicy::AutoLfOrCrlf,
+                    max_errors: None,
+                },
+            },
+            parameters: BTreeMap::from([
+                ("organisation_namespace".into(), NamespaceValue::Integer(1)),
+                ("reporting_year".into(), NamespaceValue::Integer(2026)),
+                ("reporting_month".into(), NamespaceValue::Integer(month)),
+            ]),
+            submission_id: id.into(),
+        }
+    }
+    fn run<'a>(
+        &self,
+        repo: &'a dyn PersistentContextRepository,
+        request: HistoricalValidationRequest,
+    ) -> Result<(HistoricalValidationOutcome<'a>, VecSink), HistoricalValidationError> {
+        let mut sink = VecSink::default();
+        HistoricalValidationService::new(&self.service, repo, &protector())
+            .validate(
+                request,
+                &mut sink,
+                &mut Audit,
+                &mut |_| {},
+                &CancellationToken::default(),
+            )
+            .map(|outcome| (outcome, sink))
+    }
+    /// The approved empty January submission that proves the initial
+    /// baseline (SIOC_CROSS_RUN.md), then the golden inputs again.
+    fn initialize(&self, repo: &dyn PersistentContextRepository) {
+        let saved: Vec<_> = OPERATIONAL
+            .iter()
+            .map(|id| fs::read(self.path(id)).unwrap())
+            .collect();
+        for id in OPERATIONAL {
+            self.put(id, b"");
+        }
+        let (outcome, _) = self
+            .run(repo, self.request("initial-baseline", 1, &OPERATIONAL))
+            .unwrap();
+        commit(outcome);
+        for (id, bytes) in OPERATIONAL.iter().zip(saved) {
+            self.put(id, &bytes);
+        }
+    }
+}
+fn summary<'a>(outcome: &'a HistoricalValidationOutcome<'_>) -> &'a ValidationSummary {
+    match outcome {
+        HistoricalValidationOutcome::Preview(p) => &p.outcome().summary,
+        HistoricalValidationOutcome::ValidationOnly(o) => &o.summary,
+    }
+}
+fn commit(outcome: HistoricalValidationOutcome<'_>) -> CommitReceipt {
+    let HistoricalValidationOutcome::Preview(mut preview) = outcome else {
+        panic!("not a preview: {:?}", summary(&outcome));
+    };
+    preview
+        .approve_commit(&CancellationToken::default(), |_, _, _| Ok(()))
+        .unwrap()
+}
+fn cross_run(summary: &ValidationSummary, trace: &str) -> CrossRunTraceSummary {
+    let audit = summary.full_validation.as_ref().unwrap();
+    let cross_run = audit.cross_run_validation.as_ref().unwrap();
+    cross_run
+        .traces
+        .iter()
+        .find(|t| t.trace_id.0 == trace)
+        .unwrap()
+        .clone()
+}
+fn repo() -> InMemoryPersistenceRepository {
+    InMemoryPersistenceRepository::with_protection_audit(protector().audit().unwrap())
+}
+
+/// The profile is its parent without 4.1 and 4.2: every other byte of
+/// meaning is the parent's, so no SIOC rule is added, dropped or changed for
+/// traces 1–3.
+#[test]
+fn operational_profile_is_cross_run_1_without_traces_4_1_and_4_2() {
+    let parent = json(PARENT);
+    let profile = json(PROFILE);
+    let keep = |list: &Value| -> Value {
+        Value::Array(
+            list.as_array()
+                .unwrap()
+                .iter()
+                .filter(|e| {
+                    OPERATIONAL.contains(
+                        &e["trace"]
+                            .as_str()
+                            .unwrap_or(e["id"].as_str().unwrap_or("")),
+                    )
+                })
+                .cloned()
+                .collect(),
+        )
+    };
+    let mut expected = parent.clone();
+    expected["schema_version"] = VERSION.into();
+    expected["traces"] = keep(&parent["traces"]);
+    for list in ["run_uniqueness", "cross_run_audit"] {
+        expected["persistence_policy"][list] = keep(&parent["persistence_policy"][list]);
+    }
+    expected["persistence_policy"]["cross_run_validation"]["traces"] =
+        keep(&parent["persistence_policy"]["cross_run_validation"]["traces"]);
+    let source = expected["source"].as_object_mut().unwrap();
+    let digest = Sha256::digest(fs::read(root(PARENT)).unwrap());
+    let digest: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    source.insert(
+        "parent_schema_version".into(),
+        "2026-04-20.cross-run.1".into(),
+    );
+    source.insert("parent_profile_sha256".into(), digest.into());
+    source.insert(
+        "operational_scope_decision".into(),
+        "DEC-SIOC-SCOPE-01".into(),
+    );
+    source.insert("excluded_traces".into(), serde_json::json!(["4.1", "4.2"]));
+    assert_eq!(profile, expected);
+    let ids: Vec<_> = profile["traces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["id"].clone())
+        .collect();
+    assert_eq!(ids, ["1", "2", "3"]);
+    // Traces 1–3 never join 4.x, so dropping 4.x leaves no dangling join.
+    for trace in profile["traces"].as_array().unwrap() {
+        for join in trace["joins"].as_array().unwrap() {
+            assert!(OPERATIONAL.contains(&join["target_trace"].as_str().unwrap()));
+        }
+    }
+    assert!(root("docs/normative/DEC-SIOC-SCOPE-01.md").is_file());
+}
+
+/// Before the profile, a submission without 4.1/4.2 left them Unavailable:
+/// Partial, never approvable. With it, a complete 1–3 submission is approved
+/// month after month and the cumulative re-coverage of C20 still holds.
+#[test]
+fn monthly_submissions_of_traces_1_to_3_are_complete_and_approvable() {
+    let f = Fixture::new();
+    let repo = repo();
+    f.initialize(&repo);
+    for (id, month, new, carried) in [("jan", 1, 1, 0), ("feb", 2, 0, 1)] {
+        let (outcome, sink) = f.run(&repo, f.request(id, month, &OPERATIONAL)).unwrap();
+        assert!(sink.errors().is_empty(), "{:?}", sink.errors());
+        let s = summary(&outcome);
+        assert_eq!(s.completeness(), ValidationCompleteness::Complete);
+        assert_eq!(s.run_status, RunStatus::CompletedValid);
+        let audit = s.full_validation.as_ref().unwrap();
+        let traces: Vec<_> = audit.traces.iter().map(|t| t.trace_id.0.as_str()).collect();
+        assert_eq!(traces, OPERATIONAL);
+        for trace in OPERATIONAL {
+            let c = cross_run(s, trace);
+            assert_eq!((c.new_records, c.carry_forward_identical), (new, carried));
+        }
+        commit(outcome);
+    }
+    let namespace = PersistenceNamespace::new(vec![(
+        "organisation_namespace".into(),
+        NamespaceValue::Integer(1),
+    )])
+    .unwrap();
+    assert_eq!(
+        repo.current_generation(&namespace).unwrap(),
+        Some(SnapshotRevision::new(3))
+    );
+}
+
+/// The cross-run rules of 1–3 are the parent's: a changed record already
+/// approved is still a normative rejection, and an omitted one still makes
+/// the submission Partial.
+#[test]
+fn changed_or_omitted_records_of_traces_1_to_3_are_still_refused() {
+    let f = Fixture::new();
+    let repo = repo();
+    f.initialize(&repo);
+    commit(f.run(&repo, f.request("jan", 1, &OPERATIONAL)).unwrap().0);
+    let original = fs::read(f.path("1")).unwrap();
+    let mut row = original.clone();
+    row[20] = if row[20] == b'X' { b'Y' } else { b'X' };
+    f.put("1", &row);
+    let (outcome, sink) = f.run(&repo, f.request("changed", 2, &OPERATIONAL)).unwrap();
+    assert_eq!(summary(&outcome).run_status, RunStatus::CompletedInvalid);
+    assert!(sink.errors().iter().any(|e| e.trace_id.0 == "1"
+        && e.code.as_symbol().ok() == Some("E_HISTORICAL_KEY_CONTENT_MISMATCH")));
+    assert!(matches!(
+        outcome,
+        HistoricalValidationOutcome::ValidationOnly(_)
+    ));
+    f.put("1", &original);
+    f.put("3", b"");
+    let (outcome, _) = f.run(&repo, f.request("omitted", 2, &OPERATIONAL)).unwrap();
+    assert_eq!(
+        cross_run(summary(&outcome), "3").missing_previous_records,
+        1
+    );
+    assert_eq!(
+        summary(&outcome).completeness(),
+        ValidationCompleteness::Partial
+    );
+    assert!(matches!(
+        outcome,
+        HistoricalValidationOutcome::ValidationOnly(_)
+    ));
+}
+
+/// A 4.1 or 4.2 file given to the operational profile is refused before
+/// any evaluation (`TraceNotFound`), never silently ignored; a missing
+/// operational trace is refused as well, as for every Full flow.
+#[test]
+fn a_4_1_or_4_2_input_is_refused_and_a_missing_operational_trace_too() {
+    let f = Fixture::new();
+    let repo = repo();
+    f.initialize(&repo);
+    for extra in ["4.1", "4.2"] {
+        let traces = ["1", "2", "3", extra];
+        match f.run(&repo, f.request("with-4x", 1, &traces)) {
+            Err(HistoricalValidationError::Validation(ValidationRunError::InvalidRequest(
+                InvalidRequestError::Input(InputPlanError::TraceNotFound(trace)),
+            ))) => assert_eq!(trace.0, extra),
+            other => panic!("{extra}: {:?}", other.map(|(o, _)| summary(&o).run_status)),
+        }
+    }
+    match f.run(&repo, f.request("only-1-2", 1, &["1", "2"])) {
+        Err(HistoricalValidationError::Validation(ValidationRunError::InvalidRequest(
+            InvalidRequestError::MissingRequiredTrace(trace),
+        ))) => assert_eq!(trace.0, "3"),
+        other => panic!("{:?}", other.map(|(o, _)| summary(&o).run_status)),
+    }
+}
+
+/// Why the profile exists: the parent `cross-run.1` refuses a submission of
+/// traces 1–3 alone, because 4.1 and 4.2 are required traces of its flow.
+#[test]
+fn the_parent_profile_refuses_a_submission_without_4_1_and_4_2() {
+    struct Parent;
+    impl SchemaRepository for Parent {
+        fn load_raw(&self, _: &SchemaKey) -> Result<RawFlowSchema, SchemaLoadError> {
+            Ok(serde_json::from_value(json(PARENT)).unwrap())
+        }
+    }
+    let registry = Arc::new(SchemaRegistry::new(
+        Arc::new(Parent),
+        SchemaCompiler,
+        RawResolvedEncoding::Utf8,
+    ));
+    let mut f = Fixture::new();
+    f.service = ValidationService::with_clock(registry, Arc::new(Fixed));
+    let repo = repo();
+    let mut request = f.request("parent", 1, &OPERATIONAL);
+    request.validation.schema_key.version = SchemaVersion("2026-04-20.cross-run.1".into());
+    match f.run(&repo, request) {
+        Err(HistoricalValidationError::Validation(ValidationRunError::InvalidRequest(
+            InvalidRequestError::MissingRequiredTrace(trace),
+        ))) => assert_eq!(trace.0, "4.1"),
+        other => panic!("{:?}", other.map(|(o, _)| summary(&o).run_status)),
+    }
+}
+
+/// The CLI reaches the same profile from a schema directory laid out as
+/// `schemas/operational` (`SIOC/<version>/flow.json`): a 1–3 submission
+/// previews with the cumulative counts, a 4.1 input is a technical refusal.
+#[test]
+fn cli_previews_traces_1_to_3_and_refuses_a_4_1_input() {
+    use std::process::Command;
+    let f = Fixture::new();
+    let bundle = f.dir.path().join("private bundle");
+    // The backend provisions an owned private parent on each OS.
+    drop(SQLitePersistenceAdapter::create(&bundle, Some("synthetic"), &Key).unwrap());
+    let key = bundle.join("hmac.key");
+    fs::write(&key, [0xab; 32]).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let references = bundle.join("reference-data");
+    fs::create_dir(&references).unwrap();
+    let archive = f.dir.path().join("archive");
+    {
+        let repo = SQLitePersistenceAdapter::create(&archive, Some("synthetic"), &Key).unwrap();
+        f.initialize(&repo);
+        commit(f.run(&repo, f.request("jan", 1, &OPERATIONAL)).unwrap().0);
+    }
+    for (id, traces, code) in [
+        ("feb", &OPERATIONAL[..], 0),
+        ("with-4.1", &["1", "2", "3", "4.1"][..], 1),
+    ] {
+        let output = f.dir.path().join(id);
+        fs::create_dir(&output).unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_lintra"));
+        command.args([
+            "history",
+            "preview",
+            "--flow",
+            "SIOC",
+            "--schema-version",
+            VERSION,
+            "--encoding",
+            "utf8",
+            "--key-id",
+            "synthetic",
+            "--submission-id",
+            id,
+            "--parameter",
+            "organisation_namespace=1",
+            "--parameter",
+            "reporting_year=2026",
+            "--parameter",
+            "reporting_month=2",
+        ]);
+        for (flag, path) in [
+            ("--schema-dir", root("schemas/operational")),
+            ("--reference-data-dir", references.clone()),
+            ("--key-file", key.clone()),
+            ("--archive", archive.clone()),
+            ("--errors", output.join("errors.jsonl")),
+            ("--summary", output.join("summary.json")),
+            ("--audit", output.join("audit.jsonl")),
+            ("--audit-summary", output.join("audit-summary.json")),
+        ] {
+            command.arg(flag).arg(path);
+        }
+        for trace in traces {
+            let mut value = std::ffi::OsString::from(format!("{trace}="));
+            value.push(f.path(trace));
+            command.arg("--trace-input").arg(value);
+        }
+        let result = command.output().unwrap();
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert_eq!(result.status.code(), Some(code), "{id}: {stderr}");
+        if code != 0 {
+            assert!(
+                !output.join("summary.json").exists(),
+                "{id} published a summary"
+            );
+            continue;
+        }
+        let summary: Value =
+            serde_json::from_slice(&fs::read(output.join("summary.json")).unwrap()).unwrap();
+        let traces: Vec<_> = summary["full_validation"]["cross_run_validation"]["traces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| {
+                (
+                    t["trace_id"].as_str().unwrap().to_owned(),
+                    t["carry_forward_identical"].clone(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            traces,
+            OPERATIONAL.map(|t| (t.to_owned(), Value::from(1))).to_vec()
+        );
+        assert_eq!(summary["full_validation"]["completeness"], "complete");
+    }
+}

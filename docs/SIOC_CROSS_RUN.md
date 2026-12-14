@@ -40,6 +40,15 @@ aziendali esterni: per archivi preesistenti/incompleti non è una migrazione.
 Una prima fase successiva senza baseline pertinente resta Unknown.
 Una baseline PRESENT vuota è distinta da una baseline assente/non leggibile.
 
+## Profilo operativo: tracciati 1–3
+
+Da U-NORM-04 ([DEC-SIOC-SCOPE-01](normative/DEC-SIOC-SCOPE-01.md)) l'operatore
+valida con `schemas/operational/SIOC/2026-04-20.cross-run-monthly.1`: lo
+stesso profilo senza 4.1 e 4.2, che prepara e invia Azienda Zero. Il profilo
+`cross-run.1` qui descritto resta con la logica di 4.1 e 4.2 e i suoi test;
+rifiuta un invio senza quei file (`MissingRequiredTrace`). Il profilo
+operativo rifiuta invece un file 4.1 o 4.2 (`TraceNotFound`).
+
 ## Esecuzione e approvazione
 
 `HistoricalValidationService` seleziona il produttore normativo dalla policy

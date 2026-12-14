@@ -1,0 +1,860 @@
+{
+  "schema_format_version": 3,
+  "flow_id": "SIOC",
+  "schema_version": "2026-04-20.cross-run-monthly.1",
+  "regulatory_version": "2026-04-20",
+  "source": {
+    "status": "EXPLICIT_TEST_OPERATIONAL_SUBSET",
+    "baseline_sha256": "3567bafd3cb9b762becdd46a356454b89df094c7b88c5b1538c97a1bbaf26c45",
+    "decision": "DEC-SIOC-HIST-02-A01",
+    "scope": "referential-component-plus-normative-cross-run; not complete regional conformity",
+    "full_normative_compliance": false,
+    "trace_regulatory_version": "2025-12-16",
+    "deferred_leap_day_anniversary": "mar01",
+    "derivation_decision": "CNF-SIOC-REFERENTIAL-G0-01",
+    "parent_schema_version": "2026-04-20.cross-run.1",
+    "parent_profile_sha256": "cd2cfcbeee35b3fe6dc34e6439d35d6af6e4337053572a7f48e0308767601d3e",
+    "exclusions_ledger": "tests/golden/cross-trace/sioc-referential/v1/scope-ledger.json",
+    "component_sha256": "b7a5a8d91ffe6aecff39065ea4cfd634551b7cc83d4ceff219bdc6bca9b96ec7",
+    "content_identity": "fixed_width_record_bytes_without_terminator.v1",
+    "operational_scope_decision": "DEC-SIOC-SCOPE-01",
+    "excluded_traces": [
+      "4.1",
+      "4.2"
+    ]
+  },
+  "encoding": {
+    "mode": "runtime_required",
+    "position_unit": "byte"
+  },
+  "required_capabilities": [
+    "local.v1",
+    "expressions.v1",
+    "joins.v1",
+    "joins.sets.v1",
+    "persistence.audit.v1",
+    "persistence.cross_run.v1"
+  ],
+  "parameters": [
+    {
+      "id": "organisation_namespace",
+      "type": "integer",
+      "min": 1,
+      "max": 4294967295
+    },
+    {
+      "id": "reporting_year",
+      "type": "integer",
+      "min": 1900,
+      "max": 9999
+    },
+    {
+      "id": "reporting_month",
+      "type": "integer",
+      "min": 1,
+      "max": 12
+    }
+  ],
+  "reference_data": [],
+  "traces": [
+    {
+      "id": "1",
+      "name": "Dati anagrafici assistito",
+      "record_length": 206,
+      "fields": [
+        {
+          "id": "1.1",
+          "name": "Numero della scheda di ricovero (ex Identificativo univoco assistito per episodio di accoglimento)",
+          "physical": {
+            "start": 1,
+            "length": 20,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^0+$",
+              "match": "forbidden",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "1.1",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "Le prime 2 cifre identificano l'anno di ingresso, le altre 6 corrispondono alla numerazione progressiva di ricovero all'interno dell'anno. Il codice da utilizzare è articolato in: \n1) la parte numerazione (ultime 6 cifre) deve essere numerica e ≠ 0; \n2) le prime 2 cifre devono essere uguali all’anno di ricovero \nIl numero deve essere univoco per la struttura erogatrice e non deve mai ripetersi nel corso dell’anno\n\nTali istruzioni di codifica si applicano a partire dai ricoveri in ODC dell'anno 2026. I ricoveri con data inzio nel 2025, che si concluderanno nell'anno 2026, mantengono l'ID già assegnato in fase di ricovero (ex campo \"Identificativo univoco assistito per episodio di accoglimento\" come da All. B DDR n.1 del 10/10/2016)."
+          }
+        },
+        {
+          "id": "EXCLUDED-1-21",
+          "name": "Excluded normative bytes; uninterpreted in this test subset",
+          "physical": {
+            "type": "alphanumeric",
+            "start": 21,
+            "length": 174,
+            "alignment": {
+              "kind": "exact"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "never_missing"
+          },
+          "presence": {
+            "base": "optional",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "test_only_opaque_span": true,
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01"
+          }
+        },
+        {
+          "id": "1.17",
+          "name": "Codice Azienda",
+          "physical": {
+            "start": 195,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^[0-9]+$",
+              "match": "required",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "1.17",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nIl campo deve essere valorizzato con i codici a SEI caratteri della azienda sanitaria in cui è ubicata la struttura OdC (050501,…)."
+          }
+        },
+        {
+          "id": "1.18",
+          "name": "Codice Struttura",
+          "physical": {
+            "start": 201,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "source_id": "1.18",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nI codici da utilizzare sono quelli indicati nei modelli ministeriali STS11"
+          }
+        }
+      ],
+      "record_key": {
+        "fields": [
+          "1.1",
+          "1.17",
+          "1.18"
+        ],
+        "uniqueness_scope": "trace",
+        "error_code": "E_DUPLICATE_RECORD_KEY"
+      },
+      "joins": [
+        {
+          "id": "trace1_to_trace2_episode",
+          "target_trace": "2",
+          "source_fields": [
+            "1.1",
+            "1.17",
+            "1.18"
+          ],
+          "target_fields": [
+            "2.1",
+            "2.49",
+            "2.50"
+          ],
+          "cardinality": "zero_or_one",
+          "scope": "current_submission",
+          "namespace_parameters": [],
+          "on_missing_record": {
+            "policy": "not_applicable",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Anagrafica presente; dati del ricovero correlato assenti"
+            }
+          },
+          "on_missing_trace": {
+            "policy": "not_applicable",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Anagrafica presente; dati del ricovero correlato assenti"
+            }
+          }
+        }
+      ],
+      "identity": [
+        {
+          "target": "sioc_record_id",
+          "field": "1.1"
+        }
+      ],
+      "named_conditions": {},
+      "derived_values": {},
+      "repeated_groups": [],
+      "rules": [],
+      "documented_non_executable_rules": []
+    },
+    {
+      "id": "2",
+      "name": "ADT",
+      "record_length": 271,
+      "fields": [
+        {
+          "id": "2.1",
+          "name": "Numero della scheda di ricovero (ex Identificativo univoco assistito per episodio di accoglimento)",
+          "physical": {
+            "start": 1,
+            "length": 20,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^0+$",
+              "match": "forbidden",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "2.1",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "Le prime 2 cifre identificano l'anno di ingresso, le altre 6 corrispondono alla numerazione progressiva di ricovero all'interno dell'anno. Il codice da utilizzare è articolato in: \n1) la parte numerazione (ultime 6 cifre) deve essere numerica e ≠ 0; \n2) le prime 2 cifre devono essere uguali all’anno di ricovero \nIl numero deve essere univoco per la struttura erogatrice e non deve mai ripetersi nel corso dell’anno\n\nTali istruzioni di codifica si applicano a partire dai ricoveri in ODC dell'anno 2026. I ricoveri con data inzio nel 2025, che si concluderanno nell'anno 2026, mantengono l'ID già assegnato in fase di ricovero (ex campo \"Identificativo univoco assistito per episodio di accoglimento\" come da All. B DDR n.1 del 10/10/2016)."
+          }
+        },
+        {
+          "id": "EXCLUDED-2-21",
+          "name": "Excluded normative bytes; uninterpreted in this test subset",
+          "physical": {
+            "type": "alphanumeric",
+            "start": 21,
+            "length": 239,
+            "alignment": {
+              "kind": "exact"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "never_missing"
+          },
+          "presence": {
+            "base": "optional",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "test_only_opaque_span": true,
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01"
+          }
+        },
+        {
+          "id": "2.49",
+          "name": "Codice Azienda",
+          "physical": {
+            "start": 260,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^[0-9]+$",
+              "match": "required",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "2.49",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nIl campo deve essere valorizzato con i codici a SEI  caratteri della azienda sanitaria in cui è ubicata la struttura OdC (050501,…)."
+          }
+        },
+        {
+          "id": "2.50",
+          "name": "Codice Struttura",
+          "physical": {
+            "start": 266,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "source_id": "2.50",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nI codici da utilizzare sono quelli indicati nei modelli ministeriali STS11"
+          }
+        }
+      ],
+      "record_key": {
+        "fields": [
+          "2.1",
+          "2.49",
+          "2.50"
+        ],
+        "uniqueness_scope": "trace",
+        "error_code": "E_DUPLICATE_RECORD_KEY"
+      },
+      "joins": [
+        {
+          "id": "trace2_to_trace1",
+          "target_trace": "1",
+          "source_fields": [
+            "2.1",
+            "2.49",
+            "2.50"
+          ],
+          "target_fields": [
+            "1.1",
+            "1.17",
+            "1.18"
+          ],
+          "cardinality": "exactly_one",
+          "scope": "current_submission",
+          "namespace_parameters": [],
+          "on_missing_record": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          },
+          "on_missing_trace": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          }
+        }
+      ],
+      "identity": [
+        {
+          "target": "sioc_record_id",
+          "field": "2.1"
+        }
+      ],
+      "named_conditions": {},
+      "derived_values": {},
+      "repeated_groups": [],
+      "rules": [
+        {
+          "id": "REL-trace2_to_trace1",
+          "when": {
+            "const": true
+          },
+          "assertions": [
+            {
+              "kind": "record_exists",
+              "join": "trace2_to_trace1"
+            }
+          ],
+          "error_code": "E_MISSING_PARENT_RECORD",
+          "message_template": "Record correlato richiesto assente",
+          "regulatory_metadata": {
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01",
+            "source_join": "trace2_to_trace1",
+            "source_pointer": "/traces/1/joins/0",
+            "source_required": true,
+            "source_error_code": "E_MISSING_PARENT_RECORD"
+          }
+        }
+      ],
+      "documented_non_executable_rules": []
+    },
+    {
+      "id": "3",
+      "name": "Valutazione",
+      "record_length": 135,
+      "fields": [
+        {
+          "id": "3.1",
+          "name": "Numero della scheda di ricovero (ex Identificativo univoco assistito per episodio di accoglimento)",
+          "physical": {
+            "start": 1,
+            "length": 20,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^0+$",
+              "match": "forbidden",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "3.1",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "Le prime 2 cifre identificano l'anno di ingresso, le altre 6 corrispondono alla numerazione progressiva di ricovero all'interno dell'anno. Il codice da utilizzare è articolato in: \n1) la parte numerazione (ultime 6 cifre) deve essere numerica e ≠ 0; \n2) le prime 2 cifre devono essere uguali all’anno di ricovero \nIl numero deve essere univoco per la struttura erogatrice e non deve mai ripetersi nel corso dell’anno\n\nTali istruzioni di codifica si applicano a partire dai ricoveri in ODC dell'anno 2026. I ricoveri con data inzio nel 2025, che si concluderanno nell'anno 2026, mantengono l'ID già assegnato in fase di ricovero (ex campo \"Identificativo univoco assistito per episodio di accoglimento\" come da All. B DDR n.1 del 10/10/2016)."
+          }
+        },
+        {
+          "id": "3.2",
+          "name": "Numero di valutazione",
+          "physical": {
+            "start": 21,
+            "length": 20,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "source_id": "3.2",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "Codice identificativo univoco assegnato alla valutazione sull'assistito ed inserito nell'archivio aziendale delle valutazioni."
+          }
+        },
+        {
+          "id": "EXCLUDED-3-41",
+          "name": "Excluded normative bytes; uninterpreted in this test subset",
+          "physical": {
+            "type": "alphanumeric",
+            "start": 41,
+            "length": 83,
+            "alignment": {
+              "kind": "exact"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "never_missing"
+          },
+          "presence": {
+            "base": "optional",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "test_only_opaque_span": true,
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01"
+          }
+        },
+        {
+          "id": "3.35",
+          "name": "Codice Azienda",
+          "physical": {
+            "start": 124,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [
+            {
+              "kind": "regex",
+              "pattern": "^[0-9]+$",
+              "match": "required",
+              "target": "logical"
+            }
+          ],
+          "regulatory_metadata": {
+            "source_id": "3.35",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nIl campo deve essere valorizzato con i codici a sei caratteri della azienda sanitaria in cui è ubicata la struttura OdC (050501,…).",
+            "source_source_id": "3.35"
+          }
+        },
+        {
+          "id": "3.36",
+          "name": "Codice Struttura",
+          "physical": {
+            "start": 130,
+            "length": 6,
+            "type": "alphanumeric",
+            "alignment": {
+              "kind": "right_pad",
+              "fill_byte": 32,
+              "content_policy": "strip_trailing_fill"
+            },
+            "lexical": {
+              "kind": "encoded_text"
+            }
+          },
+          "missing_value": {
+            "kind": "spaces"
+          },
+          "presence": {
+            "base": "required",
+            "required_if": [],
+            "forbidden_if": []
+          },
+          "constraints": [],
+          "regulatory_metadata": {
+            "source_id": "3.36",
+            "source_key_marker": true,
+            "source_obligation": "OBB",
+            "source_note": "CAMPO CHIAVE\nI codici da utilizzare sono quelli indicati nei modelli ministeriali STS11",
+            "source_source_id": "3.36"
+          }
+        }
+      ],
+      "record_key": {
+        "fields": [
+          "3.1",
+          "3.2",
+          "3.35",
+          "3.36"
+        ],
+        "uniqueness_scope": "trace",
+        "error_code": "E_DUPLICATE_RECORD_KEY"
+      },
+      "joins": [
+        {
+          "id": "trace3_to_trace2",
+          "target_trace": "2",
+          "source_fields": [
+            "3.1",
+            "3.35",
+            "3.36"
+          ],
+          "target_fields": [
+            "2.1",
+            "2.49",
+            "2.50"
+          ],
+          "cardinality": "exactly_one",
+          "scope": "current_submission",
+          "namespace_parameters": [],
+          "on_missing_record": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          },
+          "on_missing_trace": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          }
+        },
+        {
+          "id": "trace3_to_trace1",
+          "target_trace": "1",
+          "source_fields": [
+            "3.1",
+            "3.35",
+            "3.36"
+          ],
+          "target_fields": [
+            "1.1",
+            "1.17",
+            "1.18"
+          ],
+          "cardinality": "exactly_one",
+          "scope": "current_submission",
+          "namespace_parameters": [],
+          "on_missing_record": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          },
+          "on_missing_trace": {
+            "policy": "violation",
+            "diagnostic": {
+              "code": "RELATED_RECORD_ABSENT",
+              "message_template": "Record correlato richiesto assente"
+            },
+            "error_code": "E_MISSING_PARENT_RECORD"
+          }
+        }
+      ],
+      "identity": [
+        {
+          "target": "sioc_record_id",
+          "field": "3.1"
+        }
+      ],
+      "named_conditions": {},
+      "derived_values": {},
+      "repeated_groups": [],
+      "rules": [
+        {
+          "id": "REL-trace3_to_trace2",
+          "when": {
+            "const": true
+          },
+          "assertions": [
+            {
+              "kind": "record_exists",
+              "join": "trace3_to_trace2"
+            }
+          ],
+          "error_code": "E_MISSING_PARENT_RECORD",
+          "message_template": "Record correlato richiesto assente",
+          "regulatory_metadata": {
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01",
+            "source_join": "trace3_to_trace2",
+            "source_pointer": "/traces/2/joins/0",
+            "source_required": true,
+            "source_error_code": "E_MISSING_PARENT_RECORD"
+          }
+        },
+        {
+          "id": "REL-trace3_to_trace1",
+          "when": {
+            "const": true
+          },
+          "assertions": [
+            {
+              "kind": "record_exists",
+              "join": "trace3_to_trace1"
+            }
+          ],
+          "error_code": "E_MISSING_PARENT_RECORD",
+          "message_template": "Record correlato richiesto assente",
+          "regulatory_metadata": {
+            "decision": "CNF-SIOC-REFERENTIAL-G0-01",
+            "source_join": "trace3_to_trace1",
+            "source_pointer": "/traces/2/joins/1",
+            "source_required": true,
+            "source_error_code": "E_MISSING_PARENT_RECORD"
+          }
+        }
+      ],
+      "documented_non_executable_rules": []
+    }
+  ],
+  "persistence_policy": {
+    "namespace_parameters": [
+      "organisation_namespace"
+    ],
+    "version_compatibility": {
+      "kind": "same_schema_version"
+    },
+    "run_uniqueness": [
+      {
+        "trace": "1",
+        "key": "record_key"
+      },
+      {
+        "trace": "2",
+        "key": "record_key"
+      },
+      {
+        "trace": "3",
+        "key": "record_key"
+      }
+    ],
+    "cross_run_audit": [
+      {
+        "trace": "1",
+        "key": "record_key"
+      },
+      {
+        "trace": "2",
+        "key": "record_key"
+      },
+      {
+        "trace": "3",
+        "key": "record_key"
+      }
+    ],
+    "history_identity_invariants": [],
+    "snapshot": null,
+    "temporal_rules": [],
+    "storage_protection": "external_secure_configuration_required",
+    "cross_run_validation": {
+      "year_parameter": "reporting_year",
+      "month_parameter": "reporting_month",
+      "content_identity": "fixed_width_record_bytes_without_terminator.v1",
+      "traces": [
+        {
+          "trace": "1",
+          "mode": "cumulative_identical",
+          "duplicate_in_second_pass": false,
+          "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
+          "missing_error": "E_MISSING_PREVIOUS_RECORD"
+        },
+        {
+          "trace": "2",
+          "mode": "cumulative_identical",
+          "duplicate_in_second_pass": false,
+          "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
+          "missing_error": "E_MISSING_PREVIOUS_RECORD"
+        },
+        {
+          "trace": "3",
+          "mode": "cumulative_identical",
+          "duplicate_in_second_pass": false,
+          "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
+          "missing_error": "E_MISSING_PREVIOUS_RECORD"
+        }
+      ]
+    }
+  }
+}
