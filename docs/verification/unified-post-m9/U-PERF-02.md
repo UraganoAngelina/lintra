@@ -390,8 +390,9 @@ come dichiarato nei limiti.
 ## Round 3 (review Codex round 2: CHANGES_REQUESTED)
 
 Rapporto `lintra-review-handoffs/U-PERF-02.review-2.md` su `462467b`. R1
-del round 1 chiuso da Codex; restano R2–R5. Il codice di prodotto non
-cambia: cambiano il banco (`9280061`) e questo dossier.
+del round 1 chiuso da Codex; restano R2–R5. Cambiano il banco (`9280061`),
+questo dossier e, su decisione dell'autore, l'avvio della run storica del
+desktop (consenso PROCEED, sotto).
 
 | Rilievo | Esito |
 |---|---|
@@ -410,13 +411,20 @@ un tempo; con i conteggi veri i quattro scenari provati escono 0. Il test
 sempre attivo verifica lo stesso rifiuto su entrambi i percorsi a scala
 ridotta.
 
-Durante il lavoro su R4 è emerso un comportamento del prodotto fuori scope,
-segnalato all'autore e non corretto qui: dopo una run con B2 assente e
-PROCEED, una run completa con gli stessi valori di namespace finisce in
-errore tecnico (`invalid_binding`), perché il consenso per B2 resta legato
-allo scope e il core rifiuta un consenso che non corrisponde alle tracce
-assenti. Il test sempre attivo esegue lo scenario canonico su un archivio
-separato.
+Durante il lavoro su R4 è emerso un difetto del prodotto, preesistente
+(U-CAD-04). Dopo una run con B2 assente e PROCEED, la stessa fornitura
+reinviata completa (stessi valori di namespace) finiva in errore tecnico
+(`invalid_binding`): `configuration.rs` passava al core il consenso salvato
+per lo scope anche senza tracce assenti, e il core rifiuta un consenso che
+non corrisponde alle tracce assenti. **Corretto in questo round su
+decisione dell'autore** (14 dicembre): il consenso parte solo se c'è almeno
+una traccia assente, e il controllo esistente garantisce che sia esattamente
+quella. Test di regressione
+`a_complete_resubmission_after_proceed_for_b2_is_not_bound_to_that_consent`
+(`state/cad_e2e.rs`): con il vecchio codice fallisce con `invalid_binding`.
+Con la correzione la run completa è `complete`, viene approvata come
+revisione 1 e l'omissione risulta chiusa. Il flusso del consenso negli
+helper di test (`start_run`) è condiviso con il banco.
 
 ### Campagna Linux del round 3
 

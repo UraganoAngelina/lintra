@@ -2135,6 +2135,10 @@ impl Configuration {
             origins.publish(&archive_ref, &scope, period, Vec::new(), absent)?;
             return rejected("consent_required");
         }
+        // The consent covers exactly the absent traces; with none absent the
+        // core would refuse any consent (`invalid_binding`), so a PROCEED left
+        // by an earlier run of this scope does not travel with a complete one.
+        let consent = consent.filter(|_| !absent.is_empty());
         let intent = Arc::new(PreparedIntent {
             request: ValidationRequest {
                 schema_key: key,

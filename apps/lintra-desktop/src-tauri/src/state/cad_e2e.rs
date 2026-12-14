@@ -378,8 +378,7 @@ impl<'a> App<'a> {
                 "submission_id":submission,"values":values}),
         );
         assert_eq!(check["rejection"], Value::Null, "{check}");
-        let started = self.ok(
-            "history_run_start",
+        let started = self.start_run(
             json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
                 "submission_id":submission,"values":values,"reference_policy":"strict"}),
         );
@@ -387,6 +386,25 @@ impl<'a> App<'a> {
         self.until("history_run_state", json!({"schemaVersion":1}), |s| {
             s["phase"] == "awaiting_decision" || s["phase"] == "finished"
         })
+    }
+
+    /// `history_run_start`. With an absent trace the backend answers
+    /// `consent_required` and publishes the omission; the operator types
+    /// PROCEED and starts again (U-CAD-04).
+    fn start_run(&mut self, start: Value) -> Value {
+        let reply = self.ok("history_run_start", start.clone());
+        if reply["rejection"] != "consent_required" {
+            return reply;
+        }
+        let archive = json!({"schemaVersion":1,"archive_ref":self.archive_ref});
+        let omission = self.ok("history_omissions_state", archive)["omission"].clone();
+        let given = self.ok(
+            "history_omissions_consent",
+            json!({"schemaVersion":1,"archive_ref":self.archive_ref,
+                "omission_ref":omission["omission_ref"],"confirmation":"PROCEED"}),
+        );
+        assert_eq!(given["omission"]["consent"], true, "{given}");
+        self.ok("history_run_start", start)
     }
 
     /// Reads the ended job and acknowledges it, as the run panel does.
@@ -552,6 +570,38 @@ fn reevaluation_only(unit: &str, quarter: u8, date: &str) -> BTreeMap<String, Ve
     let mut rows = cad83::rows(unit, quarter);
     rows.insert("B1".into(), vec![cad83::evaluation("2", date, 2)]);
     rows
+}
+
+/// A PROCEED given for an absent B2 belongs to the runs without B2: the
+/// same submission resent complete is an ordinary run, complete and
+/// approvable, and the omission is gone. It used to end as a technical
+/// failure (`invalid_binding`): the stored consent went to the core with no
+/// absent trace (found by U-PERF-02).
+#[test]
+fn a_complete_resubmission_after_proceed_for_b2_is_not_bound_to_that_consent() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::start(&files, &transcript);
+    let mut without_b2 = cad83::rows("501", 1);
+    without_b2.remove("B2");
+    let partial = app.submit("T1", "501", 1, &without_b2);
+    assert_eq!(partial["outcome"]["status"], "completed_valid", "{partial}");
+    assert_eq!(partial["outcome"]["completeness"], "partial", "{partial}");
+    app.not_approvable(&partial);
+    let complete = app.submit("T1", "501", 1, &cad83::rows("501", 1));
+    assert_eq!(complete["rejection"], Value::Null, "{complete}");
+    assert_eq!(
+        complete["outcome"]["completeness"], "complete",
+        "{complete}"
+    );
+    assert_eq!(
+        app.approve(&complete, &files.dir.path().join("t1.jsonl")),
+        "1"
+    );
+    let archive = json!({"schemaVersion":1,"archive_ref":app.archive_ref});
+    let omissions = app.ok("history_omissions_state", archive);
+    assert_eq!(omissions["omission"], Value::Null, "{omissions}");
+    app.close();
 }
 
 #[test]

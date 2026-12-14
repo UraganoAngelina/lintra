@@ -474,23 +474,11 @@ impl App<'_> {
                 "submission_id":submission,"values":values}),
         );
         assert_eq!(check["rejection"], Value::Null, "{check}");
-        let start = json!({"schemaVersion":1,"schema_ref":self.schema_ref,
-            "archive_ref":self.archive_ref,"submission_id":submission,"values":values,
-            "reference_policy":"strict"});
         let begun = ms(started);
-        let mut reply = self.ok("history_run_start", start.clone());
-        if reply["rejection"] == "consent_required" {
-            // An absent trace: the operator types PROCEED and starts again.
-            let archive = json!({"schemaVersion":1,"archive_ref":self.archive_ref});
-            let omission = self.ok("history_omissions_state", archive)["omission"].clone();
-            let given = self.ok(
-                "history_omissions_consent",
-                json!({"schemaVersion":1,"archive_ref":self.archive_ref,
-                    "omission_ref":omission["omission_ref"],"confirmation":"PROCEED"}),
-            );
-            assert_eq!(given["omission"]["consent"], true, "{given}");
-            reply = self.ok("history_run_start", start);
-        }
+        let reply = self.start_run(
+            json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
+                "submission_id":submission,"values":values,"reference_policy":"strict"}),
+        );
         assert_eq!(reply["rejection"], Value::Null, "{reply}");
         let mut seen = vec![("start".to_owned(), begun, memory())];
         let deadline = Instant::now() + Duration::from_secs(1800);
@@ -729,9 +717,8 @@ fn cad83_shape_generator_matches_the_counts_and_the_profile_accepts_it() {
         let (_, _, approved) = direct.run(&root, quarter, &id, &expected(small, false));
         assert!(approved.is_some());
     }
-    // The canonical run on its own archive: its PROCEED for B2 stays bound
-    // to the scope, and a later complete run there fails `invalid_binding`
-    // (reported to the author, outside U-PERF-02).
+    // The canonical run on its own archive, as each measured repetition
+    // (a complete resubmission after it is covered in `cad_e2e`).
     let canonical_files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::start(&canonical_files, &transcript);
