@@ -306,12 +306,49 @@ esecuzione conservate fuori dal repository
 (`~/.cache/lintra-u-perf-02/out-run1-timeout/`); da lì vengono solo la serie
 di scala e il campionamento degli stack, dichiarati sopra.
 
-**NOT_RUN locali:** job Windows di `ci.yml` e `desktop.yml`; `RUSTFLAGS` di
+**NOT_RUN in locale** (eseguiti poi nella CI remota, round 2): job Windows di `ci.yml` e `desktop.yml`; `RUSTFLAGS` di
 remap con `cargo xtask verify-artifact` e `desktop_reproducible.py`
 (ricompilazione completa); `supply_chain.py advisories` (interroga osv.dev);
 `build-release --verify-reproducible`, `readme_smoke.py`, `packaging_probe.py`;
 `verify_full_contract.py` (FAIL preesistente di `tests/cli_full.rs`, invariato).
-**CI remota: NOT_RUN**, richiede il push del branch, non autorizzato.
+**CI remota:** vedi la sezione «Round 2» (push autorizzato dall'autore).
 
 `npm ci` non eseguito: `node_modules` spostati dal worktree di U-OPS-08 con
 lo stesso `package-lock.json` (Node locale 26.13.1 contro il pin 26.13.0).
+
+## Round 2 (review Codex round 1: BLOCKED)
+
+Rapporto `lintra-review-handoffs/U-PERF-02-CODEX-REVIEW.md` su `22d7d73`:
+preflight BLOCKED, review tecnica non iniziata.
+
+| Rilievo | Esito |
+|---|---|
+| R1 BLOCKER: nessuna CI né verifica Windows sul codice consegnato, che cambia la CLI cross-OS | Fondato. Con l'autorizzazione dell'autore (14 dicembre) push del solo `work/U-PERF-02` e `workflow_dispatch` di `ci.yml` e `desktop.yml` (installer no) su `de699af`. Esiti sotto |
+| Osservazione: `campaign.log`, `cli-bytes.log`, `ci-local-summary.txt` citati ma non versionati | Fondata: esclusi da `.gitignore` (`*.log`, `*.txt`). Aggiunti con `-f` come il `campaign.log` di T-MIG-P7-04 (`de699af`) |
+
+Nessuna modifica al codice in questo round.
+
+### CI remota su `de699af2726bfb5fc04413aae919c5766e5e7231`
+
+[CI 49273679848](https://github.com/UraganoAngelina/lintra/actions/runs/49273679848)
+**success** e [Desktop adapter 49273685062](https://github.com/UraganoAngelina/lintra/actions/runs/49273685062)
+**success**. Log dei job compressi e conteggi ricavati dai log in
+[`U-PERF-02-perf/remote/`](U-PERF-02-perf/remote/remote-ci.json).
+
+| Job | Esito | Test cargo (tutti gli step) | Test nuovi nel log |
+|---|---|---|---|
+| Verify (x86_64-pc-windows-msvc) 151598213830 | success | 3.280 passati, 0 falliti, 30 ignored | `buffered_write_failures_surface_at_finish` ok 3 volte (test, all-features, no-default) |
+| Verify (x86_64-unknown-linux-gnu) 151598214117 | success | 3.310 passati, 0 falliti, 24 ignored | idem, 3 volte |
+| Reopen counterpart snapshot Linux / Windows, Compare Linux and Windows JSONL bytes | success | — | — |
+| Linux desktop build and X11 smoke 151598224251 | success | 166 passati, 7 ignored | `cad83_shape_generator_matches_the_counts_and_the_profile_accepts_it` ok |
+| Windows desktop build 151598224502 | success | 163 passati, 6 ignored | idem, ok (diretta e bridge a scala ridotta con le regole CAD83 su MSVC) |
+| Windows NSIS installer | skipped (`installer=false`) | — | — |
+
+Nei log remoti risultano eseguiti anche i passi che in locale erano NOT_RUN:
+`build-release --verify-reproducible`, `readme_smoke.py`, `packaging_probe.py`
+e `verify-artifact` (CI, entrambi gli OS); `desktop_reproducible.py` (desktop,
+entrambi gli OS); `supply_chain.py advisories` (desktop Linux).
+
+Restano: nessuna prova su Windows 11 o VM (i job sono Windows Server della
+CI e non qualificano Windows 11); le misure di prestazione sono solo Linux,
+come dichiarato nei limiti.

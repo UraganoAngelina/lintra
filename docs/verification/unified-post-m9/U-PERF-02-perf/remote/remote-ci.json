@@ -1,0 +1,53 @@
+{
+ "head_sha": "de699af2726bfb5fc04413aae919c5766e5e7231",
+ "runs": {
+  "49273679848": "CI success",
+  "49273685062": "Desktop adapter success (NSIS installer skipped: installer=false)"
+ },
+ "jobs": {
+  "151598213830": {
+   "run": "CI 49273679848",
+   "name": "Verify (x86_64-pc-windows-msvc)",
+   "conclusion": "success",
+   "cargo_passed": 3280,
+   "cargo_failed": 0,
+   "cargo_ignored": 30,
+   "buffered_write_failures_surface_at_finish_ok": 3,
+   "cad83_shape_generator_ok": 0,
+   "log_sha256": "e0c8b039f02a5faf2a55c5a7b3548ead818978697630b32c4e65dac38f0c474e"
+  },
+  "151598214117": {
+   "run": "CI 49273679848",
+   "name": "Verify (x86_64-unknown-linux-gnu)",
+   "conclusion": "success",
+   "cargo_passed": 3310,
+   "cargo_failed": 0,
+   "cargo_ignored": 24,
+   "buffered_write_failures_surface_at_finish_ok": 3,
+   "cad83_shape_generator_ok": 0,
+   "log_sha256": "59e0a1e2009a02b76e1113ff290816299080c5e124029d1398d786c197e2abe8"
+  },
+  "151598224251": {
+   "run": "Desktop adapter 49273685062",
+   "name": "Linux desktop build and X11 smoke",
+   "conclusion": "success",
+   "cargo_passed": 166,
+   "cargo_failed": 0,
+   "cargo_ignored": 7,
+   "buffered_write_failures_surface_at_finish_ok": 0,
+   "cad83_shape_generator_ok": 1,
+   "log_sha256": "5e96b0f8cc54abe1f5aefa683e78ea36c358fcadbb92bdb00aa3b8165784eb00"
+  },
+  "151598224502": {
+   "run": "Desktop adapter 49273685062",
+   "name": "Windows desktop build",
+   "conclusion": "success",
+   "cargo_passed": 163,
+   "cargo_failed": 0,
+   "cargo_ignored": 6,
+   "buffered_write_failures_surface_at_finish_ok": 0,
+   "cad83_shape_generator_ok": 1,
+   "log_sha256": "6bcefb438ff625b9941bc10c07616405d5043b6db0e5003ef8eb447c3809f34a"
+  }
+ }
+}
