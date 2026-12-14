@@ -11,6 +11,8 @@ Test, CI, esempi e screenshot usano dati sintetici. Per specifici dati personali
 forniti dall'organizzazione valgono le autorizzazioni aziendali effettive: questa
 ratifica tecnica non le attesta. G-REAL riguarda soltanto tali autorizzazioni,
 quando applicabili; non blocca sviluppo, test sintetici o package tecnico.
+Cosa chiarire con l'azienda prima di usare dati reali: [checklist](REAL_DATA_CHECKLIST.md)
+(U-OPS-09).
 Non sono richiesti server, autenticazione remota o un programma enterprise.
 Recepimento MIG: [ADR-MIG-003](adr/ADR-MIG-003.md) per confini/threat model
 e [ADR-MIG-004](adr/ADR-MIG-004.md) per test sintetici e G-REAL circoscritto.

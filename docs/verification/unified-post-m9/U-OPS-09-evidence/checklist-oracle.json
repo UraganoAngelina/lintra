@@ -1,0 +1,65 @@
+{
+ "head": "9d714b1fdd6354fbb8fd30a5a0b120b72fe4fe64",
+ "inventory_surfaces": [
+  "Input selezionati",
+  "Schema/reference",
+  "SQLite",
+  "Rollback journal",
+  "SQLite temporanei",
+  "Chiave comune",
+  "Spool CLI",
+  "Spool desktop Tauri",
+  "Indici/cache risultati",
+  "XLSX temporanei",
+  "Report esportati",
+  "Report `.part`",
+  "Export receipt",
+  "Preflight budget",
+  "Log tecnici",
+  "Configurazione",
+  "WebView/cache/browser storage",
+  "Backup/copie"
+ ],
+ "checks": {
+  "surfaces_covered": {
+   "pass": true,
+   "mutation_caught": true,
+   "facts": {
+    "missing": [],
+    "unknown_ids": []
+   }
+  },
+  "questions_complete": {
+   "pass": true,
+   "mutation_caught": true,
+   "facts": {
+    "questions": 11,
+    "incomplete": []
+   }
+  },
+  "links_resolve": {
+   "pass": true,
+   "mutation_caught": true,
+   "facts": {
+    "links": 7,
+    "broken": []
+   }
+  },
+  "operator_docs_point_to_it": {
+   "pass": true,
+   "mutation_caught": true,
+   "facts": {
+    "missing_pointer": []
+   }
+  },
+  "never_blocks_the_app": {
+   "pass": true,
+   "mutation_caught": true,
+   "facts": {
+    "sources": 232,
+    "runtime_references": []
+   }
+  }
+ },
+ "all_pass": true
+}
