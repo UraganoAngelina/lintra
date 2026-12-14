@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **124/128 DONE;4 rimanenti** (4U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **125/128 DONE;3 rimanenti** (3U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -28,6 +28,7 @@ G-CADUI1..3 PASS con limiti: [gate U-CAD-09](docs/verification/unified-post-m9/G
 G-OPS1 PASS con limiti: [U-OPS-03](docs/verification/unified-post-m9/U-OPS-03.md) con [U-OPS-04](docs/verification/unified-post-m9/U-OPS-04.md) e [U-OPS-05](docs/verification/unified-post-m9/U-OPS-05.md); CI48815502611 e desktop48815508721 (installer) su b24a90f, VM Windows 11 con due account; review Codex round 2 APPROVED. Non qualifica backup/restore (G-OPS2), dati reali né distribuzione.
 G-OPS2 PASS con limiti per decisione dell'autore del 14/12: [U-OPS-06](docs/verification/unified-post-m9/U-OPS-06.md) (backup) e [U-OPS-08](docs/verification/unified-post-m9/U-OPS-08.md) (restore isolato), U-OPS-01…08 DONE; nessuna prova backup/restore sulla VM Windows 11 né su dati reali.
 G-PERF PASS per decisione dell'autore del 14/12: [U-PERF-01](docs/verification/unified-post-m9/U-PERF-01.md) e [U-PERF-02](docs/verification/unified-post-m9/U-PERF-02.md), CI49315314237 e desktop49315323509 su 889b98c; review Codex round 3 APPROVED. Limiti: Windows solo nella VM (n=1), nessun Windows 11 fisico, SIOC non misurato; non fissa soglie né autorizza ottimizzazioni.
+G-REAL per decisione dell'autore del 14/12: modello disponibile, PASS documentale ([checklist](docs/REAL_DATA_CHECKLIST.md) e oracolo di [U-OPS-09](docs/verification/unified-post-m9/U-OPS-09.md), review Codex round 2 APPROVED su 949e35e); non applicabile con dati sintetici; per un uso reale specifico è soddisfatto solo con la checklist chiusa e le condizioni verificate come attuate, mai attestato dal progetto. Nessuna checklist compilata nel repository.
 G-OPS0, G-SIOC1 e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
@@ -53,7 +54,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-OPS-06 | U-OPS-03, U-OPS-05 | DONE | [BACKUP-B manuale consistente](docs/verification/unified-post-m9/U-OPS-06.md) | Decisioni dell'autore 11/12: BACKUP-B implementato e fatto dall'app. Core `SQLitePersistenceAdapter::backup` (`VACUUM INTO` transazionale in una cartella prenotata in modo atomico, mai dentro l'archivio; riapertura con la chiave; digest logico uguale; rimozione se non verificato) e prova `VerifiedBackup` obbligatoria per `upgrade_storage_v1_to_v2` (`BackupRequired` senza scrivere). Desktop: `Lintra/backups`, IPC `history_archive_backup`, «Crea un backup». 746d82a, 871bdd0, 52901b9, 3fd40b7; CI48848932032 e Desktop48848937871 success su 52901b9; review Codex round 1 CHANGES (R1-01, R1-02 MAJOR), round 2 APPROVED; R2-01 MINOR rinviato a U-OPS-08 | Acceptance PASS; G-OPS2 NOT_VERIFIED (U-OPS-08 mancante) |
 | U-OPS-07 | U-OPS-01, U-OPS-02 | DONE | [Gestione manuale e conservazione](docs/verification/unified-post-m9/U-OPS-07.md) | D05 documentata con riscontri su archive/report/spool; delta solo documentale | Acceptance gestione manuale PASS; G-OPS2 tecnico NOT_VERIFIED |
 | U-OPS-08 | U-OPS-06 | DONE | [Restore isolato](docs/verification/unified-post-m9/U-OPS-08.md) | Decisioni dell'autore 11/12: ripristino dall'app con verifica di tutta la storia. Core `SQLitePersistenceAdapter::restore` (backup aperto in sola lettura con la chiave, journal attivo rifiutato senza toccarlo, copia BACKUP-B in una cartella nuova prenotata in modo atomico, `verify_history` su namespace, revisioni consecutive, sorgenti, record, manifest, fatti, colonna delle identità e indice `latest`, rimozione se non verificata) e correzione R2-01 di U-OPS-06. Desktop: IPC `history_archive_restore`, «Ripristina un backup» in `Lintra/archives/<nome>-ripristino-<data>`. 588bdf1, 1af6305, 738e357, a43d9d6; CI48903440411 e Desktop48903444415 success su 738e357; review Codex round 1 CHANGES (R1-01, R1-02, R1-03 MAJOR), round 2 APPROVED | Acceptance PASS; G-OPS2 NOT_VERIFIED: tutte le task DONE, qualifica del gate in attesa della decisione dell'autore |
-| U-OPS-09 | U-OPS-03, U-OPS-04, U-OPS-05, U-OPS-07, U-OPS-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-OPS-09.md) | —; Non eseguite | G-REAL NOT_VERIFIED |
+| U-OPS-09 | U-OPS-03, U-OPS-04, U-OPS-05, U-OPS-07, U-OPS-08 | DONE | [Checklist dati reali e oracolo](docs/verification/unified-post-m9/U-OPS-09.md) | 2944867, 949e35e; solo documentazione e oracolo (5/5 controlli, 5/5 mutazioni); prodotto invariato da 889b98c, CI non rieseguita; review Codex round 1 CHANGES (R1, R2 MAJOR; R3 MINOR), round 2 APPROVED | Acceptance PASS; G-REAL PASS documentale, non applicabile ai sintetici, con dati reali solo a checklist chiusa |
 | U-NORM-01 | U-GOV-03 | DONE | [PK e deferred inventariati](docs/verification/unified-post-m9/U-NORM-01.md) | 10dc66b;1 oracle pass;5 tuple identiche .1/.2/FROZEN/component;83+70+3 deferred | G-SIOC0/1 NOT_VERIFIED; D11 enforcement resta richiesto |
 | U-NORM-02 | U-NORM-01 | DONE | [Freeze dataset D12](docs/verification/unified-post-m9/U-NORM-02.md) | Otto fonti con hash/versioni;12 assenze SIOC dichiarate definitive; nessun sourcing o delta runtime | Acceptance inventario PASS; G-SIOC0/1 NOT_VERIFIED |
 | U-NORM-03 | U-NORM-01, U-NORM-02, U-NORM-05 | DONE | [Servizio normativo e profilo](docs/verification/unified-post-m9/U-NORM-03.md) | cb70bee;1096 pass/7 ignored;CI42990775714 success,21 oracle3 volte per OS | Acceptance backend PASS; G-SIOC1 aggregato attende04 e bridge usabile |
@@ -1397,3 +1398,20 @@ G-PERF PASS e G-OPS2 PASS con limiti per decisione dell'autore. Integrazione
 autorizzata: fast-forward di integration, nessun push di integration.
 Prossima U-OPS-09 (dipendenze DONE); U-NORM-04 attende la scelta dell'autore
 sul join SIOC 4.2→4.1; U-REL-01 bloccata da U-NORM-04.
+
+Chiusura U-OPS-09 (14 dicembre 2026): checklist per l'uso di dati reali
+(`docs/REAL_DATA_CHECKLIST.md`), con 11 domande da chiarire con l'azienda e
+le 18 superfici dell'inventario.
+- Una voce si chiude solo con la risposta dell'azienda e la verifica che le
+  condizioni siano attuate; diniego o condizione pendente la lasciano aperta.
+- Non si applica ai dati sintetici; l'app non la controlla e non blocca
+  nulla. Le risposte stanno fuori dal repository.
+- Oracolo: copertura dell'inventario, completezza, collegamenti, rimandi,
+  nessun nome della checklist nei sorgenti; ogni controllo con una mutazione.
+- Corretta la riga della chiave nell'inventario, ferma a prima di U-CAD-03.
+Review Codex round 2 APPROVED su 949e35e. G-REAL PASS documentale per
+decisione dell'autore. Integrazione autorizzata: fast-forward di integration,
+nessun push di integration. La verifica aziendale prosegue a cura
+dell'autore, fuori dal progetto.
+Prossima U-NORM-04, che attende la scelta dell'autore sul join SIOC
+4.2→4.1; U-REL-01 e U-REL-02 dipendono da essa.

@@ -1,8 +1,9 @@
 # U-OPS-09 — Contesto d'uso e autorizzazioni effettive
 
-Data 14 dicembre 2026. Stato: **round 2, in attesa della review Codex**
-(non DONE). Round 1 `2944867`: CHANGES_REQUESTED, rilievi applicati (sezione
-«Round 2»). Branch `work/U-OPS-09` da `integration` `9d714b1` (chiusura
+Data 14 dicembre 2026. Stato: **DONE**. Review Codex round 1 CHANGES_REQUESTED
+su `2944867` (rilievi applicati, sezione «Round 2»), round 2 APPROVED su
+`949e35e`; integrazione autorizzata dall'autore il 14 dicembre, fast-forward
+di `integration`. G-REAL come da «Decisione verificabile». Branch `work/U-OPS-09` da `integration` `9d714b1` (chiusura
 U-PERF-02), worktree `/home/alberto/Desktop/LINTRA/lintra-u-ops-09`. Gate
 G-REAL.
 
