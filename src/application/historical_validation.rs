@@ -11,6 +11,19 @@ pub use snapshot::{
     HistoricalSnapshotValidationRequest,
 };
 
+/// Result of [`HistoricalValidationService::preflight_cross_run`]: the history
+/// line a cross-run validation with these parameters would extend in this
+/// archive, and the reporting period it binds. `base_generation` is `None`
+/// when the namespace has never been written. Like the snapshot preflight it
+/// proves nothing about a later run, which observes the generation again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct HistoricalCrossRunPreflight {
+    pub base_generation: Option<SnapshotRevision>,
+    pub year: u16,
+    pub month: u8,
+}
+
 /// The organization parameters are typed and explicit; there is no inferred
 /// period or organization, and the caller supplies a non-sensitive archive ID.
 pub struct HistoricalValidationRequest {
@@ -256,6 +269,48 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             progress,
             cancellation,
         )
+    }
+    /// Read-only preflight of archive, key, namespace and period for a
+    /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
+    /// `validate` runs before reading any input, through the same binding
+    /// functions: submission ID shape, normative resolution, audit namespace,
+    /// the archive's protection audit against the key, the monthly period.
+    /// A profile without cross-run validation is `InvalidRequest`. No input,
+    /// baseline page, session or write.
+    pub fn preflight_cross_run(
+        &self,
+        schema_key: &SchemaKey,
+        parameters: &BTreeMap<String, NamespaceValue>,
+        submission_id: &str,
+    ) -> Result<HistoricalCrossRunPreflight, HistoricalValidationError> {
+        use HistoricalValidationError as E;
+        if submission_id.is_empty() || submission_id.trim() != submission_id {
+            return Err(E::InvalidRequest);
+        }
+        let resolved = self
+            .validation
+            .schema_registry
+            .resolve_historical_validation(schema_key)
+            .map_err(E::Resolution)?;
+        let profile = resolved.profile();
+        let namespace =
+            bind_audit_namespace(profile, parameters, submission_id).map_err(E::Approval)?;
+        let audit = self
+            .repository
+            .load_protection_audit()
+            .map_err(E::Persistence)?;
+        self.protector.verify_audit(&audit).map_err(E::Protection)?;
+        let binding = super::session::bind_cross_run_period(profile, parameters, submission_id)
+            .map_err(E::Approval)?
+            .ok_or(E::InvalidRequest)?;
+        Ok(HistoricalCrossRunPreflight {
+            base_generation: self
+                .repository
+                .current_generation(&namespace)
+                .map_err(E::Persistence)?,
+            year: u16::try_from(binding.year.1).map_err(|_| E::InvalidRequest)?,
+            month: u8::try_from(binding.month.1).map_err(|_| E::InvalidRequest)?,
+        })
     }
     fn execute(
         &self,

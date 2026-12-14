@@ -252,9 +252,23 @@ impl ValidationService {
     ) -> Result<(crate::Sha256Digest, Arc<CompiledFlowSchema>), ResourcePreflightError> {
         let schema = |e: SchemaResolutionError| ResourcePreflightError::Schema(e.into());
         Ok(if historical {
+            // The historical run resolves a snapshot profile (CAD) or, for a
+            // profile declaring cross-run validation (SIOC, U-NORM-04), the
+            // normative cross-run path; the budget follows the run's path.
             let resolved = self
                 .schema_registry
                 .resolve_historical_snapshot(key)
+                .or_else(|snapshot| {
+                    self.schema_registry
+                        .resolve_historical_validation(key)
+                        .ok()
+                        .filter(|r| {
+                            r.profile()
+                                .policy()
+                                .is_some_and(|p| p.cross_run_validation.is_some())
+                        })
+                        .ok_or(snapshot)
+                })
                 .map_err(schema)?;
             (resolved.schema_hash().clone(), resolved.schema().clone())
         } else {

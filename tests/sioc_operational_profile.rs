@@ -462,3 +462,105 @@ fn cli_previews_traces_1_to_3_and_refuses_a_4_1_input() {
         assert_eq!(summary["full_validation"]["completeness"], "complete");
     }
 }
+
+/// The desktop's preflight binds what the run binds, reads no input and
+/// writes nothing: the generation it reports is the one the run extends.
+#[test]
+fn cross_run_preflight_binds_period_and_generation_like_the_run() {
+    let f = Fixture::new();
+    let repo = repo();
+    let key = SchemaKey {
+        flow_id: FlowId("SIOC".into()),
+        version: SchemaVersion(VERSION.into()),
+    };
+    let preflight = |month: i64, id: &str| {
+        let parameters = f.request(id, month, &OPERATIONAL).parameters;
+        HistoricalValidationService::new(&f.service, &repo, &protector()).preflight_cross_run(
+            &key,
+            &parameters,
+            id,
+        )
+    };
+    let empty = preflight(1, "initial-baseline").unwrap();
+    assert_eq!(
+        (empty.base_generation, empty.year, empty.month),
+        (None, 2026, 1)
+    );
+    f.initialize(&repo);
+    let bound = preflight(2, "feb").unwrap();
+    assert_eq!(
+        (bound.base_generation, bound.year, bound.month),
+        (Some(SnapshotRevision::new(1)), 2026, 2)
+    );
+    let (outcome, _) = f.run(&repo, f.request("feb", 2, &OPERATIONAL)).unwrap();
+    commit(outcome);
+    assert_eq!(
+        preflight(3, "mar").unwrap().base_generation,
+        Some(SnapshotRevision::new(2))
+    );
+    // Out-of-domain month and a padded submission ID: refused by both.
+    assert!(preflight(13, "bad-month").is_err());
+    assert!(
+        f.run(&repo, f.request("bad-month", 13, &OPERATIONAL))
+            .is_err()
+    );
+    assert!(matches!(
+        preflight(2, " feb"),
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
+    // A wrong key is refused before any generation is read.
+    struct Other;
+    impl PersistenceKeyProvider for Other {
+        fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
+            Ok(Arc::new(PersistenceKey::new(vec![0xcd; 32])?))
+        }
+    }
+    let other = IdentityProtector::preflight(Some("synthetic"), &Other, None).unwrap();
+    let parameters = f.request("x", 2, &OPERATIONAL).parameters;
+    assert!(matches!(
+        HistoricalValidationService::new(&f.service, &repo, &other).preflight_cross_run(
+            &key,
+            &parameters,
+            "x"
+        ),
+        Err(HistoricalValidationError::Protection(_))
+    ));
+}
+
+/// D09 for the desktop SIOC run: the historical budget preflight resolves the
+/// cross-run profile on the run's path and rechecks the same files.
+#[test]
+fn historical_budget_preflight_accepts_the_cross_run_profile() {
+    let f = Fixture::new();
+    let service =
+        build_default_local_service(root("schemas/operational"), RawResolvedEncoding::Utf8)
+            .unwrap();
+    let request = f.request("budget", 1, &OPERATIONAL).validation;
+    let references = f.dir.path().join("reference-data");
+    fs::create_dir(&references).unwrap();
+    let token = CancellationToken::default();
+    let budget = ResourceBudget {
+        version: 1,
+        measurement_source: "synthetic test oracle, not a product threshold".into(),
+        input_bytes: std::num::NonZeroU64::new(1),
+        reference_bytes: std::num::NonZeroU64::new(1),
+    };
+    let prepared = service
+        .historical_resource_preflight(
+            request.clone(),
+            ResourceReferenceSource::Filesystem(&references),
+            &budget,
+            &token,
+        )
+        .unwrap();
+    assert!(prepared.audit().input_budget_exceeded);
+    let accepted = prepared.accept(true).unwrap();
+    accepted
+        .verify_unchanged(&service, &request, &token)
+        .unwrap();
+    f.put("1", b"changed\n");
+    assert!(matches!(
+        accepted.verify_unchanged(&service, &request, &token),
+        Err(ResourcePreflightError::ChangedFile)
+    ));
+}

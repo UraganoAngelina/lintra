@@ -425,8 +425,8 @@ pub use engine::field_guide::{
 pub use engine::namespace_context::VerifiedRunContext;
 
 pub use application::historical_validation::{
-    HistoricalNamespaceRead, HistoricalOriginReview, HistoricalSnapshotPreflight,
-    HistoricalSnapshotValidationRequest,
+    HistoricalCrossRunPreflight, HistoricalNamespaceRead, HistoricalOriginReview,
+    HistoricalSnapshotPreflight, HistoricalSnapshotValidationRequest,
 };
 pub use application::history_existence::{
     HistoricalOriginAttestation, HistoricalOriginClaim, MissingHistoricalOrigin,
