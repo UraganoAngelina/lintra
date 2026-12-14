@@ -34,6 +34,11 @@ pub struct CompiledPersistenceProfile {
     trace_ids: Vec<crate::TraceId>,
     namespace_bindings: Vec<crate::NamespaceBindingPlan>,
     identity_projections: BTreeMap<usize, IdentityProjection>,
+    /// Physical PK extraction of every trace with a declared record key, for
+    /// the read-only lookup of a record (U-CAD-07). Unlike the identity
+    /// projections it exists for cross-run profiles too (SIOC, U-NORM-04),
+    /// and nothing else reads it.
+    record_key_plans: BTreeMap<usize, Vec<CanonicalKeyField>>,
 }
 
 /// Physical key extraction metadata only, never a partially validated field.
@@ -92,6 +97,9 @@ impl CompiledPersistenceProfile {
     }
     pub(crate) fn identity_projections(&self) -> &BTreeMap<usize, IdentityProjection> {
         &self.identity_projections
+    }
+    pub(crate) fn record_key_plans(&self) -> &BTreeMap<usize, Vec<CanonicalKeyField>> {
+        &self.record_key_plans
     }
 }
 
@@ -667,6 +675,7 @@ impl SchemaCompiler {
                 namespace_bindings,
                 record_keys: BTreeMap::new(),
                 identity_projections: BTreeMap::new(),
+                record_key_plans: BTreeMap::new(),
                 compatible_schemas: vec![],
                 trace_ids: raw
                     .traces
@@ -710,6 +719,11 @@ impl SchemaCompiler {
             let history_identity_invariants = invariants(raw, policy, &mut profile.record_keys)?;
             profile.identity_projections =
                 identity_projections(raw, &profile.record_keys, &history_identity_invariants)?;
+            profile.record_key_plans = profile
+                .record_keys
+                .iter()
+                .map(|(&index, fields)| Ok((index, canonical_fields(&raw.traces[index], fields)?)))
+                .collect::<Result<_, Failure>>()?;
             let (version_compatibility, fingerprints) =
                 compatibility(raw, policy, other_versions, &profile.record_keys)?;
             profile.compatible_schemas = fingerprints;

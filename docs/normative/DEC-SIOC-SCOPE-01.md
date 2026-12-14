@@ -50,6 +50,16 @@ accesso a quei dati.
    i tracciati 1–3 emettono lo stesso errore in prima passata: il padre resta
    invariato con il suo golden. La ricopertura identica fra invii diversi
    (C20, A01) resta ammessa.
+5. Meccanismo storico (stesso giorno, risposte dell'autore): il SIOC ha lo
+   stesso meccanismo storico del CAD, con la storia degli invii approvati
+   dell'anno consultabile (revisioni, diff, ricerca di un record per
+   chiave) e il controllo sullo storico in seconda passata. In seconda
+   passata il SIOC fa solo i controlli sulle chiavi primarie (ripetute
+   nell'invio, contenuto diverso da quello approvato, approvate mancanti)
+   più i tre riferimenti del workbook fra tracciati 1–3 dello stesso invio
+   (REL-trace2_to_trace1, REL-trace3_to_trace2, REL-trace3_to_trace1), che
+   l'autore conferma. Nessun altro controllo CAD: niente regole temporali,
+   invarianti d'identità, origini C1 o consenso PROCEED.
 
 ## Conseguenze
 

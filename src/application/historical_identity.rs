@@ -181,11 +181,11 @@ fn record_key_plan<'p>(
         .position(|id| id == trace)
         .ok_or(HistoricalProjectionError::NotDeclared)?;
     let plan = profile
-        .identity_projections()
+        .record_key_plans()
         .get(&index)
         .ok_or(HistoricalProjectionError::NotDeclared)?;
     match profile.policy().map(|p| &p.version_compatibility) {
-        Some(VersionCompatibility::SameSchemaVersion) => Ok(&plan.record_key),
+        Some(VersionCompatibility::SameSchemaVersion) => Ok(plan),
         _ => Err(HistoricalProjectionError::NotDeclared),
     }
 }

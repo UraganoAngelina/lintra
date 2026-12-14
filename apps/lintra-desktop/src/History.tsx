@@ -817,11 +817,6 @@ function ReadPanel({ model, actions }: { model: HistoryModel; actions: HistoryAc
   const [traceId, setTraceId] = useState("");
   const archive = model.archive?.archive?.archive_ref ?? null;
   if (archive === null) return null;
-  // shortcut: the core reads only snapshot (CAD) lines (U-NORM-04 limit); open SIOC once `history_namespace` resolves cross-run profiles.
-  if (model.kind === "cross_run") return <Card className="history-card" aria-labelledby="history-reads">
-    <h2 id="history-reads">Consultazione dello storico</h2>
-    <p role="status">Per i profili SIOC la consultazione delle revisioni approvate non è ancora disponibile: l’esito di ogni run mostra il confronto con lo storico.</p>
-  </Card>;
   const problem = readProblem(archive, model.parameters, model.values);
   const blocked = model.pending || problem !== null;
   const history = shownHistory(model);

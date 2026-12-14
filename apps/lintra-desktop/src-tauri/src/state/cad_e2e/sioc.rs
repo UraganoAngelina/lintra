@@ -4,7 +4,8 @@
 //! The empty January submission proves the initial baseline, then January
 //! and February are approved month after month (C20 cumulative
 //! re-coverage); a March that omits an approved record is refused by the
-//! core. A run without every profile trace is refused before it starts,
+//! core. The year's revisions, a diff and a record lookup are then read as
+//! for CAD. A run without every profile trace is refused before it starts,
 //! and 4.1/4.2 are not traces of the profile. Data are the public
 //! synthetic SIOC golden records, one record per trace.
 use super::*;
@@ -191,15 +192,74 @@ fn sioc_monthly_traces_1_to_3_through_the_real_ipc() {
     assert_eq!(march["outcome"]["completeness"], "partial", "{march}");
     app.not_approvable(&march);
 
-    // Consultation reads snapshot lines only (U-NORM-04 limit): a typed
-    // refusal, never a technical failure.
-    let read = app.ok(
-        "history_read_snapshots",
-        json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":app.archive_ref,
-            "values":[{"schemaVersion":1,"parameter_id":"organisation_namespace",
-                "value":{"schemaVersion":1,"kind":"integer","text":"1"}}],"after":null}),
+    // Consultation, as for CAD: the approved revisions of the year, the
+    // diff of a revision (the audit its approval published) and the last
+    // revision that holds a record, found by its primary key.
+    let line = json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":app.archive_ref,
+        "values":[{"schemaVersion":1,"parameter_id":"organisation_namespace",
+            "value":{"schemaVersion":1,"kind":"integer","text":"1"}}]});
+    let mut list = line.clone();
+    list["after"] = Value::Null;
+    let page = app.ok("history_read_snapshots", list);
+    assert_eq!(page["rejection"], Value::Null, "{page}");
+    let revisions: Vec<(&str, &str)> = page["snapshots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            assert_eq!(s["state"], "approved_immutable", "{s}");
+            (
+                s["revision"].as_str().unwrap(),
+                s["submission_id"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(revisions, [("1", "initial"), ("2", "jan"), ("3", "feb")]);
+    let mut diff = line.clone();
+    diff["revision"] = json!("3");
+    let started = app.ok("history_read_diff", diff);
+    assert_eq!(started["started"], true, "{started}");
+    let ready = app.until("history_read_diff_state", json!({"schemaVersion":1}), |s| {
+        s["diff"]["phase"] != "running"
+    });
+    assert_eq!(ready["diff"]["phase"], "ready", "{ready}");
+    let exported = out.join("revision-3.jsonl");
+    app.operator.expect([Dialog::Save(exported.clone())]);
+    let reply = app.ok(
+        "history_read_diff_export",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref,"revision":"3"}),
     );
-    assert_eq!(read["rejection"], "not_historical", "{read}");
+    assert_eq!(reply["disposition"], "published", "{reply}");
+    assert_eq!(
+        fs::read(&exported).unwrap(),
+        fs::read(out.join("feb.jsonl.audit.jsonl")).unwrap()
+    );
+    let mut lookup = line.clone();
+    lookup["trace_id"] = json!("1");
+    app.operator.expect([Dialog::Record(vec![
+        ("1.1", "E001"),
+        ("1.17", "050001"),
+        ("1.18", "STS001"),
+    ])]);
+    let found = app.ok("history_read_record", lookup.clone());
+    assert_eq!(found["disposition"], "found", "{found}");
+    // February re-covered it identically: its last revision is February's.
+    assert_eq!(found["occurrence"]["revision"], "3", "{found}");
+    assert_eq!(found["occurrence"]["submission_id"], "feb", "{found}");
+    // The diff of February against January: the same three records.
+    assert_eq!(
+        ready["diff"]["counts"],
+        json!({"schemaVersion":1,"inserted":"0","updated":"0","disappeared":"0",
+            "reactivated":"0","unchanged":"3"}),
+        "{ready}"
+    );
+    app.operator.expect([Dialog::Record(vec![
+        ("1.1", "E001"),
+        ("1.17", "050001"),
+        ("1.18", "STS999"),
+    ])]);
+    let missing = app.ok("history_read_record", lookup);
+    assert_eq!(missing["disposition"], "not_found", "{missing}");
     app.close();
 
     // No path and no record reaches the renderer.

@@ -405,6 +405,55 @@ fn a_repeated_primary_key_of_traces_1_to_3_is_refused_in_the_second_pass() {
     }
 }
 
+/// The history of the year's submissions is consulted as for CAD (U-CAD-07,
+/// U-NORM-04): the line binds from the namespace parameter alone, and a key
+/// typed field by field protects to the identity the run stored.
+#[test]
+fn the_sioc_history_line_and_a_record_key_bind_for_consultation() {
+    let f = Fixture::new();
+    let repo = repo();
+    f.initialize(&repo);
+    commit(f.run(&repo, f.request("jan", 1, &OPERATIONAL)).unwrap().0);
+    let protector = protector();
+    let service = HistoricalValidationService::new(&f.service, &repo, &protector);
+    let key = SchemaKey {
+        flow_id: FlowId("SIOC".into()),
+        version: SchemaVersion(VERSION.into()),
+    };
+    let line = BTreeMap::from([("organisation_namespace".into(), NamespaceValue::Integer(1))]);
+    let read = service.history_namespace(&key, &line).unwrap();
+    assert_eq!(read.generation, Some(SnapshotRevision::new(2)));
+    // The period is a run's, never part of the line.
+    let mut with_period = line.clone();
+    with_period.insert("reporting_month".into(), NamespaceValue::Integer(1));
+    assert!(service.history_namespace(&key, &with_period).is_err());
+    let trace = TraceId("1".into());
+    let fields: Vec<_> = historical_record_key_fields(&read.profile, &trace)
+        .unwrap()
+        .into_iter()
+        .map(|f| (f.field_id.0, f.width))
+        .collect();
+    assert_eq!(
+        fields,
+        [("1.1".into(), 20), ("1.17".into(), 6), ("1.18".into(), 6)]
+    );
+    let lookup = |last: &[u8]| {
+        let identity = protect_historical_record_key(
+            &read.profile,
+            &read.namespace,
+            &trace,
+            &[b"E001", b"050001", last],
+            &protector,
+        )
+        .unwrap();
+        repo.lookup_identity_occurrence(&read.namespace, &identity)
+            .unwrap()
+            .map(|o| o.source().submission_id().to_owned())
+    };
+    assert_eq!(lookup(b"STS001"), Some("jan".to_owned()));
+    assert_eq!(lookup(b"STS999"), None);
+}
+
 /// A 4.1 or 4.2 file given to the operational profile is refused before
 /// any evaluation (`TraceNotFound`), never silently ignored; a missing
 /// operational trace is refused as well, as for every Full flow.

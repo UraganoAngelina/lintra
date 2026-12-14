@@ -843,9 +843,11 @@ con queste differenze, tutte additive:
   indeterminato (per esempio `missing_initial_baseline`). Nessuna origine C1
   e nessuna omissione vengono pubblicate per una run cross-run.
 - **Approvazione.** Come per lo snapshot (U-CAD-06), sullo stesso candidato.
-- **Consultazione.** Non disponibile per SIOC: `history_namespace` del core
-  risolve solo profili snapshot e le letture rispondono `not_historical`. La
-  sezione «Storico» lo dice nel pannello invece di offrire la lettura.
+- **Consultazione.** Come per il CAD (sezione U-CAD-07): revisioni approvate
+  della linea (`organisation_namespace`), diff di una revisione e ricerca di
+  un record per chiave primaria. `history_namespace` del core risolve anche
+  i profili cross-run; la chiave di un tracciato SIOC si scrive campo per
+  campo nel dialogo nativo (per il tracciato 1: 1.1, 1.17, 1.18).
 
 Verifica: `state::cad_e2e::sioc` registra le frame reali in
 `apps/lintra-desktop/tests/sioc-e2e-transcript.json`, che
@@ -899,5 +901,7 @@ lascia Rust.
   adapter falliscono chiusi).
 - Implementato (U-NORM-04): profili cross-run SIOC nel percorso storico
   (`history/preflight.rs`, `history/run.rs`, `start_history_run`),
-  `preflight_cross_run` e il budget storico cross-run nel core, client in
-  `ipc.ts` e tabella del confronto in `History.tsx`.
+  `preflight_cross_run`, il budget storico cross-run, `history_namespace`
+  e la ricerca per chiave anche per profili cross-run nel core
+  (`record_key_plans` del profilo compilato, letto solo dalla ricerca),
+  client in `ipc.ts` e tabella del confronto in `History.tsx`.

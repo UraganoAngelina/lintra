@@ -333,10 +333,8 @@ test("a cross-run run shows the month, every trace required and the core's count
   assert.match(form, /<dt>Periodo<\/dt><dd>2026 · mese 3<\/dd>/);
   assert.match(form, /Questo profilo richiede un file per ogni tracciato\./);
   assert.doesNotMatch(form, /consenso PROCEED/);
-  // Consultation reads CAD lines only: no read action for a SIOC profile.
-  assert.match(form, /Per i profili SIOC la consultazione delle revisioni approvate non è ancora disponibile/);
-  assert.doesNotMatch(form, />Leggi lo storico</);
-  assert.match(render({}), />Leggi lo storico</);
+  // Consultation of the year's revisions works for SIOC as for CAD.
+  assert.match(form, />Leggi lo storico</);
   assert.match(render({}), /consenso PROCEED/);
   const trace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "4", new_records: "1",
     historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };

@@ -49,7 +49,9 @@ stesso profilo senza 4.1 e 4.2, che prepara e invia Azienda Zero. Il profilo
 rifiuta un invio senza quei file (`MissingRequiredTrace`). Il profilo
 operativo rifiuta invece un file 4.1 o 4.2 (`TraceNotFound`). Nel profilo
 operativo una PK ripetuta nello stesso invio dei tracciati 1–3 è emessa in
-seconda passata, come per 4.1 (punto 4 della decisione).
+seconda passata, come per 4.1 (punto 4 della decisione). Le revisioni approvate
+dell'anno si consultano come per il CAD (revisioni, diff, ricerca per
+chiave; punto 5).
 
 ## Esecuzione e approvazione
 

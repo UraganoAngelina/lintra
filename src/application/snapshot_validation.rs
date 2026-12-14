@@ -51,20 +51,32 @@ pub struct HistoricalNamespaceRead {
 
 impl<'repo> HistoricalValidationService<'_, 'repo> {
     /// Read-only binding of one history line for consultation (U-CAD-07):
-    /// historical resolution and profile policy as a snapshot run, the
-    /// namespace from exactly its declared namespace parameters (no period,
-    /// no submission), and the archive's protection audit against the
-    /// configured key. Nothing is written and no snapshot is loaded.
+    /// historical resolution and profile policy as a snapshot run or, for a
+    /// profile declaring cross-run validation (SIOC, U-NORM-04), as a
+    /// cross-run run; the namespace from exactly its declared namespace
+    /// parameters (no period, no submission), and the archive's protection
+    /// audit against the configured key. Nothing is written and no snapshot
+    /// is loaded.
     pub fn history_namespace(
         &self,
         schema_key: &SchemaKey,
         parameters: &BTreeMap<String, NamespaceValue>,
     ) -> Result<HistoricalNamespaceRead, HistoricalValidationError> {
         use HistoricalValidationError as E;
-        let resolved = self
-            .validation
-            .schema_registry
+        let registry = &self.validation.schema_registry;
+        let resolved = registry
             .resolve_historical_snapshot(schema_key)
+            .or_else(|snapshot| {
+                registry
+                    .resolve_historical_validation(schema_key)
+                    .ok()
+                    .filter(|r| {
+                        r.profile()
+                            .policy()
+                            .is_some_and(|p| p.cross_run_validation.is_some())
+                    })
+                    .ok_or(snapshot)
+            })
             .map_err(E::Resolution)?;
         let profile = resolved.profile();
         if profile.policy().is_none_or(|p| {

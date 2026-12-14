@@ -2516,11 +2516,287 @@
     "reply": {
       "kind": "result",
       "payload": {
-        "generation": null,
+        "generation": "3",
         "next": null,
-        "rejection": "not_historical",
+        "rejection": null,
         "schemaVersion": 1,
-        "snapshots": null
+        "snapshots": [
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [],
+            "revision": "1",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "initial",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "1"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "2"
+              },
+              {
+                "presence": "present",
+                "record_count": "0",
+                "schemaVersion": 1,
+                "trace_id": "3"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [],
+            "revision": "2",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "jan",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "1"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "3"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          },
+          {
+            "created_at": "2026-01-01T00:00:00Z",
+            "proceed_consent": false,
+            "reference_data": [],
+            "revision": "3",
+            "schemaVersion": 1,
+            "state": "approved_immutable",
+            "submission_id": "feb",
+            "traces": [
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "1"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "2"
+              },
+              {
+                "presence": "present",
+                "record_count": "1",
+                "schemaVersion": 1,
+                "trace_id": "3"
+              }
+            ],
+            "validation_mode": "full",
+            "validation_status": "completed_valid",
+            "validator_version": "0.1.1-rc.3"
+          }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "revision": "3",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "values": [
+        {
+          "parameter_id": "organisation_namespace",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "rejection": null,
+        "schemaVersion": 1,
+        "started": true
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff_state",
+    "payload": {
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "diff": {
+          "archive_ref": "00000000000000000000000000000002",
+          "counts": {
+            "disappeared": "0",
+            "inserted": "0",
+            "reactivated": "0",
+            "schemaVersion": 1,
+            "unchanged": "3",
+            "updated": "0"
+          },
+          "export": null,
+          "phase": "ready",
+          "reason": null,
+          "revision": "3",
+          "schemaVersion": 1,
+          "traces": [
+            {
+              "baseline_revision": "2",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "1"
+            },
+            {
+              "baseline_revision": "2",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "2"
+            },
+            {
+              "baseline_revision": "2",
+              "presence": "present",
+              "schemaVersion": 1,
+              "trace_id": "3"
+            }
+          ]
+        },
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_diff_export",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "revision": "3",
+      "schemaVersion": 1
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "published",
+        "export": {
+          "destination": {
+            "local_files": "2",
+            "remote_files": "0",
+            "schemaVersion": 1,
+            "undetermined_files": "0",
+            "warning_acknowledged": false
+          },
+          "published_roles": [
+            "audit",
+            "audit_summary"
+          ],
+          "schemaVersion": 1
+        },
+        "reason": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_record",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "1",
+      "values": [
+        {
+          "parameter_id": "organisation_namespace",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "found",
+        "field_id": null,
+        "generation": "3",
+        "occurrence": {
+          "created_at": "2026-01-01T00:00:00Z",
+          "current": true,
+          "revision": "3",
+          "schemaVersion": 1,
+          "submission_id": "feb"
+        },
+        "reason": null,
+        "schemaVersion": 1
+      },
+      "schemaVersion": 1
+    }
+  },
+  {
+    "operation": "history_read_record",
+    "payload": {
+      "archive_ref": "00000000000000000000000000000002",
+      "schemaVersion": 1,
+      "schema_ref": "00000000000000000000000000000001_schema_0",
+      "trace_id": "1",
+      "values": [
+        {
+          "parameter_id": "organisation_namespace",
+          "schemaVersion": 1,
+          "value": {
+            "kind": "integer",
+            "schemaVersion": 1,
+            "text": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "kind": "result",
+      "payload": {
+        "disposition": "not_found",
+        "field_id": null,
+        "generation": "3",
+        "occurrence": null,
+        "reason": null,
+        "schemaVersion": 1
       },
       "schemaVersion": 1
     }

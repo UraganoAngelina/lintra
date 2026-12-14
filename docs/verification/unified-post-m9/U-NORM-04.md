@@ -60,7 +60,11 @@ dati. Decisione (`docs/normative/DEC-SIOC-SCOPE-01.md`):
   seconda passata e il record ripetuto resta fuori dal confronto storico.
   Prima il profilo lo emetteva in prima passata (`duplicate_in_second_pass:
   false`, ereditato dal padre); ora `true` per 1, 2 e 3, come 4.1 nel padre.
-  La ricopertura identica fra invii diversi (C20) resta ammessa.
+  La ricopertura identica fra invii diversi (C20) resta ammessa;
+- (punto 5) stesso meccanismo storico del CAD: consultazione delle revisioni
+  dell'anno, diff e ricerca per chiave anche per SIOC; in seconda passata
+  solo i controlli sulle chiavi primarie e i tre riferimenti del workbook
+  fra 1–3, nessun altro controllo CAD.
 
 Correzione di quanto detto in chat durante l'analisi: con `cross-run.1` un
 invio senza 4.1/4.2 non è Partial ma viene rifiutato prima della
@@ -72,9 +76,9 @@ validazione (`MissingRequiredTrace`). Lo verifica
 | Parte | Modifica |
 | --- | --- |
 | Profilo | `cross-run-monthly.1` (1–3, duplicato PK in seconda passata), README, `.gitattributes -text`, sezione in `docs/SIOC_CROSS_RUN.md` |
-| Core | `HistoricalValidationService::preflight_cross_run` (ID invio, risoluzione, namespace, audit di protezione, mese, generazione); budget D09 storico anche per profili cross-run |
+| Core | `HistoricalValidationService::preflight_cross_run` (ID invio, risoluzione, namespace, audit di protezione, mese, generazione); budget D09 storico, `history_namespace` e ricerca per chiave (`record_key_plans`, letto solo dalla ricerca) anche per profili cross-run |
 | Desktop Rust | `history/preflight.rs` risolve snapshot o cross-run (`Kind`, `Period`); `history/run.rs` esegue `validate` per cross-run e pubblica `outcome.cross_run`; `start_history_run` rifiuta con `traces_required` un invio senza tutti i tracciati, senza PROCEED |
-| Frontend | decoder stretti per `kind`, `month`, `cross_run`, `traces_required`; periodo mensile, testo dei tracciati, tabella «Confronto con lo storico approvato» e fatti che bloccano l'approvazione; pannello di consultazione con l'avviso SIOC |
+| Frontend | decoder stretti per `kind`, `month`, `cross_run`, `traces_required`; periodo mensile, testo dei tracciati, tabella «Confronto con lo storico approvato» e fatti che bloccano l'approvazione; pannello di consultazione uguale per CAD e SIOC |
 | Contratto | `docs/migration/ipc-v1/HISTORY.md`, sezione U-NORM-04, campi additivi negli esempi |
 
 Il frontend non decide nulla: mostra i conteggi e le cause che Rust
@@ -92,10 +96,11 @@ riporta. Approvazione, gate e budget sono gli stessi del CAD.
 
 ## Limiti e rischi
 
-- **Consultazione SIOC non disponibile.** `history_namespace` del core
-  risolve solo profili snapshot; per SIOC le letture rispondono
-  `not_historical` e il pannello lo dice. Abilitarla tocca una lettura del
-  core fuori da questa task: decisione dell'autore.
+- **Consultazione SIOC.** Abilitata su decisione dell'autore (punto 5):
+  test core `the_sioc_history_line_and_a_record_key_bind_for_consultation`
+  ed e2e desktop (tre revisioni, diff di febbraio con 3 record invariati,
+  record trovato in febbraio, chiave assente `not_found`). Le proiezioni
+  d'identità del CAD non cambiano: la ricerca legge una mappa a parte.
 - **D11 su 4.x non esercitato nel flusso operativo.** La PK UDO e il divieto
   di riuso 4.1/4.2 restano provati solo su `cross-run.1`
   (`tests/cross_run_validation.rs`), non dall'operatore.
@@ -114,16 +119,17 @@ del checkout principale (fuori dal repository).
 | --- | --- |
 | `cargo fmt --all -- --check` | PASS, exit 0 |
 | `cargo clippy --workspace --all-targets [--all-features] --locked -- -D warnings` | PASS, exit 0 (entrambe) |
-| `cargo test --workspace --locked` | PASS, 1102 passati, 0 falliti, 8 ignorati (dopo il punto 4) |
-| `cargo test --workspace --all-features --locked` | PASS, 1109 / 0 / 8 (prima del punto 4; ripetuta dalla CI remota) |
-| `cargo test -p lintra --no-default-features --locked` | PASS, 1101 / 0 / 8 (prima del punto 4; ripetuta dalla CI remota) |
+| `cargo test --workspace --locked` | PASS, 1103 passati, 0 falliti, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | PASS, 1111 / 0 / 8 |
+| `cargo test -p lintra --no-default-features --locked` | PASS, 1103 / 0 / 8 |
 | desktop `cargo fmt -- --check` | PASS, exit 0 |
 | desktop `cargo test --locked --release --features tauri/custom-protocol` | PASS, 168 / 0 / 7 |
 | desktop `cargo clippy --release --all-targets --features tauri/custom-protocol -- -D warnings` | PASS, exit 0 |
 | `npm run lint`, `npm test`, `npm run build` | PASS; 256 test, 0 falliti |
 | xtask, bench smoke, smoke nativo X11, build riproducibile | NOT_RUN: non toccati dalla task |
 | Windows MSVC | NOT_RUN in locale |
-| CI remota | NOT_RUN: serve l'autorizzazione al push del branch |
+| CI remota su `060049c` (punto 4) | PASS: CI 49349923006, Desktop adapter 49349931300 |
+| CI remota sul commit della consultazione | vedi l'handoff |
 
 Il transcript CAD (`cad-e2e-transcript.json`) cambia solo per aggiunta:
 `kind`, `month`, `cross_run: null`; nessuna risposta CAD esistente cambia.

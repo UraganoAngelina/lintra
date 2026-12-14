@@ -96,7 +96,8 @@ test("the CAD83 end-to-end frames are the GUI client's own requests and decode a
 test("the SIOC end-to-end frames are the GUI client's own requests and decode as recorded", async () => {
   const frames = transcript("./sioc-e2e-transcript.json");
   const seen = await replay(frames);
-  for (const operation of ["history_candidate_approve", "history_run_start", "validation_acknowledge"]) assert.ok(seen.has(operation), operation);
+  for (const operation of ["history_candidate_approve", "history_run_start", "validation_acknowledge", "history_read_snapshots",
+    "history_read_diff_export", "history_read_record"]) assert.ok(seen.has(operation), operation);
   const states = frames.filter(f => f.operation === "history_run_state" && f.reply.payload.outcome);
   assert.ok(states.every(f => f.reply.payload.outcome.cross_run !== null));
   assert.ok(frames.some(f => f.operation === "history_run_start" && f.reply.payload.rejection === "traces_required"));
