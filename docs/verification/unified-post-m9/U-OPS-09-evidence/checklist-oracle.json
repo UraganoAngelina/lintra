@@ -1,5 +1,5 @@
 {
- "head": "9d714b1fdd6354fbb8fd30a5a0b120b72fe4fe64",
+ "head": "29448670461b9965b7a653a45c74d4381014cac3",
  "inventory_surfaces": [
   "Input selezionati",
   "Schema/reference",
@@ -41,7 +41,7 @@
    "pass": true,
    "mutation_caught": true,
    "facts": {
-    "links": 7,
+    "links": 8,
     "broken": []
    }
   },

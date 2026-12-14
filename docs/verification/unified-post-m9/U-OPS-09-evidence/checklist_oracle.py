@@ -3,7 +3,8 @@
 (docs/REAL_DATA_CHECKLIST.md) covers every data surface of the local
 inventory, that each question names the evidence to keep, that its links
 resolve, that the operator documents point to it, and that no product source
-depends on it (the checklist never blocks the app, demos or technical gates).
+names it or the gate (the checklist never blocks the app, demos or technical
+gates; a name search, not a semantic analysis).
 Every check also runs on a mutated copy of its input, which must fail.
 
 Usage, from the repository root:
@@ -17,8 +18,10 @@ INVENTORY = Path("docs/LOCAL_DATA_INVENTORY.md")
 POINTERS = [Path("docs/INTERNAL_USE.md"), INVENTORY]
 # Every product source the app or the CLI is built from.
 SOURCES = ["src", "apps/lintra-desktop/src", "apps/lintra-desktop/src-tauri/src", "apps/lintra-desktop/index.html"]
-# What a runtime dependency on the checklist or the gate would look like.
-RUNTIME_WORDS = re.compile(r"REAL_DATA_CHECKLIST|G-REAL|real[_-]data|dati reali", re.IGNORECASE)
+# Recognizable references to the checklist or the gate, in any naming style
+# (REAL_DATA_CHECKLIST, real_data, real-data, realData, G-REAL, dati reali).
+# A name search, not a semantic proof that nothing depends on the checklist.
+RUNTIME_WORDS = re.compile(r"REAL_DATA_CHECKLIST|G-REAL|real[_-]?data|dati reali", re.IGNORECASE)
 
 
 def section(text, title):
@@ -97,7 +100,8 @@ def main():
         "operator_docs_point_to_it": (lambda: pointed_to(pointers),
             lambda: pointed_to({**pointers, POINTERS[0]: pointers[POINTERS[0]].replace("REAL_DATA_CHECKLIST.md", "")})),
         "never_blocks_the_app": (lambda: never_blocks(sources),
-            lambda: never_blocks({**sources, "apps/lintra-desktop/src/Mutated.tsx": "if (!realDataChecklistSigned) return; // G-REAL"})),
+            # A React gate on the checklist, with no comment naming it.
+            lambda: never_blocks({**sources, "apps/lintra-desktop/src/Mutated.tsx": "if (!realDataChecklistSigned) return;"})),
     }
     out, ok = {"head": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
                "inventory_surfaces": inventory_surfaces(inventory), "checks": {}}, True

@@ -24,8 +24,13 @@ anche quando il trattamento operativo è autorizzato (ADR-MIG-004).
 
 Fatti del software su cui si appoggiano le domande, con la fonte:
 
-- tutto resta sul PC, nelle cartelle dell'account OS; nessun server, cloud,
+- Lintra elabora sul PC e non ha rete propria: nessun server, cloud,
   telemetria o aggiornamento automatico ([uso interno](INTERNAL_USE.md));
+- questo non vuol dire che ogni copia resti sul PC. L'operatore può salvare
+  report su cartelle condivise (dopo avviso e conferma) e spostare backup o
+  archivi dove vuole; Lintra non rileva se una cartella locale è
+  sincronizzata da altro software, per esempio un client cloud
+  ([destinazioni](EXPORT_DESTINATIONS.md), «Servizio comune»);
 - le cartelle `archives`, `spool` e `backups` sotto `%LOCALAPPDATA%\Lintra`
   sono private dell'account (DACL utente/System; 0700 su Linux), U-OPS-03;
 - Lintra non cifra archivi, report o copie: l'HMAC protegge le chiavi
@@ -46,30 +51,42 @@ Fatti del software su cui si appoggiano le domande, con la fonte:
 
 ## Le domande
 
-Ogni voce si chiude con un riferimento aziendale (documento, nota, persona e
-data) da conservare **fuori dal repository**: contiene informazioni
-dell'organizzazione. Nel repository resta solo questo modello.
+Una voce è chiusa quando ci sono entrambe le cose:
+
+1. **la risposta dell'azienda** per questo uso, con un riferimento
+   (documento, nota, persona e data);
+2. **la verifica che le condizioni poste siano attuate** dove i dati verranno
+   trattati: chi ha controllato, cosa e quando. Esempio: se l'azienda chiede
+   il disco cifrato, la voce si chiude quando la cifratura risulta attiva su
+   quella postazione, non quando la richiesta è scritta.
+
+Un diniego, o una condizione non ancora attuata, lascia la voce aperta. Una
+voce «non applicabile» va motivata dall'azienda. Tutto questo si conserva
+**fuori dal repository**: contiene informazioni dell'organizzazione. Nel
+repository resta solo questo modello.
 
 | ID | Da chiarire con l'azienda | Perché conta in Lintra | Evidenza da conservare |
 |---|---|---|---|
 | R-01 | Chi autorizza il trattamento di questo insieme di dati con Lintra, per quale finalità | Il progetto non attesta autorizzazioni (D02, ADR-MIG-004) | Riferimento dell'autorizzazione: chi, cosa, finalità, data |
 | R-02 | Quali persone possono usarlo, e con quale account OS ciascuna | Lintra separa i dati solo per account OS; non ha login propri | Elenco delle persone autorizzate e dei relativi account |
-| R-03 | Su quali postazioni: PC aziendale, sistema operativo, disco | Tutto resta sul disco locale; la build Linux è personale e non ufficiale (D14) | Postazioni ammesse; protezioni richieste dall'azienda (per esempio la cifratura del disco), che Lintra non fornisce |
-| R-04 | Se i dati possono stare in chiaro nella cartella dell'account (`archives`, `spool`, `backups`, `config`) | Lintra non cifra (D03); le cartelle sono private dell'account | Conferma della posizione ammessa, o della protezione aggiuntiva richiesta |
+| R-03 | Su quali postazioni: PC aziendale, sistema operativo, disco | Lintra elabora e salva le sue cartelle sul disco locale; la build Linux è personale e non ufficiale (D14) | Postazioni ammesse; protezioni richieste dall'azienda (per esempio la cifratura del disco), che Lintra non fornisce, e verifica che siano attive |
+| R-04 | Se i dati possono stare in chiaro nella cartella dell'account (`archives`, `spool`, `backups`, `config`) | Lintra non cifra (D03); le cartelle sono private dell'account | Conferma della posizione ammessa; se è richiesta una protezione aggiuntiva, verifica che sia attiva |
 | R-05 | Chi custodisce la chiave comune e chi ne riceve una copia | Chi ha chiave e archivio legge lo storico; nessuna rotazione | Custode della copia di riferimento, Key ID, elenco delle copie per account |
-| R-06 | Dove si possono salvare i report esportati e a chi possono andare | Gli export contengono i valori diagnostici senza redazione; Lintra salva anche su cartelle condivise dopo conferma (D04, D08) | Destinazioni ammesse, locali e condivise; destinatari |
-| R-07 | Dove possono stare i backup degli archivi e chi li gestisce | I backup sono copie complete e non cifrate dell'archivio (U-OPS-06) | Posizione ammessa dei backup e responsabile |
+| R-06 | Dove si possono salvare i report esportati e a chi possono andare, comprese cartelle condivise e cartelle sincronizzate | Gli export contengono i valori diagnostici senza redazione; Lintra salva anche su cartelle condivise dopo conferma e non rileva la sincronizzazione di una cartella locale (D04, D08) | Destinazioni ammesse, locali, condivise o sincronizzate; destinatari |
+| R-07 | Dove possono stare i backup degli archivi e chi li gestisce | I backup sono copie complete e non cifrate dell'archivio (U-OPS-06); l'operatore può spostarli fuori dal PC | Posizione ammessa dei backup e responsabile |
 | R-08 | Per quanto tempo si conservano archivi, report e backup, e come si cancellano | Lintra non cancella nulla da sé e non promette cancellazione sicura (D05) | Regola di conservazione e cancellazione applicabile |
-| R-09 | Se sono accettabili i residui tecnici: spool rimasto dopo un crash, crash dump di Windows (WER) con la memoria del processo, file recenti del dialogo, swap | Sono limiti dichiarati nell'inventario e nelle prove P7-03/P7-08 | Accettazione, o misura richiesta (per esempio disattivare i crash dump) |
+| R-09 | Se sono accettabili i residui tecnici: spool rimasto dopo un crash, crash dump di Windows (WER) con la memoria del processo, file recenti del dialogo, swap | Sono limiti dichiarati nell'inventario e nelle prove P7-03/P7-08 | Accettazione; oppure la misura richiesta (per esempio disattivare i crash dump) e la verifica che sia applicata |
 | R-10 | Chi avvisare e cosa fare se si perde il PC, se la chiave è compromessa o se un export finisce nel posto sbagliato | Lintra non ha una procedura di incidente propria; per la chiave c'è [custodia](KEY_CUSTODY_RECOVERY.md) | Contatto e procedura aziendale |
 | R-11 | Che nomi di file, submission ID e nomi degli archivi non contengano identità dei pazienti | Finiscono nei report, nei nomi delle cartelle e nei metadati; l'HMAC non li bonifica (inventario) | Regola di denominazione adottata |
 
 ## Esito
 
-- **Tutte le voci chiuse**, con l'evidenza conservata: per quell'insieme di
-  dati e quella finalità G-REAL è soddisfatto. Vale finché non cambia una
-  voce.
-- **Anche una sola voce aperta**: niente dati reali. Lintra resta usabile con
+- **Tutte le voci chiuse**, cioè autorizzate per questo uso e con le
+  condizioni verificate come attuate: per quell'insieme di dati, quella
+  finalità e quelle postazioni G-REAL è soddisfatto. Vale finché non cambia
+  una voce.
+- **Anche una sola voce aperta** (diniego, risposta mancante, condizione non
+  ancora attuata): niente dati reali per quell'uso. Lintra resta usabile con
   dati sintetici; sviluppo, test, GUI e gate tecnici non si fermano.
 
 Lintra non controlla questa checklist e non chiede di compilarla: nessuna

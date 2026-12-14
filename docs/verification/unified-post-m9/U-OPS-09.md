@@ -1,7 +1,8 @@
 # U-OPS-09 — Contesto d'uso e autorizzazioni effettive
 
-Data 14 dicembre 2026. Stato: **IMPLEMENTATA, in attesa della review Codex**
-(non DONE). Branch `work/U-OPS-09` da `integration` `9d714b1` (chiusura
+Data 14 dicembre 2026. Stato: **round 2, in attesa della review Codex**
+(non DONE). Round 1 `2944867`: CHANGES_REQUESTED, rilievi applicati (sezione
+«Round 2»). Branch `work/U-OPS-09` da `integration` `9d714b1` (chiusura
 U-PERF-02), worktree `/home/alberto/Desktop/LINTRA/lintra-u-ops-09`. Gate
 G-REAL.
 
@@ -70,7 +71,7 @@ dalla radice del repository. Ricevuta:
 | `questions_complete` | Ogni domanda ha ID univoco `R-nn` e tutte e quattro le colonne, compresa l'evidenza da conservare | Evidenza vuota in R-01 |
 | `links_resolve` | I collegamenti della checklist portano a file esistenti | Un collegamento a un file assente |
 | `operator_docs_point_to_it` | INTERNAL_USE e l'inventario rimandano alla checklist | Rimando tolto da INTERNAL_USE |
-| `never_blocks_the_app` | Nessun sorgente di core, CLI, desktop Rust o React (232 file tracciati) fa riferimento a checklist, G-REAL o dati reali | Un sorgente React che si ferma senza checklist |
+| `never_blocks_the_app` | Nessun sorgente di core, CLI, desktop Rust o React (232 file tracciati) nomina la checklist, G-REAL o i dati reali, in qualunque stile di nome (`REAL_DATA_CHECKLIST`, `real_data`, `realData`, «dati reali»). È una ricerca di nomi, non un'analisi semantica | Un sorgente React `if (!realDataChecklistSigned) return;`, senza commenti |
 
 Esito: tutti e cinque PASS, tutte e cinque le mutazioni intercettate, exit 0.
 L'oracolo ricalcola i fatti sul repository: va rieseguito se cambiano
@@ -81,21 +82,40 @@ l'inventario o la checklist.
 - **Con dati sintetici** (sviluppo, test, CI, demo, GUI, pacchetto): G-REAL
   non si applica e non blocca nulla. L'oracolo verifica che nessun sorgente
   dipenda dalla checklist.
-- **Con dati reali**: G-REAL è soddisfatto per uno specifico insieme di dati e
-  finalità solo quando tutte le voci R-01…R-11 sono chiuse con l'evidenza
-  aziendale, conservata fuori dal repository. Nessuna checklist compilata
-  esiste oggi; il progetto non ne attesta una.
+- **Con dati reali**: G-REAL è soddisfatto per uno specifico insieme di dati,
+  finalità e postazioni solo quando tutte le voci R-01…R-11 sono chiuse.
+  Chiusa vuol dire autorizzata per quell'uso **e** con le condizioni poste
+  dall'azienda verificate come attuate (per esempio cifratura del disco
+  attiva, crash dump disattivati), con l'evidenza conservata fuori dal
+  repository. Un diniego o una condizione non attuata lasciano la voce aperta
+  e l'uso reale non consentito; una voce non applicabile va motivata
+  dall'azienda. Nessuna checklist compilata esiste oggi; il progetto non ne
+  attesta una.
 
 Lo stato del gate nello stato unificato si decide alla chiusura, dopo la
-review: la proposta è «PASS documentale: modello e oracolo disponibili;
-non applicabile con dati sintetici; con dati reali richiede la checklist
-compilata».
+review. La proposta distingue le due cose: «modello disponibile (PASS
+documentale: checklist e oracolo); G-REAL non applicabile con dati sintetici;
+per un uso reale specifico, soddisfatto solo con la checklist chiusa, mai
+attestato dal progetto».
+
+## Round 2
+
+Rapporto `lintra-review-handoffs/U-OPS-09.review-1.md`, CHANGES_REQUESTED
+su `2944867`. Tutti e tre i rilievi accolti.
+
+| Rilievo | Correzione |
+|---|---|
+| R1 MAJOR: una condizione registrata ma non attuata poteva chiudere la voce | La checklist definisce la chiusura: risposta dell'azienda **e** verifica che le condizioni siano attuate dove si trattano i dati. Diniego o condizione non attuata lasciano la voce aperta; «non applicabile» va motivato dall'azienda. Evidenze di R-03, R-04 e R-09 con la verifica di attuazione; esito e decisione di questo dossier allineati |
+| R2 MAJOR: «tutto resta sul PC» non è garantito | I fatti distinguono l'elaborazione locale senza rete propria dalle copie che l'operatore porta altrove: export su cartelle condivise dopo conferma, backup e archivi spostati, cartelle locali sincronizzate da altro software, che Lintra non rileva (`EXPORT_DESTINATIONS.md`, «Servizio comune»). Corretti R-03, R-06 (anche cartelle sincronizzate) e R-07 |
+| R3 MINOR: la mutazione dell'oracolo era intercettata dal commento | Il pattern riconosce anche i nomi camelCase (`real[_-]?data`); la mutazione è `if (!realDataChecklistSigned) return;`, senza commento. Il controllo è descritto come ricerca di nomi. Verificati a parte anche `real_data_checklist_signed`, un rimando a `REAL_DATA_CHECKLIST.md` e un commento `G-REAL`, tutti rifiutati; nessun falso positivo sui 232 sorgenti |
+
+Nessuna modifica al prodotto, come chiesto dalla review.
 
 ## Test e verifiche
 
 | Verifica | Esito |
 |---|---|
-| `checklist_oracle.py` | PASS, exit 0; 5/5 controlli, 5/5 mutazioni intercettate |
+| `checklist_oracle.py` (round 2) | PASS, exit 0; 5/5 controlli, 5/5 mutazioni intercettate; 4/4 negativi aggiuntivi di `never_blocks` rifiutati |
 | `python3 scripts/check_unified_plan.py` | PASS, exit 0 |
 | `python3 -m unittest discover -s scripts/tests` (passo `c-py-scripts` di `ci.yml`) | PASS |
 | `git diff --check` | PASS |
