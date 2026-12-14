@@ -1,0 +1,195 @@
+{
+  "available_mib_at_end": 10709,
+  "inputs_dir": "/home/alberto/.cache/lintra-u-perf-02-scale/d8",
+  "result": {
+    "approval": {
+      "max_ms": 4284.474357,
+      "min_ms": 4096.173283,
+      "n": 3,
+      "p50_ms": 4257.103382,
+      "p95_ms": 4284.474357,
+      "samples_ms": [
+        4284.474357,
+        4257.103382,
+        4096.173283
+      ]
+    },
+    "counts": [
+      343,
+      353,
+      5638,
+      17156
+    ],
+    "input_bytes": 1090952,
+    "memory": {
+      "after": {
+        "hwm_kib": 203628,
+        "rss_kib": 155364
+      },
+      "before": {
+        "hwm_kib": 17188,
+        "rss_kib": 17188
+      }
+    },
+    "path": "direct",
+    "phase_sequences": [
+      [
+        [
+          "local_validation",
+          19.41933,
+          {
+            "hwm_kib": 26496,
+            "rss_kib": 26496
+          }
+        ],
+        [
+          "cross_record_validation",
+          815.429584,
+          {
+            "hwm_kib": 154528,
+            "rss_kib": 153560
+          }
+        ],
+        [
+          "finalizing_report",
+          1005.5632089999999,
+          {
+            "hwm_kib": 154528,
+            "rss_kib": 153260
+          }
+        ],
+        [
+          "preview",
+          8751.977609000001,
+          {
+            "hwm_kib": 201976,
+            "rss_kib": 176016
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          18.06805,
+          {
+            "hwm_kib": 201976,
+            "rss_kib": 152268
+          }
+        ],
+        [
+          "cross_record_validation",
+          748.50118,
+          {
+            "hwm_kib": 201976,
+            "rss_kib": 155288
+          }
+        ],
+        [
+          "finalizing_report",
+          936.790989,
+          {
+            "hwm_kib": 201976,
+            "rss_kib": 155288
+          }
+        ],
+        [
+          "preview",
+          8716.68901,
+          {
+            "hwm_kib": 203560,
+            "rss_kib": 179280
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          16.221897,
+          {
+            "hwm_kib": 203560,
+            "rss_kib": 155288
+          }
+        ],
+        [
+          "cross_record_validation",
+          741.35505,
+          {
+            "hwm_kib": 203560,
+            "rss_kib": 155300
+          }
+        ],
+        [
+          "finalizing_report",
+          921.444681,
+          {
+            "hwm_kib": 203560,
+            "rss_kib": 155300
+          }
+        ],
+        [
+          "preview",
+          8299.162346,
+          {
+            "hwm_kib": 203628,
+            "rss_kib": 179292
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 190.13362499999994,
+        "min_ms": 180.08963099999994,
+        "n": 3,
+        "p50_ms": 188.289809,
+        "p95_ms": 190.13362499999994,
+        "samples_ms": [
+          190.13362499999994,
+          188.289809,
+          180.08963099999994
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 7779.898021,
+        "min_ms": 7377.717664999999,
+        "n": 3,
+        "p50_ms": 7746.4144000000015,
+        "p95_ms": 7779.898021,
+        "samples_ms": [
+          7746.4144000000015,
+          7779.898021,
+          7377.717664999999
+        ]
+      },
+      "local_validation": {
+        "max_ms": 796.010254,
+        "min_ms": 725.133153,
+        "n": 3,
+        "p50_ms": 730.43313,
+        "p95_ms": 796.010254,
+        "samples_ms": [
+          796.010254,
+          730.43313,
+          725.133153
+        ]
+      }
+    },
+    "quarter": 1,
+    "records": 23490,
+    "scenario": "cad83-t1-direct",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 8751.977609000001,
+      "min_ms": 8299.162346,
+      "n": 3,
+      "p50_ms": 8716.68901,
+      "p95_ms": 8751.977609000001,
+      "samples_ms": [
+        8751.977609000001,
+        8716.68901,
+        8299.162346
+      ]
+    }
+  },
+  "seconds": 38.990720669
+}

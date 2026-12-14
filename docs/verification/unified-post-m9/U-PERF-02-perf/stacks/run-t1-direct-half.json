@@ -1,0 +1,117 @@
+{
+  "available_mib_at_end": 10660,
+  "inputs_dir": "/home/alberto/.cache/lintra-u-perf-02-scale/d2",
+  "result": {
+    "approval": {
+      "max_ms": 49697.6437,
+      "min_ms": 49697.6437,
+      "n": 1,
+      "p50_ms": 49697.6437,
+      "p95_ms": 49697.6437,
+      "samples_ms": [
+        49697.6437
+      ]
+    },
+    "counts": [
+      1374,
+      1412,
+      22552,
+      68624
+    ],
+    "input_bytes": 4364246,
+    "memory": {
+      "after": {
+        "hwm_kib": 729800,
+        "rss_kib": 531152
+      },
+      "before": {
+        "hwm_kib": 17212,
+        "rss_kib": 17212
+      }
+    },
+    "path": "direct",
+    "phase_sequences": [
+      [
+        [
+          "local_validation",
+          16.937853999999998,
+          {
+            "hwm_kib": 26732,
+            "rss_kib": 26732
+          }
+        ],
+        [
+          "cross_record_validation",
+          3496.645181,
+          {
+            "hwm_kib": 543844,
+            "rss_kib": 539908
+          }
+        ],
+        [
+          "finalizing_report",
+          4257.190444,
+          {
+            "hwm_kib": 543844,
+            "rss_kib": 538748
+          }
+        ],
+        [
+          "preview",
+          38448.045619,
+          {
+            "hwm_kib": 729800,
+            "rss_kib": 626788
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 760.545263,
+        "min_ms": 760.545263,
+        "n": 1,
+        "p50_ms": 760.545263,
+        "p95_ms": 760.545263,
+        "samples_ms": [
+          760.545263
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 34190.855175,
+        "min_ms": 34190.855175,
+        "n": 1,
+        "p50_ms": 34190.855175,
+        "p95_ms": 34190.855175,
+        "samples_ms": [
+          34190.855175
+        ]
+      },
+      "local_validation": {
+        "max_ms": 3479.707327,
+        "min_ms": 3479.707327,
+        "n": 1,
+        "p50_ms": 3479.707327,
+        "p95_ms": 3479.707327,
+        "samples_ms": [
+          3479.707327
+        ]
+      }
+    },
+    "quarter": 1,
+    "records": 93962,
+    "scenario": "cad83-t1-direct",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 38448.045619,
+      "min_ms": 38448.045619,
+      "n": 1,
+      "p50_ms": 38448.045619,
+      "p95_ms": 38448.045619,
+      "samples_ms": [
+        38448.045619
+      ]
+    }
+  },
+  "seconds": 89.505339632
+}

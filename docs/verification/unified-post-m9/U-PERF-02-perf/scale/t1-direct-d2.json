@@ -1,0 +1,195 @@
+{
+  "available_mib_at_end": 10438,
+  "inputs_dir": "/home/alberto/.cache/lintra-u-perf-02-scale/d2",
+  "result": {
+    "approval": {
+      "max_ms": 36427.254671,
+      "min_ms": 33502.292555,
+      "n": 3,
+      "p50_ms": 34673.484787,
+      "p95_ms": 36427.254671,
+      "samples_ms": [
+        36427.254671,
+        34673.484787,
+        33502.292555
+      ]
+    },
+    "counts": [
+      1374,
+      1412,
+      22552,
+      68624
+    ],
+    "input_bytes": 4364246,
+    "memory": {
+      "after": {
+        "hwm_kib": 735548,
+        "rss_kib": 543716
+      },
+      "before": {
+        "hwm_kib": 17276,
+        "rss_kib": 17276
+      }
+    },
+    "path": "direct",
+    "phase_sequences": [
+      [
+        [
+          "local_validation",
+          18.371609,
+          {
+            "hwm_kib": 26652,
+            "rss_kib": 26652
+          }
+        ],
+        [
+          "cross_record_validation",
+          3082.7842090000004,
+          {
+            "hwm_kib": 542548,
+            "rss_kib": 538536
+          }
+        ],
+        [
+          "finalizing_report",
+          3828.969557,
+          {
+            "hwm_kib": 542548,
+            "rss_kib": 537376
+          }
+        ],
+        [
+          "preview",
+          36020.951209000006,
+          {
+            "hwm_kib": 729676,
+            "rss_kib": 626708
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          16.679758,
+          {
+            "hwm_kib": 729676,
+            "rss_kib": 492584
+          }
+        ],
+        [
+          "cross_record_validation",
+          2807.930588,
+          {
+            "hwm_kib": 729676,
+            "rss_kib": 543736
+          }
+        ],
+        [
+          "finalizing_report",
+          3544.8377920000003,
+          {
+            "hwm_kib": 729676,
+            "rss_kib": 543736
+          }
+        ],
+        [
+          "preview",
+          34756.385444,
+          {
+            "hwm_kib": 735548,
+            "rss_kib": 639692
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          14.821502,
+          {
+            "hwm_kib": 735548,
+            "rss_kib": 525272
+          }
+        ],
+        [
+          "cross_record_validation",
+          2779.9565629999997,
+          {
+            "hwm_kib": 735548,
+            "rss_kib": 543652
+          }
+        ],
+        [
+          "finalizing_report",
+          3485.169598,
+          {
+            "hwm_kib": 735548,
+            "rss_kib": 543652
+          }
+        ],
+        [
+          "preview",
+          34529.903046,
+          {
+            "hwm_kib": 735548,
+            "rss_kib": 639608
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 746.1853479999995,
+        "min_ms": 705.2130350000002,
+        "n": 3,
+        "p50_ms": 736.9072040000001,
+        "p95_ms": 746.1853479999995,
+        "samples_ms": [
+          746.1853479999995,
+          736.9072040000001,
+          705.2130350000002
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 32191.981652000006,
+        "min_ms": 31044.733448,
+        "n": 3,
+        "p50_ms": 31211.547652,
+        "p95_ms": 32191.981652000006,
+        "samples_ms": [
+          32191.981652000006,
+          31211.547652,
+          31044.733448
+        ]
+      },
+      "local_validation": {
+        "max_ms": 3064.4126000000006,
+        "min_ms": 2765.135061,
+        "n": 3,
+        "p50_ms": 2791.25083,
+        "p95_ms": 3064.4126000000006,
+        "samples_ms": [
+          3064.4126000000006,
+          2791.25083,
+          2765.135061
+        ]
+      }
+    },
+    "quarter": 1,
+    "records": 93962,
+    "scenario": "cad83-t1-direct",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 36020.951209000006,
+      "min_ms": 34529.903046,
+      "n": 3,
+      "p50_ms": 34756.385444,
+      "p95_ms": 36020.951209000006,
+      "samples_ms": [
+        36020.951209000006,
+        34756.385444,
+        34529.903046
+      ]
+    }
+  },
+  "seconds": 213.431665598
+}
