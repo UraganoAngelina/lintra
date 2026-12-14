@@ -1,0 +1,128 @@
+{
+  "available_mib_at_end": null,
+  "inputs_dir": "C:\\Users\\lintra-agent\\LintraQualification\\U-PERF-02\\inputs\\cad83",
+  "result": {
+    "approval": null,
+    "counts": [
+      2748,
+      2825,
+      45104,
+      137249
+    ],
+    "input_bytes": 8728731,
+    "memory": {
+      "after": {
+        "hwm_kib": null,
+        "rss_kib": null
+      },
+      "before": {
+        "hwm_kib": null,
+        "rss_kib": null
+      }
+    },
+    "oracle": "per-trace records, completed_valid, no diagnostic, not truncated",
+    "path": "bridge",
+    "phase_sequences": [
+      [
+        [
+          "start",
+          75.9948,
+          {
+            "hwm_kib": null,
+            "rss_kib": null
+          }
+        ],
+        [
+          "local_validation",
+          154.95839999999998,
+          {
+            "hwm_kib": null,
+            "rss_kib": null
+          }
+        ],
+        [
+          "cross_record_validation",
+          8532.742600000001,
+          {
+            "hwm_kib": null,
+            "rss_kib": null
+          }
+        ],
+        [
+          "finalizing_report",
+          10754.017100000001,
+          {
+            "hwm_kib": null,
+            "rss_kib": null
+          }
+        ],
+        [
+          "preview",
+          11234.959200000001,
+          {
+            "hwm_kib": null,
+            "rss_kib": null
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 2221.2744999999995,
+        "min_ms": 2221.2744999999995,
+        "n": 1,
+        "p50_ms": 2221.2744999999995,
+        "p95_ms": 2221.2744999999995,
+        "samples_ms": [
+          2221.2744999999995
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 480.9421000000002,
+        "min_ms": 480.9421000000002,
+        "n": 1,
+        "p50_ms": 480.9421000000002,
+        "p95_ms": 480.9421000000002,
+        "samples_ms": [
+          480.9421000000002
+        ]
+      },
+      "local_validation": {
+        "max_ms": 8377.784200000002,
+        "min_ms": 8377.784200000002,
+        "n": 1,
+        "p50_ms": 8377.784200000002,
+        "p95_ms": 8377.784200000002,
+        "samples_ms": [
+          8377.784200000002
+        ]
+      },
+      "start": {
+        "max_ms": 78.96359999999999,
+        "min_ms": 78.96359999999999,
+        "n": 1,
+        "p50_ms": 78.96359999999999,
+        "p95_ms": 78.96359999999999,
+        "samples_ms": [
+          78.96359999999999
+        ]
+      }
+    },
+    "quarter": 1,
+    "records": 187926,
+    "scenario": "cad83-canonical-t1-bridge",
+    "shape": "canonical_b2_absent",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 11235.005799999999,
+      "min_ms": 11235.005799999999,
+      "n": 1,
+      "p50_ms": 11235.005799999999,
+      "p95_ms": 11235.005799999999,
+      "samples_ms": [
+        11235.005799999999
+      ]
+    }
+  },
+  "seconds": 11.3634479
+}

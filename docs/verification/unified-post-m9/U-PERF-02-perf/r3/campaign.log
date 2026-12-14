@@ -1,0 +1,11 @@
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+== cad83-canonical-t1-direct 13:47:19 MemAvailable:    8524924 kB     23G
+== cad83-canonical-t1-bridge 13:47:35 MemAvailable:    8516940 kB     23G
+== cad83-t1-direct 13:47:55 MemAvailable:    8511228 kB     23G
+== cad83-t1-bridge 13:55:17 MemAvailable:    8658752 kB     23G
+== cad83-t2-direct 14:02:55 MemAvailable:    8584284 kB     23G
+== cad83-t2-bridge 14:20:39 MemAvailable:    8748544 kB     23G
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+CAMPAIGN_DONE 14:39:04

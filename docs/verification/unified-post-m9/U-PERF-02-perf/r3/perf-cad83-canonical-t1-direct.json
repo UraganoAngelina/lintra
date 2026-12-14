@@ -1,0 +1,186 @@
+{
+  "available_mib_at_end": 7299,
+  "inputs_dir": "/home/alberto/.cache/lintra-u-perf-02-inputs/cad83",
+  "result": {
+    "approval": null,
+    "counts": [
+      2748,
+      2825,
+      45104,
+      137249
+    ],
+    "input_bytes": 8728731,
+    "memory": {
+      "after": {
+        "hwm_kib": 1061072,
+        "rss_kib": 1061072
+      },
+      "before": {
+        "hwm_kib": 16796,
+        "rss_kib": 16796
+      }
+    },
+    "oracle": "per-trace records, completed_valid, no diagnostic, not truncated",
+    "path": "direct",
+    "phase_sequences": [
+      [
+        [
+          "local_validation",
+          5.347346,
+          {
+            "hwm_kib": 26024,
+            "rss_kib": 26024
+          }
+        ],
+        [
+          "cross_record_validation",
+          4130.573385,
+          {
+            "hwm_kib": 1058692,
+            "rss_kib": 1050704
+          }
+        ],
+        [
+          "finalizing_report",
+          5038.752996,
+          {
+            "hwm_kib": 1058692,
+            "rss_kib": 1047600
+          }
+        ],
+        [
+          "preview",
+          5368.428255,
+          {
+            "hwm_kib": 1058692,
+            "rss_kib": 1019072
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          4.73685,
+          {
+            "hwm_kib": 1058692,
+            "rss_kib": 1007468
+          }
+        ],
+        [
+          "cross_record_validation",
+          3766.472982,
+          {
+            "hwm_kib": 1061064,
+            "rss_kib": 1061064
+          }
+        ],
+        [
+          "finalizing_report",
+          4664.944485,
+          {
+            "hwm_kib": 1061064,
+            "rss_kib": 1061064
+          }
+        ],
+        [
+          "preview",
+          4990.186989,
+          {
+            "hwm_kib": 1061064,
+            "rss_kib": 1061064
+          }
+        ]
+      ],
+      [
+        [
+          "local_validation",
+          6.5201970000000005,
+          {
+            "hwm_kib": 1060688,
+            "rss_kib": 1007468
+          }
+        ],
+        [
+          "cross_record_validation",
+          3776.593298,
+          {
+            "hwm_kib": 1061072,
+            "rss_kib": 1061072
+          }
+        ],
+        [
+          "finalizing_report",
+          4758.763373,
+          {
+            "hwm_kib": 1061072,
+            "rss_kib": 1061072
+          }
+        ],
+        [
+          "preview",
+          5117.409029,
+          {
+            "hwm_kib": 1061072,
+            "rss_kib": 1061072
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 982.170075,
+        "min_ms": 898.4715030000002,
+        "n": 3,
+        "p50_ms": 908.1796110000005,
+        "p95_ms": 982.170075,
+        "samples_ms": [
+          908.1796110000005,
+          898.4715030000002,
+          982.170075
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 358.6456560000006,
+        "min_ms": 325.2425039999998,
+        "n": 3,
+        "p50_ms": 329.67525899999964,
+        "p95_ms": 358.6456560000006,
+        "samples_ms": [
+          329.67525899999964,
+          325.2425039999998,
+          358.6456560000006
+        ]
+      },
+      "local_validation": {
+        "max_ms": 4125.226039,
+        "min_ms": 3761.736132,
+        "n": 3,
+        "p50_ms": 3770.073101,
+        "p95_ms": 4125.226039,
+        "samples_ms": [
+          4125.226039,
+          3761.736132,
+          3770.073101
+        ]
+      }
+    },
+    "quarter": 1,
+    "records": 187926,
+    "scenario": "cad83-canonical-t1-direct",
+    "shape": "canonical_b2_absent",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 5368.428255,
+      "min_ms": 4990.186989,
+      "n": 3,
+      "p50_ms": 5117.409029,
+      "p95_ms": 5368.428255,
+      "samples_ms": [
+        5368.428255,
+        4990.186989,
+        5117.409029
+      ]
+    }
+  },
+  "seconds": 15.529171039
+}

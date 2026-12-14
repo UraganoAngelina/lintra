@@ -1,0 +1,233 @@
+{
+  "available_mib_at_end": 7613,
+  "inputs_dir": "/home/alberto/.cache/lintra-u-perf-02-inputs/cad83",
+  "result": {
+    "approval": {
+      "max_ms": 135172.034212,
+      "min_ms": 107840.015694,
+      "n": 3,
+      "p50_ms": 131637.09828399998,
+      "p95_ms": 135172.034212,
+      "samples_ms": [
+        135172.034212,
+        107840.015694,
+        131637.09828399998
+      ]
+    },
+    "counts": [
+      2748,
+      2825,
+      45104,
+      137249
+    ],
+    "input_bytes": 8728731,
+    "memory": {
+      "after": {
+        "hwm_kib": 1661676,
+        "rss_kib": 1037300
+      },
+      "before": {
+        "hwm_kib": 17076,
+        "rss_kib": 17076
+      }
+    },
+    "oracle": "per-trace records, completed_valid, no diagnostic, not truncated",
+    "path": "bridge",
+    "phase_sequences": [
+      [
+        [
+          "start",
+          34.405961,
+          {
+            "hwm_kib": 1437080,
+            "rss_kib": 1040264
+          }
+        ],
+        [
+          "local_validation",
+          96.97850600000001,
+          {
+            "hwm_kib": 1437080,
+            "rss_kib": 1040300
+          }
+        ],
+        [
+          "cross_record_validation",
+          4893.69025,
+          {
+            "hwm_kib": 1437080,
+            "rss_kib": 1069920
+          }
+        ],
+        [
+          "finalizing_report",
+          6075.063269,
+          {
+            "hwm_kib": 1437080,
+            "rss_kib": 1069920
+          }
+        ],
+        [
+          "preview",
+          87723.962675,
+          {
+            "hwm_kib": 1649260,
+            "rss_kib": 1266116
+          }
+        ]
+      ],
+      [
+        [
+          "start",
+          37.918008,
+          {
+            "hwm_kib": 1649260,
+            "rss_kib": 1087348
+          }
+        ],
+        [
+          "local_validation",
+          103.126568,
+          {
+            "hwm_kib": 1649260,
+            "rss_kib": 1087384
+          }
+        ],
+        [
+          "cross_record_validation",
+          4934.103808,
+          {
+            "hwm_kib": 1649260,
+            "rss_kib": 1087384
+          }
+        ],
+        [
+          "finalizing_report",
+          6128.415494000001,
+          {
+            "hwm_kib": 1649260,
+            "rss_kib": 1087384
+          }
+        ],
+        [
+          "preview",
+          87808.873143,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1278184
+          }
+        ]
+      ],
+      [
+        [
+          "start",
+          43.9412,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1086236
+          }
+        ],
+        [
+          "local_validation",
+          109.545925,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1086272
+          }
+        ],
+        [
+          "cross_record_validation",
+          4896.029974,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1086272
+          }
+        ],
+        [
+          "finalizing_report",
+          6060.942856,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1086272
+          }
+        ],
+        [
+          "preview",
+          87831.95267799999,
+          {
+            "hwm_kib": 1661676,
+            "rss_kib": 1276444
+          }
+        ]
+      ]
+    ],
+    "phases": {
+      "cross_record_validation": {
+        "max_ms": 1194.311686000001,
+        "min_ms": 1164.9128819999996,
+        "n": 3,
+        "p50_ms": 1181.3730190000006,
+        "p95_ms": 1194.311686000001,
+        "samples_ms": [
+          1181.3730190000006,
+          1194.311686000001,
+          1164.9128819999996
+        ]
+      },
+      "finalizing_report": {
+        "max_ms": 81771.00982199999,
+        "min_ms": 81648.899406,
+        "n": 3,
+        "p50_ms": 81680.457649,
+        "p95_ms": 81771.00982199999,
+        "samples_ms": [
+          81648.899406,
+          81680.457649,
+          81771.00982199999
+        ]
+      },
+      "local_validation": {
+        "max_ms": 4830.97724,
+        "min_ms": 4786.484049,
+        "n": 3,
+        "p50_ms": 4796.711743999999,
+        "p95_ms": 4830.97724,
+        "samples_ms": [
+          4796.711743999999,
+          4830.97724,
+          4786.484049
+        ]
+      },
+      "start": {
+        "max_ms": 65.604725,
+        "min_ms": 62.57254500000001,
+        "n": 3,
+        "p50_ms": 65.20856,
+        "p95_ms": 65.604725,
+        "samples_ms": [
+          62.57254500000001,
+          65.20856,
+          65.604725
+        ]
+      }
+    },
+    "quarter": 2,
+    "records": 187926,
+    "scenario": "cad83-t2-bridge",
+    "shape": "variant_b2_empty",
+    "status": "MEASURED",
+    "validation": {
+      "max_ms": 87832.01368199999,
+      "min_ms": 87724.019882,
+      "n": 3,
+      "p50_ms": 87808.919251,
+      "p95_ms": 87832.01368199999,
+      "samples_ms": [
+        87724.019882,
+        87808.919251,
+        87832.01368199999
+      ]
+    }
+  },
+  "seconds": 1104.140563857
+}

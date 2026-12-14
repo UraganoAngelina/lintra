@@ -1,0 +1,9 @@
+Microsoft Windows NT 10.0.26300.0
+logical_processors 2
+c_free_bytes 19163578368
+systeminfo : ERRORE: Accesso negato
+In C:\Users\lintra-agent\LintraQualification\U-PERF-02\run.ps1:31 car:187
++ ...  ' + [System.IO.DriveInfo]::new('C').AvailableFreeSpace; systeminfo }
++                                                              ~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERRORE: Accesso negato:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError

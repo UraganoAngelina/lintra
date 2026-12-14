@@ -1,0 +1,17 @@
+
+system 1 5s
+versions 0 2s
+npm-ci 0 95s
+npm-build 0 27s
+build-tests 0 598s
+binary lintra_desktop-64a5b315ed56c89c.exe 307AAD8647972975FF340DBCB08EAC23F853882012E87024A043E805DC669F1F
+generator-test 0 2s
+write-inputs 0 0s
+input-hashes 0 0s
+cad83-canonical-t1-direct 0 11s peak_working_set_kib=989560 peak_paged_kib=1019184
+cad83-canonical-t1-bridge 0 12s peak_working_set_kib=991484 peak_paged_kib=1020848
+cad83-t1-direct 0 317s peak_working_set_kib=988936 peak_paged_kib=1110628
+cad83-t1-bridge 0 322s peak_working_set_kib=990648 peak_paged_kib=1111488
+cad83-t2-direct 0 1.025s peak_working_set_kib=1287736 peak_paged_kib=1540496
+cad83-t2-bridge 0 992s peak_working_set_kib=1288192 peak_paged_kib=1537268
+done

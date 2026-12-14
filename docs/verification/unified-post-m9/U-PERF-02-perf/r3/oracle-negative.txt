@@ -1,0 +1,16 @@
+# R3 negative check on commit 9280061 (Linux release): inputs written at divisor 200 = [13,14,225,686], 938 records; counts.json doubled to [26,28,450,1372], .dat files unchanged; LINTRA_PERF_REPEATS=1. Expected: every path refuses before keeping a time (exit 101).
+== cad83-t1-bridge exit 101
+t1: oracle failed: got {"approvable":true,"completeness":"complete","phase":"awaiting_decision","status":"completed_valid","traces":[{"presence":"present","records":"13","schemaVersion":1,"trace_id":"A"},{"presence":"present","records":"14","schemaVersion":1,"trace_id":"B1"},{"presence":"present","records":"0","schemaVersion":1,"trace_id":"B2"},{"presence":"present","records":"225","schemaVersion":1,"trace_id":"C"},{"presence":"present","records":"686","schemaVersion":1,"trace_id":"D"}],"truncated":false}, expected {"approvable":true,"completeness":"complete","phase":"awaiting_decision","status":"completed_valid","traces":[{"presence":"present","records":"26","schemaVersion":1,"trace_id":"A"},{"presence":"present","records":"28","schemaVersion":1,"trace_id":"B1"},{"presence":"present","records":"0","schemaVersion":1,"trace_id":"B2"},{"presence":"present","records":"450","schemaVersion":1,"trace_id":"C"},{"presence":"present","records":"1372","schemaVersion":1,"trace_id":"D"}],"truncated":false}
+== cad83-t1-direct exit 101
+t1: oracle failed: got (CompletedValid, 0, false, Complete, true, 938, [("A", Some(13)), ("B1", Some(14)), ("B2", Some(0)), ("C", Some(225)), ("D", Some(686))]), expected (CompletedValid, 0, false, Complete, true, 1876, [("A", Some(26)), ("B1", Some(28)), ("B2", Some(0)), ("C", Some(450)), ("D", Some(1372))])
+== cad83-canonical-t1-bridge exit 101
+t1: oracle failed: got {"approvable":false,"completeness":"partial","phase":"finished","status":"completed_valid","traces":[{"presence":"present","records":"13","schemaVersion":1,"trace_id":"A"},{"presence":"present","records":"14","schemaVersion":1,"trace_id":"B1"},{"presence":"absent","records":null,"schemaVersion":1,"trace_id":"B2"},{"presence":"present","records":"225","schemaVersion":1,"trace_id":"C"},{"presence":"present","records":"686","schemaVersion":1,"trace_id":"D"}],"truncated":false}, expected {"approvable":false,"completeness":"partial","phase":"finished","status":"completed_valid","traces":[{"presence":"present","records":"26","schemaVersion":1,"trace_id":"A"},{"presence":"present","records":"28","schemaVersion":1,"trace_id":"B1"},{"presence":"absent","records":null,"schemaVersion":1,"trace_id":"B2"},{"presence":"present","records":"450","schemaVersion":1,"trace_id":"C"},{"presence":"present","records":"1372","schemaVersion":1,"trace_id":"D"}],"truncated":false}
+# Same inputs with the true counts.json: exit 0, status MEASURED
+== cad83-canonical-t1-direct
+"shape":"canonical_b2_absent"
+== cad83-canonical-t1-bridge
+"shape":"canonical_b2_absent"
+== cad83-t2-bridge
+"shape":"variant_b2_empty"
+== cad83-t2-direct
+"shape":"variant_b2_empty"
