@@ -13,8 +13,20 @@
 //! T1 is the first quarter on an empty archive; T2 the second quarter on the
 //! approved T1 baseline, where the history lookups (C1 origins, progressive
 //! invariants) read SQLite. Every repetition starts from a fresh archive.
-//! Each run must be `completed_valid`, without diagnostics, with every
-//! record processed, before any time is kept.
+//! Each run must be `completed_valid`, without diagnostics, with the
+//! records of every trace equal to `counts.json`, before any time is kept
+//! (`check_direct`, `check_bridge`; also the untimed T1 of a T2).
+//!
+//! Two shapes of the same files:
+//!
+//! - **canonical** (`cad83-canonical-t1-*`): the observed submission, B2
+//!   absent (REPRESENTATIVE_WORKLOADS: `not_supplied`). The run needs the
+//!   PROCEED consent and ends `completed_valid` but `partial`, a validation
+//!   only, never approvable: the validation is measured, there is no
+//!   approval to measure;
+//! - **approvable variant** (`cad83-t1-*`, `cad83-t2-*`): B2 present and
+//!   empty, synthetic, so the run is complete and its approval and the T2
+//!   on the approved T1 can be measured. Not the canonical workload.
 //!
 //! Not a gate and not run by default: `#[ignore]`, one scenario per process
 //! so VmHWM belongs to it; the inputs are written once by
@@ -27,9 +39,7 @@
 //! ```
 //!
 //! The data are synthetic and public (the `cad83_records` templates, no
-//! PHI). B2 is an empty file: the observed submission did not supply it,
-//! and an absent trace would need the PROCEED consent and leave the run not
-//! approvable, so the approval could not be measured.
+//! PHI).
 use super::*;
 use crate::state::perf::{available_mib, memory, ms, stats};
 use lintra::{
@@ -37,11 +47,11 @@ use lintra::{
     FileSystemReferenceDataPreparer, FileSystemSchemaRepository, FlowId, FlowValidationInput,
     HistoricalAuditSink, HistoricalAuditSummary, HistoricalDiff,
     HistoricalSnapshotValidationRequest, HistoricalValidationOutcome, HistoricalValidationRequest,
-    HistoricalValidationService, InputSource, NamespaceValue, NewlinePolicy, ProgressEvent,
-    RawResolvedEncoding, RecordLengthPolicy, ReportError, RunStatus, SQLitePersistenceAdapter,
-    SchemaCompiler, SchemaKey, SchemaRegistry, SchemaVersion, TraceId, TraceValidationInput,
-    ValidationMode, ValidationOptions, ValidationPhase, ValidationRequest, ValidationScope,
-    ValidationService, ValidationSummary, VecSink,
+    HistoricalValidationService, InputSource, MissingTraceProceedConsent, NamespaceValue,
+    NewlinePolicy, ProgressEvent, RawResolvedEncoding, RecordLengthPolicy, ReportError, RunStatus,
+    SQLitePersistenceAdapter, SchemaCompiler, SchemaKey, SchemaRegistry, SchemaVersion, TraceId,
+    TraceValidationInput, ValidationCompleteness, ValidationMode, ValidationOptions,
+    ValidationPhase, ValidationRequest, ValidationScope, ValidationService, VecSink,
 };
 use std::{io::BufWriter, io::Write, sync::Arc};
 
@@ -192,10 +202,22 @@ fn write_inputs(root: &Path, counts: [usize; 4]) {
     }
 }
 
-fn inputs(root: &Path, quarter: u8) -> Vec<PathBuf> {
-    TRACES
+/// Records each trace must have processed: `None` is an absent trace (the
+/// canonical B2), `Some(0)` the present-empty B2 of the approvable variant.
+type Expected = Vec<(&'static str, Option<u64>)>;
+
+fn expected(counts: [usize; 4], canonical: bool) -> Expected {
+    let [a, b1, c, d] = counts.map(|n| Some(n as u64));
+    let b2 = if canonical { None } else { Some(0) };
+    TRACES.into_iter().zip([a, b1, b2, c, d]).collect()
+}
+
+/// The files of the traces `expected` has present, in `TRACES` order.
+fn inputs(root: &Path, quarter: u8, expected: &Expected) -> Vec<(&'static str, PathBuf)> {
+    expected
         .iter()
-        .map(|t| root.join(format!("t{quarter}/{t}.dat")))
+        .filter(|(_, records)| records.is_some())
+        .map(|(t, _)| (*t, root.join(format!("t{quarter}/{t}.dat"))))
         .collect()
 }
 
@@ -237,16 +259,22 @@ impl Direct {
             repository,
         }
     }
-    /// Validates quarter `quarter` and approves it; returns the phase
-    /// samples (name, ms from the start, memory), the validation and the
-    /// approval times. Asserts the oracle before returning.
+    /// Validates quarter `quarter` and, unless canonical, approves it;
+    /// returns the phase samples (name, ms from the start, memory), the
+    /// validation and the approval times (`None`: canonical, not
+    /// approvable). Panics if the oracle fails, before any time is kept.
     fn run(
         &self,
         root: &Path,
         quarter: u8,
         id: &str,
-        expected: u64,
-    ) -> (Vec<(String, f64, Value)>, f64, f64) {
+        expected: &Expected,
+    ) -> (Vec<(String, f64, Value)>, f64, Option<f64>) {
+        let absent: Vec<TraceId> = expected
+            .iter()
+            .filter(|(_, records)| records.is_none())
+            .map(|(t, _)| TraceId((*t).into()))
+            .collect();
         let request = HistoricalSnapshotValidationRequest {
             validation: HistoricalValidationRequest {
                 validation: ValidationRequest {
@@ -255,11 +283,10 @@ impl Direct {
                         version: SchemaVersion(VERSION.into()),
                     },
                     scope: ValidationScope::Flow(FlowValidationInput {
-                        traces: TRACES
-                            .iter()
-                            .zip(inputs(root, quarter))
+                        traces: inputs(root, quarter, expected)
+                            .into_iter()
                             .map(|(t, path)| TraceValidationInput {
-                                trace_id: TraceId((*t).into()),
+                                trace_id: TraceId(t.into()),
                                 source: InputSource::Path(path),
                             })
                             .collect(),
@@ -281,7 +308,11 @@ impl Direct {
                 ]),
                 submission_id: id.into(),
             },
-            proceed_consent: None,
+            // The operator's PROCEED for exactly the absent traces.
+            proceed_consent: (!absent.is_empty()).then(|| {
+                MissingTraceProceedConsent::new(absent, std::time::SystemTime::now().into())
+                    .unwrap()
+            }),
             origins: Vec::new(),
         };
         let started = Instant::now();
@@ -313,25 +344,108 @@ impl Direct {
         .unwrap();
         let validated = ms(started);
         phases.push(("preview".to_owned(), validated, memory()));
+        if let Err(failure) = check_direct(&outcome, expected) {
+            panic!("{id}: {failure}");
+        }
         let HistoricalValidationOutcome::Preview(mut preview) = outcome else {
-            panic!("{id}: the clean CAD shape must give an approvable preview")
+            return (phases, validated, None);
         };
-        check(&preview.outcome().summary, expected, id);
         let approving = Instant::now();
         let review = preview.review();
         preview
             .approve_reviewed(&review, &CancellationToken::default(), |_, _, _| Ok(()))
             .unwrap();
-        (phases, validated, ms(approving))
+        (phases, validated, Some(ms(approving)))
     }
 }
 
-/// The oracle: valid, complete, nothing lost.
-fn check(summary: &ValidationSummary, expected: u64, id: &str) {
-    assert_eq!(summary.run_status, RunStatus::CompletedValid, "{id}");
-    assert_eq!(summary.total_errors, 0, "{id}");
-    assert!(!summary.truncated, "{id}");
-    assert_eq!(summary.records_processed, expected, "{id}");
+/// The oracle of the direct call: valid, no diagnostic, not truncated, each
+/// trace with exactly its expected records; complete and approvable, or,
+/// with an absent trace, partial and a validation only.
+fn check_direct(
+    outcome: &HistoricalValidationOutcome<'_>,
+    expected: &Expected,
+) -> Result<(), String> {
+    let canonical = expected.iter().any(|(_, records)| records.is_none());
+    let (run, approvable) = match outcome {
+        HistoricalValidationOutcome::Preview(preview) => (preview.outcome(), true),
+        HistoricalValidationOutcome::ValidationOnly(run) => (&**run, false),
+    };
+    let summary = &run.summary;
+    let completeness = if canonical {
+        ValidationCompleteness::Partial
+    } else {
+        ValidationCompleteness::Complete
+    };
+    let full = summary.full_validation.as_ref().ok_or("no Full summary")?;
+    // Present means read as an input; Full lists every trace, an absent one
+    // with no records.
+    let mut traces: Expected = TRACES
+        .iter()
+        .map(|id| {
+            let present = summary.inputs.iter().any(|i| i.trace_id.0 == *id);
+            let records = full
+                .traces
+                .iter()
+                .find(|t| t.trace_id.0 == *id)
+                .map(|t| t.records_processed);
+            (*id, if present { records } else { None })
+        })
+        .collect();
+    traces.sort();
+    let mut want = expected.clone();
+    want.sort();
+    let total: u64 = expected.iter().filter_map(|(_, n)| *n).sum();
+    let seen = (
+        summary.run_status,
+        summary.total_errors,
+        summary.truncated,
+        summary.completeness(),
+        approvable,
+        summary.records_processed,
+        &traces,
+    );
+    let wanted = (
+        RunStatus::CompletedValid,
+        0,
+        false,
+        completeness,
+        !canonical,
+        total,
+        &want,
+    );
+    (seen == wanted)
+        .then_some(())
+        .ok_or_else(|| format!("oracle failed: got {seen:?}, expected {wanted:?}"))
+}
+
+/// The oracle of the bridge, on the run state the renderer reads: the same
+/// facts as `check_direct`, per trace from `outcome.traces`.
+fn check_bridge(state: &Value, expected: &Expected) -> Result<(), String> {
+    let canonical = expected.iter().any(|(_, records)| records.is_none());
+    let outcome = &state["outcome"];
+    let traces: Vec<Value> = expected
+        .iter()
+        .map(|(id, records)| {
+            json!({"schemaVersion":1,"trace_id":id,
+                "presence":if records.is_some() {"present"} else {"absent"},
+                "records":records.map(|n| n.to_string())})
+        })
+        .collect();
+    let mut traces_seen = outcome["traces"].as_array().cloned().unwrap_or_default();
+    traces_seen.sort_by_key(|t| t["trace_id"].as_str().map(str::to_owned));
+    let mut traces_want = traces;
+    traces_want.sort_by_key(|t| t["trace_id"].as_str().map(str::to_owned));
+    let seen = json!({"phase":state["phase"],"status":outcome["status"],
+        "truncated":outcome["truncated"],"completeness":outcome["completeness"],
+        "approvable":outcome["approvable"],"traces":traces_seen});
+    let wanted = json!({"phase":if canonical {"finished"} else {"awaiting_decision"},
+        "status":"completed_valid","truncated":false,
+        "completeness":if canonical {"partial"} else {"complete"},
+        "approvable":!canonical,"traces":traces_want});
+    (seen == wanted)
+        .then_some(())
+        .ok_or_else(|| format!("oracle failed: got {seen}, expected {wanted}"))
 }
 
 impl App<'_> {
@@ -342,10 +456,10 @@ impl App<'_> {
         &mut self,
         submission: &str,
         quarter: u8,
-        paths: &[PathBuf],
+        paths: &[(&str, PathBuf)],
         started: Instant,
     ) -> (Value, Vec<(String, f64, Value)>) {
-        for (trace, path) in TRACES.iter().zip(paths) {
+        for (trace, path) in paths {
             self.operator.expect([Dialog::Input(path.clone())]);
             let chosen = self.ok(
                 "history_input_choose",
@@ -360,12 +474,23 @@ impl App<'_> {
                 "submission_id":submission,"values":values}),
         );
         assert_eq!(check["rejection"], Value::Null, "{check}");
+        let start = json!({"schemaVersion":1,"schema_ref":self.schema_ref,
+            "archive_ref":self.archive_ref,"submission_id":submission,"values":values,
+            "reference_policy":"strict"});
         let begun = ms(started);
-        let reply = self.ok(
-            "history_run_start",
-            json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
-                "submission_id":submission,"values":values,"reference_policy":"strict"}),
-        );
+        let mut reply = self.ok("history_run_start", start.clone());
+        if reply["rejection"] == "consent_required" {
+            // An absent trace: the operator types PROCEED and starts again.
+            let archive = json!({"schemaVersion":1,"archive_ref":self.archive_ref});
+            let omission = self.ok("history_omissions_state", archive)["omission"].clone();
+            let given = self.ok(
+                "history_omissions_consent",
+                json!({"schemaVersion":1,"archive_ref":self.archive_ref,
+                    "omission_ref":omission["omission_ref"],"confirmation":"PROCEED"}),
+            );
+            assert_eq!(given["omission"]["consent"], true, "{given}");
+            reply = self.ok("history_run_start", start);
+        }
         assert_eq!(reply["rejection"], Value::Null, "{reply}");
         let mut seen = vec![("start".to_owned(), begun, memory())];
         let deadline = Instant::now() + Duration::from_secs(1800);
@@ -404,30 +529,75 @@ fn durations(samples: &[(String, f64, Value)]) -> BTreeMap<String, f64> {
     out
 }
 
-fn measure(scenario: &str, min: u64, root: &Path) -> Result<Value, Value> {
-    let (quarter, bridge) = match scenario {
-        "cad83-t1-direct" => (1, false),
-        "cad83-t2-direct" => (2, false),
-        "cad83-t1-bridge" => (1, true),
-        "cad83-t2-bridge" => (2, true),
+impl App<'_> {
+    /// Submits quarter `quarter`, checks the oracle and approves (unless
+    /// canonical: acknowledged, nothing to approve); as `Direct::run`.
+    fn run(
+        &mut self,
+        root: &Path,
+        quarter: u8,
+        expected: &Expected,
+        report: &Path,
+    ) -> (Vec<(String, f64, Value)>, f64, Option<f64>) {
+        let started = Instant::now();
+        let submission = format!("t{quarter}");
+        let (state, samples) = self.submit_measured(
+            &submission,
+            quarter,
+            &inputs(root, quarter, expected),
+            started,
+        );
+        let validated = ms(started);
+        if let Err(failure) = check_bridge(&state, expected) {
+            panic!("{submission}: {failure}");
+        }
+        if state["outcome"]["approvable"] != true {
+            self.not_approvable(&state);
+            return (samples, validated, None);
+        }
+        let approving = Instant::now();
+        self.approve(&state, report);
+        (samples, validated, Some(ms(approving)))
+    }
+}
+
+/// Scenario `cad83-[canonical-]t<q>-<direct|bridge>`: quarter, canonical, bridge.
+fn scenario(name: &str) -> (u8, bool, bool) {
+    let rest = name.strip_prefix("cad83-").expect("cad83-…");
+    let (canonical, rest) = match rest.strip_prefix("canonical-") {
+        Some(rest) => (true, rest),
+        None => (false, rest),
+    };
+    let (quarter, bridge) = match rest {
+        "t1-direct" => (1, false),
+        "t2-direct" => (2, false),
+        "t1-bridge" => (1, true),
+        "t2-bridge" => (2, true),
         other => panic!("unknown scenario {other}"),
     };
+    (quarter, canonical, bridge)
+}
+
+fn measure(name: &str, min: u64, root: &Path, repeats: usize) -> Result<Value, Value> {
+    let (quarter, canonical, bridge) = scenario(name);
     let counts: [usize; 4] =
         serde_json::from_slice(&fs::read(root.join("counts.json")).unwrap()).unwrap();
-    let expected: u64 = counts.iter().sum::<usize>() as u64;
-    let repeats = std::env::var("LINTRA_PERF_REPEATS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(REPEATS);
-    let paths = inputs(root, quarter);
-    let input_bytes: u64 = paths.iter().map(|p| fs::metadata(p).unwrap().len()).sum();
+    let expected = expected(counts, canonical);
+    // T2 runs on the approved T1 of the variant, in both shapes.
+    let baseline = self::expected(counts, false);
+    let records: u64 = expected.iter().filter_map(|(_, n)| *n).sum();
+    let paths = inputs(root, quarter, &expected);
+    let input_bytes: u64 = paths
+        .iter()
+        .map(|(_, p)| fs::metadata(p).unwrap().len())
+        .sum();
     let before = memory();
     let (mut validation, mut approval) = (Vec::new(), Vec::new());
     let mut per_phase: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut sequences = Vec::new();
     for repeat in 0..repeats {
         if let Some(free) = available_mib().filter(|free| *free < min) {
-            return Err(json!({"scenario":scenario,"status":"SKIPPED_LOW_MEMORY",
+            return Err(json!({"scenario":name,"status":"SKIPPED_LOW_MEMORY",
                 "at":format!("run {repeat}"),"available_mib":free,"min_available_mib":min}));
         }
         let files = files();
@@ -436,47 +606,46 @@ fn measure(scenario: &str, min: u64, root: &Path) -> Result<Value, Value> {
             let mut app = App::start(&files, &transcript);
             let report = |name: &str| files.dir.path().join(format!("{name}-report.jsonl"));
             if quarter == 2 {
-                let (state, _) = app.submit_measured("t1", 1, &inputs(root, 1), Instant::now());
-                app.approve(&state, &report("t1"));
+                app.run(root, 1, &baseline, &report("t1"));
             }
-            let started = Instant::now();
-            let (state, samples) =
-                app.submit_measured(&format!("t{quarter}"), quarter, &paths, started);
-            let validated = ms(started);
-            assert_eq!(state["outcome"]["approvable"], true, "{state}");
-            let approving = Instant::now();
-            app.approve(&state, &report(&format!("t{quarter}")));
-            let approved = ms(approving);
+            let measured = app.run(root, quarter, &expected, &report(&format!("t{quarter}")));
             app.close();
-            (samples, validated, approved)
+            measured
         } else {
             let direct = Direct::new(&files);
             if quarter == 2 {
-                direct.run(root, 1, "t1", expected);
+                direct.run(root, 1, "t1", &baseline);
             }
-            direct.run(root, quarter, &format!("t{quarter}"), expected)
+            direct.run(root, quarter, &format!("t{quarter}"), &expected)
         };
         for (phase, duration) in durations(&samples) {
             per_phase.entry(phase).or_default().push(duration);
         }
         sequences.push(json!(samples));
         validation.push(validated);
-        approval.push(approved);
+        approval.extend(approved);
     }
     let phases: serde_json::Map<String, Value> = per_phase
         .iter()
         .map(|(phase, samples)| (phase.clone(), stats(samples)))
         .collect();
+    let approval = if approval.is_empty() {
+        Value::Null
+    } else {
+        stats(&approval)
+    };
     Ok(
-        json!({"scenario":scenario,"status":"MEASURED","path":if bridge {"bridge"} else {"direct"},
-        "quarter":quarter,"input_bytes":input_bytes,"records":expected,"counts":counts,
-        "validation":stats(&validation),"approval":stats(&approval),"phases":phases,
+        json!({"scenario":name,"status":"MEASURED","path":if bridge {"bridge"} else {"direct"},
+        "quarter":quarter,"shape":if canonical {"canonical_b2_absent"} else {"variant_b2_empty"},
+        "input_bytes":input_bytes,"records":records,"counts":counts,
+        "oracle":"per-trace records, completed_valid, no diagnostic, not truncated",
+        "validation":stats(&validation),"approval":approval,"phases":phases,
         "phase_sequences":sequences,"memory":{"before":before,"after":memory()}}),
     )
 }
 
 #[test]
-#[ignore = "explicit U-PERF-02 measurement: LINTRA_PERF_SCENARIO=cad83-<t1|t2>-<direct|bridge>"]
+#[ignore = "explicit U-PERF-02 measurement: LINTRA_PERF_SCENARIO=cad83-[canonical-]<t1|t2>-<direct|bridge>"]
 fn perf_cad83() {
     let scenario = std::env::var("LINTRA_PERF_SCENARIO").expect("LINTRA_PERF_SCENARIO");
     let min = std::env::var("LINTRA_PERF_MIN_AVAILABLE_MIB")
@@ -485,8 +654,12 @@ fn perf_cad83() {
         .unwrap_or(1536);
     let root =
         PathBuf::from(std::env::var("LINTRA_PERF_INPUTS_DIR").expect("LINTRA_PERF_INPUTS_DIR"));
+    let repeats = std::env::var("LINTRA_PERF_REPEATS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(REPEATS);
     let started = Instant::now();
-    let result = measure(&scenario, min, &root).unwrap_or_else(|skipped| skipped);
+    let result = measure(&scenario, min, &root, repeats).unwrap_or_else(|skipped| skipped);
     let line = json!({"result":result,"seconds":started.elapsed().as_secs_f64(),
         "inputs_dir":root,"available_mib_at_end":available_mib()});
     println!("LINTRA_PERF {line}");
@@ -512,8 +685,11 @@ fn perf_write_cad83_inputs() {
 
 /// The generator at the observed counts and widths, and at a small scale
 /// through both paths: the real CAD83 rules accept T1 on an empty archive
-/// and T2 on the approved T1, so the measurement's oracle (valid, no
-/// diagnostic) holds for what the generator writes.
+/// and T2 on the approved T1, and the canonical T1 without B2 ends valid,
+/// partial and not approvable, so the measurement's oracle holds for what
+/// the generator writes. A count that differs from the files fails the
+/// oracle of both paths (Codex U-PERF-02 R3: the bridge measured 938
+/// records as 1,876).
 #[test]
 fn cad83_shape_generator_matches_the_counts_and_the_profile_accepts_it() {
     let d = cad83::declaration();
@@ -534,28 +710,55 @@ fn cad83_shape_generator_matches_the_counts_and_the_profile_accepts_it() {
         assert!(records["B2"].is_empty());
     }
     let small = [12, 15, 40, 130];
-    let expected = small.iter().sum::<usize>() as u64;
+    let doubled = small.map(|n| 2 * n);
     let direct_files = files();
     let root = direct_files.dir.path().join("inputs");
     write_inputs(&root, small);
     let direct = Direct::new(&direct_files);
-    direct.run(&root, 1, "t1", expected);
-    direct.run(&root, 2, "t2", expected);
+    let (_, _, approved) = direct.run(&root, 1, "canonical", &expected(small, true));
+    assert_eq!(approved, None);
+    let wrong = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        direct.run(&root, 1, "t1", &expected(doubled, false))
+    }));
+    assert!(
+        wrong.is_err(),
+        "the direct oracle must refuse a count the files do not have"
+    );
+    for quarter in [1, 2] {
+        let id = format!("t{quarter}");
+        let (_, _, approved) = direct.run(&root, quarter, &id, &expected(small, false));
+        assert!(approved.is_some());
+    }
+    // The canonical run on its own archive: its PROCEED for B2 stays bound
+    // to the scope, and a later complete run there fails `invalid_binding`
+    // (reported to the author, outside U-PERF-02).
+    let canonical_files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::start(&canonical_files, &transcript);
+    let (state, _) = app.submit_measured(
+        "canonical",
+        1,
+        &inputs(&root, 1, &expected(small, true)),
+        Instant::now(),
+    );
+    assert_eq!(check_bridge(&state, &expected(small, true)), Ok(()));
+    assert!(check_bridge(&state, &expected(small, false)).is_err());
+    app.not_approvable(&state);
+    app.close();
     let bridge_files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::start(&bridge_files, &transcript);
+    let report = |name: &str| bridge_files.dir.path().join(format!("{name}-report.jsonl"));
     for quarter in [1u8, 2] {
         let (state, _) = app.submit_measured(
             &format!("t{quarter}"),
             quarter,
-            &inputs(&root, quarter),
+            &inputs(&root, quarter, &expected(small, false)),
             Instant::now(),
         );
-        let report = bridge_files
-            .dir
-            .path()
-            .join(format!("t{quarter}-report.jsonl"));
-        app.approve(&state, &report);
+        assert!(check_bridge(&state, &expected(doubled, false)).is_err());
+        assert_eq!(check_bridge(&state, &expected(small, false)), Ok(()));
+        app.approve(&state, &report(&format!("t{quarter}")));
     }
     app.close();
 }
