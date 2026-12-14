@@ -1,9 +1,12 @@
 # U-PERF-02 — Profiling end-to-end e bridge React
 
-Data 14 dicembre 2026. Stato: **IMPLEMENTATA, round 3 in attesa della review Codex**
-(non DONE). Branch `work/U-PERF-02` da `integration` `02d393b`, worktree
-`/home/alberto/Desktop/LINTRA/lintra-u-perf-02`. G-PERF resta NOT_VERIFIED
-fino a review e integrazione.
+Data 14 dicembre 2026. Stato: **DONE**. Review Codex round 1 BLOCKED (CI e
+Windows mancanti), round 2 CHANGES_REQUESTED (R2–R5), round 3 **APPROVED** su
+`8446561` (R6 MINOR documentale, sull'handoff esterno, corretto lì).
+Integrazione autorizzata dall'autore il 14 dicembre: fast-forward di
+`integration` da `02d393b` a `8446561`, nessun push di `integration`. G-PERF
+PASS per decisione dell'autore (14 dicembre), con i limiti di questo dossier:
+Windows solo nella VM con n=1, nessun Windows 11 fisico, SIOC non misurato.
 
 Fonti lette: prompt atomico `INTEGRAZIONE_39/U-PERF-02.md`; master plan
 (D13, riga U-PERF-02, G-PERF); `MIGRATION_PERFORMANCE_BUDGET.md` (P0-07);

@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **123/128 DONE;5 rimanenti** (5U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **124/128 DONE;4 rimanenti** (4U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -26,7 +26,9 @@ G-MIG-9 PASS: [gate P9-07](docs/verification/unified-post-m9/G-MIG-9.md), CI4735
 G-CADUI0 PASS documentale di scope: [U-CAD-01](docs/verification/unified-post-m9/U-CAD-01.md), review Codex round 2 APPROVED su b02ea6c; non prova lo storico nella GUI.
 G-CADUI1..3 PASS con limiti: [gate U-CAD-09](docs/verification/unified-post-m9/G-CADUI3.md), CI48775290187 e desktop48775295451 (installer) su 1817f8b; Windows 11 dalla VM di U-CAD-08 su 4184d15; review Codex round 1 APPROVED. Non qualifica distribuzione né dati reali.
 G-OPS1 PASS con limiti: [U-OPS-03](docs/verification/unified-post-m9/U-OPS-03.md) con [U-OPS-04](docs/verification/unified-post-m9/U-OPS-04.md) e [U-OPS-05](docs/verification/unified-post-m9/U-OPS-05.md); CI48815502611 e desktop48815508721 (installer) su b24a90f, VM Windows 11 con due account; review Codex round 2 APPROVED. Non qualifica backup/restore (G-OPS2), dati reali né distribuzione.
-G-OPS0/2, G-SIOC1, G-PERF e G-REL:
+G-OPS2 PASS con limiti per decisione dell'autore del 14/12: [U-OPS-06](docs/verification/unified-post-m9/U-OPS-06.md) (backup) e [U-OPS-08](docs/verification/unified-post-m9/U-OPS-08.md) (restore isolato), U-OPS-01…08 DONE; nessuna prova backup/restore sulla VM Windows 11 né su dati reali.
+G-PERF PASS per decisione dell'autore del 14/12: [U-PERF-01](docs/verification/unified-post-m9/U-PERF-01.md) e [U-PERF-02](docs/verification/unified-post-m9/U-PERF-02.md), CI49315314237 e desktop49315323509 su 889b98c; review Codex round 3 APPROVED. Limiti: Windows solo nella VM (n=1), nessun Windows 11 fisico, SIOC non misurato; non fissa soglie né autorizza ottimizzazioni.
+G-OPS0, G-SIOC1 e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -69,7 +71,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-CAD-08 | U-CAD-07 | DONE | [End-to-end T1/T2/T3 cross-OS](docs/verification/unified-post-m9/U-CAD-08.md) | Test end-to-end sul profilo CAD83 operativo attraverso `AppState::handle` con dialoghi nativi scriptati: ULSS 501 e 502, C1 (Unknown poi violazione con origine attestata), L1 (T2 senza record, T3 senza iniziale non approvabile), quattro file per approvazione, errori, riavvio sullo stesso archivio, replay; 156 frame in `tests/cad-e2e-transcript.json` ripetuti dal client della GUI (`cad-e2e.test.mjs`); fixture CAD83 condivisa in `tests/support/cad83_records.rs`; round 1 senza file di prodotto; CI locale Linux e comandi del job Windows di `desktop.yml` in VM Windows 11 PASS su 7f29812 (rework R1-01); round 2 (R2-01): scenario guidato dall'app React vera, corretti lo stato vuoto di `history_run_state` senza `approval` e il polling di `useHistory` che lasciava la run «in corso»; test GUI PASS su Linux (Chromium) e VM Windows 11 (Edge) su 4184d15; core 1081/1089/1081, desktop 151, Node 243 PASS, clippy, build, smoke; 7f29812, c69fefd, 4184d15, 00aad6a; review Codex round 3 APPROVED; CI remota NOT_RUN | Acceptance PASS; G-CADUI3 NOT_VERIFIED (con U-CAD-09) |
 | U-CAD-09 | U-CAD-08 | DONE | [Gate CAD UI finale](docs/verification/unified-post-m9/U-CAD-09.md) | Decisioni dell'autore 11/12: disclosure nell'app (`disclosure.rs`, campo additivo `capabilities` di `app_info`, decoder stretto, sezione «Funzioni e limiti» in Informazioni; SIOC cross-run dichiarato non disponibile, nessuna certificazione), readiness per funzione e qualifica di G-CADUI1..3 in [G-CADUI3.md](docs/verification/unified-post-m9/G-CADUI3.md), push del solo branch con CI e installer; `serde_json` 1.0.157 per RUSTSEC-2026-0649/0650/0659; bundle del test CAD83 in una cartella privata (rifiutato con SharedMutation sul runner Windows); CI48775290187 e Desktop48775295451 (installer) success su 1817f8b; core 1081/1089/1081, desktop 154, Node 245 PASS; Windows 11 dalla VM di U-CAD-08; cbe461e, 8fe9933, 1817f8b, d86d86f; review Codex round 1 APPROVED (R1-01 documentale recepito nel gate) | Acceptance PASS; G-CADUI1..3 PASS con limiti |
 | U-PERF-01 | U-GOV-02 | DONE | [Volumi aggregati e oracle](docs/verification/unified-post-m9/U-PERF-01.md) | Fonte anonima CAD187926 record;conteggi/larghezze/byte verificati;SIOC non calibrato;solo documenti | Acceptance analisi PASS;G-PERF aggregato NOT_VERIFIED,misure end-to-end in02 |
-| U-PERF-02 | U-PERF-01, T-MIG-P7-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-PERF-02.md) | —; Non eseguite | G-PERF NOT_VERIFIED |
+| U-PERF-02 | U-PERF-01, T-MIG-P7-08 | DONE | [Profiling end-to-end e bridge](docs/verification/unified-post-m9/U-PERF-02.md) | Codice 008a884 (CLI con buffer) e 889b98c (consenso PROCEED); evidenze 8446561; CAD83 canonico e variante su Linux n=3 e VM Windows 11 n=1; CI49315314237 e desktop49315323509 success | Review Codex round 3 APPROVED; G-PERF PASS per decisione dell'autore |
 | U-REL-01 | U-UI-02, U-CAD-09, U-NORM-04, U-OPS-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-01.md) | —; Non eseguite | G-REL NOT_VERIFIED |
 | U-REL-02 | U-REL-01, U-OPS-06, U-REL-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-02.md) | —; Non eseguite | G-REL NOT_VERIFIED |
 | U-REL-03 | U-OPS-01, U-FIX-01 | DONE | [Sync report e crash/reopen manifest](docs/verification/unified-post-m9/U-REL-03.md) | 3aa0d14;CI43078048297 SUCCESS,7job;kill/fault/reopen3volte per OS,permessi Linux e path Windows PASS | G-DUR PASS software;hardware NOT_TESTED_HARDWARE |
@@ -1370,3 +1372,28 @@ limiti o dopo una prova backup/restore sulla VM Windows 11. Integrazione
 autorizzata: fast-forward di integration, nessun push di integration. Si
 sblocca U-OPS-09 (dipendenze DONE); disponibili anche U-PERF-02 e U-NORM-04;
 U-REL-01 bloccata da U-NORM-04.
+
+Chiusura U-PERF-02 (14 dicembre 2026): profiling end-to-end del profilo CAD83
+reale sulla forma osservata (187.926 record), chiamata diretta e bridge.
+- Workload canonico (B2 assente, PROCEED): valido, parziale, non approvabile;
+  5–7 s su Linux e 11 s nella VM Windows.
+- Fornitura completa (variante con B2 vuoto): il tempo va nella
+  finalizzazione storica in SQLite; l'approvazione è fatta di scritture
+  SQLite (13,5 GB per una T1); la memoria cresce in passata 1 e ha il picco
+  nella finalizzazione. Nella VM Windows la finalizzazione cresce più del
+  resto.
+- Il bridge costa qualche percento. Nessuna regressione attribuibile;
+  DEC-17 non riaperta.
+- CLI con JSONL bufferizzato: 1M diagnostiche da 104,6 a 0,85 s, byte
+  identici.
+- Corretto un difetto preesistente: dopo PROCEED per B2 una fornitura
+  reinviata completa finiva in errore tecnico (`invalid_binding`).
+- CI49315314237 e desktop49315323509 success su 889b98c. Review Codex round 1
+  BLOCKED, round 2 CHANGES (R2–R5), round 3 APPROVED. `verify_full_contract.py`
+  resta FAIL preesistente.
+- Le quattro ottimizzazioni proposte nel dossier restano decisioni
+  dell'autore.
+G-PERF PASS e G-OPS2 PASS con limiti per decisione dell'autore. Integrazione
+autorizzata: fast-forward di integration, nessun push di integration.
+Prossima U-OPS-09 (dipendenze DONE); U-NORM-04 attende la scelta dell'autore
+sul join SIOC 4.2→4.1; U-REL-01 bloccata da U-NORM-04.
