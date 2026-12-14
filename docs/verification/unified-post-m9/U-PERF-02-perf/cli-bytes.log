@@ -1,0 +1,42 @@
+{"event":"run_started"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"run_completed"}
+lintra-cli-base-02d393b 300k exit 2
+{"event":"run_started"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"run_completed"}
+lintra-cli-base-02d393b cad-100 exit 2
+{"event":"run_started"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"run_completed"}
+lintra-cli-bufwriter 300k exit 2
+{"event":"run_started"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"trace_started"}
+{"event":"trace_completed"}
+{"event":"run_completed"}
+lintra-cli-bufwriter cad-100 exit 2
+3058ac2d169165d6d5a5750e88a4595f95da9ac9e456a656fa90f9c3f1bd2579  lintra-cli-base-02d393b-300k.jsonl
+4277f3592cfd0978ade7065a2023b7b3cae19fe4209ac7d65c3edef2cdce7107  lintra-cli-base-02d393b-cad100.jsonl
+3058ac2d169165d6d5a5750e88a4595f95da9ac9e456a656fa90f9c3f1bd2579  lintra-cli-bufwriter-300k.jsonl
+4277f3592cfd0978ade7065a2023b7b3cae19fe4209ac7d65c3edef2cdce7107  lintra-cli-bufwriter-cad100.jsonl
+   300000 lintra-cli-base-02d393b-300k.jsonl
+   187926 lintra-cli-base-02d393b-cad100.jsonl
+   300000 lintra-cli-bufwriter-300k.jsonl
+   187926 lintra-cli-bufwriter-cad100.jsonl
+   975852 totale
+CLI_JSONL_IDENTICAL

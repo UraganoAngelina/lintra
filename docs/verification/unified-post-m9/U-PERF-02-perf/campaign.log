@@ -1,0 +1,25 @@
+PERF_MANIFEST_WRITTEN 30 files
+PERF_MANIFEST_WRITTEN
+== cad83-t1-direct MemAvailable:   11501376 kB
+== cad83-t1-bridge MemAvailable:   11515444 kB
+== cad83-t2-direct MemAvailable:   11508808 kB
+== cad83-t2-bridge MemAvailable:   11503800 kB
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+== bridge cad-shape-0 MemAvailable:   11488044 kB
+== bridge cad-shape-1 MemAvailable:   11463624 kB
+== bridge cad-shape-100 MemAvailable:   11453720 kB
+== bridge stress-300k MemAvailable:   11227596 kB
+== bridge stress-1m MemAvailable:   11306704 kB
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+== cli lintra-cli-base-02d393b MemAvailable:   11480956 kB
+PERF_DIRECT_DONE
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+== cli lintra-cli-bufwriter MemAvailable:   11452840 kB
+PERF_DIRECT_DONE
+PERF_MANIFEST_OK 30 files
+PERF_MANIFEST_OK
+CAMPAIGN_DONE
+exit 0

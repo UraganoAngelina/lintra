@@ -1,0 +1,24 @@
+d-npm-lint exit 0
+d-npm-test exit 0
+d-npm-build exit 0
+d-fmt exit 0
+d-test exit 0
+d-clippy exit 0
+d-build exit 0
+d-smoke exit 0
+d-supply-check exit 0
+c-py-scripts exit 0
+c-fmt exit 0
+c-clippy exit 0
+c-test exit 0
+c-clippy-all exit 0
+c-test-all exit 0
+c-core-no-default exit 0
+c-check-workspace exit 0
+c-bench-validation exit 0
+c-bench-persistence exit 0
+c-bench-profiles exit 0
+c-xtask-fmt exit 0
+c-xtask-clippy exit 0
+c-xtask-test exit 0
+CI_LOCAL_DONE
