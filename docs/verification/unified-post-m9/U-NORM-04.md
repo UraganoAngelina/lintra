@@ -53,7 +53,14 @@ dati. Decisione (`docs/normative/DEC-SIOC-SCOPE-01.md`):
   `schemas/operational/SIOC/2026-04-20.cross-run-monthly.1/flow.json`,
   `cross-run.1` senza 4.1 e 4.2 (un test lo ricava byte per byte dal padre);
 - la logica 4.x resta in `cross-run.1`, invariata, con i suoi test;
-- il problema del join 4.2→4.1 non viene risolto: fuori dal flusso operativo.
+- il problema del join 4.2→4.1 non viene risolto: fuori dal flusso operativo;
+- (punto 4, stesso giorno) per il SIOC il controllo delle chiavi primarie è
+  quello della seconda passata: una PK dei tracciati 1–3 ripetuta nello
+  stesso invio, in record identici o diversi, dà `E_DUPLICATE_RECORD_KEY` in
+  seconda passata e il record ripetuto resta fuori dal confronto storico.
+  Prima il profilo lo emetteva in prima passata (`duplicate_in_second_pass:
+  false`, ereditato dal padre); ora `true` per 1, 2 e 3, come 4.1 nel padre.
+  La ricopertura identica fra invii diversi (C20) resta ammessa.
 
 Correzione di quanto detto in chat durante l'analisi: con `cross-run.1` un
 invio senza 4.1/4.2 non è Partial ma viene rifiutato prima della
@@ -64,7 +71,7 @@ validazione (`MissingRequiredTrace`). Lo verifica
 
 | Parte | Modifica |
 | --- | --- |
-| Profilo | `cross-run-monthly.1` (1–3), README, `.gitattributes -text`, sezione in `docs/SIOC_CROSS_RUN.md` |
+| Profilo | `cross-run-monthly.1` (1–3, duplicato PK in seconda passata), README, `.gitattributes -text`, sezione in `docs/SIOC_CROSS_RUN.md` |
 | Core | `HistoricalValidationService::preflight_cross_run` (ID invio, risoluzione, namespace, audit di protezione, mese, generazione); budget D09 storico anche per profili cross-run |
 | Desktop Rust | `history/preflight.rs` risolve snapshot o cross-run (`Kind`, `Period`); `history/run.rs` esegue `validate` per cross-run e pubblica `outcome.cross_run`; `start_history_run` rifiuta con `traces_required` un invio senza tutti i tracciati, senza PROCEED |
 | Frontend | decoder stretti per `kind`, `month`, `cross_run`, `traces_required`; periodo mensile, testo dei tracciati, tabella «Confronto con lo storico approvato» e fatti che bloccano l'approvazione; pannello di consultazione con l'avviso SIOC |
@@ -78,7 +85,7 @@ riporta. Approvazione, gate e budget sono gli stessi del CAD.
 | Criterio | Evidenza |
 | --- | --- |
 | Policy versionata e compilabile | `operational_profile_is_cross_run_1_without_traces_4_1_and_4_2`, risoluzione dal repository operativo come nell'app |
-| Comportamento reale end-to-end sul nuovo profilo | `monthly_submissions_of_traces_1_to_3_are_complete_and_approvable`, `changed_or_omitted_records_of_traces_1_to_3_are_still_refused`; desktop `state::cad_e2e::sioc::sioc_monthly_traces_1_to_3_through_the_real_ipc` (baseline di gennaio, gennaio, febbraio approvati; marzo con un record omesso Partial e non approvabile) |
+| Comportamento reale end-to-end sul nuovo profilo | `monthly_submissions_of_traces_1_to_3_are_complete_and_approvable`, `changed_or_omitted_records_of_traces_1_to_3_are_still_refused`, `a_repeated_primary_key_of_traces_1_to_3_is_refused_in_the_second_pass` (1, 2, 3; ripetizione identica e con contenuto diverso; mutazione con il flag a `false` fallisce: «emitted in pass one»); desktop `state::cad_e2e::sioc::sioc_monthly_traces_1_to_3_through_the_real_ipc` (baseline di gennaio, gennaio, febbraio approvati; marzo con un record omesso Partial e non approvabile) |
 | CLI e frontend dalla stessa fonte | `cli_previews_traces_1_to_3_and_refuses_a_4_1_input`; le frame reali del desktop in `apps/lintra-desktop/tests/sioc-e2e-transcript.json` decodificate dal client della GUI (`cad-e2e.test.mjs`) |
 | Nessuna norma simulata nell'interfaccia | la GUI riceve conteggi e nomi di causa; `history-view.test.mjs` verifica tabella, badge con il numero e testi |
 | Nuovo entrypoint UI qualificato | nessun entrypoint nuovo: la sezione «Storico» esistente con `kind: "cross_run"` |
@@ -107,9 +114,9 @@ del checkout principale (fuori dal repository).
 | --- | --- |
 | `cargo fmt --all -- --check` | PASS, exit 0 |
 | `cargo clippy --workspace --all-targets [--all-features] --locked -- -D warnings` | PASS, exit 0 (entrambe) |
-| `cargo test --workspace --locked` | PASS, 1101 passati, 0 falliti, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | PASS, 1109 / 0 / 8 |
-| `cargo test -p lintra --no-default-features --locked` | PASS, 1101 / 0 / 8 |
+| `cargo test --workspace --locked` | PASS, 1102 passati, 0 falliti, 8 ignorati (dopo il punto 4) |
+| `cargo test --workspace --all-features --locked` | PASS, 1109 / 0 / 8 (prima del punto 4; ripetuta dalla CI remota) |
+| `cargo test -p lintra --no-default-features --locked` | PASS, 1101 / 0 / 8 (prima del punto 4; ripetuta dalla CI remota) |
 | desktop `cargo fmt -- --check` | PASS, exit 0 |
 | desktop `cargo test --locked --release --features tauri/custom-protocol` | PASS, 168 / 0 / 7 |
 | desktop `cargo clippy --release --all-targets --features tauri/custom-protocol -- -D warnings` | PASS, exit 0 |

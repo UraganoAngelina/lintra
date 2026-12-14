@@ -7,9 +7,12 @@ chiave `SIOC / 2026-04-20.cross-run-monthly.1`; nessun dataset di riferimento.
 
 È `schemas/sioc/2026-04-20.cross-run.1/flow_schema.json` senza i tracciati 4.1
 e 4.2, che prepara e invia Azienda Zero (workbook, Indicazioni operative C18 e
-C19). I tracciati 1, 2 e 3 sono identici al padre: campi, controlli, join,
-chiavi, ricopertura C20 e regole cross-run. `source` registra versione e
-SHA-256 del padre, la decisione e i tracciati esclusi.
+C19). I tracciati 1, 2 e 3 sono identici al padre (campi, controlli, join,
+chiavi, ricopertura C20, regole cross-run) con una differenza: una chiave
+primaria ripetuta nello stesso invio è segnalata in seconda passata
+(`duplicate_in_second_pass: true`, punto 4 della decisione). `source`
+registra versione e SHA-256 del padre, la decisione, i tracciati esclusi e
+quelli con il duplicato in seconda passata.
 
 `cross-run.1` resta invariato, con la logica e i test di 4.1 e 4.2, per
 un'eventuale attivazione futura.

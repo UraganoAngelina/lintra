@@ -208,6 +208,14 @@ fn operational_profile_is_cross_run_1_without_traces_4_1_and_4_2() {
     }
     expected["persistence_policy"]["cross_run_validation"]["traces"] =
         keep(&parent["persistence_policy"]["cross_run_validation"]["traces"]);
+    // The one change to 1–3 (author, 14/12/2026): a repeated primary key is
+    // the second-pass check, as for 4.1 in the parent.
+    for trace in expected["persistence_policy"]["cross_run_validation"]["traces"]
+        .as_array_mut()
+        .unwrap()
+    {
+        trace["duplicate_in_second_pass"] = true.into();
+    }
     let source = expected["source"].as_object_mut().unwrap();
     let digest = Sha256::digest(fs::read(root(PARENT)).unwrap());
     let digest: String = digest.iter().map(|b| format!("{b:02x}")).collect();
@@ -221,6 +229,10 @@ fn operational_profile_is_cross_run_1_without_traces_4_1_and_4_2() {
         "DEC-SIOC-SCOPE-01".into(),
     );
     source.insert("excluded_traces".into(), serde_json::json!(["4.1", "4.2"]));
+    source.insert(
+        "second_pass_duplicate_traces".into(),
+        serde_json::json!(["1", "2", "3"]),
+    );
     assert_eq!(profile, expected);
     let ids: Vec<_> = profile["traces"]
         .as_array()
@@ -308,6 +320,89 @@ fn changed_or_omitted_records_of_traces_1_to_3_are_still_refused() {
         outcome,
         HistoricalValidationOutcome::ValidationOnly(_)
     ));
+}
+
+/// Author, 14/12/2026 (DEC-SIOC-SCOPE-01): in one submission a primary key
+/// of 1–3 belongs to one record only. A repeat, identical or with other
+/// content, is the second-pass primary-key check, like the history check and
+/// like 4.1 in the parent: `E_DUPLICATE_RECORD_KEY` emitted after pass one,
+/// the repeated record invalid and never a second identity.
+#[test]
+fn a_repeated_primary_key_of_traces_1_to_3_is_refused_in_the_second_pass() {
+    use std::{cell::Cell, rc::Rc};
+    struct PhaseSink {
+        second: Rc<Cell<bool>>,
+        errors: Vec<(bool, ValidationError)>,
+    }
+    impl ValidationSink for PhaseSink {
+        fn on_error(&mut self, error: &ValidationError) -> Result<(), ReportError> {
+            self.errors.push((self.second.get(), error.clone()));
+            Ok(())
+        }
+        fn on_summary(&mut self, _: &ValidationSummary) -> Result<(), ReportError> {
+            Ok(())
+        }
+    }
+    // First byte of the excluded block, outside the primary key.
+    for (trace, outside_key) in [("1", 20), ("2", 20), ("3", 40)] {
+        for changed in [false, true] {
+            let f = Fixture::new();
+            let repo = repo();
+            f.initialize(&repo);
+            let mut bytes = fs::read(f.path(trace)).unwrap();
+            let mut repeat = bytes.clone();
+            if changed {
+                repeat[outside_key] = if repeat[outside_key] == b'X' {
+                    b'Y'
+                } else {
+                    b'X'
+                };
+            }
+            bytes.extend(repeat);
+            f.put(trace, &bytes);
+            let second = Rc::new(Cell::new(false));
+            let shared = second.clone();
+            let mut sink = PhaseSink {
+                second,
+                errors: Vec::new(),
+            };
+            let outcome = HistoricalValidationService::new(&f.service, &repo, &protector())
+                .validate(
+                    f.request("repeat", 1, &OPERATIONAL),
+                    &mut sink,
+                    &mut Audit,
+                    &mut |event| {
+                        if event
+                            == ProgressEvent::PhaseStarted(ValidationPhase::CrossRecordValidation)
+                        {
+                            shared.set(true);
+                        }
+                    },
+                    &CancellationToken::default(),
+                )
+                .unwrap();
+            let case = format!("trace {trace}, changed {changed}");
+            assert_eq!(sink.errors.len(), 1, "{case}: {:?}", sink.errors);
+            let (in_second_pass, error) = &sink.errors[0];
+            assert!(in_second_pass, "{case}: emitted in pass one");
+            assert_eq!(error.trace_id.0, trace, "{case}");
+            assert_eq!(error.line_number, 2, "{case}");
+            assert_eq!(
+                error.code.as_symbol().ok(),
+                Some("E_DUPLICATE_RECORD_KEY"),
+                "{case}"
+            );
+            let s = summary(&outcome);
+            assert_eq!(s.invalid_records, 1, "{case}");
+            assert_eq!(s.run_status, RunStatus::CompletedInvalid, "{case}");
+            // The repeat is not a second identity in the history.
+            assert_eq!(cross_run(s, trace).new_records, 1, "{case}");
+            assert!(
+                matches!(outcome, HistoricalValidationOutcome::ValidationOnly(_)),
+                "{case}"
+            );
+        }
+    }
 }
 
 /// A 4.1 or 4.2 file given to the operational profile is refused before

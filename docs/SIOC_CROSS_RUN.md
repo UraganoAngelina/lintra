@@ -47,7 +47,9 @@ valida con `schemas/operational/SIOC/2026-04-20.cross-run-monthly.1`: lo
 stesso profilo senza 4.1 e 4.2, che prepara e invia Azienda Zero. Il profilo
 `cross-run.1` qui descritto resta con la logica di 4.1 e 4.2 e i suoi test;
 rifiuta un invio senza quei file (`MissingRequiredTrace`). Il profilo
-operativo rifiuta invece un file 4.1 o 4.2 (`TraceNotFound`).
+operativo rifiuta invece un file 4.1 o 4.2 (`TraceNotFound`). Nel profilo
+operativo una PK ripetuta nello stesso invio dei tracciati 1–3 è emessa in
+seconda passata, come per 4.1 (punto 4 della decisione).
 
 ## Esecuzione e approvazione
 

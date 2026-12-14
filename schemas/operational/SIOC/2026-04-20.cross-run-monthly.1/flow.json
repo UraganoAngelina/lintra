@@ -21,6 +21,11 @@
     "excluded_traces": [
       "4.1",
       "4.2"
+    ],
+    "second_pass_duplicate_traces": [
+      "1",
+      "2",
+      "3"
     ]
   },
   "encoding": {
@@ -836,21 +841,21 @@
         {
           "trace": "1",
           "mode": "cumulative_identical",
-          "duplicate_in_second_pass": false,
+          "duplicate_in_second_pass": true,
           "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
           "missing_error": "E_MISSING_PREVIOUS_RECORD"
         },
         {
           "trace": "2",
           "mode": "cumulative_identical",
-          "duplicate_in_second_pass": false,
+          "duplicate_in_second_pass": true,
           "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
           "missing_error": "E_MISSING_PREVIOUS_RECORD"
         },
         {
           "trace": "3",
           "mode": "cumulative_identical",
-          "duplicate_in_second_pass": false,
+          "duplicate_in_second_pass": true,
           "reuse_error": "E_HISTORICAL_KEY_CONTENT_MISMATCH",
           "missing_error": "E_MISSING_PREVIOUS_RECORD"
         }
