@@ -217,6 +217,29 @@ fn partial_json_and_newline_failures_keep_their_cause_and_are_terminal() {
     }
 }
 
+/// The CLI wraps its error file in a BufWriter (U-PERF-02): a write failure
+/// held in the buffer must still surface from finish, never as success.
+#[test]
+fn buffered_write_failures_surface_at_finish() {
+    let mut sink = JsonlSink::new(io::BufWriter::new(FaultyWriter {
+        bytes: vec![],
+        remaining: 0,
+        fail_flush: false,
+    }));
+    sink.on_error(&field_error()).unwrap();
+    let failure = sink.finish().err().unwrap();
+    assert!(matches!(failure, ReportError::Write(_)));
+    assert_eq!(
+        failure
+            .source()
+            .unwrap()
+            .downcast_ref::<io::Error>()
+            .unwrap()
+            .kind(),
+        io::ErrorKind::PermissionDenied
+    );
+}
+
 #[test]
 fn writes_are_immediate_and_flush_failures_never_claim_success() {
     let mut sink = JsonlSink::new(FaultyWriter {

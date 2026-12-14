@@ -267,7 +267,8 @@ pub(super) fn execute(
     let service =
         HistoricalValidationService::new(&selected.service, &repository, repository.protector());
     let result = (|| -> Result<HistoricalValidationOutcome<'_>, HistoricalValidationError> {
-        let mut sink = JsonlSink::new(reports.errors.writer());
+        // Buffered like the plain CLI run (U-PERF-02); finish() flushes and reports errors.
+        let mut sink = JsonlSink::new(io::BufWriter::new(reports.errors.writer()));
         let mut audit = AuditSink {
             diffs: reports.audit.writer(),
             summary: reports.audit_summary.writer(),

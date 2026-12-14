@@ -246,7 +246,9 @@ fn validate_with_token(
         if let Some(resources) = &resources {
             resources.verify_unchanged(&service, &args.request, cancellation)?;
         }
-        let mut sink = JsonlSink::new(errors.writer());
+        // One write per diagnostic straight to the file cost the CLI 17-50x the
+        // desktop on the same bytes (U-PERF-02); finish() flushes and reports errors.
+        let mut sink = JsonlSink::new(io::BufWriter::new(errors.writer()));
         let stderr = io::stderr();
         let mut log = stderr.lock();
         let mut log_result = Ok(());
