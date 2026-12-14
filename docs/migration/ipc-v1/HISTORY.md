@@ -192,10 +192,12 @@ Il namespace parte dallo schema del catalogo (`schema_ref` di `catalog_page`),
 risolto come snapshot storico. Il compilatore ordinario di un piano Full
 rifiuta le capability di persistenza, quindi uno schema CAD non diventa mai un
 piano. `history_namespace_parameters` restituisce
-`{schemaVersion, schema_ref, parameters: [{schemaVersion, parameter_id,
+`{schemaVersion, schema_ref, kind: snapshot|cross_run, parameters: [{schemaVersion, parameter_id,
 value_kind: text|integer, namespace: bool}], rejection: null}`, nella stessa
-forma dei descrittori del piano (`namespace` da U-CAD-07), oppure `parameters: null` con
-`rejection: "not_historical"`. Domini e intervalli restano nel core.
+forma dei descrittori del piano (`namespace` da U-CAD-07), oppure `kind: null,
+parameters: null` con `rejection: "not_historical"`. `kind` (U-NORM-04) dice
+come Rust esegue lo schema: `snapshot` (CAD), `cross_run` (SIOC, sezione
+U-NORM-04). Domini e intervalli restano nel core.
 
 `values` è `[{schemaVersion, parameter_id, value: {schemaVersion, kind:
 text|integer, text}}]`: al massimo 32 voci, ogni ID una volta. Il valore ha lo
@@ -203,10 +205,12 @@ stesso DTO di `plan_parameter_set`. `submission_id` e gli ID vanno da 1 a 128
 byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 
 ```json
-{"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":"…","base_generation":null,"year":2026,"quarter":1},"rejection":null}
+{"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":"…","kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},"rejection":null}
 {"schemaVersion":1,"preflight":null,"rejection":"invalid_binding"}
 ```
 
+- Il periodo è un trimestre per `kind: "snapshot"` (`month: null`) e un mese
+  di invio per `kind: "cross_run"` (`quarter: null`): esattamente uno dei due.
 - `base_generation` è la generazione corrente del namespace in quell'archivio
   (testo u64, `null` se mai scritto). La run la osserva di nuovo e la riporta
   nella review: può cambiare fra preflight e run.
@@ -505,7 +509,7 @@ campi `null` se non ce n'è:
 {"schemaVersion":1,"run":{…},"archive_ref":"…","phase":"awaiting_decision","rejection":null,
  "outcome":{"schemaVersion":1,"approvable":true,"status":"completed_valid","completeness":"complete",
   "truncated":false,"non_definitive":false,"unknown_evaluations":"0","skipped_evaluations":"0",
-  "reference_completeness":"complete","missing_origins":"0",
+  "reference_completeness":"complete","missing_origins":"0","cross_run":null,
   "traces":[{"schemaVersion":1,"trace_id":"A","presence":"present","records":"5"}],
   "candidate":{"schemaVersion":1,"state":"validated",
    "audit":{"schemaVersion":1,"inserted":"1","updated":"0","disappeared":"0","reactivated":"0","unchanged":"4"},
@@ -807,6 +811,46 @@ dopo.
 | Export di un diff non pronto | `IPC_INVALID_STATE` |
 | Dialogo nativo fallito, buco nelle revisioni | `IPC_TECHNICAL_FAILURE` |
 
+## Profili cross-run SIOC (U-NORM-04)
+
+Decisione dell'autore DEC-SIOC-SCOPE-01 (14 dicembre 2026): il profilo
+operativo `SIOC 2026-04-20.cross-run-monthly.1` contiene solo i tracciati
+1–3. 4.1 e 4.2 li invia solo Azienda Zero; la loro logica resta in
+`cross-run.1`. Lo stesso percorso storico della sezione «Storico» esegue i
+profili `cross_run_validation` del core (`HistoricalValidationService::validate`),
+con queste differenze, tutte additive:
+
+- **Preflight.** `history_namespace_check` lega il mese di invio
+  (`reporting_month`) con `HistoricalValidationService::preflight_cross_run`
+  e risponde `kind: "cross_run"`, `quarter: null`, `month`.
+- **Avvio.** Un invio SIOC comprende tutti i tracciati del profilo: senza un
+  input per ciascuno l'avvio risponde `rejection: "traces_required"` senza
+  pubblicare omissioni né chiedere PROCEED. Il budget D09 usa lo stesso
+  profilo (`historical_resource_preflight`).
+- **Esito.** `outcome.cross_run` è `null` per una run snapshot; per una run
+  cross-run riporta i conteggi del core (`CrossRunValidationSummary`), u64 e
+  i64 come testo decimale:
+
+```json
+"cross_run":{"schemaVersion":1,"base_generation":"2","reporting_year":"2026","reporting_month":"2",
+ "initial_baseline":false,"unreported_errors":"0",
+ "traces":[{"schemaVersion":1,"trace_id":"1","baseline_revision":"2","carry_forward_identical":"1",
+  "new_records":"0","historical_key_content_mismatch":"0","reused_records":"0",
+  "missing_previous_records":"0","indeterminate":false,"unknown_reason":null}]}
+```
+
+  `unknown_reason` è il nome della causa che il core assegna a un confronto
+  indeterminato (per esempio `missing_initial_baseline`). Nessuna origine C1
+  e nessuna omissione vengono pubblicate per una run cross-run.
+- **Approvazione.** Come per lo snapshot (U-CAD-06), sullo stesso candidato.
+- **Consultazione.** Non disponibile per SIOC: `history_namespace` del core
+  risolve solo profili snapshot e le letture rispondono `not_historical`. La
+  sezione «Storico» lo dice nel pannello invece di offrire la lettura.
+
+Verifica: `state::cad_e2e::sioc` registra le frame reali in
+`apps/lintra-desktop/tests/sioc-e2e-transcript.json`, che
+`cad-e2e.test.mjs` decodifica con il client della GUI.
+
 ## Cosa non attraversa l'IPC
 
 Record, valori di correlazione delle origini C1, percorsi (anche del
@@ -853,3 +897,7 @@ lascia Rust.
   `historical_record_key_fields`, `protect_historical_record_key` e il
   metodo di porta `lookup_identity_occurrence_before` (SQLite; gli altri
   adapter falliscono chiusi).
+- Implementato (U-NORM-04): profili cross-run SIOC nel percorso storico
+  (`history/preflight.rs`, `history/run.rs`, `start_history_run`),
+  `preflight_cross_run` e il budget storico cross-run nel core, client in
+  `ipc.ts` e tabella del confronto in `History.tsx`.

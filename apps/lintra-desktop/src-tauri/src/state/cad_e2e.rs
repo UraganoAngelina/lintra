@@ -27,6 +27,7 @@ use std::{
 
 mod gui;
 mod perf;
+mod sioc;
 
 mod cad83 {
     include!(concat!(
@@ -175,8 +176,12 @@ fn bundle(root: &Path) -> AnalysisBundle {
     .unwrap()
 }
 
-/// A fresh app instance configured with the operator's bundle.
+/// A fresh app instance configured with the operator's CAD bundle.
 fn app_state(files: &Files) -> AppState {
+    app_state_with(files, bundle(&files.private_dir("bundle")))
+}
+/// A fresh app instance configured with `bundle` (CAD or SIOC, U-NORM-04).
+fn app_state_with(files: &Files, bundle: AnalysisBundle) -> AppState {
     let state = AppState::new(false);
     #[cfg(target_os = "windows")]
     state
@@ -197,11 +202,7 @@ fn app_state(files: &Files) -> AppState {
         .set(crate::account::AccountData::provision(&local));
     let account = state.account.get().and_then(|a| a.as_ref().ok());
     assert!(account.is_some(), "per-account root");
-    *state.gate.lock().unwrap() = Some(
-        Configuration::new(bundle(&files.private_dir("bundle")))
-            .unwrap()
-            .with_account(account),
-    );
+    *state.gate.lock().unwrap() = Some(Configuration::new(bundle).unwrap().with_account(account));
     state
 }
 
@@ -220,8 +221,28 @@ impl<'a> App<'a> {
     /// Starts the app as the renderer does, with the operator's bundle,
     /// and loads the key and the archive through the native pickers.
     fn start(files: &'a Files, transcript: &'a RefCell<Vec<Value>>) -> Self {
+        let state = app_state(files);
+        Self::start_with(
+            files,
+            transcript,
+            state,
+            "CAD",
+            &["sending_ulss"],
+            &["A", "B1", "B2", "C", "D"],
+        )
+    }
+    /// The same for the bundle's one flow, checking its namespace
+    /// parameters and its traces.
+    fn start_with(
+        files: &'a Files,
+        transcript: &'a RefCell<Vec<Value>>,
+        state: AppState,
+        flow: &str,
+        namespace_ids: &[&str],
+        trace_ids: &[&str],
+    ) -> Self {
         let mut app = Self {
-            state: app_state(files),
+            state,
             operator: Operator::default(),
             files,
             transcript,
@@ -234,7 +255,7 @@ impl<'a> App<'a> {
         let catalog = app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
         let entries = catalog["entries"].as_array().unwrap();
         assert_eq!(entries.len(), 1, "{catalog}");
-        assert_eq!(entries[0]["flow_id"], "CAD");
+        assert_eq!(entries[0]["flow_id"], flow);
         app.schema_ref = entries[0]["schema_ref"].as_str().unwrap().to_owned();
         let parameters = app.ok(
             "history_namespace_parameters",
@@ -247,7 +268,7 @@ impl<'a> App<'a> {
             .filter(|p| p["namespace"] == true)
             .map(|p| p["parameter_id"].as_str().unwrap())
             .collect();
-        assert_eq!(namespace, ["sending_ulss"], "{parameters}");
+        assert_eq!(namespace, namespace_ids, "{parameters}");
         app.archive_ref = app.open(&files.key);
         let traces = app.ok(
             "history_run_traces",
@@ -259,7 +280,7 @@ impl<'a> App<'a> {
             .iter()
             .map(|t| t["trace_id"].as_str().unwrap())
             .collect();
-        assert_eq!(ids, ["A", "B1", "B2", "C", "D"]);
+        assert_eq!(ids, trace_ids);
         app
     }
 
@@ -354,6 +375,16 @@ impl<'a> App<'a> {
         quarter: u8,
         rows: &BTreeMap<String, Vec<Vec<u8>>>,
     ) -> Value {
+        let values = self.values(unit, quarter);
+        self.submit_values(submission, values, rows)
+    }
+    /// Picks the files, checks the namespace for `values` and starts the run.
+    fn submit_values(
+        &mut self,
+        submission: &str,
+        values: Value,
+        rows: &BTreeMap<String, Vec<Vec<u8>>>,
+    ) -> Value {
         let folder = self.files.dir.path().join("inputs").join(submission);
         fs::create_dir_all(&folder).unwrap();
         for (trace, records) in rows {
@@ -371,7 +402,6 @@ impl<'a> App<'a> {
             );
             assert_eq!(chosen["rejection"], Value::Null, "{chosen}");
         }
-        let values = self.values(unit, quarter);
         let check = self.ok(
             "history_namespace_check",
             json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
@@ -776,17 +806,22 @@ fn cad83_t1_t2_t3_two_namespaces_through_the_real_ipc() {
     }
     app.close();
 
-    let frames = transcript.into_inner();
+    check_transcript(transcript.into_inner(), &private(&files), TRANSCRIPT);
+}
+
+/// Compares the recorded frames with the golden transcript at `path`,
+/// which the Node replay decodes through the GUI's client.
+fn check_transcript(frames: Vec<Value>, private: &[String], path: &str) {
     // No path, record value or event identity reaches the renderer (checked
     // before the placeholders, which are runs of zeros).
     let frames = Value::Array(frames);
-    assert_eq!(leaked(&frames, &private(&files)), None);
+    assert_eq!(leaked(&frames, private), None);
     let Value::Array(frames) = frames else {
         unreachable!()
     };
     let transcript = normalized(&frames);
     let text = serde_json::to_string_pretty(&transcript).unwrap();
-    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join(TRANSCRIPT);
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
     if std::env::var_os("LINTRA_UPDATE_GOLDEN").is_some() {
         fs::write(&golden, format!("{text}\n")).unwrap();
     }

@@ -35,6 +35,7 @@ const REJECTIONS: Record<string, string> = {
   not_historical: "Lo schema scelto non ha un profilo storico.",
   invalid_binding: "I valori non corrispondono al namespace dello schema.",
   consent_required: "Mancano dei tracciati: registra il consenso PROCEED per quei tracciati, poi avvia di nuovo.",
+  traces_required: "Questo profilo richiede un file per ogni tracciato: scegli i file mancanti, poi avvia di nuovo.",
   generation_conflict: "L’archivio è cambiato durante la run: la base letta non è più quella attuale.",
   submission_already_approved: "L’ID di presentazione appartiene già a uno snapshot approvato: per una nuova presentazione usa un nuovo ID.",
   period_after_run: "L’origine indicata è successiva al periodo della run.",
@@ -106,8 +107,32 @@ export function blockingFacts(outcome: HistoryOutcome): string[] {
   if (outcome.skipped_evaluations !== "0") facts.push(`Valutazioni saltate: ${outcome.skipped_evaluations}.`);
   if (outcome.reference_completeness === "partial") facts.push("Le evidenze di riferimento sono incomplete.");
   if (outcome.missing_origins !== "0") facts.push(`Eventi senza origine: ${outcome.missing_origins}.`);
+  for (const trace of outcome.cross_run?.traces ?? []) {
+    const where = `Tracciato ${trace.trace_id}`;
+    if (trace.historical_key_content_mismatch !== "0") facts.push(`${where}: record già approvati con contenuto diverso: ${trace.historical_key_content_mismatch}.`);
+    if (trace.reused_records !== "0") facts.push(`${where}: chiavi già inviate riusate: ${trace.reused_records}.`);
+    if (trace.missing_previous_records !== "0") facts.push(`${where}: record approvati mancanti nella ricopertura: ${trace.missing_previous_records}.`);
+    if (trace.indeterminate) facts.push(`${where}: confronto con lo storico indeterminato (${unknownReasonText(trace.unknown_reason)}).`);
+  }
   // The verdict is the core's even when no listed fact explains it.
   return facts.length > 0 ? facts : ["Il core non ha prodotto un candidato per questa run."];
+}
+
+/** Causes of an indeterminate cross-run comparison (U-NORM-04), as the core names them. */
+const UNKNOWN_REASONS: Record<string, string> = {
+  missing_initial_baseline: "manca la baseline iniziale approvata: approva prima un invio vuoto di gennaio",
+  missing_initial_approved_baseline: "manca la baseline iniziale approvata: approva prima un invio vuoto di gennaio",
+  missing_period_baseline: "manca una baseline approvata per il periodo",
+  unapproved_history: "lo storico contiene sessioni non approvate",
+  unqualified_legacy_period: "lo storico contiene un periodo precedente non qualificato",
+  incompatible_history_definition: "lo storico usa una definizione non compatibile",
+  submission_precedes_approved_history: "l’invio precede lo storico già approvato",
+  unqualified_identity_origin: "l’origine di una chiave nello storico non è qualificata",
+  incompatible_content_fingerprint: "l’impronta del contenuto nello storico non è compatibile",
+  incomplete_current_trace: "il tracciato di questo invio non è stato letto per intero",
+};
+export function unknownReasonText(reason: string | null): string {
+  return reason === null ? "causa non indicata" : UNKNOWN_REASONS[reason] ?? `causa «${reason}»`;
 }
 
 export const DECISIONS: Record<HistoryDecision, string> = {

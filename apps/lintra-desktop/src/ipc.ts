@@ -1109,6 +1109,7 @@ const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
 const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified"] as const;
 const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_unverified"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
+const HISTORY_KINDS = ["snapshot", "cross_run"] as const;
 export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number]
   | typeof RESTORE_REJECTIONS[number];
 /** What Rust verified in a restored archive (U-OPS-08): counts as decimal text. */
@@ -1124,12 +1125,16 @@ export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; k
   archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
 /** `namespace`: the parameter names the history line (U-CAD-07); the others are a run's period. */
 export type NamespaceParameter = { schemaVersion: 1; parameter_id: string; value_kind: "text" | "integer"; namespace: boolean };
+/** How the schema runs historically: CAD snapshot or SIOC cross-run (U-NORM-04). */
+export type HistoryKind = "snapshot" | "cross_run";
 export type NamespaceParameters =
-  | { schemaVersion: 1; schema_ref: string; parameters: NamespaceParameter[]; rejection: null }
-  | { schemaVersion: 1; schema_ref: string; parameters: null; rejection: "not_historical" };
+  | { schemaVersion: 1; schema_ref: string; kind: HistoryKind; parameters: NamespaceParameter[]; rejection: null }
+  | { schemaVersion: 1; schema_ref: string; kind: null; parameters: null; rejection: "not_historical" };
 export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
+/** The bound period: a CAD quarter (`month` null) or a SIOC reporting month (`quarter` null). */
 export type NamespacePreflight =
-  | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; base_generation: string | null; year: number; quarter: number }; rejection: null }
+  | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
+      quarter: number | null; month: number | null }; rejection: null }
   | { schemaVersion: 1; preflight: null; rejection: HistoryNamespaceRejection };
 /** Key ID, submission ID or parameter ID: 1..128 UTF-8 bytes, no control character. */
 function boundedText(value: string): string {
@@ -1223,13 +1228,14 @@ export async function historyArchiveRestore(): Promise<HistoryArchiveRestore> {
 export async function historyNamespaceParameters(schemaRef: string): Promise<NamespaceParameters> {
   opaque(schemaRef);
   const dto = versioned(await exchange("history_namespace_parameters", { schemaVersion: 1, schema_ref: schemaRef }),
-    ["schemaVersion", "schema_ref", "parameters", "rejection"]);
+    ["schemaVersion", "schema_ref", "kind", "parameters", "rejection"]);
   if (dto.schema_ref !== schemaRef) invalid();
   if (dto.parameters === null) {
-    return { schemaVersion: 1, schema_ref: schemaRef, parameters: null, rejection: oneOf(dto.rejection, ["not_historical"] as const) };
+    if (dto.kind !== null) invalid();
+    return { schemaVersion: 1, schema_ref: schemaRef, kind: null, parameters: null, rejection: oneOf(dto.rejection, ["not_historical"] as const) };
   }
   if (dto.rejection !== null || !Array.isArray(dto.parameters)) invalid();
-  return { schemaVersion: 1, schema_ref: schemaRef, rejection: null, parameters: dto.parameters.map(item => {
+  return { schemaVersion: 1, schema_ref: schemaRef, kind: oneOf(dto.kind, HISTORY_KINDS), rejection: null, parameters: dto.parameters.map(item => {
     const parameter = versioned(item, ["schemaVersion", "parameter_id", "value_kind", "namespace"]);
     if (typeof parameter.namespace !== "boolean") invalid();
     return { schemaVersion: 1 as const, parameter_id: boundedText(parameter.parameter_id as string),
@@ -1255,12 +1261,17 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
     submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"]);
   if (dto.preflight === null) return { schemaVersion: 1, preflight: null, rejection: oneOf(dto.rejection, NAMESPACE_REJECTIONS) };
   if (dto.rejection !== null) invalid();
-  const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "base_generation", "year", "quarter"]);
+  const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "kind", "base_generation", "year", "quarter", "month"]);
   // Wire types u16 and u8; the period itself is validated by the core.
   const small = (item: unknown, max: number) => { if (typeof item !== "number" || !Number.isInteger(item) || item < 0 || item > max) invalid(); return item; };
   if (found.archive_ref !== archiveRef) invalid();
-  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef,
-    base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter: small(found.quarter, 255) } };
+  const kind = oneOf(found.kind, HISTORY_KINDS);
+  const quarter = nullable(found.quarter, item => small(item, 255));
+  const month = nullable(found.month, item => small(item, 255));
+  // A snapshot binds a quarter, a cross-run profile a month: exactly one.
+  if ((kind === "snapshot") !== (quarter !== null) || (kind === "cross_run") !== (month !== null)) invalid();
+  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind,
+    base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter, month } };
 }
 
 // U-CAD-04: C1 origins, omissions and PROCEED consent of the next run. An
@@ -1388,7 +1399,8 @@ export type HistoryTraces =
   | { schemaVersion: 1; schema_ref: string; traces: HistoryTrace[]; rejection: null }
   | { schemaVersion: 1; schema_ref: string; traces: null; rejection: "not_historical" };
 export type HistoryInputChoice = { schemaVersion: 1; schema_ref: string; trace_id: string; disposition: "selected" | "cancelled"; input: InputPreviewDto | null };
-const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required"] as const;
+/** `traces_required`: a cross-run (SIOC) run needs every trace of its profile (U-NORM-04). */
+const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required", "traces_required"] as const;
 export type HistoryStartRejection = typeof START_REJECTIONS[number];
 export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
 const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict", "submission_already_approved"] as const;
@@ -1397,12 +1409,44 @@ export type HistoryAudit = { schemaVersion: 1; inserted: string; updated: string
 export type HistoryOriginReview = { schemaVersion: 1; year: number; quarter: number; reference: string; responsible: string; evidence_sha256: string; recorded_at: string };
 export type HistoryCandidateFacts = { schemaVersion: 1; state: "validated" | "already_committed"; audit: HistoryAudit; origins: HistoryOriginReview[] };
 export type HistoryTraceFacts = { schemaVersion: 1; trace_id: string; presence: "present" | "absent"; records: string | null };
+/** Cross-run counts of one SIOC trace (U-NORM-04), as the core's summary reports them. */
+export type HistoryCrossRunTrace = { schemaVersion: 1; trace_id: string; baseline_revision: string | null;
+  carry_forward_identical: string; new_records: string; historical_key_content_mismatch: string; reused_records: string;
+  missing_previous_records: string; indeterminate: boolean; unknown_reason: string | null };
+export type HistoryCrossRun = { schemaVersion: 1; base_generation: string | null; reporting_year: string; reporting_month: string;
+  initial_baseline: boolean; unreported_errors: string; traces: HistoryCrossRunTrace[] };
 export type HistoryOutcome = {
   schemaVersion: 1; approvable: boolean; status: "completed_valid" | "completed_invalid" | "cancelled"; completeness: "complete" | "partial";
   truncated: boolean; non_definitive: boolean; unknown_evaluations: string; skipped_evaluations: string;
-  reference_completeness: "complete" | "partial" | null; missing_origins: string; traces: HistoryTraceFacts[];
+  reference_completeness: "complete" | "partial" | null; missing_origins: string;
+  /** Present for a cross-run (SIOC) run, null for a snapshot (CAD) one. */
+  cross_run: HistoryCrossRun | null;
+  traces: HistoryTraceFacts[];
   candidate: HistoryCandidateFacts | null;
 };
+/** Reporting year and month travel as decimal text (core i64). */
+function signedText(value: unknown): string {
+  if (typeof value !== "string" || !/^-?(0|[1-9][0-9]{0,18})$/.test(value)) invalid();
+  return value;
+}
+function readCrossRun(value: unknown): HistoryCrossRun {
+  const c = versioned(value, ["schemaVersion", "base_generation", "reporting_year", "reporting_month", "initial_baseline",
+    "unreported_errors", "traces"]);
+  if (typeof c.initial_baseline !== "boolean" || !Array.isArray(c.traces)) invalid();
+  const traces = c.traces.map(item => {
+    const t = versioned(item, ["schemaVersion", "trace_id", "baseline_revision", "carry_forward_identical", "new_records",
+      "historical_key_content_mismatch", "reused_records", "missing_previous_records", "indeterminate", "unknown_reason"]);
+    if (typeof t.indeterminate !== "boolean") invalid();
+    return { schemaVersion: 1 as const, trace_id: schemaId(t.trace_id), baseline_revision: nullable(t.baseline_revision, unsigned),
+      carry_forward_identical: unsigned(t.carry_forward_identical), new_records: unsigned(t.new_records),
+      historical_key_content_mismatch: unsigned(t.historical_key_content_mismatch), reused_records: unsigned(t.reused_records),
+      missing_previous_records: unsigned(t.missing_previous_records), indeterminate: t.indeterminate,
+      unknown_reason: nullable(t.unknown_reason, schemaId) };
+  });
+  if (new Set(traces.map(t => t.trace_id)).size !== traces.length) invalid();
+  return { schemaVersion: 1, base_generation: nullable(c.base_generation, unsigned), reporting_year: signedText(c.reporting_year),
+    reporting_month: signedText(c.reporting_month), initial_baseline: c.initial_baseline, unreported_errors: unsigned(c.unreported_errors), traces };
+}
 const DECISIONS = ["abandoned", "cancelled", "approved", "not_approved", "outcome_unknown"] as const;
 export type HistoryDecision = typeof DECISIONS[number];
 const APPROVAL_OUTCOMES = ["committed", "cancelled", "publication_failed", "generation_conflict", "commit_outcome_unknown", "technical_failure"] as const;
@@ -1490,7 +1534,7 @@ export async function historyRunStart(schemaRef: string, archiveRef: string, sub
 }
 function readHistoryOutcome(value: unknown): HistoryOutcome {
   const dto = versioned(value, ["schemaVersion", "approvable", "status", "completeness", "truncated", "non_definitive",
-    "unknown_evaluations", "skipped_evaluations", "reference_completeness", "missing_origins", "traces", "candidate"]);
+    "unknown_evaluations", "skipped_evaluations", "reference_completeness", "missing_origins", "cross_run", "traces", "candidate"]);
   if (typeof dto.approvable !== "boolean" || typeof dto.truncated !== "boolean" || typeof dto.non_definitive !== "boolean"
       || !Array.isArray(dto.traces) || dto.traces.length === 0) invalid();
   const traces = dto.traces.map(item => {
@@ -1521,7 +1565,7 @@ function readHistoryOutcome(value: unknown): HistoryOutcome {
     completeness: oneOf(dto.completeness, ["complete", "partial"] as const), truncated: dto.truncated,
     non_definitive: dto.non_definitive, unknown_evaluations: unsigned(dto.unknown_evaluations), skipped_evaluations: unsigned(dto.skipped_evaluations),
     reference_completeness: nullable(dto.reference_completeness, item => oneOf(item, ["complete", "partial"] as const)),
-    missing_origins: unsigned(dto.missing_origins), traces, candidate };
+    missing_origins: unsigned(dto.missing_origins), cross_run: nullable(dto.cross_run, readCrossRun), traces, candidate };
 }
 /** The current historical run: phase, facts of its outcome and what ended it. */
 export async function historyRunState(): Promise<HistoryRunState> {

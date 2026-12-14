@@ -14,7 +14,7 @@ const archiveRef = "c".repeat(32);
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
 const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "4" };
 const admissible = { schemaVersion: 1, approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false,
-  unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0",
+  unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0", cross_run: null,
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", records: "5" }],
   candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
 const partial = { ...admissible, approvable: false, completeness: "partial", unknown_evaluations: "3", missing_origins: "2", candidate: null,
@@ -26,7 +26,7 @@ const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1",
 const base = {
   archive: { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null },
   keyId: "synthetic-key", archiveName: "", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
-  schemaRef: "i_schema_0", parameters, traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
+  schemaRef: "i_schema_0", parameters, kind: "snapshot", traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,
   run: null, gate: null, candidate: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
@@ -321,4 +321,40 @@ test("a record is looked up by trace; key values are typed in the native dialog"
   assert.match(html, /role="status"[^>]*>Ricerca annullata\./);
   // No input for key values exists in the page.
   assert.doesNotMatch(html, /id="history-record-key/);
+});
+
+// U-NORM-04: a SIOC cross-run run shows its month, requires every trace and
+// lists the core's comparison with the approved history. A problem count is
+// a badge with its number, never a color alone.
+test("a cross-run run shows the month, every trace required and the core's counts", () => {
+  const sioc = { kind: "cross_run", traces: [{ schemaVersion: 1, trace_id: "1", input: preview }, { schemaVersion: 1, trace_id: "2", input: preview }],
+    preflight: { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "cross_run", base_generation: "2", year: 2026, quarter: null, month: 3 }, rejection: null } };
+  const form = render(sioc);
+  assert.match(form, /<dt>Periodo<\/dt><dd>2026 · mese 3<\/dd>/);
+  assert.match(form, /Questo profilo richiede un file per ogni tracciato\./);
+  assert.doesNotMatch(form, /consenso PROCEED/);
+  // Consultation reads CAD lines only: no read action for a SIOC profile.
+  assert.match(form, /Per i profili SIOC la consultazione delle revisioni approvate non è ancora disponibile/);
+  assert.doesNotMatch(form, />Leggi lo storico</);
+  assert.match(render({}), />Leggi lo storico</);
+  assert.match(render({}), /consenso PROCEED/);
+  const trace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "4", new_records: "1",
+    historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
+  const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "3", initial_baseline: false,
+    unreported_errors: "0", traces: [trace, { ...trace, trace_id: "2", historical_key_content_mismatch: "2" },
+      { ...trace, trace_id: "3", indeterminate: true, unknown_reason: "missing_initial_baseline", baseline_revision: null }] };
+  const outcome = { ...admissible, approvable: false, status: "completed_invalid", candidate: null, cross_run: crossRun };
+  const html = render({ ...sioc, run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome,
+    decision: null, approval: null, terminal: valid } });
+  assert.match(html, /<caption>Confronto con lo storico approvato, 2026 · mese 3<\/caption>/);
+  assert.match(html, /<th scope="col">Contenuto diverso<\/th>/);
+  assert.match(html, /<td>2<\/td><td>1<\/td><td>4<\/td><td><span[^>]*>2<\/span><\/td>/);
+  assert.match(html, /Indeterminato<\/span> manca la baseline iniziale approvata/);
+  assert.match(html, /Tracciato 2: record già approvati con contenuto diverso: 2\./);
+  assert.match(html, /Tracciato 3: confronto con lo storico indeterminato/);
+  // A CAD outcome has no cross-run table and keeps its origins line.
+  const cad = render({ run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: admissible,
+    decision: null, approval: null, terminal: null }, candidate });
+  assert.doesNotMatch(cad, /Confronto con lo storico approvato/);
+  assert.match(cad, /<dt>Origini attestate<\/dt>/);
 });

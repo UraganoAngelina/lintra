@@ -19,13 +19,13 @@ import {
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
   historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
   validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
-  type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
+  type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryCrossRun, type HistoryKind, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
   type HistoryRevision, type HistoryRevisionDiff, type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
   type ReferencePolicy, type RunRef, type SchemaDescriptor,
 } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
 import { APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
-  identifierProblem, recordText, rejectionText, runActive, terminalText } from "./historical";
+  identifierProblem, recordText, rejectionText, runActive, terminalText, unknownReasonText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
 import { Badge, Button, Card } from "./ui";
@@ -39,6 +39,8 @@ export type HistoryModel = {
   schemas: SchemaDescriptor[] | null;
   schemaRef: string | null;
   parameters: NamespaceParameter[] | null;
+  /** Snapshot (CAD) or cross-run (SIOC) profile of the chosen schema, as Rust resolved it. */
+  kind: HistoryKind | null;
   traces: HistoryTrace[] | null;
   /** Set when the chosen schema has no historical profile. */
   notHistorical: boolean;
@@ -124,7 +126,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
-  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, traces: null, notHistorical: false,
+  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
   origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
@@ -280,7 +282,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     }),
     chooseSchema: schemaRef => request(async () => {
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
-      return { schemaRef, parameters: parameters.parameters, traces: traces.traces, values: {}, preflight: null, startRejection: null,
+      return { schemaRef, parameters: parameters.parameters, kind: parameters.kind, traces: traces.traces, values: {}, preflight: null, startRejection: null,
         ...leaveLine(),
         notHistorical: parameters.rejection !== null || traces.rejection !== null };
     }),
@@ -568,14 +570,17 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
           <p id="history-namespace-note" className="sample-note">{namespace ?? "Rust lega i valori al namespace e legge la generazione di base."}</p>
         </div>}
         {model.preflight?.preflight && <dl className="selection-summary" aria-label="Verifica del namespace">
-          <dt>Periodo</dt><dd>{model.preflight.preflight.year} · trimestre {model.preflight.preflight.quarter}</dd>
+          <dt>Periodo</dt><dd>{model.preflight.preflight.year} · {model.preflight.preflight.month !== null
+            ? `mese ${model.preflight.preflight.month}` : `trimestre ${model.preflight.preflight.quarter}`}</dd>
           <dt>Generazione di base</dt><dd>{model.preflight.preflight.base_generation ?? "Primo snapshot del namespace"}</dd>
         </dl>}
       </Card>
 
       {model.traces && <Card className="history-card" aria-labelledby="history-inputs">
         <h2 id="history-inputs">Tracciati</h2>
-        <p>Un tracciato senza file è assente: la run lo chiede con il consenso PROCEED e resta parziale.</p>
+        <p>{model.kind === "cross_run"
+          ? "Questo profilo richiede un file per ogni tracciato."
+          : "Un tracciato senza file è assente: la run lo chiede con il consenso PROCEED e resta parziale."}</p>
         <ul className="history-traces">
           {model.traces.map(trace => <li key={trace.trace_id}>
             <div>
@@ -617,6 +622,33 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
       <ReadPanel model={model} actions={actions} />
     </div>
   </div>;
+}
+
+/** Counts the core compared against the approved history (SIOC, U-NORM-04).
+ * A problem count other than zero is a badge with its number, never a color alone. */
+function CrossRunTable({ crossRun }: { crossRun: HistoryCrossRun }) {
+  const problem = (count: string) => count === "0" ? count : <Badge tone="error">{count}</Badge>;
+  return <>
+    <table className="history-table">
+      <caption>Confronto con lo storico approvato, {crossRun.reporting_year} · mese {crossRun.reporting_month}</caption>
+      <thead><tr>
+        <th scope="col">Tracciato</th><th scope="col">Nuovi</th><th scope="col">Ricoperti identici</th>
+        <th scope="col">Contenuto diverso</th><th scope="col">Chiavi riusate</th><th scope="col">Mancanti</th><th scope="col">Confronto</th>
+      </tr></thead>
+      <tbody>{crossRun.traces.map(trace => <tr key={trace.trace_id}>
+        <td>{trace.trace_id}</td>
+        <td>{trace.new_records}</td>
+        <td>{trace.carry_forward_identical}</td>
+        <td>{problem(trace.historical_key_content_mismatch)}</td>
+        <td>{problem(trace.reused_records)}</td>
+        <td>{problem(trace.missing_previous_records)}</td>
+        <td>{trace.indeterminate
+          ? <><Badge tone="warn">Indeterminato</Badge> {unknownReasonText(trace.unknown_reason)}</>
+          : `Base ${trace.baseline_revision ?? "nessuna"}`}</td>
+      </tr>)}</tbody>
+    </table>
+    {crossRun.initial_baseline && <p className="selection-status">Invio vuoto di gennaio: se lo approvi, diventa la baseline iniziale di questo archivio.</p>}
+  </>;
 }
 
 function inputText(input: InputPreviewDto): string {
@@ -665,6 +697,7 @@ function RunPanel({ model, onAbandon, onApprove }: { model: HistoryModel; onAban
           <td>{trace.records ?? "—"}</td>
         </tr>)}</tbody>
       </table>
+      {outcome.cross_run && <CrossRunTable crossRun={outcome.cross_run} />}
       {outcome.candidate && <>
         <h3>Candidato</h3>
         <dl aria-label="Variazioni del candidato">
@@ -673,7 +706,7 @@ function RunPanel({ model, onAbandon, onApprove }: { model: HistoryModel; onAban
           <dt>Scomparsi</dt><dd>{outcome.candidate.audit.disappeared}</dd>
           <dt>Riattivati</dt><dd>{outcome.candidate.audit.reactivated}</dd>
           <dt>Invariati</dt><dd>{outcome.candidate.audit.unchanged}</dd>
-          <dt>Origini attestate</dt><dd>{outcome.candidate.origins.length}</dd>
+          {outcome.cross_run === null && <><dt>Origini attestate</dt><dd>{outcome.candidate.origins.length}</dd></>}
           {review && <><dt>Revisione</dt><dd>{review.candidate_revision} (base {review.base_generation ?? "nessuna"})</dd></>}
         </dl>
         {outcome.candidate.state === "already_committed" && <p>Questo snapshot è già nell’archivio: nulla da approvare.</p>}
@@ -784,6 +817,11 @@ function ReadPanel({ model, actions }: { model: HistoryModel; actions: HistoryAc
   const [traceId, setTraceId] = useState("");
   const archive = model.archive?.archive?.archive_ref ?? null;
   if (archive === null) return null;
+  // shortcut: the core reads only snapshot (CAD) lines (U-NORM-04 limit); open SIOC once `history_namespace` resolves cross-run profiles.
+  if (model.kind === "cross_run") return <Card className="history-card" aria-labelledby="history-reads">
+    <h2 id="history-reads">Consultazione dello storico</h2>
+    <p role="status">Per i profili SIOC la consultazione delle revisioni approvate non è ancora disponibile: l’esito di ogni run mostra il confronto con lo storico.</p>
+  </Card>;
   const problem = readProblem(archive, model.parameters, model.values);
   const blocked = model.pending || problem !== null;
   const history = shownHistory(model);

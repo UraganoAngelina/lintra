@@ -121,6 +121,7 @@
     "reply": {
       "kind": "result",
       "payload": {
+        "kind": "snapshot",
         "parameters": [
           {
             "namespace": true,
@@ -412,6 +413,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": null,
+          "kind": "snapshot",
+          "month": null,
           "quarter": 1,
           "schemaVersion": 1,
           "year": 2026
@@ -501,6 +504,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -665,6 +669,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -959,6 +964,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": null,
+          "kind": "snapshot",
+          "month": null,
           "quarter": 1,
           "schemaVersion": 1,
           "year": 2026
@@ -1036,6 +1043,7 @@
           "approvable": false,
           "candidate": null,
           "completeness": "partial",
+          "cross_run": null,
           "missing_origins": "1",
           "non_definitive": true,
           "reference_completeness": "complete",
@@ -1496,6 +1504,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": null,
+          "kind": "snapshot",
+          "month": null,
           "quarter": 1,
           "schemaVersion": 1,
           "year": 2026
@@ -1573,6 +1583,7 @@
           "approvable": false,
           "candidate": null,
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -1983,6 +1994,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": null,
+          "kind": "snapshot",
+          "month": null,
           "quarter": 1,
           "schemaVersion": 1,
           "year": 2026
@@ -2082,6 +2095,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -2256,6 +2270,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -2550,6 +2565,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": "1",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 2,
           "schemaVersion": 1,
           "year": 2026
@@ -2639,6 +2656,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -2803,6 +2821,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -3097,6 +3116,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": "2",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 3,
           "schemaVersion": 1,
           "year": 2026
@@ -3174,6 +3195,7 @@
           "approvable": false,
           "candidate": null,
           "completeness": "partial",
+          "cross_run": null,
           "missing_origins": "1",
           "non_definitive": true,
           "reference_completeness": "complete",
@@ -3634,6 +3656,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": "2",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 3,
           "schemaVersion": 1,
           "year": 2026
@@ -3711,6 +3735,7 @@
           "approvable": false,
           "candidate": null,
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -4121,6 +4146,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000002",
           "base_generation": "2",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 3,
           "schemaVersion": 1,
           "year": 2026
@@ -4220,6 +4247,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -4369,6 +4397,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -4749,6 +4778,7 @@
     "reply": {
       "kind": "result",
       "payload": {
+        "kind": "snapshot",
         "parameters": [
           {
             "namespace": true,
@@ -5401,6 +5431,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000010",
           "base_generation": "2",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 3,
           "schemaVersion": 1,
           "year": 2026
@@ -5490,6 +5522,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -5654,6 +5687,7 @@
             "state": "validated"
           },
           "completeness": "complete",
+          "cross_run": null,
           "missing_origins": "0",
           "non_definitive": false,
           "reference_completeness": "complete",
@@ -5948,6 +5982,8 @@
         "preflight": {
           "archive_ref": "00000000000000000000000000000010",
           "base_generation": "3",
+          "kind": "snapshot",
+          "month": null,
           "quarter": 1,
           "schemaVersion": 1,
           "year": 2026

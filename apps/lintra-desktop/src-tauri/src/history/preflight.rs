@@ -37,11 +37,11 @@ use super::hex32;
 use crate::configuration::{fields, handle, parameter_value};
 use crate::ipc::{self, ErrorCode};
 use lintra::{
-    FileKeyError, FilePersistenceKeyProvider, HistoricalNamespaceRead, HistoricalSnapshotPreflight,
-    HistoricalValidationError, HistoricalValidationService, InMemorySchemaRepository,
-    JoinParameterValue, NamespaceValue, ParameterDefinition, PersistenceError, ProtectedInput,
-    ProtectionError, RawFlowSchema, RawResolvedEncoding, SQLitePersistenceAdapter, SchemaCompiler,
-    SchemaKey, SchemaRegistry, ValidationService,
+    FileKeyError, FilePersistenceKeyProvider, HistoricalNamespaceRead, HistoricalValidationError,
+    HistoricalValidationService, InMemorySchemaRepository, JoinParameterValue, NamespaceValue,
+    ParameterDefinition, PersistenceError, ProtectedInput, ProtectionError, RawFlowSchema,
+    RawResolvedEncoding, ResolvedHistoricalSchema, SQLitePersistenceAdapter, SchemaCompiler,
+    SchemaKey, SchemaRegistry, SnapshotRevision, ValidationService,
 };
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
@@ -258,12 +258,69 @@ struct Archive {
     root: std::path::PathBuf,
 }
 
-/// A snapshot run bound by the core on the verified archive (U-CAD-05).
+/// How a catalog schema runs historically: a snapshot profile (CAD,
+/// U-CAD-05) or a cross-run profile (SIOC, U-NORM-04). The core decides, by
+/// the resolution that succeeds; any other schema is not historical.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Snapshot,
+    CrossRun,
+}
+impl Kind {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Snapshot => "snapshot",
+            Self::CrossRun => "cross_run",
+        }
+    }
+}
+
+/// The historical resolution of one acquired catalog entry: snapshot first,
+/// then a profile declaring cross-run validation. `None`: not historical.
+pub(crate) fn resolve(
+    raw: RawFlowSchema,
+    key: &SchemaKey,
+) -> Result<Option<(Kind, ResolvedHistoricalSchema)>, ErrorCode> {
+    let registry = registry(raw)?;
+    if let Ok(resolved) = registry.resolve_historical_snapshot(key) {
+        return Ok(Some((Kind::Snapshot, resolved)));
+    }
+    Ok(registry
+        .resolve_historical_validation(key)
+        .ok()
+        .filter(|r| {
+            r.profile()
+                .policy()
+                .is_some_and(|p| p.cross_run_validation.is_some())
+        })
+        .map(|resolved| (Kind::CrossRun, resolved)))
+}
+
+/// The period the core bound: a CAD quarter or a SIOC reporting month.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Period {
+    Quarter { year: u16, quarter: u8 },
+    Month { year: u16, month: u8 },
+}
+impl Period {
+    /// `year` with exactly one of `quarter` and `month`, the other null.
+    pub(crate) fn dto(self) -> (u16, Option<u8>, Option<u8>) {
+        match self {
+            Self::Quarter { year, quarter } => (year, Some(quarter), None),
+            Self::Month { year, month } => (year, None, Some(month)),
+        }
+    }
+}
+
+/// A historical run bound by the core on the verified archive (U-CAD-05,
+/// U-NORM-04).
 pub(crate) struct Bound {
     pub(crate) repository: Arc<SQLitePersistenceAdapter>,
     pub(crate) archive: std::path::PathBuf,
     pub(crate) parameters: BTreeMap<String, NamespaceValue>,
-    pub(crate) preflight: HistoricalSnapshotPreflight,
+    pub(crate) kind: Kind,
+    pub(crate) base_generation: Option<SnapshotRevision>,
+    pub(crate) period: Period,
 }
 
 /// One history line of the verified archive, bound by the core for a
@@ -430,10 +487,12 @@ impl Preflight {
             .is_some_and(|a| a.reference == archive_ref)
     }
 
-    /// The core's preflight of a snapshot run on the archive `archive_ref`,
-    /// the same binding `history_namespace_check` shows: `Ok(Err(reason))`
-    /// for a rejection the operator can act on, `StaleContext` for another
-    /// archive.
+    /// The core's preflight of a historical run on the archive `archive_ref`,
+    /// the same binding `history_namespace_check` shows: `preflight_snapshot`
+    /// for a snapshot profile, `preflight_cross_run` for a cross-run one.
+    /// `Ok(Err(reason))` for a rejection the operator can act on,
+    /// `StaleContext` for another archive, `not_historical` for a schema
+    /// with no historical profile.
     pub(crate) fn bind(
         &self,
         archive_ref: &str,
@@ -450,23 +509,50 @@ impl Preflight {
         let Some(parameters) = namespace_values(values) else {
             return Ok(Err("invalid_binding"));
         };
+        let Some((kind, _)) = resolve(raw.clone(), key)? else {
+            return Ok(Err("not_historical"));
+        };
         let validation = ValidationService::new(registry(raw)?);
         let service = HistoricalValidationService::new(
             &validation,
             &*archive.repository,
             archive.repository.protector(),
         );
-        Ok(
-            match service.preflight_snapshot(key, &parameters, submission_id) {
-                Ok(preflight) => Ok(Bound {
-                    repository: archive.repository.clone(),
-                    archive: archive.root.clone(),
-                    parameters,
-                    preflight,
+        let bound = match kind {
+            Kind::Snapshot => service
+                .preflight_snapshot(key, &parameters, submission_id)
+                .map(|p| {
+                    (
+                        p.base_generation,
+                        Period::Quarter {
+                            year: p.year,
+                            quarter: p.quarter,
+                        },
+                    )
                 }),
-                Err(error) => Err(preflight_reason(&error)?),
-            },
-        )
+            Kind::CrossRun => service
+                .preflight_cross_run(key, &parameters, submission_id)
+                .map(|p| {
+                    (
+                        p.base_generation,
+                        Period::Month {
+                            year: p.year,
+                            month: p.month,
+                        },
+                    )
+                }),
+        };
+        Ok(match bound {
+            Ok((base_generation, period)) => Ok(Bound {
+                repository: archive.repository.clone(),
+                archive: archive.root.clone(),
+                parameters,
+                kind,
+                base_generation,
+                period,
+            }),
+            Err(error) => Err(preflight_reason(&error)?),
+        })
     }
 
     /// The history line of `values` in the archive `archive_ref`, bound by
@@ -737,10 +823,13 @@ impl Preflight {
                 }
                 let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
                 match self.bind(&archive_ref, &key, raw, &values, &submission_id)? {
-                    Ok(bound) => json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
-                        "archive_ref":archive_ref,
-                        "base_generation":bound.preflight.base_generation.map(|r| r.value().to_string()),
-                        "year":bound.preflight.year,"quarter":bound.preflight.quarter},"rejection":null}),
+                    Ok(bound) => {
+                        let (year, quarter, month) = bound.period.dto();
+                        json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
+                        "archive_ref":archive_ref,"kind":bound.kind.name(),
+                        "base_generation":bound.base_generation.map(|r| r.value().to_string()),
+                        "year":year,"quarter":quarter,"month":month},"rejection":null})
+                    }
                     Err(reason) => json!({"schemaVersion":1,"preflight":null,"rejection":reason}),
                 }
             }
@@ -769,8 +858,8 @@ pub(crate) fn registry(raw: RawFlowSchema) -> Result<Arc<SchemaRegistry>, ErrorC
 /// read of the committed history sends (U-CAD-07); the others (the period)
 /// belong to a run.
 fn parameters(schema_ref: &str, key: &SchemaKey, raw: RawFlowSchema) -> Result<Value, ErrorCode> {
-    Ok(match registry(raw)?.resolve_historical_snapshot(key) {
-        Ok(resolved) => {
+    Ok(match resolve(raw, key)? {
+        Some((kind, resolved)) => {
             let profile = resolved.profile();
             let line = profile
                 .policy()
@@ -789,9 +878,10 @@ fn parameters(schema_ref: &str, key: &SchemaKey, raw: RawFlowSchema) -> Result<V
                         "namespace":line.contains(&index)})
                 })
                 .collect();
-            json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":parameters,"rejection":null})
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"kind":kind.name(),
+                "parameters":parameters,"rejection":null})
         }
-        Err(_) => json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":null,
+        None => json!({"schemaVersion":1,"schema_ref":schema_ref,"kind":null,"parameters":null,
             "rejection":"not_historical"}),
     })
 }

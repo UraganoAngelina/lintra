@@ -1,9 +1,9 @@
-# U-NORM-04 — Golden cross-run e integrazione da completare
+# U-NORM-04 — Golden cross-run e flusso SIOC operativo
 
-Data11 novembre2026. Stato: **WAITING_INTEGRATION**, non DONE.
-Prerequisito U-NORM-03 DONE backend, commit di handoff a89c3f5.
-Codice qualificato cb70bee, CI42990775714 success7 job; inventario520 input
-invariati dopo i soli commit documentali. G-SIOC1 aggregato NOT_VERIFIED.
+Stato: **in review Codex**, non DONE. Ripresa il 14 dicembre 2026 sul branch
+`work/U-NORM-04` da `integration` cb14b7c, dopo G-MIG-4 come previsto.
+Prima fase (11 novembre 2026): backend qualificato a cb70bee, CI 42990775714
+success 7 job. G-SIOC1 resta da chiudere con review e integrazione.
 
 ## Prove già realizzate e qualificate
 
@@ -41,20 +41,82 @@ procedura di rettifica/annullamento nuova implicitamente approvata: la policy
 non abilita snapshot/temporal/invarianti CAD per ottenere quel comportamento.
 Le regole CAD e le decisioni C1/L1 sono rimaste nelle regressioni native.
 
-## Residuo materiale e prossimo percorso
+## Decisione dell'autore: DEC-SIOC-SCOPE-01
 
-Il frontend React/Tauri non esiste ancora; quindi non sono qualificati UI,
-consultazione, preview/review/approve, né una presentazione globale conforme.
-Il componente SIOC conserva join referenziali current-run: un amministrativo
-4.1/4.2 già approvato non può essere ritrasmesso come nuovo invio per superare
-il join. Va collegato nel servizio Rust un contesto storico di consultazione
-qualificato e distinto dalle nuove trasmissioni, prima di dimostrare il caso
-operativo completo con i soli tracciati mensili1–3. Fino ad allora contesto
-mancante significa Partial/ValidationOnly. Nessuna eccezione alla PK ratificata
-viene introdotta e nessun flag audit-only abilita l'approval.
+Il residuo della prima fase era il join 4.2→4.1 `current_submission`: un
+mese con i soli tracciati 1–3 restava Partial. L'autore, il 14 dicembre
+2026, ha chiarito che 4.1 e 4.2 li prepara e li invia solo Azienda Zero
+(workbook C18/C19, «a cura di Azienda Zero»): l'operatore non ha mai quei
+dati. Decisione (`docs/normative/DEC-SIOC-SCOPE-01.md`):
 
-Questo residuo passa all'integrazione applicativa prevista dopo G-MIG-4,
-come master §8/§10. Non viene chiusa04 o G-SIOC1 sulla sola copertura di unit
-ed engine: per G-REL serve il flusso realmente usabile. Non si inventano nuovi
-ID o un arco che blocchi la migrazione sintetica. D11 e4.19.1 restano approvati;
-nessuna nuova ratifica ordinaria richiesta. Next READY T-MIG-P0-02.
+- il flusso SIOC operativo è il profilo
+  `schemas/operational/SIOC/2026-04-20.cross-run-monthly.1/flow.json`,
+  `cross-run.1` senza 4.1 e 4.2 (un test lo ricava byte per byte dal padre);
+- la logica 4.x resta in `cross-run.1`, invariata, con i suoi test;
+- il problema del join 4.2→4.1 non viene risolto: fuori dal flusso operativo.
+
+Correzione di quanto detto in chat durante l'analisi: con `cross-run.1` un
+invio senza 4.1/4.2 non è Partial ma viene rifiutato prima della
+validazione (`MissingRequiredTrace`). Lo verifica
+`the_parent_profile_refuses_a_submission_without_4_1_and_4_2`.
+
+## Cosa aggiunge questa fase
+
+| Parte | Modifica |
+| --- | --- |
+| Profilo | `cross-run-monthly.1` (1–3), README, `.gitattributes -text`, sezione in `docs/SIOC_CROSS_RUN.md` |
+| Core | `HistoricalValidationService::preflight_cross_run` (ID invio, risoluzione, namespace, audit di protezione, mese, generazione); budget D09 storico anche per profili cross-run |
+| Desktop Rust | `history/preflight.rs` risolve snapshot o cross-run (`Kind`, `Period`); `history/run.rs` esegue `validate` per cross-run e pubblica `outcome.cross_run`; `start_history_run` rifiuta con `traces_required` un invio senza tutti i tracciati, senza PROCEED |
+| Frontend | decoder stretti per `kind`, `month`, `cross_run`, `traces_required`; periodo mensile, testo dei tracciati, tabella «Confronto con lo storico approvato» e fatti che bloccano l'approvazione; pannello di consultazione con l'avviso SIOC |
+| Contratto | `docs/migration/ipc-v1/HISTORY.md`, sezione U-NORM-04, campi additivi negli esempi |
+
+Il frontend non decide nulla: mostra i conteggi e le cause che Rust
+riporta. Approvazione, gate e budget sono gli stessi del CAD.
+
+## Acceptance G-SIOC1 (master §5, punto 8)
+
+| Criterio | Evidenza |
+| --- | --- |
+| Policy versionata e compilabile | `operational_profile_is_cross_run_1_without_traces_4_1_and_4_2`, risoluzione dal repository operativo come nell'app |
+| Comportamento reale end-to-end sul nuovo profilo | `monthly_submissions_of_traces_1_to_3_are_complete_and_approvable`, `changed_or_omitted_records_of_traces_1_to_3_are_still_refused`; desktop `state::cad_e2e::sioc::sioc_monthly_traces_1_to_3_through_the_real_ipc` (baseline di gennaio, gennaio, febbraio approvati; marzo con un record omesso Partial e non approvabile) |
+| CLI e frontend dalla stessa fonte | `cli_previews_traces_1_to_3_and_refuses_a_4_1_input`; le frame reali del desktop in `apps/lintra-desktop/tests/sioc-e2e-transcript.json` decodificate dal client della GUI (`cad-e2e.test.mjs`) |
+| Nessuna norma simulata nell'interfaccia | la GUI riceve conteggi e nomi di causa; `history-view.test.mjs` verifica tabella, badge con il numero e testi |
+| Nuovo entrypoint UI qualificato | nessun entrypoint nuovo: la sezione «Storico» esistente con `kind: "cross_run"` |
+
+## Limiti e rischi
+
+- **Consultazione SIOC non disponibile.** `history_namespace` del core
+  risolve solo profili snapshot; per SIOC le letture rispondono
+  `not_historical` e il pannello lo dice. Abilitarla tocca una lettura del
+  core fuori da questa task: decisione dell'autore.
+- **D11 su 4.x non esercitato nel flusso operativo.** La PK UDO e il divieto
+  di riuso 4.1/4.2 restano provati solo su `cross-run.1`
+  (`tests/cross_run_validation.rs`), non dall'operatore.
+- **Node locale** v26.14.0 contro il pin 26.13.0: `npm ci
+  --engine-strict=false`, lockfile invariato. La CI usa il pin.
+- **Windows** NOT_RUN in locale; **CI remota** NOT_RUN senza autorizzazione
+  al push.
+
+## Prove locali (Linux, 14 dicembre 2026)
+
+Comandi ricavati da `.github/workflows/ci.yml` e `desktop.yml`, target
+`x86_64-unknown-linux-gnu`. Log in `target/codex-review-evidence/U-NORM-04-dev/`
+del checkout principale (fuori dal repository).
+
+| Controllo | Esito |
+| --- | --- |
+| `cargo fmt --all -- --check` | PASS, exit 0 |
+| `cargo clippy --workspace --all-targets [--all-features] --locked -- -D warnings` | PASS, exit 0 (entrambe) |
+| `cargo test --workspace --locked` | PASS, 1101 passati, 0 falliti, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | PASS, 1109 / 0 / 8 |
+| `cargo test -p lintra --no-default-features --locked` | PASS, 1101 / 0 / 8 |
+| desktop `cargo fmt -- --check` | PASS, exit 0 |
+| desktop `cargo test --locked --release --features tauri/custom-protocol` | PASS, 168 / 0 / 7 |
+| desktop `cargo clippy --release --all-targets --features tauri/custom-protocol -- -D warnings` | PASS, exit 0 |
+| `npm run lint`, `npm test`, `npm run build` | PASS; 256 test, 0 falliti |
+| xtask, bench smoke, smoke nativo X11, build riproducibile | NOT_RUN: non toccati dalla task |
+| Windows MSVC | NOT_RUN in locale |
+| CI remota | NOT_RUN: serve l'autorizzazione al push del branch |
+
+Il transcript CAD (`cad-e2e-transcript.json`) cambia solo per aggiunta:
+`kind`, `month`, `cross_run: null`; nessuna risposta CAD esistente cambia.

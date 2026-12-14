@@ -34,6 +34,7 @@
 use super::{
     Candidates, Decision, DecisionReceiver, ReviewSummary,
     approval::{self, AuditSpool, Pending},
+    preflight::Kind,
 };
 use crate::{
     configuration::{PreparedIntent, fields, handle, parameter_value, preview_dto},
@@ -159,16 +160,14 @@ impl RunRequest {
     }
 }
 
-/// Trace IDs of a catalog schema resolved as a historical snapshot, in
-/// schema order; `None` when it has no historical profile.
+/// Trace IDs of a catalog schema resolved as a historical profile
+/// (snapshot or cross-run), in schema order; `None` when it has none.
 pub(crate) fn traces(
     raw: RawFlowSchema,
     key: &SchemaKey,
 ) -> Result<Option<Vec<TraceId>>, ErrorCode> {
-    Ok(super::preflight::registry(raw)?
-        .resolve_historical_snapshot(key)
-        .ok()
-        .map(|resolved| resolved.profile().trace_ids().to_vec()))
+    Ok(super::preflight::resolve(raw, key)?
+        .map(|(_, resolved)| resolved.profile().trace_ids().to_vec()))
 }
 
 /// The files chosen for one catalog schema; another schema starts empty.
@@ -240,7 +239,9 @@ pub(crate) struct Current {
     terminal: Option<Value>,
     archive_ref: String,
     scope: String,
-    period: (u16, u8),
+    /// The CAD quarter its origins and consent belong to; `None` for a
+    /// cross-run run, which has neither (U-NORM-04).
+    period: Option<(u16, u8)>,
     absent: Vec<TraceId>,
     facts: Arc<Mutex<Facts>>,
 }
@@ -286,11 +287,11 @@ impl Current {
             .map_err(|_| ErrorCode::TechnicalFailure)?
             .publication
             .take();
-        match missing {
-            Some(missing) if current_archive => origins.publish(
+        match (missing, self.period) {
+            (Some(missing), Some(period)) if current_archive => origins.publish(
                 &self.archive_ref,
                 &self.scope,
-                self.period,
+                period,
                 missing,
                 self.absent.clone(),
             ),
@@ -333,6 +334,8 @@ pub(crate) fn scope(key: &SchemaKey, parameters: &BTreeMap<String, NamespaceValu
 
 /// Everything the worker needs, taken on the IPC thread at start.
 pub(crate) struct Launch {
+    /// Snapshot (CAD) or cross-run (SIOC), as the preflight bound it.
+    pub(crate) kind: super::preflight::Kind,
     pub(crate) intent: Arc<PreparedIntent>,
     pub(crate) repository: Arc<SQLitePersistenceAdapter>,
     pub(crate) references: Arc<dyn ReferenceDataPreparer>,
@@ -352,7 +355,7 @@ impl Launch {
         self,
         archive_ref: &str,
         scope: String,
-        period: (u16, u8),
+        period: Option<(u16, u8)>,
         absent: Vec<TraceId>,
     ) -> (Work, impl FnOnce(jobs::RunRef) -> Current) {
         let facts = Arc::new(Mutex::new(Facts::default()));
@@ -472,7 +475,34 @@ fn outcome_dto(
         "skipped_evaluations":total(|c| c.skipped).to_string(),
         "reference_completeness":summary.reference_validation.as_ref().map(|r| r.completeness),
         "missing_origins":missing.to_string(),
+        "cross_run":full.and_then(|f| f.cross_run_validation.as_ref()).map(cross_run_dto),
         "traces":traces,"candidate":candidate})
+}
+
+/// The core's cross-run counts of a SIOC run (U-NORM-04), as the summary
+/// reports them: counts only, never a key or a record. Counters as decimal
+/// strings, as every u64 of the contract.
+fn cross_run_dto(c: &CrossRunValidationSummary) -> Value {
+    let traces: Vec<Value> = c
+        .traces
+        .iter()
+        .map(|t| {
+            json!({"schemaVersion":1,"trace_id":t.trace_id.0,
+                "baseline_revision":t.baseline_revision.map(|r| r.value().to_string()),
+                "carry_forward_identical":t.carry_forward_identical.to_string(),
+                "new_records":t.new_records.to_string(),
+                "historical_key_content_mismatch":t.historical_key_content_mismatch.to_string(),
+                "reused_records":t.reused_records.to_string(),
+                "missing_previous_records":t.missing_previous_records.to_string(),
+                "indeterminate":t.indeterminate,"unknown_reason":t.unknown_reason})
+        })
+        .collect();
+    json!({"schemaVersion":1,
+        "base_generation":c.namespace_generation.map(|r| r.value().to_string()),
+        "reporting_year":c.reporting_year.to_string(),
+        "reporting_month":c.reporting_month.to_string(),
+        "initial_baseline":c.initial_baseline,
+        "unreported_errors":c.unreported_errors.to_string(),"traces":traces})
 }
 
 /// Waits for the operator's decision, still honouring cancel and app close
@@ -671,9 +701,11 @@ fn execute(
     };
     let intent = &launch.intent;
     let registry = jobs::registry(intent)?;
-    let resolved = registry
-        .resolve_historical_snapshot(&intent.request.schema_key)
-        .map_err(|_| ErrorCode::TechnicalFailure)?;
+    let resolved = match launch.kind {
+        Kind::Snapshot => registry.resolve_historical_snapshot(&intent.request.schema_key),
+        Kind::CrossRun => registry.resolve_historical_validation(&intent.request.schema_key),
+    }
+    .map_err(|_| ErrorCode::TechnicalFailure)?;
     let (references, captured) = jobs::capturing(launch.references.clone());
     let validation =
         ValidationService::new(registry).with_reference_data(references, launch.policy);
@@ -689,14 +721,10 @@ fn execute(
     }
     let repository = &*launch.repository;
     let service = HistoricalValidationService::new(&validation, repository, repository.protector());
-    let request = HistoricalSnapshotValidationRequest {
-        validation: HistoricalValidationRequest {
-            validation: intent.request.clone(),
-            parameters: launch.parameters.clone(),
-            submission_id: launch.submission_id.clone(),
-        },
-        proceed_consent: launch.consent.clone(),
-        origins: launch.origins.clone(),
+    let request = HistoricalValidationRequest {
+        validation: intent.request.clone(),
+        parameters: launch.parameters.clone(),
+        submission_id: launch.submission_id.clone(),
     };
     let mut missing = Vec::new();
     let mut audit = AuditSpool::create(spool_root, "historical_preview")?;
@@ -708,19 +736,28 @@ fn execute(
         &captured,
         spool_root,
         |sink| {
-            service
-                .validate_snapshot_with_missing_origins(
-                    request,
+            match launch.kind {
+                // CAD: C1 origins and PROCEED consent (U-CAD-04).
+                Kind::Snapshot => service.validate_snapshot_with_missing_origins(
+                    HistoricalSnapshotValidationRequest {
+                        validation: request,
+                        proceed_consent: launch.consent.clone(),
+                        origins: launch.origins.clone(),
+                    },
                     sink,
                     &mut audit,
                     observer,
                     token,
                     &mut missing,
-                )
-                .map_err(|error| {
-                    cancelled = matches!(error, HistoricalValidationError::Cancelled);
-                    failed(run_reason(&error))
-                })
+                ),
+                // SIOC: the normative cross-run producer; no origin, no
+                // consent (every trace is required, U-NORM-04).
+                Kind::CrossRun => service.validate(request, sink, &mut audit, observer, token),
+            }
+            .map_err(|error| {
+                cancelled = matches!(error, HistoricalValidationError::Cancelled);
+                failed(run_reason(&error))
+            })
         },
         |outcome| match outcome {
             HistoricalValidationOutcome::Preview(preview) => preview.outcome(),

@@ -913,7 +913,8 @@ mod tests {
         assert_eq!(
             found,
             json!({"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":archive_ref,
-                "base_generation":null,"year":2026,"quarter":1},"rejection":null})
+                "kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},
+                "rejection":null})
         );
         assert!(
             !found
@@ -966,7 +967,7 @@ mod tests {
                 }
             )
             .unwrap(),
-            json!({"schemaVersion":1,"schema_ref":schema_ref,"parameters":null,"rejection":"not_historical"})
+            json!({"schemaVersion":1,"schema_ref":schema_ref,"kind":null,"parameters":null,"rejection":"not_historical"})
         );
         pre(
             &mut other,
@@ -2063,8 +2064,11 @@ impl Configuration {
         )
     }
 
-    /// Binds the run with the core preflight, asks PROCEED first when traces
-    /// are absent, then starts the worker on the single validation slot.
+    /// Binds the run with the core preflight, then starts the worker on the
+    /// single validation slot. A CAD snapshot run asks PROCEED first when
+    /// traces are absent (U-CAD-04); a SIOC cross-run run requires every
+    /// trace of its profile and has no consent or origin (U-NORM-04,
+    /// DEC-SIOC-SCOPE-01): an absent trace is `traces_required`.
     fn start_history_run(
         &mut self,
         request_id: &str,
@@ -2124,21 +2128,37 @@ impl Configuration {
             Err(reason) => return rejected(reason),
         };
         let scope = run::scope(&key, &bound.parameters);
-        let period = (bound.preflight.year, bound.preflight.quarter);
         absent.sort_by(|a, b| a.0.cmp(&b.0));
-        let origins = self.history_preflight.origins_slot();
-        let attestations = origins.attestations(&archive_ref, &scope);
-        let consent = origins.consent(&archive_ref, &scope);
-        // The core refuses absent traces without the exact consent; publish
-        // them first so the operator can give it (U-CAD-04), and run nothing.
-        if !absent.is_empty() && consent.as_ref().is_none_or(|c| c.traces() != absent) {
-            origins.publish(&archive_ref, &scope, period, Vec::new(), absent)?;
-            return rejected("consent_required");
-        }
-        // The consent covers exactly the absent traces; with none absent the
-        // core would refuse any consent (`invalid_binding`), so a PROCEED left
-        // by an earlier run of this scope does not travel with a complete one.
-        let consent = consent.filter(|_| !absent.is_empty());
+        let (period, attestations, consent) = match bound.period {
+            crate::history::preflight::Period::Quarter { year, quarter } => {
+                let period = (year, quarter);
+                let origins = self.history_preflight.origins_slot();
+                let attestations = origins.attestations(&archive_ref, &scope);
+                let consent = origins.consent(&archive_ref, &scope);
+                // The core refuses absent traces without the exact consent;
+                // publish them first so the operator can give it (U-CAD-04),
+                // and run nothing.
+                if !absent.is_empty() && consent.as_ref().is_none_or(|c| c.traces() != absent) {
+                    origins.publish(&archive_ref, &scope, period, Vec::new(), absent)?;
+                    return rejected("consent_required");
+                }
+                // The consent covers exactly the absent traces; with none
+                // absent the core would refuse any consent (`invalid_binding`),
+                // so a PROCEED left by an earlier run of this scope does not
+                // travel with a complete one.
+                (
+                    Some(period),
+                    attestations,
+                    consent.filter(|_| !absent.is_empty()),
+                )
+            }
+            // The core refuses a cross-run flow with a trace missing
+            // (`MissingRequiredTrace`); say so before reading any input.
+            crate::history::preflight::Period::Month { .. } if !absent.is_empty() => {
+                return rejected("traces_required");
+            }
+            crate::history::preflight::Period::Month { .. } => (None, Vec::new(), None),
+        };
         let intent = Arc::new(PreparedIntent {
             request: ValidationRequest {
                 schema_key: key,
@@ -2156,6 +2176,7 @@ impl Configuration {
             audit: self.bundle.audit().clone(),
         });
         let launch = run::Launch {
+            kind: bound.kind,
             intent: intent.clone(),
             repository: bound.repository,
             references: self.bundle.references(),

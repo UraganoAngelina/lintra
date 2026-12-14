@@ -145,7 +145,9 @@ const archiveRef = "c".repeat(32);
 const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: null, rejection: null };
 const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" } };
 const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
-const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, base_generation: null, year: 2026, quarter: 1 }, rejection: null };
+const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
+// U-NORM-04: a SIOC cross-run profile binds a reporting month, never a quarter.
+const monthly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run", quarter: null, month: 2 }, rejection: null };
 const values = [{ parameter_id: "sending_ulss", kind: "text", text: "501" }, { parameter_id: "year", kind: "integer", text: "2026" }];
 
 test("preflight requests carry no path and replies keep their exact shape", async () => {
@@ -158,15 +160,18 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
   assert.deepEqual(await historyArchiveChoose(), verified);
   mock({ ...keyState, rejection: "key_mismatch" }); assert.equal((await historyArchiveChoose()).rejection, "key_mismatch");
-  const declared = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }], rejection: null };
+  const declared = { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }], rejection: null };
   mock(declared, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
   assert.deepEqual(await historyNamespaceParameters("i_schema_0"), declared);
-  const plain = { schemaVersion: 1, schema_ref: "i_schema_0", parameters: null, rejection: "not_historical" };
+  const plain = { schemaVersion: 1, schema_ref: "i_schema_0", kind: null, parameters: null, rejection: "not_historical" };
   mock(plain); assert.deepEqual(await historyNamespaceParameters("i_schema_0"), plain);
+  const crossRun = { ...declared, kind: "cross_run" };
+  mock(crossRun); assert.deepEqual(await historyNamespaceParameters("i_schema_0"), crossRun);
   mock(found, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0", archive_ref: archiveRef, submission_id: "T1",
     values: [{ schemaVersion: 1, parameter_id: "sending_ulss", value: { schemaVersion: 1, kind: "text", text: "501" } },
       { schemaVersion: 1, parameter_id: "year", value: { schemaVersion: 1, kind: "integer", text: "2026" } }] }));
   assert.deepEqual(await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), found);
+  mock(monthly); assert.deepEqual(await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), monthly);
   const based = { ...found, preflight: { ...found.preflight, base_generation: "18446744073709551615" } };
   mock(based); assert.equal((await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)).preflight.base_generation, "18446744073709551615");
   mock({ schemaVersion: 1, preflight: null, rejection: "invalid_binding" });
@@ -189,15 +194,25 @@ test("preflight replies outside the contract are protocol errors", async () => {
     mock(bad); await rejects(historyArchiveChoose());
   }
   for (const bad of [
-    { schemaVersion: 1, schema_ref: "i_schema_1", parameters: [], rejection: null },
-    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [], rejection: "not_historical" },
-    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "number", namespace: false }], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_1", kind: "snapshot", parameters: [], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [], rejection: "not_historical" },
+    // The kind is the core's: one of two, absent exactly when not historical.
+    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "monthly", parameters: [], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: null, rejection: "not_historical" },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "number", namespace: false }], rejection: null },
     // The namespace flag is required and boolean (U-CAD-07).
-    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer" }], rejection: null },
-    { schemaVersion: 1, schema_ref: "i_schema_0", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: "no" }], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer" }], rejection: null },
+    { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: "no" }], rejection: null },
   ]) { mock(bad); await rejects(historyNamespaceParameters("i_schema_0")); }
   for (const bad of [
     { ...found, rejection: "invalid_binding" },
+    // Exactly one of quarter (snapshot) and month (cross-run).
+    { ...found, preflight: { ...found.preflight, month: 2 } },
+    { ...found, preflight: { ...found.preflight, quarter: null } },
+    { ...monthly, preflight: { ...monthly.preflight, quarter: 1 } },
+    { ...monthly, preflight: { ...monthly.preflight, month: null } },
+    { ...found, preflight: { ...found.preflight, kind: "monthly" } },
     { ...found, preflight: { ...found.preflight, archive_ref: "d".repeat(32) } },
     { ...found, preflight: { ...found.preflight, year: "2026" } },
     { ...found, preflight: { ...found.preflight, base_generation: 0 } },
@@ -376,7 +391,7 @@ const traceList = { schemaVersion: 1, schema_ref: "i_schema_0", rejection: null,
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "2" };
 const audit = { schemaVersion: 1, inserted: "1", updated: "0", disappeared: "0", reactivated: "0", unchanged: "0" };
 const facts = { schemaVersion: 1, approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false,
-  unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0",
+  unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0", cross_run: null,
   traces: [{ schemaVersion: 1, trace_id: "A", presence: "present", records: "1" }],
   candidate: { schemaVersion: 1, state: "validated", audit, origins: [] } };
 const awaiting = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "awaiting_decision", rejection: null, outcome: facts, decision: null, approval: null, terminal: null };
@@ -407,7 +422,7 @@ test("run requests name traces and values, never paths", async () => {
       values: values.map(v => ({ schemaVersion: 1, parameter_id: v.parameter_id, value: { schemaVersion: 1, kind: v.kind, text: v.text } })) }));
     assert.deepEqual((await historyRunStart("i_schema_0", archiveRef, "T1", values, policy)).run, run);
   }
-  for (const rejection of ["consent_required", "invalid_binding", "archive_busy"]) {
+  for (const rejection of ["consent_required", "traces_required", "invalid_binding", "archive_busy"]) {
     mock({ schemaVersion: 1, run: null, rejection });
     assert.equal((await historyRunStart("i_schema_0", archiveRef, "T1", values, "strict")).rejection, rejection);
   }
@@ -572,4 +587,26 @@ test("a lost approval reply and a republished candidate resynchronize from Rust"
   assert.deepEqual(await awaitedCandidate(again), fresh);
   assert.equal(await awaitedCandidate({ ...awaiting, phase: "running", outcome: null }), undefined);
   assert.deepEqual(sent, ["history_candidate_approve", "history_candidate_state", "history_candidate_state"]);
+});
+
+// U-NORM-04: the cross-run counts of a SIOC run, exactly as Rust reports them.
+const crossTrace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "1", new_records: "0",
+  historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
+const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "2", initial_baseline: false,
+  unreported_errors: "0", traces: [crossTrace, { ...crossTrace, trace_id: "2" }] };
+test("a cross-run outcome carries the core's counts and nothing else", async () => {
+  const sioc = { ...awaiting, outcome: { ...facts, cross_run: crossRun } };
+  mock(sioc); assert.deepEqual(await historyRunState(), sioc);
+  const unknown = { ...crossRun, traces: [{ ...crossTrace, indeterminate: true, unknown_reason: "missing_initial_baseline", baseline_revision: null }] };
+  mock({ ...awaiting, outcome: { ...facts, cross_run: unknown } });
+  assert.equal((await historyRunState()).outcome.cross_run.traces[0].unknown_reason, "missing_initial_baseline");
+  for (const bad of [
+    { ...crossRun, traces: [{ ...crossTrace, new_records: 1 }] },          // counts are decimal text
+    { ...crossRun, traces: [crossTrace, crossTrace] },                      // each trace once
+    { ...crossRun, traces: [{ ...crossTrace, record_key: "x" }] },          // never a key
+    { ...crossRun, initial_baseline: "no" },
+    { ...crossRun, reporting_month: 2 },
+  ]) { mock({ ...awaiting, outcome: { ...facts, cross_run: bad } }); await rejects(historyRunState()); }
+  const { cross_run: _, ...withoutCrossRun } = facts;
+  mock({ ...awaiting, outcome: withoutCrossRun }); await rejects(historyRunState());
 });
