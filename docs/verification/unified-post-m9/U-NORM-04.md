@@ -167,4 +167,5 @@ Log in `target/codex-review-evidence/U-NORM-04-r1/` del checkout principale.
 | desktop `cargo test --locked --release --features tauri/custom-protocol` | PASS, 168 / 0 / 7 |
 | `npm run lint`, `npm run build`, `npm test` | PASS; 258 test, 0 falliti |
 | core (fmt, clippy, test workspace) | NOT_RUN: nessun file del core toccato dal rework |
-| CI remota sul commit del rework | NOT_RUN: richiede push autorizzato |
+| CI remota Desktop adapter su `72656c6` | PASS: run 49506420286 (`workflow_dispatch`, `installer=false`, push autorizzato dall'autore il 15/12), Windows e Linux success; Node 258/258 su entrambi, desktop Rust Linux 168/0/7 e Windows 165/0/6; i test nuovi presenti e PASS su entrambi; installer NSIS skipped, non PASS |
+| CI remota core su `72656c6` | NOT_RUN: core invariato dal rework, vale CI 49358760123 su `7624533` (review round 2, R2-01) |
