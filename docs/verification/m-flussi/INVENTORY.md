@@ -79,7 +79,11 @@ storico CAD/SIOC è nella sezione «Storico».
 Sintassi presa da `target/debug/lintra --help`. Il binario dichiara
 `0.1.1-rc.3 (commit 63af84da…)`; fra `63af84d` e questo branch cambiano solo
 documenti. Gli help completi sono in `evidence/f0-help-*.out`, uno per
-comando (exit 0).
+comando, con il comando e l'exit code reale in coda (tutti exit 0). Nella
+prima acquisizione del rework i tre help di `schema` erano falliti: la shell
+passava `schema list` come un argomento solo, quindi «unrecognized
+subcommand», exit 1. Codex l'ha segnalato nel round 2. Li ho riacquisiti
+con gli argomenti separati.
 
 ```
 lintra validate      --flow <flow> --schema-version <v> --summary <path> --encoding utf8
@@ -131,7 +135,12 @@ oggi `=0.39.0` in `Cargo.toml:60`).
 
 Fonti:
 - P8-04: «Test locali», cioè lo script di replica locale; i comandi sono
-  trascritti qui sotto con i percorsi relativi al repository. Inoltre «Cosa
+  trascritti qui sotto. La colonna «Cartella» dice da dove lanciarli: la
+radice del repository o `apps/lintra-desktop`, come fa lo script.
+Lo script lancia P804-09 e P804-10 da `apps/lintra-desktop`
+(`tests/native_smoke.py`, `../../scripts/supply_chain.py`). Qui stanno dalla
+radice, con lo stesso risultato: `supply_chain.py` ricava la radice da
+`__file__` (riga 47) e `native_smoke.py` riceve l'eseguibile come argomento. Inoltre «Cosa
   cambia», «CI remota» e «Windows 11».
 - P8-07: «Cosa è cambiato», «Comandi ed esiti» e «Rework 1».
 
@@ -142,27 +151,27 @@ Tipi di controllo:
   account standard, avviato da un task pianificato. Il login e la
   preparazione della VM sono manuali, le asserzioni sono dello script.
 
-| ID | Controllo | Comando (dalla fonte) | Tipo |
-| --- | --- | --- | --- |
-| P804-01 | Lint frontend | `cd apps/lintra-desktop && npm run lint` | Locale |
-| P804-02 | Test frontend, compreso `tests/assets.test.mjs` (hash e misure delle icone) | `npm test` | Locale |
-| P804-03 | Build frontend | `npm run build` | Locale |
-| P804-04 | Formato dell'adapter | `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` | Locale |
-| P804-05 | Test dell'adapter | `cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
-| P804-06 | Clippy dell'adapter | `cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -- -D warnings` | Locale |
-| P804-07 | Build dell'adapter | `cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
-| P804-08 | Politica dell'artefatto | `cargo xtask verify-artifact --product desktop --target x86_64-unknown-linux-gnu --artifact <exe>` | Locale |
-| P804-09 | Smoke nativo | `python3 apps/lintra-desktop/tests/native_smoke.py <exe>` | Locale |
-| P804-10 | Supply chain | `python3 scripts/supply_chain.py check` | Locale |
-| P804-11 | Test degli script | `python3 -B -m unittest discover -s scripts/tests` | Locale |
-| P804-12 | Spazi e fine riga | `git diff --check` | Locale |
-| P804-13 | Dati per account in `%LOCALAPPDATA%\Lintra` (test Rust `windows_account_data_stays_under_local_app_data_lintra`, solo Windows) | job Windows MSVC di `desktop.yml` | CI |
-| P804-14 | Installer NSIS e installer di prova; `tests/windows_installer_receipt.ps1` li apre con 7-Zip senza eseguirli. Fallisce se non trova un solo `lintra-desktop.exe` e un solo redistributable WebView2 firmato `Valid` da Microsoft; poi scrive la ricevuta | `desktop.yml` con `installer: true`, che chiama `desktop-installer.yml` | CI |
-| P804-15 | Banco Windows 11 (`tests/windows_installer_probe.ps1`): installazione `/S` offline, due account, aggiornamento, disinstallazione, reinstallazione, dati conservati, isolamento | task Interactive e Limited per account; installazione dell'amministratore via SSH | VM |
-| P807-01 | Self-test dell'harness di estrazione | `python3 apps/lintra-desktop/tests/extracted_smoke.py --self-test` | Locale (e in CI tramite `scripts/tests/test_extracted_smoke.py`) |
-| P807-02 | Estrazione Linux dello zip di Actions: digest verificato prima di estrarre, cartella con spazi e lettere accentate, inventario, `SHA256SUMS`, `BUILD.json`, smoke, byte alterato rifiutato, WebKit mancante | `python3 apps/lintra-desktop/tests/extracted_smoke.py <zip linux> sha256:<digest Actions> <out.json>` | Locale, sullo zip della CI |
-| P807-03 | Test degli script, compreso il self-test sopra | `python3 -B -m unittest discover -s scripts/tests` | Locale e CI (Linux e Windows) |
-| P807-04 | Estrazione Windows dello zip di Actions, con gli stessi controlli. La negativa punta `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` a una cartella vuota: il dialogo d'errore compare entro 30 s, l'app esce con codice diverso da zero, senza `READY` né nuovi processi EdgeUpdate. Prove del rework: digest sbagliato rifiutato prima di estrarre, e `-InjectDialogFailure` senza processi né cartelle lasciati | `powershell -File apps/lintra-desktop/tests/extracted_smoke.ps1 -Zip <zip windows> -ExpectedSha256 sha256:<digest> -Output <out.json>` (più `-InjectDialogFailure` e un digest tutto zero) da un task `/IT` | VM |
+| ID | Controllo | Cartella | Comando (dalla fonte) | Tipo |
+| --- | --- | --- | --- | --- |
+| P804-01 | Lint frontend | `apps/lintra-desktop` | `npm run lint` | Locale |
+| P804-02 | Test frontend, compreso `tests/assets.test.mjs` (hash e misure delle icone) | `apps/lintra-desktop` | `npm test` | Locale |
+| P804-03 | Build frontend | `apps/lintra-desktop` | `npm run build` | Locale |
+| P804-04 | Formato dell'adapter | `apps/lintra-desktop` | `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` | Locale |
+| P804-05 | Test dell'adapter | `apps/lintra-desktop` | `cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
+| P804-06 | Clippy dell'adapter | `apps/lintra-desktop` | `cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -- -D warnings` | Locale |
+| P804-07 | Build dell'adapter | `apps/lintra-desktop` | `cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
+| P804-08 | Politica dell'artefatto | radice | `cargo xtask verify-artifact --product desktop --target x86_64-unknown-linux-gnu --artifact <exe>` | Locale |
+| P804-09 | Smoke nativo | radice | `python3 apps/lintra-desktop/tests/native_smoke.py <exe>` | Locale |
+| P804-10 | Supply chain | radice | `python3 scripts/supply_chain.py check` | Locale |
+| P804-11 | Test degli script | radice | `python3 -B -m unittest discover -s scripts/tests` | Locale |
+| P804-12 | Spazi e fine riga | radice | `git diff --check` | Locale |
+| P804-13 | Dati per account in `%LOCALAPPDATA%\Lintra`: test Rust `windows_account_data_stays_under_local_app_data_lintra` (`main.rs:246`, modulo `#[cfg(test)]`). Compila e gira anche su Linux, dove prova solo la composizione dei percorsi, non il filesystem Windows. Su Windows gira nel job MSVC | radice | `cargo test` dell'adapter (P804-05) e job Windows MSVC di `desktop.yml` | Locale (percorsi) e CI (Windows) |
+| P804-14 | Installer NSIS e installer di prova; `tests/windows_installer_receipt.ps1` li apre con 7-Zip senza eseguirli. Fallisce se non trova un solo `lintra-desktop.exe` e un solo redistributable WebView2 firmato `Valid` da Microsoft; poi scrive la ricevuta | — | `desktop.yml` con `installer: true`, che chiama `desktop-installer.yml` | CI |
+| P804-15 | Banco Windows 11 (`tests/windows_installer_probe.ps1`): installazione `/S` offline, due account, aggiornamento, disinstallazione, reinstallazione, dati conservati, isolamento | — | task Interactive e Limited per account; installazione dell'amministratore via SSH | VM |
+| P807-01 | Self-test dell'harness di estrazione | radice | `python3 apps/lintra-desktop/tests/extracted_smoke.py --self-test` | Locale (e in CI tramite `scripts/tests/test_extracted_smoke.py`) |
+| P807-02 | Estrazione Linux dello zip di Actions: digest verificato prima di estrarre, cartella con spazi e lettere accentate, inventario, `SHA256SUMS`, `BUILD.json`, smoke, byte alterato rifiutato, WebKit mancante | radice | `python3 apps/lintra-desktop/tests/extracted_smoke.py <zip linux> sha256:<digest Actions> <out.json>` | Locale, sullo zip della CI |
+| P807-03 | Test degli script, compreso il self-test sopra | radice | `python3 -B -m unittest discover -s scripts/tests` | Locale e CI (Linux e Windows) |
+| P807-04 | Estrazione Windows dello zip di Actions, con gli stessi controlli. La negativa punta `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` a una cartella vuota: il dialogo d'errore compare entro 30 s, l'app esce con codice diverso da zero, senza `READY` né nuovi processi EdgeUpdate. Prove del rework: digest sbagliato rifiutato prima di estrarre, e `-InjectDialogFailure` senza processi né cartelle lasciati | — | `powershell -File apps/lintra-desktop/tests/extracted_smoke.ps1 -Zip <zip windows> -ExpectedSha256 sha256:<digest> -Output <out.json>` (più `-InjectDialogFailure` e un digest tutto zero) da un task `/IT` | VM |
 
 **Cosa attesta cosa in R2.**
 - **R2.1 (ASSUNTO, `843e7f7`):** copre solo la prova dell'autore

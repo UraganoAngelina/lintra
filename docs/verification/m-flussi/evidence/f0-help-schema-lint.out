@@ -1,7 +1,12 @@
 $ lintra schema lint --help
-error: unrecognized subcommand 'schema lint'
+Verifica lo schema con il compiler attualmente supportato
 
-Usage: lintra <COMMAND>
+Usage: lintra schema lint --flow <flow> --schema-version <schema-version> --schema-dir <schema-dir> --encoding <encoding>
 
-For more information, try '--help'.
-exit=1
+Options:
+      --flow <flow>                      
+      --schema-version <schema-version>  
+      --schema-dir <schema-dir>          
+      --encoding <encoding>              [possible values: utf8]
+  -h, --help                             Print help
+exit=0

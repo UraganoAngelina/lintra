@@ -1,7 +1,13 @@
 $ lintra schema import --help
-error: unrecognized subcommand 'schema import'
+Importa un draft XLSX con blueprint e profilo revisionati
 
-Usage: lintra <COMMAND>
+Usage: lintra schema import [OPTIONS] --input <input> --blueprint <blueprint> --profile <profile> --output <output>
 
-For more information, try '--help'.
-exit=1
+Options:
+      --input <input>                
+      --blueprint <blueprint>        
+      --profile <profile>            
+      --output <output>              
+      --type-aliases <type-aliases>  
+  -h, --help                         Print help
+exit=0

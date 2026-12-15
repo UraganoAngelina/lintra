@@ -1,7 +1,9 @@
 $ lintra schema list --help
-error: unrecognized subcommand 'schema list'
+Elenca schemi acquisibili, senza certificarli
 
-Usage: lintra <COMMAND>
+Usage: lintra schema list --schema-dir <schema-dir>
 
-For more information, try '--help'.
-exit=1
+Options:
+      --schema-dir <schema-dir>  
+  -h, --help                     Print help
+exit=0
