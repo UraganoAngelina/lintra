@@ -66,7 +66,7 @@ function Capabilities({ capabilities }: { capabilities: Capability[] | null }) {
   return <section className="about-block" aria-labelledby="about-capabilities">
     <h2 id="about-capabilities">Funzioni e limiti</h2>
     {capabilities === null ? <p>Non ancora disponibile.</p> : <>
-      <p>Funzioni dello storico in questa versione e limiti ancora aperti, come li dichiara il servizio.</p>
+      <p>Funzioni di questa versione e limiti ancora aperti, come li dichiara il servizio.</p>
       <ul className="capabilities">
         {capabilities.map(capability => <li key={capability.id}>
           <h3>{capability.function}</h3>

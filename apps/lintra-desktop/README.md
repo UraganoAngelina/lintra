@@ -60,8 +60,8 @@ L'unico comando `lintra_ipc` riceve e restituisce byte raw UTF-8: envelope e DTO
 v1, massimo 1 MiB completo e profondità 32. La capability vale soltanto per la
 finestra locale `main`, con ricontrollo Rust dell'origine. `app_info` porta
 anche `capabilities`, la disclosure fissa di `src-tauri/src/disclosure.rs`
-(U-CAD-09): per ogni funzione dello storico dice se questa versione la offre e
-quali limiti restano aperti. Informazioni la mostra in «Funzioni e limiti»; il
+(U-CAD-09; dal U-REL-01 tutte le funzioni della release interna): per ogni
+funzione dice se questa versione la offre e quali limiti restano aperti. Informazioni la mostra in «Funzioni e limiti»; il
 renderer non decide nulla. `app_info.account_data` dice se la radice dati per
 account è pronta (`ready`) o perché no (`unsafe`, `filesystem`,
 `unavailable`; U-OPS-03): Analisi e Storico mostrano un avviso e Rust non avvia

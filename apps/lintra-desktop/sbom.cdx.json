@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "lintra-desktop",
       "name": "lintra-desktop",
-      "version": "0.1.1-rc.5"
+      "version": "0.2.0"
     },
     "properties": [
       {
@@ -16,11 +16,11 @@
       },
       {
         "name": "lintra:cargo-lock-sha256",
-        "value": "b2f09316b31e991d75fcd7250f99c0babb40b3235b35a0564cad4fc4bbc4ff68"
+        "value": "919d5155d17ae250b45a82232d4cc8a0be305fb14abde8cbbf2026ca116f9769"
       },
       {
         "name": "lintra:npm-lock-sha256",
-        "value": "38b38ef89f66326fdf472ea36c99cdb235df4798a822aab7cc1d540102636466"
+        "value": "bfaab6895a28f605bb617bb8e7107a98388dbe2cc997d2333e8129f78724f7c8"
       },
       {
         "name": "lintra:targets",
@@ -4704,11 +4704,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/lintra-desktop@0.1.1-rc.5",
+      "bom-ref": "pkg:cargo/lintra-desktop@0.2.0",
       "name": "lintra-desktop",
-      "version": "0.1.1-rc.5",
+      "version": "0.2.0",
       "scope": "required",
-      "purl": "pkg:cargo/lintra-desktop@0.1.1-rc.5",
+      "purl": "pkg:cargo/lintra-desktop@0.2.0",
       "properties": [
         {
           "name": "lintra:linked",

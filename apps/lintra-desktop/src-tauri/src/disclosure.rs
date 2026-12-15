@@ -1,10 +1,13 @@
-//! Capability disclosure of this build (U-CAD-09, gate G-CADUI3).
+//! Capability disclosure of this build (U-CAD-09, gate G-CADUI3; the whole
+//! internal release since U-REL-01).
 //!
-//! Informazioni shows, for every historical function, whether this build
-//! offers it and the limits the verification left open. The statements are
+//! Informazioni shows, for every function of the internal release, whether
+//! this build offers it and the limits the verification left open. The statements are
 //! fixed here, in the backend, so the renderer only displays them: it never
 //! decides what is available (DEC-MIG-07, `MIGRATION_SCOPE_PARITY.md`). Each
-//! limit is taken from a verification dossier (U-CAD-03…08, G-CADUI3.md,
+//! limit is taken from a verification dossier (T-MIG-P9-01 and T-MIG-P9-08
+//! for validation, U-OPS-04 for the export destinations, U-OPS-06 and
+//! U-OPS-08 for backup and restore, U-CAD-03…08, G-CADUI3.md,
 //! U-OPS-03 for the per-account folder, U-NORM-04 and DEC-SIOC-SCOPE-01 for
 //! the SIOC monthly run);
 //! changing a qualification means changing this table and its gate document
@@ -48,8 +51,45 @@ struct Capability {
 // Limits shared by more than one function.
 const CAD83: &str = "Il profilo CAD83 è un candidato di runtime, non un profilo FROZEN, e arriva solo da un bundle esterno con i suoi dataset di riferimento.";
 const SYNTHETIC: &str = "Provato solo con dati sintetici: nessuna certificazione normativa.";
+// U-OPS-06 and U-OPS-08: both run in the IPC command (`shortcut:` there).
+const BLOCKS_WINDOW: &str = "La finestra resta ferma finché la copia non è verificata: con un archivio molto grande può volerci del tempo.";
+const NO_ROTATION: &str =
+    "Backup e ripristini non vengono mai ruotati né cancellati dall'app: si gestiscono a mano.";
+const WINDOWS_CI_ONLY: &str =
+    "Su Windows è provato dalla CI su Windows Server, non a mano su Windows 11.";
 
 const CAPABILITIES: &[Capability] = &[
+    Capability {
+        id: "validation_local_only",
+        function: "Validazione di un singolo tracciato (LocalOnly)",
+        readiness: Readiness::Available,
+        limits: &[
+            "Esegue solo i controlli del singolo tracciato: non dichiara la conformità dell'intero invio né i controlli fra tracciati.",
+            SYNTHETIC,
+            "Una sola validazione alla volta: la successiva parte quando la precedente è finita e letta.",
+        ],
+    },
+    Capability {
+        id: "validation_full",
+        function: "Validazione di un invio con più tracciati (Full)",
+        readiness: Readiness::Available,
+        limits: &[
+            "Ogni tracciato si sceglie a mano: l'app non lo deduce dal nome del file.",
+            SYNTHETIC,
+            // T-MIG-P7-09 (VM, 14/14) and T-MIG-P9-08 (not retried on the signed SHA).
+            "Su Windows 11 è stata provata in una macchina virtuale con una versione precedente; questa versione solo dalla CI su Windows Server.",
+        ],
+    },
+    Capability {
+        id: "report_export",
+        function: "Esportazione dei report in JSONL, CSV o XLSX",
+        readiness: Readiness::Available,
+        limits: &[
+            "Una cartella di rete o non riconosciuta chiede il consenso esplicito; sovrascrivere un file chiede una conferma a parte.",
+            "Ogni file esportato è pubblicato da solo: più file della stessa esportazione non sono scritti in un'unica operazione.",
+            "Le cartelle di rete sono state provate solo nella CI Windows (condivisione SMB e unità mappata), non su una rete aziendale.",
+        ],
+    },
     Capability {
         id: "history_archive",
         function: "Archivio, chiave e linea dello storico",
@@ -95,6 +135,30 @@ const CAPABILITIES: &[Capability] = &[
             "Il confronto vede solo gli invii approvati nell'archivio scelto.",
             "Nessuna prova di carico con volumi SIOC reali.",
             "Distribuibile ai colleghi solo dopo il gate di rilascio G-REL.",
+        ],
+    },
+    Capability {
+        id: "archive_backup",
+        function: "Backup verificato di un archivio storico",
+        readiness: Readiness::Available,
+        limits: &[
+            "Il backup va nella cartella backups dei dati dell'account e viene riaperto e confrontato prima di dirlo riuscito.",
+            BLOCKS_WINDOW,
+            NO_ROTATION,
+            WINDOWS_CI_ONLY,
+        ],
+    },
+    Capability {
+        id: "archive_restore",
+        function: "Ripristino di un backup in un archivio nuovo",
+        readiness: Readiness::Available,
+        limits: &[
+            "Il ripristino non tocca né il backup né l'archivio attivo: crea un archivio nuovo, e l'operatore sceglie quale usare.",
+            "Non controlla che il backup sia recente: la data è nel nome della cartella e i conteggi si vedono a fine ripristino.",
+            "Un backup con un journal da recuperare non si ripristina: aprirne prima una copia con l'app e rifare il backup.",
+            BLOCKS_WINDOW,
+            NO_ROTATION,
+            WINDOWS_CI_ONLY,
         ],
     },
 ];
@@ -178,10 +242,50 @@ mod tests {
         assert!(sioc_limits.contains("4.1 e 4.2") && sioc_limits.contains("G-REL"));
         // Every historical function the GUI offers carries the CAD83 status
         // or the synthetic-data limit, where it applies.
-        for id in ["history_run", "history_read", "sioc_cross_run"] {
+        for id in [
+            "validation_local_only",
+            "validation_full",
+            "history_run",
+            "history_read",
+            "sioc_cross_run",
+        ] {
             let entry = CAPABILITIES.iter().find(|entry| entry.id == id);
             assert!(
                 entry.is_some_and(|entry| entry.limits.contains(&SYNTHETIC)),
+                "{id}"
+            );
+        }
+    }
+
+    /// U-REL-01: the internal release discloses every function it offers,
+    /// each one available, and the Windows 11 hand tests it lacks.
+    #[test]
+    fn the_internal_release_discloses_every_function_it_offers() {
+        let ids: Vec<_> = CAPABILITIES.iter().map(|entry| entry.id).collect();
+        assert_eq!(
+            ids,
+            [
+                "validation_local_only",
+                "validation_full",
+                "report_export",
+                "history_archive",
+                "history_origins",
+                "history_run",
+                "history_read",
+                "sioc_cross_run",
+                "archive_backup",
+                "archive_restore",
+            ]
+        );
+        assert!(
+            CAPABILITIES
+                .iter()
+                .all(|entry| entry.readiness == Readiness::Available)
+        );
+        for id in ["archive_backup", "archive_restore"] {
+            let entry = CAPABILITIES.iter().find(|entry| entry.id == id);
+            assert!(
+                entry.is_some_and(|entry| entry.limits.contains(&WINDOWS_CI_ONLY)),
                 "{id}"
             );
         }

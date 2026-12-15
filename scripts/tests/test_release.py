@@ -65,6 +65,23 @@ class ReleaseTests(unittest.TestCase):
             for package in packages:
                 self.assertEqual(package["version"], VERSION, filename)
 
+    def test_desktop_version_is_one_across_manifests_locks_sbom_and_installer(self):
+        """U-REL-01: the app version an operator sees is the one of every file that ships it."""
+        app = r.ROOT / "apps/lintra-desktop"
+        version = json.loads((app / "package.json").read_text())["version"]
+        lock = json.loads((app / "package-lock.json").read_text())
+        cargo = r.tomllib.loads((app / "src-tauri/Cargo.toml").read_text())["package"]["version"]
+        cargo_lock = [p["version"] for p in r.tomllib.loads((app / "src-tauri/Cargo.lock").read_text())["package"]
+                      if p["name"] == "lintra-desktop"]
+        tauri = json.loads((app / "src-tauri/tauri.conf.json").read_text())["version"]
+        sbom = json.loads((app / "sbom.cdx.json").read_text())
+        desktop = [c for c in sbom["components"] if c.get("purl", "").startswith("pkg:cargo/lintra-desktop@")]
+        workflow = (r.ROOT / ".github/workflows/desktop-installer.yml").read_text()
+        self.assertEqual([lock["version"], lock["packages"][""]["version"], cargo, *cargo_lock, tauri,
+                          sbom["metadata"]["component"]["version"], *[c["version"] for c in desktop]],
+                         [version] * 7)
+        self.assertEqual(workflow.count(f"Lintra_{version}_x64-setup.exe"), 2)
+
     def test_removed_slint_product_is_rejected(self):
         for target in r.TARGETS:
             self.assertEqual(r.product_files("cli", target), r.TARGETS[target])
