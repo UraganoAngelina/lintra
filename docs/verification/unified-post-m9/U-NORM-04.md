@@ -1,9 +1,12 @@
 # U-NORM-04 — Golden cross-run e flusso SIOC operativo
 
-Stato: **in review Codex**, non DONE. Ripresa il 14 dicembre 2026 sul branch
-`work/U-NORM-04` da `integration` cb14b7c, dopo G-MIG-4 come previsto.
-Prima fase (11 novembre 2026): backend qualificato a cb70bee, CI 42990775714
-success 7 job. G-SIOC1 resta da chiudere con review e integrazione.
+Stato: **DONE** (15 dicembre 2026). Review Codex round 4 APPROVED su
+`d0b162f` (codice `c8392c5`); integrazione autorizzata dall'autore:
+fast-forward di `integration` da cb14b7c a d0b162f, nessun push di
+`integration`. **G-SIOC1 PASS con limiti** per decisione dell'autore: dati sintetici; nessun volume SIOC rappresentativo né misura di prestazioni; confronto solo con l'archivio scelto; 4.1/4.2 fuori dal flusso operativo (li invia solo Azienda Zero), logica nel profilo padre cross-run.1; join storico 4.2→4.1 non risolto; nessuna qualifica Windows 11 né dell'installer; distribuzione subordinata a G-REL.
+Ripresa il 14 dicembre 2026 sul branch `work/U-NORM-04` da `integration`
+cb14b7c, dopo G-MIG-4 come previsto. Prima fase (11 novembre 2026): backend
+qualificato a cb70bee, CI 42990775714 success 7 job.
 
 ## Prove già realizzate e qualificate
 
@@ -106,8 +109,10 @@ riporta. Approvazione, gate e budget sono gli stessi del CAD.
   (`tests/cross_run_validation.rs`), non dall'operatore.
 - **Node locale** v26.14.0 contro il pin 26.13.0: `npm ci
   --engine-strict=false`, lockfile invariato. La CI usa il pin.
-- **Windows** NOT_RUN in locale; **CI remota** NOT_RUN senza autorizzazione
-  al push.
+- **Windows** NOT_RUN in locale. **CI remota**: core 49358760123 su
+  `7624533` (core invariato dopo), Desktop adapter 49513645618 su `c8392c5`
+  (Windows e Linux; installer NSIS skipped). La CI Windows Server non è una
+  qualifica Windows 11.
 
 ## Prove locali (Linux, 14 dicembre 2026)
 

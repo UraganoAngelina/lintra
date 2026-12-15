@@ -1,13 +1,13 @@
 # Stato unificato post-M9
 
-Aggiornato: 2026-11-20, Europe/Rome. Un agente; task tracciate singolarmente,
+Aggiornato: 2026-12-15, Europe/Rome. Un agente; task tracciate singolarmente,
 sviluppo sequenziale per blocchi coerenti secondo AGENTS.md.
 Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md),
 [master v1.0](docs/unified-post-m9/MASTER_PLAN_UNIFICATO.md) e
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **125/128 DONE;3 rimanenti** (3U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **126/128 DONE;2 rimanenti** (2U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -29,7 +29,8 @@ G-OPS1 PASS con limiti: [U-OPS-03](docs/verification/unified-post-m9/U-OPS-03.md
 G-OPS2 PASS con limiti per decisione dell'autore del 14/12: [U-OPS-06](docs/verification/unified-post-m9/U-OPS-06.md) (backup) e [U-OPS-08](docs/verification/unified-post-m9/U-OPS-08.md) (restore isolato), U-OPS-01…08 DONE; nessuna prova backup/restore sulla VM Windows 11 né su dati reali.
 G-PERF PASS per decisione dell'autore del 14/12: [U-PERF-01](docs/verification/unified-post-m9/U-PERF-01.md) e [U-PERF-02](docs/verification/unified-post-m9/U-PERF-02.md), CI49315314237 e desktop49315323509 su 889b98c; review Codex round 3 APPROVED. Limiti: Windows solo nella VM (n=1), nessun Windows 11 fisico, SIOC non misurato; non fissa soglie né autorizza ottimizzazioni.
 G-REAL per decisione dell'autore del 14/12: modello disponibile, PASS documentale ([checklist](docs/REAL_DATA_CHECKLIST.md) e oracolo di [U-OPS-09](docs/verification/unified-post-m9/U-OPS-09.md), review Codex round 2 APPROVED su 949e35e); non applicabile con dati sintetici; per un uso reale specifico è soddisfatto solo con la checklist chiusa e le condizioni verificate come attuate, mai attestato dal progetto. Nessuna checklist compilata nel repository.
-G-OPS0, G-SIOC1 e G-REL:
+G-SIOC1 PASS con limiti per decisione dell'autore del 15/12: [U-NORM-04](docs/verification/unified-post-m9/U-NORM-04.md), CI49358760123 su 7624533 (core) e desktop49513645618 su c8392c5; review Codex round 4 APPROVED su d0b162f. Limiti: dati sintetici; nessun volume SIOC rappresentativo né misura di prestazioni; confronto solo con l'archivio scelto; 4.1/4.2 fuori dal flusso operativo (li invia solo Azienda Zero), logica nel profilo padre cross-run.1; join storico 4.2→4.1 non risolto; nessuna qualifica Windows 11 né dell'installer; distribuzione subordinata a G-REL.
+G-OPS0 e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
 G-REAL riguarda autorizzazioni effettive per specifici dati, non presunte.
@@ -57,9 +58,9 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-OPS-09 | U-OPS-03, U-OPS-04, U-OPS-05, U-OPS-07, U-OPS-08 | DONE | [Checklist dati reali e oracolo](docs/verification/unified-post-m9/U-OPS-09.md) | 2944867, 949e35e; solo documentazione e oracolo (5/5 controlli, 5/5 mutazioni); prodotto invariato da 889b98c, CI non rieseguita; review Codex round 1 CHANGES (R1, R2 MAJOR; R3 MINOR), round 2 APPROVED | Acceptance PASS; G-REAL PASS documentale, non applicabile ai sintetici, con dati reali solo a checklist chiusa |
 | U-NORM-01 | U-GOV-03 | DONE | [PK e deferred inventariati](docs/verification/unified-post-m9/U-NORM-01.md) | 10dc66b;1 oracle pass;5 tuple identiche .1/.2/FROZEN/component;83+70+3 deferred | G-SIOC0/1 NOT_VERIFIED; D11 enforcement resta richiesto |
 | U-NORM-02 | U-NORM-01 | DONE | [Freeze dataset D12](docs/verification/unified-post-m9/U-NORM-02.md) | Otto fonti con hash/versioni;12 assenze SIOC dichiarate definitive; nessun sourcing o delta runtime | Acceptance inventario PASS; G-SIOC0/1 NOT_VERIFIED |
-| U-NORM-03 | U-NORM-01, U-NORM-02, U-NORM-05 | DONE | [Servizio normativo e profilo](docs/verification/unified-post-m9/U-NORM-03.md) | cb70bee;1096 pass/7 ignored;CI42990775714 success,21 oracle3 volte per OS | Acceptance backend PASS; G-SIOC1 aggregato attende04 e bridge usabile |
-| U-NORM-04 | U-NORM-03 | WAITING_INTEGRATION | [Oracle nativi e residuo UI](docs/verification/unified-post-m9/U-NORM-04.md) | cb70bee;21 oracle3 volte/OS,JSONL canonico; frontend/contesto amministrativo ancora da collegare | G-SIOC1 NOT_VERIFIED; riprendere dopo G-MIG-4 |
-| U-NORM-05 | U-NORM-01 | DONE | [Addendum autore e oracle](docs/verification/unified-post-m9/U-NORM-05.md) | DEC-SIOC-HIST-02-A01; fonte C20/C18 e PK4.19.1 confermata; check piano locale | G-SIOC0 documentale PASS; G-SIOC1 NOT_VERIFIED |
+| U-NORM-03 | U-NORM-01, U-NORM-02, U-NORM-05 | DONE | [Servizio normativo e profilo](docs/verification/unified-post-m9/U-NORM-03.md) | cb70bee;1096 pass/7 ignored;CI42990775714 success,21 oracle3 volte per OS | Acceptance backend PASS; G-SIOC1 PASS con limiti alla chiusura di U-NORM-04 |
+| U-NORM-04 | U-NORM-03 | DONE | [Golden cross-run e flusso SIOC operativo](docs/verification/unified-post-m9/U-NORM-04.md) | profilo operativo SIOC tracciati 1–3 (DEC-SIOC-SCOPE-01), preflight e budget cross-run, run e consultazione SIOC nel desktop, PK ripetuta in seconda passata; c8392c5+d0b162f; CI49358760123 (core, 7624533) e desktop49513645618 (c8392c5) success; review Codex round 4 APPROVED | G-SIOC1 PASS con limiti (dati sintetici, 4.1/4.2 fuori dal flusso, join 4.2→4.1 aperto, nessun Windows 11/installer); G-REL aperto |
+| U-NORM-05 | U-NORM-01 | DONE | [Addendum autore e oracle](docs/verification/unified-post-m9/U-NORM-05.md) | DEC-SIOC-HIST-02-A01; fonte C20/C18 e PK4.19.1 confermata; check piano locale | G-SIOC0 documentale PASS; G-SIOC1 PASS con limiti alla chiusura di U-NORM-04 |
 | U-UI-01 | U-GOV-04 | DONE | [Ponte 89 MIG/post-audit](docs/verification/unified-post-m9/U-UI-01.md) | Overlay master §6, sorgenti76fa08a distinti dalla HEAD/CI; controlli grafo/documenti | Acceptance ponte PASS; G-MIG-0 PASS governance |
 | U-UI-02 | T-MIG-P9-07 | DONE | [Scorecard e handoff CAD](docs/verification/unified-post-m9/U-UI-02.md) | scorecard delle 16 righe di parità su 39c1ffa (LocalOnly P9-01, Full P9-08/P9-06, installer rc.5 offline in Windows 11); handoff a CAD da validate_snapshot (nessuna operazione storica nell'IPC); oracle scorecard_oracle.py, 7 controlli; solo documentazione; f08323b; review Codex round 2 APPROVED | Acceptance PASS; non collega-ready: G-CADUI0..3, G-SIOC1, G-OPS, G-REL aperti |
 | U-CAD-01 | U-UI-02, U-OPS-02 | DONE | [Scope storico Tauri](docs/verification/unified-post-m9/U-CAD-01.md) | analisi, nessun file di prodotto; producer validate_snapshot, funzioni library con replay ed esito incerto, permessi invariati; sonda compilata con le feature dell'app, oracle 5/5, 36 citazioni; 3 test del core PASS; 84bd4d7, b02ea6c; review Codex round 2 APPROVED; CI NOT_RUN | Acceptance PASS; G-CADUI0 PASS documentale di scope |
@@ -167,7 +168,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | T-MIG-P9-08 | T-MIG-P9-01, T-MIG-P7-09 | DONE | [Dossier](docs/verification/unified-post-m9/T-MIG-P9-08.md) | Full accettato dall'autore il 4/12 su 2baa48d ([report di firma](docs/verification/unified-post-m9/T-MIG-P9-08-FULL-SIGNOFF.md)); scorecard Full rieseguita su 2baa48d: Linux PASS 44/44 (contratto 18, bridge 13, nativo 12 + XLSX = CLI), riga Windows PENDING per decisione dell'autore con 31/31 test Full MSVC ok nella CI 2edfe80; visibilità capability: security_audit.py 27/27 (mozilla.org ammesso, regressione da P8-02), solo lintra_ipc, operazioni inventate rifiutate, nessuna operazione storica/approvazione/persistenza; regola di cutover sui file di prodotto provata su 8 alberi sintetici; a80e80c; review Codex round 2 APPROVED | Firma valida per P9-03 solo con file di prodotto identici a 2baa48d; Windows 11 nativo non riprovato; G-MIG-9 NOT_VERIFIED |
 
 U-FIX-01..05 DONE: G-HARD PASS con CI42990775714 sucb70bee,7 job richiesti positivi.
-U-NORM-03 DONE per backend normativo,21 oracle3volte/OS;04 WAITING_INTEGRATION per frontend/contesto amministrativo, G-SIOC1 complessivo aperto.
+U-NORM-03 DONE per backend normativo,21 oracle3volte/OS; U-NORM-04 DONE il 15/12, G-SIOC1 PASS con limiti.
 T-MIG-P0-01..08 DONE; G-MIG-0 PASS per governance e ingresso agli spike, non per runtime/installer.
 U-OPS-07 DONE documentale; U-OPS-03 preflight sospeso sull'integrazione root/worker Tauri reale, nessun DONE implicito.
 **T-MIG-P1-01 DONE** per spike nativo Linux personale: build debug/Clippy e IPC-render/capture Wayland PASS. P1-02 build CI43014153420 e collaudo Win11 PASS; P1-03 DONE personale. U-PERF-01 DONE per volumi aggregati/oracle. U-OPS-04 DONE dopo CI43078048297 SUCCESS su3aa0d14 (SMB/drive mappato e Linux PASS); U-REL-03 DONE, G-DUR PASS software sulla stessa CI positiva;hardware NOT_TESTED_HARDWARE. P1-04 BLOCKED sul contenimento TCP Windows; P1-05 DONE per profilo/font/DPI100% osservati. P1-06/07 e P2/P3 attendono i prerequisiti. G-MIG-1 aggregato e gli altri gate futuri restano NOT_VERIFIED. Nessuna task indipendente READY, NO_READY_TASK.
@@ -1415,3 +1416,19 @@ nessun push di integration. La verifica aziendale prosegue a cura
 dell'autore, fuori dal progetto.
 Prossima U-NORM-04, che attende la scelta dell'autore sul join SIOC
 4.2→4.1; U-REL-01 e U-REL-02 dipendono da essa.
+
+Chiusura U-NORM-04 (15 dicembre 2026): flusso SIOC operativo e golden
+cross-run, sulla «strada 1» scelta dall'autore il 14/12 (DEC-SIOC-SCOPE-01).
+- Profilo operativo versionato con i soli tracciati 1–3; `cross-run.1`
+  invariato, 4.1 e 4.2 restano nel padre e fuori dal flusso dell'operatore.
+- Core: `preflight_cross_run` e budget D09 storico per i profili cross-run;
+  PK ripetuta dei tracciati 1–3 rifiutata in seconda passata.
+- Desktop: run mensile SIOC e consultazione dello storico nella sezione
+  «Storico»; nessuna origine C1/PROCEED CAD sotto SIOC; baseline di gennaio
+  proposta solo per un invio vuoto e approvabile; disclosure con i limiti.
+- CI49358760123 (core, 7624533) e desktop49513645618 (c8392c5) success.
+  Review Codex: round 1 CHANGES (R1-01 MAJOR, R1-02/03 MINOR), round 2
+  BLOCKED (CI del rework), round 3 CHANGES (R3-01 MINOR), round 4 APPROVED.
+G-SIOC1 PASS con limiti per decisione dell'autore. Integrazione autorizzata:
+fast-forward di integration, nessun push di integration.
+Prossima U-REL-01 (dipendenze DONE), poi U-REL-02.
