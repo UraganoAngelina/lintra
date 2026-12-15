@@ -1,0 +1,134 @@
+﻿{
+    "account":  "lintra-agent",
+    "stage":  "reopen",
+    "started_utc":  "2026-12-15T14:35:07.1021707Z",
+    "typed_without_foreground":  0,
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "denied",
+    "exe_sha256":  "286155b614d0d79113cd8494a01cfabb57670b133ac4e40d878f9618790a2a4e",
+    "exe_file_version":  "0.2.1-rc.1",
+    "app_pid":  5764,
+    "page_url":  "http://tauri.localhost/",
+    "flow":  {
+                 "stage":  "reopen",
+                 "steps":  [
+                               {
+                                   "at":  "2026-12-15T14:35:09.269Z",
+                                   "what":  "informazioni: 0.2.0 and the functions declared"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:11.989Z",
+                                   "what":  "key «rel02-a» loaded"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:18.693Z",
+                                   "what":  "archive chosen and verified"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:19.435Z",
+                                   "what":  "original archive reopened: 501 at revision 1 (T1)"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:21.261Z",
+                                   "what":  "record 501/event found through the record key dialog"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:21.263Z",
+                                   "what":  "archive chosen and verified"
+                               },
+                               {
+                                   "at":  "2026-12-15T14:35:30.034Z",
+                                   "what":  "restored archive reopened: 501 at revision 1 (T1)"
+                               }
+                           ],
+                 "done":  true,
+                 "ok":  true,
+                 "error":  null
+             },
+    "unanswered":  0,
+    "dialogs":  [
+                    {
+                        "title":  "Seleziona il file della chiave",
+                        "kind":  "open",
+                        "answer":  "hmac.key"
+                    },
+                    {
+                        "title":  "Seleziona la cartella dell\u0027archivio storico",
+                        "kind":  "folder",
+                        "answer":  "rel02"
+                    },
+                    {
+                        "title":  "Cerca un record del tracciato A (valori come nel file)",
+                        "kind":  "record",
+                        "answer":  "501/000000000001"
+                    },
+                    {
+                        "title":  "Seleziona la cartella dell\u0027archivio storico",
+                        "kind":  "folder",
+                        "answer":  "rel02-20261215-142307-ripristino-20261215-142316"
+                    }
+                ],
+    "closed":  "exit 0",
+    "data":  [
+                 {
+                     "root":  "archives",
+                     "files":  [
+                                   {
+                                       "path":  "\\rel02\\lintra.db",
+                                       "bytes":  118784,
+                                       "sha256":  "20c413927f8cdcfc2e78f2b92ac1c02ba989958f5be86114166786a6357b0e60"
+                                   },
+                                   {
+                                       "path":  "\\rel02-20261215-142307-ripristino-20261215-142316\\lintra.db",
+                                       "bytes":  118784,
+                                       "sha256":  "4562e81a023e2f5582b74f3d907efbc499ca5a12bbc3fa87bd28f7b2f316a1bd"
+                                   }
+                               ]
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+                                   "path":  "\\rel02-20261215-142307\\lintra.db",
+                                   "bytes":  118784,
+                                   "sha256":  "c5a969efafbee89cfa7d9a107612bbb75c65cabb3d8676a77a41178184c59a71"
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+                                   "path":  "\\hmac.key",
+                                   "bytes":  32,
+                                   "sha256":  "437091c8b43cb939392ce1872357affe968cfca95b1d3ff6af5c28a626478e36"
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  [
+                                   {
+                                       "path":  "\\501-T1.jsonl",
+                                       "bytes":  0,
+                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.audit.jsonl",
+                                       "bytes":  2134,
+                                       "sha256":  "00fd7ea649551c7b44278bc3685000a41dcf4b855b2ca482655d8e01b39dd1b3"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.audit-summary.json",
+                                       "bytes":  2557,
+                                       "sha256":  "5713f9bdb71753361af64ba431c1e6c94be17f95cb1bd375ef23ffdd04baf388"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.summary.json",
+                                       "bytes":  7397,
+                                       "sha256":  "b28fb3f36c68776fd2088426d3e97a65c4d0e36a61a593b80b9d2b3f870ae590"
+                                   }
+                               ]
+                 }
+             ],
+    "passed":  true,
+    "finished_utc":  "2026-12-15T14:35:30.9902949Z"
+}

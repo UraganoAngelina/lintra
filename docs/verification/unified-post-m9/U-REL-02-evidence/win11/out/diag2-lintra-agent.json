@@ -1,0 +1,35 @@
+﻿{
+    "app_pid":  8912,
+    "processes":  [
+                      "8912|lintra-desktop|session 1",
+                      "1680|msedgewebview2|session 1",
+                      "3080|msedgewebview2|session 1",
+                      "4520|msedgewebview2|session 1",
+                      "5200|msedgewebview2|session 1",
+                      "5988|msedgewebview2|session 1",
+                      "6128|msedgewebview2|session 1",
+                      "6452|msedgewebview2|session 1",
+                      "7284|msedgewebview2|session 1",
+                      "7432|msedgewebview2|session 1",
+                      "8104|msedgewebview2|session 1",
+                      "8656|msedgewebview2|session 1",
+                      "8672|msedgewebview2|session 1",
+                      "9612|msedgewebview2|session 1"
+                  ],
+    "windows":  [
+                    "3884|Shell_TrayWnd|",
+                    "8912|#32770|Seleziona il file di input",
+                    "8912|Tauri Window|Lintra",
+                    "8912|Tao Thread Event Target|",
+                    "6488|PseudoConsoleWindow|",
+                    "6748|CASCADIA_HOSTING_WINDOW_CLASS|C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                    "3884|DummyDWMListenerWindow|",
+                    "3884|EdgeUiInputTopWndClass|",
+                    "3884|DummyDWMListenerWindow|",
+                    "3884|DummyDWMListenerWindow|",
+                    "3884|DummyDWMListenerWindow|",
+                    "3884|DummyDWMListenerWindow|",
+                    "3884|Progman|Program Manager"
+                ],
+    "tree":  "no dialog"
+}

@@ -1,0 +1,125 @@
+﻿{
+    "account":  "lintra-agent",
+    "stage":  "first",
+    "started_utc":  "2026-12-15T14:20:42.6788519Z",
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "ItemNotFoundException",
+    "exe_sha256":  "54e922c1b5fa31fe139b7c7542e785a26cf7ac80de15a30d03a3f567131e0513",
+    "exe_file_version":  "0.2.0",
+    "app_pid":  8372,
+    "page_url":  "http://tauri.localhost/",
+    "bench_error":  "No name box",
+    "dialogs":  [
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "fulls.txt"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "fullt.txt"
+                    },
+                    {
+                        "title":  "Seleziona il file della chiave",
+                        "kind":  "open",
+                        "answer":  "hmac.key"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "A.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "B1.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "B2.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "C.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "D.dat"
+                    },
+                    {
+                        "title":  "Approvare il candidato?",
+                        "kind":  "ok",
+                        "answer":  "Approvare il candidato?"
+                    },
+                    {
+                        "title":  "Salva il report (insieme al riepilogo .summary.json)",
+                        "kind":  "save",
+                        "answer":  "501-T1.jsonl"
+                    },
+                    {
+                        "title":  "Cerca un record del tracciato A (valori come nel file)",
+                        "kind":  "record",
+                        "answer":  "501/000000000001"
+                    }
+                ],
+    "closed":  "exit 0",
+    "data":  [
+                 {
+                     "root":  "archives",
+                     "files":  {
+                                   "path":  "\\rel02\\lintra.db",
+                                   "bytes":  118784,
+                                   "sha256":  "9fa43298ab52fb3d5adf110171a57d3a9c1a97b4234f01a9d9d6a287b10af543"
+                               }
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+                                   "path":  "\\rel02-20261215-142126\\lintra.db",
+                                   "bytes":  118784,
+                                   "sha256":  "3c2417be41f439355a2407504a7439c6ccd1d00df0186106e0e4d07dd4cdc7aa"
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+                                   "path":  "\\hmac.key",
+                                   "bytes":  32,
+                                   "sha256":  "437091c8b43cb939392ce1872357affe968cfca95b1d3ff6af5c28a626478e36"
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  [
+                                   {
+                                       "path":  "\\501-T1.jsonl",
+                                       "bytes":  0,
+                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.audit.jsonl",
+                                       "bytes":  2134,
+                                       "sha256":  "00fd7ea649551c7b44278bc3685000a41dcf4b855b2ca482655d8e01b39dd1b3"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.audit-summary.json",
+                                       "bytes":  2557,
+                                       "sha256":  "42e9b0768f403554cee194781e9a67f76c73b09df328f8d5f631578bddbd02a5"
+                                   },
+                                   {
+                                       "path":  "\\501-T1.jsonl.summary.json",
+                                       "bytes":  7397,
+                                       "sha256":  "c850e33a7123a199cdd677220731809ea4b8b934119973336ebc60a09e97d699"
+                                   }
+                               ]
+                 }
+             ],
+    "passed":  false,
+    "finished_utc":  "2026-12-15T14:21:29.8643140Z"
+}

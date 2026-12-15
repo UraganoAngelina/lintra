@@ -1,0 +1,62 @@
+﻿{
+    "account":  "lintra-agent",
+    "stage":  "first",
+    "started_utc":  "2026-12-15T14:06:01.8249813Z",
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "ItemNotFoundException",
+    "exe_sha256":  "54e922c1b5fa31fe139b7c7542e785a26cf7ac80de15a30d03a3f567131e0513",
+    "exe_file_version":  "0.2.0",
+    "app_pid":  5692,
+    "page_url":  "http://tauri.localhost/",
+    "flow":  {
+                 "stage":  "first",
+                 "steps":  [
+                               {
+                                   "at":  "2026-12-15T14:06:38.378Z",
+                                   "what":  "informazioni: 0.2.0 and the functions declared"
+                               }
+                           ],
+                 "done":  true,
+                 "ok":  false,
+                 "error":  "Error: timeout: file of S assigned",
+                 "run":  "",
+                 "storico":  "Lintra / AnalisiAnalisiPrepara una nuova analisi.Nessuna analisi in corso.Schema e tracciatoFlussoScegli il flussoCADSYNTHETICVersione dello schemaScegli la versionev1Tipo di analisiSingolo tracciatoFlusso completo (Full)Scegli i file dei tracciati del flusso.File dei tracciatiAssegna un file a ogni tracciato da analizzare. Il servizio verifica all’avvio che ci siano tutti i tracciati richiesti dallo schema.Tracciato SScegli il fileFinestra di scelta del file aperta…Tracciato TScegli il fileNessun file assegnato.Parametri del flussounit (testo)Nessun valore applicato.year (numero intero)Nessun valore applicato.Formati del reportXLSXJSONLCSVNessun file viene scritto ora. Dopo l’analisi il report si salva un formato alla volta: viene proposto il primo scelto tra XLSX, CSV e JSONL, oppure JSONL se non ne scegli nessuno.SchemaSYNTHETIC · v1CodificaUTF-8Impronta681ec4af6e24cfc8Origineschemi esterni, versione non dichiarataAnalisiFlusso completo (Full)File assegnati0 di 2EsecuzioneBudget di risorse non configurato: nessun avviso sulle dimensioni dei file.Avvia analisiCompleta la selezione, scegli i file dei tracciati e applica i parametri per avviare l\u0027analisi."
+             },
+    "unanswered":  12,
+    "dialogs":  [
+
+                ],
+    "closed":  "killed",
+    "data":  [
+                 {
+                     "root":  "archives",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+                                   "path":  "\\hmac.key",
+                                   "bytes":  32,
+                                   "sha256":  "437091c8b43cb939392ce1872357affe968cfca95b1d3ff6af5c28a626478e36"
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  {
+
+                               }
+                 }
+             ],
+    "passed":  false,
+    "finished_utc":  "2026-12-15T14:09:12.7629705Z"
+}

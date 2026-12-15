@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-15T14:28:13.656192+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Runs stage first in the console session lintra-test2 is already logged on to\n# (Interactive, Limited) by changing and starting its AtLogOn task.\n$ErrorActionPreference = 'Stop'\n$task = Get-ScheduledTask -TaskName 'Lintra-UREL02-lintra-test2'\n$task.Actions[0].Arguments = '-NoProfile -ExecutionPolicy Bypass -File C:\\LintraUREL02\\run-stage.ps1 -Stage first'\nSet-ScheduledTask -TaskName $task.TaskName -Action $task.Actions[0] | Out-Null\nStart-ScheduledTask -TaskName $task.TaskName\n[ordered]@{ arguments = (Get-ScheduledTask -TaskName $task.TaskName).Actions[0].Arguments; state = \"$((Get-ScheduledTask -TaskName $task.TaskName).State)\" } | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"arguments\":  \"-NoProfile -ExecutionPolicy Bypass -File C:\\\\LintraUREL02\\\\run-stage.ps1 -Stage first\",\n    \"state\":  \"Running\"\n}\n",
+  "stderr": ""
+}

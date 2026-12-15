@@ -18,6 +18,10 @@ GitHub: l'installer arriva ai colleghi direttamente dall'autore.
   `%LOCALAPPDATA%\Lintra`.
 - Aggiornamento manuale con un installer più recente; disinstallare non
   cancella i dati. Nessun aggiornamento automatico, telemetria o server.
+- La prima installazione non richiede backup: non ci sono dati. **Prima di
+  ogni aggiornamento successivo** si fa un backup verificato di ogni archivio
+  in uso, da Storico → «Chiave e archivio» → «Crea un backup» (decisione
+  dell'autore del 15 dicembre 2026).
 - Linux: solo la build personale dell'autore su CachyOS, nessun pacchetto.
 
 ## Cosa fa
@@ -43,9 +47,16 @@ sempre quello della build installata:
   con l'azienda (G-REAL): l'app non la controlla.
 - Il profilo CAD83 è un candidato di runtime e arriva da un bundle esterno.
 - SIOC: 4.1 e 4.2 li invia Azienda Zero e restano fuori dal flusso.
-- Windows 11: backup e ripristino sono provati solo dalla CI su Windows
-  Server; il dialogo in cui si scrive la chiave di un record non è stato
-  provato a mano. La Full è stata provata in una macchina virtuale Windows 11
-  con una versione precedente.
+- Windows 11 (U-REL-02): questo installer è stato provato in una macchina
+  virtuale Windows 11 offline, con due account standard.
+  - Provati: installazione, Full, chiave, archivio, run CAD approvata,
+    ricerca di un record, backup, ripristino, aggiornamento, disinstallazione
+    e reinstallazione, con i dati conservati byte per byte.
+  - Prova automatizzata con dati sintetici, non su un PC fisico.
+  - Informazioni → «Funzioni e limiti» è scritto nell'eseguibile e lo dice
+    in modo più prudente («solo dalla CI», «non provato a mano»).
+  - Non esercitati su Windows 11: LocalOnly, SIOC, export CSV e XLSX, diff,
+    origini, cartelle di rete.
 
-Stato delle verifiche: `docs/verification/unified-post-m9/U-REL-01.md`.
+Stato delle verifiche: `docs/verification/unified-post-m9/U-REL-01.md` e
+`U-REL-02.md`.

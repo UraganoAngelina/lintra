@@ -1,0 +1,66 @@
+﻿{
+    "label":  "s0-clean",
+    "time_utc":  "2026-12-15T13:59:05.0826902Z",
+    "accounts":  [
+                     {
+                         "account":  "lintra-agent",
+                         "lintra_owner":  null,
+                         "data":  [
+                                      {
+                                          "root":  "archives",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "backups",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "key",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "reports",
+                                          "files":  {
+
+                                                    }
+                                      }
+                                  ]
+                     },
+                     {
+                         "account":  "lintra-test2",
+                         "lintra_owner":  null,
+                         "data":  [
+                                      {
+                                          "root":  "archives",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "backups",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "key",
+                                          "files":  {
+
+                                                    }
+                                      },
+                                      {
+                                          "root":  "reports",
+                                          "files":  {
+
+                                                    }
+                                      }
+                                  ]
+                     }
+                 ]
+}

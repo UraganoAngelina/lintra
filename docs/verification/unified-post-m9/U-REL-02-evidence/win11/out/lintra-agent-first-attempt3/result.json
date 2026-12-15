@@ -1,0 +1,99 @@
+﻿{
+    "account":  "lintra-agent",
+    "stage":  "first",
+    "started_utc":  "2026-12-15T14:16:16.3473548Z",
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "ItemNotFoundException",
+    "exe_sha256":  "54e922c1b5fa31fe139b7c7542e785a26cf7ac80de15a30d03a3f567131e0513",
+    "exe_file_version":  "0.2.0",
+    "app_pid":  1516,
+    "page_url":  "http://tauri.localhost/",
+    "bench_error":  "Dialog «Salva il report (insieme al riepilogo .summary.json)» still open after the answer",
+    "dialogs":  [
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "fulls.txt"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "fullt.txt"
+                    },
+                    {
+                        "title":  "Seleziona il file della chiave",
+                        "kind":  "open",
+                        "answer":  "hmac.key"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "A.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "B1.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "B2.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "C.dat"
+                    },
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "D.dat"
+                    },
+                    {
+                        "title":  "Approvare il candidato?",
+                        "kind":  "ok",
+                        "answer":  "Approvare il candidato?"
+                    },
+                    {
+                        "title":  "Salva il report (insieme al riepilogo .summary.json)",
+                        "kind":  "save",
+                        "answer":  "501-T1.jsonl"
+                    }
+                ],
+    "closed":  "exit 0",
+    "data":  [
+                 {
+                     "root":  "archives",
+                     "files":  {
+                                   "path":  "\\rel02\\lintra.db",
+                                   "bytes":  40960,
+                                   "sha256":  "c4c64b38b8966050ae0508989ef3d4fba921c179ab4d9956888b2bb285a95ddf"
+                               }
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+                                   "path":  "\\hmac.key",
+                                   "bytes":  32,
+                                   "sha256":  "437091c8b43cb939392ce1872357affe968cfca95b1d3ff6af5c28a626478e36"
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  {
+
+                               }
+                 }
+             ],
+    "passed":  false,
+    "finished_utc":  "2026-12-15T14:17:10.3448255Z"
+}
