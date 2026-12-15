@@ -27,7 +27,7 @@ fn namespace(unit: &str) -> PersistenceNamespace {
 fn schema() -> CompiledFlowSchema {
     // Extend only the synthetic fixture's key width; never a CAD/SIOC schema.
     let mut raw: serde_json::Value = serde_json::from_slice(include_bytes!(
-        "../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+        "../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
     ))
     .unwrap();
 

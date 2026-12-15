@@ -19,7 +19,7 @@ fn budget(input: u64) -> ResourceBudget {
 fn preflight(input: u64) -> Option<Preflight> {
     Some(Preflight {
         budget: budget(input),
-        bundle: Arc::new(AnalysisBundle::builtin().unwrap()),
+        source: crate::configuration::synthetic_source(),
         historical: false,
     })
 }

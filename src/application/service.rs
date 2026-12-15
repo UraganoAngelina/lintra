@@ -334,9 +334,7 @@ impl ValidationService {
         cancellation: &crate::CancellationToken,
     ) -> Result<crate::ValidationRunOutcome, ValidationRunError> {
         let started_at = self.clock.now();
-        let resolved = self
-            .schema_registry
-            .resolve_with_hash(&request.schema_key)?;
+        let resolved = self.resolve_for_mode(&request)?;
         self.validate_resolved_with_parameters(
             request,
             parameters,
@@ -359,9 +357,7 @@ impl ValidationService {
         progress: &mut dyn crate::ProgressObserver,
         cancellation: &crate::CancellationToken,
     ) -> Result<crate::ValidationRunOutcome, ValidationRunError> {
-        let resolved = self
-            .schema_registry
-            .resolve_with_hash(&request.schema_key)?;
+        let resolved = self.resolve_for_mode(&request)?;
         let context = crate::VerifiedRunContext::new(resolved.schema(), values, request.mode)
             .map_err(|e| ValidationRunError::Flow(crate::FlowValidationError::Inputs(e)))?;
         let text = context
@@ -389,6 +385,20 @@ impl ValidationService {
                 record_observer: None,
             },
         )
+    }
+    /// LocalOnly resolves historical profiles through their historical
+    /// producer path (`SchemaRegistry::resolve_local_only`); Full keeps the
+    /// ordinary path, which rejects them.
+    pub(crate) fn resolve_for_mode(
+        &self,
+        request: &ValidationRequest,
+    ) -> Result<crate::ResolvedSchema, crate::SchemaResolutionError> {
+        match request.mode {
+            ValidationMode::LocalOnly => {
+                self.schema_registry.resolve_local_only(&request.schema_key)
+            }
+            ValidationMode::Full => self.schema_registry.resolve_with_hash(&request.schema_key),
+        }
     }
     /// Historical wiring supplies one checked resolution and a synchronous
     /// producer; the ordinary API always resolves through its original compiler.

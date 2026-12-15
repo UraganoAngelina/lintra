@@ -26,6 +26,9 @@ windows = { version = "=0.62.2", features = ["Win32_System_Com", "Win32_UI_Shell
 gtk = "=0.18.2"
 
 [dev-dependencies]
+# M-FLUSSI-02: tests also see the SYNTHETIC/v1 development snapshot; release
+# builds embed only the operational CAD and SIOC profiles.
+lintra = { path = "../../..", default-features = false, features = ["embedded-bundle", "synthetic-bundle"] }
 tempfile = { version = "=3.27.0", default-features = false }
 # T-MIG-P6-10: read the exported XLSX (ZIP/XML) in tests; same pin as the
 # workspace dev-dependency, already locked through rust_xlsxwriter.

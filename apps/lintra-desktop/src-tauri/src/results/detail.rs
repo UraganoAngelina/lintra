@@ -981,7 +981,7 @@ mod tests {
 
     const INSTANCE: &str = "cccccccccccccccccccccccccccccccc";
     const FLOW: &[u8] =
-        include_bytes!("../../../../../bundles/embedded/schemas/SYNTHETIC/v1/flow.json");
+        include_bytes!("../../../../../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json");
     const CASES: &[u8] =
         include_bytes!("../../../../../tests/fixtures/reference_membership/union_cases.json");
 
@@ -1126,6 +1126,14 @@ mod tests {
         )
         .unwrap();
         let raw: RawFlowSchema = serde_json::from_value(schema).unwrap();
+        let source = bundle
+            .source(&SchemaKey {
+                flow_id: FlowId(raw.flow_id.clone()),
+                version: SchemaVersion(raw.schema_version.clone()),
+            })
+            .unwrap()
+            .clone();
+        assert_eq!(source.audit().source(), "external");
         let intent = Arc::new(PreparedIntent {
             trace_refs: vec!["config_1_trace_0".into()],
             request: ValidationRequest {
@@ -1146,13 +1154,14 @@ mod tests {
             },
             parameters: Default::default(),
             raw: Arc::new(raw),
-            audit: bundle.audit().clone(),
+            audit: source.audit().clone(),
+            source: source.clone(),
         });
         Bundle {
             _root: root,
             dataset,
             intent,
-            references: bundle.references(),
+            references: source.references(),
             sha256,
         }
     }

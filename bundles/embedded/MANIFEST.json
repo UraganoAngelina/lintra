@@ -1,8 +1,10 @@
 {
-  "bundle_version": "synthetic-embedded-v1",
-  "schema_format_version": 1,
+  "bundle_version": "operational-embedded-2026-12-15.1",
+  "schema_format_version": 3,
   "files": {
-    "reference-data/example-codes.json": "d42577f285ce8926363ae9bf8b23ef3796512407553d9216e9bc9ee969607a5f",
-    "schemas/SYNTHETIC/v1/flow.json": "bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3"
+    "reference-data/data/icd9-membership.json": "645ebe2d375842055ff579fcddac44343ca3843cf474697cb23448d87d14bff6",
+    "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
+    "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "7159edc14cbc1198362271a48206f301d22d530a8c8d16b41da598ca0e23ba51",
+    "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
   }
 }

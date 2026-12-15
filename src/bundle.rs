@@ -52,7 +52,12 @@ impl BundleManifest {
                 "version and payload inventory required",
             ));
         }
-        if value.schema_format_version != 1 {
+        // Every schema of the bundle must declare this same format (checked by
+        // the repositories); the format itself must be one this engine compiles.
+        if !crate::EngineCapabilities::current()
+            .supported_schema_formats
+            .contains(&crate::SchemaFormatVersion(value.schema_format_version))
+        {
             return Err(BundleError::InvalidManifest("unsupported schema format"));
         }
         for (path, hash) in &value.files {
@@ -134,18 +139,60 @@ impl EmbeddedBundle {
             files: std::sync::Arc::new(inventory),
         })
     }
+    /// Production snapshot: the operational CAD and SIOC profiles with the CAD
+    /// reference data (M-FLUSSI-02). Files listed in `bundles/embedded/MANIFEST.json`.
     pub fn builtin() -> Result<Self, BundleError> {
         static FILES: &[EmbeddedFile] = &[
             EmbeddedFile {
-                path: "schemas/SYNTHETIC/v1/flow.json",
-                bytes: include_bytes!("../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"),
+                path: "schemas/CAD/2024-06.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/CAD/2024-06.runtime-candidate.1/flow.json"
+                ),
             },
             EmbeddedFile {
-                path: "reference-data/example-codes.json",
-                bytes: include_bytes!("../bundles/embedded/reference-data/example-codes.json"),
+                path: "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd9-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd9-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/prestations-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/prestations-membership.json"
+                ),
             },
         ];
         Self::from_static(include_bytes!("../bundles/embedded/MANIFEST.json"), FILES)
+    }
+    /// Development snapshot SYNTHETIC/v1, compiled only with the test feature
+    /// `synthetic-bundle`; never part of a release build (M-FLUSSI-02).
+    #[cfg(feature = "synthetic-bundle")]
+    pub fn synthetic() -> Result<Self, BundleError> {
+        static FILES: &[EmbeddedFile] = &[
+            EmbeddedFile {
+                path: "schemas/SYNTHETIC/v1/flow.json",
+                bytes: include_bytes!("../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"),
+            },
+            EmbeddedFile {
+                path: "reference-data/example-codes.json",
+                bytes: include_bytes!("../bundles/synthetic/reference-data/example-codes.json"),
+            },
+        ];
+        Self::from_static(include_bytes!("../bundles/synthetic/MANIFEST.json"), FILES)
+    }
+    /// Every snapshot compiled into this build, production first.
+    pub fn all() -> Result<Vec<Self>, BundleError> {
+        #[cfg_attr(not(feature = "synthetic-bundle"), allow(unused_mut))]
+        let mut bundles = vec![Self::builtin()?];
+        #[cfg(feature = "synthetic-bundle")]
+        bundles.push(Self::synthetic()?);
+        Ok(bundles)
     }
     pub fn manifest(&self) -> &BundleManifest {
         &self.manifest

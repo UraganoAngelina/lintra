@@ -25,7 +25,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-EMBEDDED = ROOT / "bundles/embedded"
+EMBEDDED = ROOT / "bundles/synthetic"
 GOLDEN = ROOT / "tests/golden/synthetic/v1"
 VOLATILE = {"validator_version", "started_at", "elapsed"}
 # The historical candidate is stamped with the run start (created_at comes

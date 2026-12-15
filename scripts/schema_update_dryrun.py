@@ -72,11 +72,11 @@ def dryrun(binary, work):
     original_errors, original_summary = validate("v1", b"002A  \n", 2, "embedded")
     candidate = work / "candidate"
     candidate.mkdir()
-    old = json.loads((repo / "bundles/embedded/MANIFEST.json").read_bytes())
+    old = json.loads((repo / "bundles/synthetic/MANIFEST.json").read_bytes())
     for name in old["files"]:
         target = candidate / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(repo / "bundles/embedded" / name, target)
+        shutil.copyfile(repo / "bundles/synthetic" / name, target)
     schema = json.loads((candidate / "schemas/SYNTHETIC/v1/flow.json").read_bytes())
     schema["schema_version"] = "v2"
     schema["regulatory_version"] = "synthetic-update-v2"

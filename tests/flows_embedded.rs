@@ -1,0 +1,249 @@
+//! M-FLUSSI-02: the operational CAD and SIOC profiles ship in the embedded
+//! bundle, merge with an external bundle by flow and version (D-12), and run
+//! LocalOnly through the historical producer path (D-07). Full for them stays
+//! the historical engine's: the ordinary Full path keeps refusing them.
+#![cfg(feature = "embedded-bundle")]
+#[path = "support/cad83_records.rs"]
+mod cad83;
+use lintra::*;
+use std::{fs, path::Path, sync::Arc};
+
+const CAD: &str = "2024-06.runtime-candidate.1";
+const SIOC: &str = "2026-04-20.cross-run-monthly.1";
+
+fn key(flow: &str, version: &str) -> SchemaKey {
+    SchemaKey {
+        flow_id: FlowId(flow.into()),
+        version: SchemaVersion(version.into()),
+    }
+}
+
+fn service(source: &CatalogSource) -> ValidationService {
+    ValidationService::new(Arc::new(SchemaRegistry::new(
+        source.repository(),
+        SchemaCompiler,
+        RawResolvedEncoding::Utf8,
+    )))
+    .with_reference_data(source.references(), DatasetPreparationPolicy::Strict)
+}
+
+fn request(key: SchemaKey, trace: &str, input: &Path, mode: ValidationMode) -> ValidationRequest {
+    let trace = TraceValidationInput {
+        trace_id: TraceId(trace.into()),
+        source: InputSource::Path(input.to_owned()),
+    };
+    ValidationRequest {
+        schema_key: key,
+        scope: match mode {
+            ValidationMode::LocalOnly => ValidationScope::Trace(trace),
+            ValidationMode::Full => ValidationScope::Flow(FlowValidationInput {
+                traces: vec![trace],
+            }),
+        },
+        mode,
+        options: ValidationOptions {
+            record_length_policy: RecordLengthPolicy::StrictSkipRecord,
+            newline_policy: NewlinePolicy::AutoLfOrCrlf,
+            max_errors: None,
+        },
+    }
+}
+
+fn local_only(
+    catalog: &AnalysisBundle,
+    key: SchemaKey,
+    trace: &str,
+    bytes: &[u8],
+) -> (ValidationSummary, Vec<ValidationError>) {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.dat");
+    fs::write(&input, bytes).unwrap();
+    let mut sink = VecSink::default();
+    let outcome = service(catalog.source(&key).expect("key in catalog"))
+        .validate(
+            request(key, trace, &input, ValidationMode::LocalOnly),
+            &mut sink,
+            &mut |_| {},
+            &CancellationToken::default(),
+        )
+        .expect("LocalOnly run");
+    (outcome.summary, sink.errors().to_vec())
+}
+
+fn lines(records: &[Vec<u8>]) -> Vec<u8> {
+    records
+        .iter()
+        .flat_map(|r| r.iter().copied().chain([b'\n']))
+        .collect()
+}
+
+#[test]
+fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
+    let catalog = AnalysisBundle::builtin().unwrap();
+    assert_eq!(
+        catalog.traces(&key("CAD", CAD)),
+        ["A", "B1", "B2", "C", "D"]
+    );
+    assert_eq!(catalog.traces(&key("SIOC", SIOC)), ["1", "2", "3"]);
+    for flow in ["CAD", "SIOC"] {
+        let source = catalog.source(&key(flow, if flow == "CAD" { CAD } else { SIOC }));
+        let audit = source.unwrap().audit();
+        assert_eq!(audit.source(), "embedded");
+        assert_eq!(
+            audit.bundle_version(),
+            Some("operational-embedded-2026-12-15.1")
+        );
+    }
+    assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD));
+    assert_eq!(catalog.default_version("SIOC").as_deref(), Some(SIOC));
+}
+
+/// Release builds carry no development snapshot (M-FLUSSI-02 step 1).
+#[cfg(not(feature = "synthetic-bundle"))]
+#[test]
+fn production_catalog_has_no_synthetic_flow() {
+    let catalog = AnalysisBundle::builtin().unwrap();
+    assert_eq!(catalog.flows(), ["CAD", "SIOC"]);
+}
+
+/// Each conforming synthetic record is valid in LocalOnly; history is not
+/// read and the cross-record rules of the profile are counted as skipped, so
+/// the run is never reported complete.
+#[test]
+fn local_only_runs_every_trace_of_both_flows_from_the_embedded_bundle() {
+    let catalog = AnalysisBundle::builtin().unwrap();
+    for (trace, records) in cad83::rows("501", 2) {
+        if records.is_empty() {
+            continue;
+        }
+        let (summary, errors) = local_only(&catalog, key("CAD", CAD), &trace, &lines(&records));
+        assert_eq!(errors, [], "CAD {trace}");
+        assert_eq!(summary.records_processed, records.len() as u64);
+        assert_eq!(summary.validation_mode, ValidationMode::LocalOnly);
+        assert!(summary.full_validation.is_none());
+    }
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden/cross-trace/sioc-referential/v1/valid");
+    for trace in ["1", "2", "3"] {
+        let bytes = fs::read(golden.join(format!("trace-{trace}.dat"))).unwrap();
+        let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), trace, &bytes);
+        assert_eq!(errors, [], "SIOC {trace}");
+        assert!(summary.records_processed > 0);
+    }
+}
+
+/// A broken record is still a normative rejection in LocalOnly.
+#[test]
+fn local_only_reports_a_record_length_violation_on_cad() {
+    let catalog = AnalysisBundle::builtin().unwrap();
+    let mut record = cad83::demographic("501");
+    record.pop();
+    let (summary, errors) = local_only(&catalog, key("CAD", CAD), "A", &lines(&[record]));
+    assert_eq!(summary.invalid_records, 1);
+    assert_eq!(errors.len(), 1);
+}
+
+/// Full on a historical profile is never answered by the ordinary engine,
+/// so it can never come out VALID without its history.
+#[test]
+fn ordinary_full_still_refuses_historical_profiles() {
+    let catalog = AnalysisBundle::builtin().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("a.dat");
+    fs::write(&input, lines(&[cad83::demographic("501")])).unwrap();
+    let key = key("CAD", CAD);
+    let error = service(catalog.source(&key).unwrap())
+        .validate(
+            request(key, "A", &input, ValidationMode::Full),
+            &mut VecSink::default(),
+            &mut |_| {},
+            &CancellationToken::default(),
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("compilation"), "{error}");
+}
+
+fn external_with(schemas: &[(&str, &str, serde_json::Value)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir(dir.path().join("reference-data")).unwrap();
+    for (flow, version, schema) in schemas {
+        let path = dir.path().join("schemas").join(flow).join(version);
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("flow.json"), serde_json::to_vec(schema).unwrap()).unwrap();
+    }
+    fs::create_dir_all(dir.path().join("schemas")).unwrap();
+    dir
+}
+
+fn merged(dir: &Path) -> AnalysisBundle {
+    AnalysisBundle::merge(
+        Some((&dir.join("schemas"), &dir.join("reference-data"))),
+        None,
+    )
+    .unwrap()
+}
+
+/// D-12: the external SIOC of the same version wins and the golden records
+/// the embedded profile accepts are now rejected; CAD stays embedded; an
+/// extra external flow (ZZTEST) appears; removing the override brings the
+/// embedded SIOC back.
+#[test]
+fn external_same_version_wins_and_removal_restores_the_embedded_profile() {
+    let sioc: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../bundles/embedded/schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json"
+    ))
+    .unwrap();
+    let mut changed = sioc.clone();
+    // Field 1.1 forbids only zeros in the embedded profile; the override also
+    // forbids a leading `E`, which every golden trace-1 record has.
+    changed["traces"][0]["fields"][0]["constraints"][0]["pattern"] =
+        serde_json::json!("^(0+|E.*)$");
+    let mut zztest = sioc.clone();
+    zztest["flow_id"] = serde_json::json!("ZZTEST");
+    zztest["schema_version"] = serde_json::json!("2026-12-15.test.1");
+    let dir = external_with(&[
+        ("SIOC", SIOC, changed),
+        ("ZZTEST", "2026-12-15.test.1", zztest),
+    ]);
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden/cross-trace/sioc-referential/v1/valid/trace-1.dat");
+    let bytes = fs::read(golden).unwrap();
+    let catalog = merged(dir.path());
+    let source = catalog.source(&key("SIOC", SIOC)).unwrap();
+    assert_eq!(source.audit().source(), "external");
+    assert_eq!(
+        catalog.source(&key("CAD", CAD)).unwrap().audit().source(),
+        "embedded"
+    );
+    assert!(catalog.flows().contains(&"ZZTEST".to_owned()));
+    let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), "1", &bytes);
+    assert!(!errors.is_empty());
+    assert_eq!(summary.valid_records, 0);
+    fs::remove_dir_all(dir.path().join("schemas/SIOC")).unwrap();
+    let catalog = merged(dir.path());
+    assert_eq!(
+        catalog.source(&key("SIOC", SIOC)).unwrap().audit().source(),
+        "embedded"
+    );
+    let (_, errors) = local_only(&catalog, key("SIOC", SIOC), "1", &bytes);
+    assert_eq!(errors, []);
+}
+
+/// An invalid external source is an error, not a silent fallback.
+#[test]
+fn invalid_external_source_is_refused() {
+    let dir = external_with(&[]);
+    let bad = dir.path().join("schemas/CAD").join(CAD);
+    fs::create_dir_all(&bad).unwrap();
+    fs::write(bad.join("flow.json"), b"{ not json").unwrap();
+    assert!(
+        AnalysisBundle::merge(
+            Some((
+                &dir.path().join("schemas"),
+                &dir.path().join("reference-data")
+            )),
+            None,
+        )
+        .is_err()
+    );
+}

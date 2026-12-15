@@ -167,6 +167,11 @@ fn missing_input_and_missing_selected_schema_are_technical_without_fallback() {
         file.old_reports();
         if missing_input {
             fs::remove_file(file.root.join("input data.txt")).unwrap();
+        } else if cfg!(feature = "synthetic-bundle") {
+            // D-12: the embedded SYNTHETIC snapshot of this test build would
+            // answer the key (tests/bundle_cli.rs); the build without it
+            // keeps proving the technical error.
+            continue;
         } else {
             fs::remove_file(file.root.join("schemas/SYNTHETIC/v1/flow.json")).unwrap();
         }
@@ -469,9 +474,24 @@ fn copied_executable_resolves_adjacent_bundle_but_never_falls_back_from_selected
                 file.root.join("empty reference"),
             ),
     );
-    assert_eq!(selected.status.code(), Some(1));
-    assert!(selected.stdout.is_empty());
-    file.assert_old();
+    if cfg!(feature = "synthetic-bundle") {
+        // D-12: the selected (empty) external bundle lacks the key, so the
+        // embedded SYNTHETIC snapshot of this test build answers it; the
+        // adjacent bundle is still never used.
+        assert_eq!(
+            selected.status.code(),
+            Some(0),
+            "{}",
+            text(&selected.stderr)
+        );
+        let summary: serde_json::Value =
+            serde_json::from_slice(&fs::read(file.root.join("summary.json")).unwrap()).unwrap();
+        assert_eq!(summary["bundle_source"], "embedded");
+    } else {
+        assert_eq!(selected.status.code(), Some(1));
+        assert!(selected.stdout.is_empty());
+        file.assert_old();
+    }
 }
 
 /// A compiler-supported range must also pass the record capability preflight

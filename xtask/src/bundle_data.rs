@@ -177,17 +177,17 @@ mod tests {
         fs::create_dir(&output).unwrap();
         fs::write(
             input.join("schemas/SYNTHETIC/v1/flow.json"),
-            include_bytes!("../../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"),
+            include_bytes!("../../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"),
         )
         .unwrap();
         fs::write(
             input.join("reference-data/example-codes.json"),
-            include_bytes!("../../bundles/embedded/reference-data/example-codes.json"),
+            include_bytes!("../../bundles/synthetic/reference-data/example-codes.json"),
         )
         .unwrap();
         fs::write(
             input.join("MANIFEST.json"),
-            include_bytes!("../../bundles/embedded/MANIFEST.json"),
+            include_bytes!("../../bundles/synthetic/MANIFEST.json"),
         )
         .unwrap();
         (temp, input, output)

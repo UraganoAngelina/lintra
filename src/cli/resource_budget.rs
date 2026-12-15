@@ -17,21 +17,17 @@ pub(super) fn prepare(
         return Ok(None);
     };
     let budget: ResourceBudget = serde_json::from_slice(&fs::read(path)?)?;
-    #[cfg(feature = "embedded-bundle")]
-    let embedded;
-    let references = match selected.roots.get(1) {
-        Some(root) => ResourceReferenceSource::Filesystem(root),
-        None => {
-            #[cfg(feature = "embedded-bundle")]
-            {
-                embedded = EmbeddedBundle::builtin()?;
-                ResourceReferenceSource::Embedded(&embedded)
-            }
-            #[cfg(not(feature = "embedded-bundle"))]
-            {
-                return Err(io::Error::other("selected reference source is unavailable").into());
-            }
-        }
+    // The same source the run's preparer reads: the snapshot that answered the
+    // key, otherwise the external reference root.
+    let references = match &selected.embedded {
+        #[cfg(feature = "embedded-bundle")]
+        Some(bundle) => ResourceReferenceSource::Embedded(bundle),
+        #[cfg(not(feature = "embedded-bundle"))]
+        Some(never) => match *never {},
+        None => match selected.roots.get(1) {
+            Some(root) => ResourceReferenceSource::Filesystem(root),
+            None => return Err(io::Error::other("selected reference source is unavailable").into()),
+        },
     };
     let prepared = selected.service.resource_preflight(
         args.request.clone(),

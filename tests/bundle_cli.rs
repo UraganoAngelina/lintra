@@ -13,19 +13,19 @@ fn install(root: &Path) {
     fs::create_dir_all(root.join("reference-data")).unwrap();
     fs::write(
         root.join("schemas/SYNTHETIC/v1/flow.json"),
-        include_bytes!("../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"),
+        include_bytes!("../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"),
     )
     .unwrap();
     fs::write(
         root.join("reference-data/example-codes.json"),
-        include_bytes!("../bundles/embedded/reference-data/example-codes.json"),
+        include_bytes!("../bundles/synthetic/reference-data/example-codes.json"),
     )
     .unwrap();
 }
 fn manifest(root: &Path) {
     fs::write(
         root.join("MANIFEST.json"),
-        include_bytes!("../bundles/embedded/MANIFEST.json"),
+        include_bytes!("../bundles/synthetic/MANIFEST.json"),
     )
     .unwrap();
 }
@@ -135,7 +135,7 @@ fn invalid_explicit_or_present_manifest_and_schema_hash_fail_preserving_reports(
             .unwrap(),
             3 => {
                 let mut m: Value =
-                    serde_json::from_slice(include_bytes!("../bundles/embedded/MANIFEST.json"))
+                    serde_json::from_slice(include_bytes!("../bundles/synthetic/MANIFEST.json"))
                         .unwrap();
                 m["files"]["schemas/../escape"] = "0".repeat(64).into();
                 fs::write(r.join("MANIFEST.json"), serde_json::to_vec(&m).unwrap()).unwrap();
@@ -159,14 +159,23 @@ fn invalid_explicit_or_present_manifest_and_schema_hash_fail_preserving_reports(
         assert!(!r.join("errors.jsonl.part").exists());
     }
 }
+/// D-12 (M-FLUSSI-02): the external bundle answers only the flows and
+/// versions it holds. A key it lacks is answered by the embedded snapshot that
+/// has it, and the summary says so; with no such snapshot it is an error.
 #[test]
-fn external_missing_selected_schema_does_not_fall_back() {
+fn external_missing_selected_schema_is_answered_only_by_a_snapshot_holding_it() {
     let t = tempfile::tempdir().unwrap();
     let r = t.path();
     install(r);
     fs::remove_file(r.join("schemas/SYNTHETIC/v1/flow.json")).unwrap();
-    assert_code(command(r, true).output().unwrap(), 1);
-    assert!(!r.join("summary.json").exists());
+    let output = command(r, true).output().unwrap();
+    if cfg!(feature = "synthetic-bundle") {
+        assert_code(output, 2);
+        assert_eq!(summary(r)["bundle_source"], "embedded");
+    } else {
+        assert_code(output, 1);
+        assert!(!r.join("summary.json").exists());
+    }
 }
 #[test]
 fn explicit_manifest_is_protected_against_output_collision() {
@@ -187,7 +196,7 @@ fn explicit_manifest_is_protected_against_output_collision() {
     );
     assert_eq!(fs::read(r.join("summary.json")).unwrap(), before);
 }
-#[cfg(feature = "embedded-bundle")]
+#[cfg(feature = "synthetic-bundle")]
 #[test]
 fn real_embedded_cli_matches_external_errors_and_schema_hash() {
     let t = tempfile::tempdir().unwrap();
@@ -324,7 +333,7 @@ fn real_cli_manifest_preserves_partial_reference_evidence_and_strict() {
                 .collect::<String>()
         };
         let mut raw: Value = serde_json::from_slice(include_bytes!(
-            "../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+            "../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
         ))
         .unwrap();
         raw["reference_data"] = json!([

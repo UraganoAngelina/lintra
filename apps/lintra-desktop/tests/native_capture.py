@@ -90,7 +90,7 @@ def reference_bundle(root, verified):
     bound to a reference dataset (keys "AA", "ZZ"), as the Rust detail tests.
     `verified` declares the dataset's real SHA-256; otherwise a wrong one, so
     the run's evidence is degraded and no domain may be listed."""
-    raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json").read_text())
+    raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json").read_text())
     dataset = json.dumps({"dataset_format_version": 1, "dataset_id": "union-A", "version": "1",
                           "keys_hex": ["4141", "5a5a"]}).encode()
     digest = hashlib.sha256(dataset).hexdigest() if verified else "0" * 64
@@ -130,7 +130,7 @@ def hostile_bundle(root):
     """The embedded SYNTHETIC schema with hostile trace and field names (they
     reach grid, detail, guide and messages) and a hostile allowed value of F2
     ("<a>", three bytes) listed in the domain."""
-    raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json").read_text())
+    raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json").read_text())
     trace = raw["traces"][0]
     trace["name"] = HOSTILE
     for field in trace["fields"]:

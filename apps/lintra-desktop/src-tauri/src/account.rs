@@ -9,7 +9,10 @@
 //!   directory;
 //! - `archives`: where the app creates new historical archives;
 //! - `backups`: where the app writes verified archive backups (U-OPS-06,
-//!   BACKUP-B), one new folder each.
+//!   BACKUP-B), one new folder each;
+//! - `schemas` and `reference-data`: the default external schema bundle
+//!   (M-FLUSSI-02, S-01), used when DET A.1 levels 1–3 select none. Plain
+//!   folders the operator may fill: they hold schemas, never personal data.
 //!
 //! All are `PrivateDirectory`s of the core: created owner-only when absent,
 //! verified and never repaired when present, kept for the life of the
@@ -32,6 +35,8 @@ pub(crate) struct AccountData {
     spool: PrivateDirectory,
     archives: PrivateDirectory,
     backups: PrivateDirectory,
+    schemas: std::path::PathBuf,
+    reference_data: std::path::PathBuf,
 }
 
 impl AccountData {
@@ -43,10 +48,18 @@ impl AccountData {
         // Before anything is created inside it.
         PrivateDirectory::verify_container(&root).map_err(reason)?;
         let private = |name: &str| PrivateDirectory::provision(&root.join(name)).map_err(reason);
+        let plain = |name: &str| {
+            let path = root.join(name);
+            std::fs::create_dir_all(&path)
+                .map(|()| path)
+                .map_err(|_| "unavailable")
+        };
         Ok(Self {
             spool: private("spool")?,
             archives: private("archives")?,
             backups: private("backups")?,
+            schemas: plain("schemas")?,
+            reference_data: plain("reference-data")?,
         })
     }
     pub(crate) fn spool(&self) -> &Path {
@@ -57,6 +70,10 @@ impl AccountData {
     }
     pub(crate) fn backups(&self) -> &Path {
         self.backups.path()
+    }
+    /// Default external bundle pair (S-01).
+    pub(crate) fn bundle(&self) -> (&Path, &Path) {
+        (&self.schemas, &self.reference_data)
     }
 }
 

@@ -168,7 +168,7 @@ fn shared_key_produces_scoped_identities_but_archives_remain_independent() {
     let ra = SQLitePersistenceAdapter::create(&a.join("archive"), Some(ID), &pa).unwrap();
     let rb = SQLitePersistenceAdapter::create(&b.join("archive"), Some(ID), &pb).unwrap();
     let mut raw: RawFlowSchema = serde_json::from_slice(include_bytes!(
-        "../../../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+        "../../../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
     ))
     .unwrap();
     raw.encoding.resolved = Some(RawResolvedEncoding::Utf8);

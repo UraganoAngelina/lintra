@@ -1,19 +1,21 @@
 import { useEffect, useReducer } from "react";
-import { catalogPage, configurationPage, configurationSelect, planCreate, planInputChoose, planParameterSet, type InputPreviewDto } from "./ipc";
+import { catalogPage, catalogRefresh, configurationPage, configurationSelect, planCreate, planInputChoose, planParameterSet, type InputPreviewDto } from "./ipc";
 import {
-  INITIAL_SELECTION, REPORT_FORMATS, chooseInput, createPlan, flows, loadCatalog, loadConfiguration, missingChoice, provenanceText, reduce, setParameter, versions,
+  INITIAL_SELECTION, REPORT_FORMATS, chooseInput, createPlan, flows, loadConfiguration, missingChoice, provenanceText, reduce, refreshCatalog, setParameter, versions,
   type InputState, type ParameterOption, type ParameterState, type ReportSelection, type SelectionApi, type SelectionEvent, type SelectionState, type TraceOption,
 } from "./analysis";
 
-const api: SelectionApi = { catalogPage, configurationSelect, configurationPage, planCreate, planInputChoose, planParameterSet };
+const api: SelectionApi = { catalogPage, catalogRefresh, configurationSelect, configurationPage, planCreate, planInputChoose, planParameterSet };
 
 /** Owns the selection state for the whole window lifetime (it survives
- * switching sections) and runs the Rust requests each state asks for. The
- * catalog is read once the service is ready. Late replies are discarded by
- * the reducer's tokens. */
-export function useAnalysisSelection(serviceReady: boolean): [SelectionState, (event: SelectionEvent) => void] {
+ * switching sections) and runs the Rust requests each state asks for. Rust
+ * rescans the schema sources each time the operator enters Analisi while no
+ * run is active (D-11), and on «Aggiorna elenco» (the returned callback).
+ * Late replies are discarded by the reducer's tokens. */
+export function useAnalysisSelection(serviceReady: boolean, entered: boolean, running: boolean): [SelectionState, (event: SelectionEvent) => void, () => void] {
   const [state, dispatch] = useReducer(reduce, INITIAL_SELECTION);
-  useEffect(() => { if (serviceReady) void loadCatalog(api, dispatch); }, [serviceReady]);
+  const refresh = () => { void refreshCatalog(api, dispatch); };
+  useEffect(() => { if (serviceReady && entered && !running) refresh(); }, [serviceReady, entered]);
   const configurationToken = state.configuration.status === "loading" ? state.configuration.token : null;
   useEffect(() => {
     if (configurationToken === null) return;
@@ -45,18 +47,22 @@ export function useAnalysisSelection(serviceReady: boolean): [SelectionState, (e
     const activity = setting[1].activity;
     if (option && activity.status === "setting") void setParameter(api, dispatch, parameterToken, state.plan.draft.plan_ref, option, activity.text);
   }, [parameterToken]);
-  return [state, dispatch];
+  return [state, dispatch, refresh];
 }
 
 /** Presentational form: every choice and status comes from the state. */
-export function AnalysisForm({ state, onEvent, busy = false }: { state: SelectionState; onEvent: (event: SelectionEvent) => void; busy?: boolean }) {
+export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { state: SelectionState; onEvent: (event: SelectionEvent) => void; onRefresh?: () => void; busy?: boolean }) {
   const catalogReady = state.catalog.status === "ready";
   const configuration = state.configuration.status === "ready" ? state.configuration : null;
   const trace = configuration?.traces.find(item => item.trace_ref === state.traceRef) ?? null;
   const full = state.mode === "full";
   const plan = state.plan.status === "ready" ? state.plan : null;
   return <section className="selection" aria-labelledby="selection-title">
-    <h2 id="selection-title">Schema e tracciato</h2>
+    <div className="selection-head">
+      <h2 id="selection-title">Schema e tracciato</h2>
+      {onRefresh && <button type="button" className="secondary" disabled={busy || state.catalog.status === "loading"} onClick={onRefresh}>Aggiorna elenco</button>}
+    </div>
+    {state.catalog.status === "ready" && state.catalog.notice && <p className="selection-status" role="alert">{state.catalog.notice}</p>}
     <div className="fields">
       <div className="field">
         <label htmlFor="selection-flow">Flusso</label>
@@ -71,7 +77,7 @@ export function AnalysisForm({ state, onEvent, busy = false }: { state: Selectio
         <select id="selection-version" value={state.schemaRef ?? ""} disabled={state.flow === null || busy}
           onChange={event => onEvent({ type: "select_version", schemaRef: event.target.value || null })}>
           <option value="">Scegli la versione</option>
-          {versions(state).map(entry => <option key={entry.schema_ref} value={entry.schema_ref}>{entry.schema_version}</option>)}
+          {versions(state).map(entry => <option key={entry.schema_ref} value={entry.schema_ref}>{entry.schema_version} · {entry.provenance.bundle_source === "embedded" ? "incorporato" : "esterno"}</option>)}
         </select>
       </div>
     </div>

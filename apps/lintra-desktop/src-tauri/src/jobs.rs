@@ -162,7 +162,7 @@ struct WorkerState {
 /// whose reference source the preflight counts, the same the run reads.
 pub(crate) struct Preflight {
     pub(crate) budget: ResourceBudget,
-    pub(crate) bundle: Arc<AnalysisBundle>,
+    pub(crate) source: Arc<CatalogSource>,
     /// A historical snapshot run (U-CAD-05): the schema is resolved through
     /// the historical path, which the ordinary one rejects.
     pub(crate) historical: bool,
@@ -200,7 +200,7 @@ fn soft_budget_gate(
     };
     set(Gate::Checking)?;
     let service = ValidationService::new(registry(intent)?);
-    let prepared = match preflight.bundle.resource_references().map(|source| {
+    let prepared = match preflight.source.resource_references().map(|source| {
         let request = intent.request.clone();
         if preflight.historical {
             service.historical_resource_preflight(request, source, &preflight.budget, token)
@@ -1184,7 +1184,7 @@ pub(crate) mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("SYNTHETIC.txt");
         fs::write(&path, b"001A  \nX\n").unwrap();
-        let bundle = AnalysisBundle::builtin().unwrap();
+        let source = crate::configuration::synthetic_source();
         let raw: RawFlowSchema = serde_json::from_str(include_str!(
             "../../../../tests/golden/synthetic/v1/schema.json"
         ))
@@ -1209,9 +1209,10 @@ pub(crate) mod tests {
             },
             parameters: Default::default(),
             raw: Arc::new(raw),
-            audit: bundle.audit().clone(),
+            audit: source.audit().clone(),
+            source: source.clone(),
         });
-        (directory, intent, bundle.references())
+        (directory, intent, source.references())
     }
 
     /// Compile the intent's schema exactly as the worker does, without a run;
@@ -1263,7 +1264,7 @@ pub(crate) mod tests {
                 }
             })
             .collect();
-        let bundle = AnalysisBundle::builtin().unwrap();
+        let source = crate::configuration::synthetic_source();
         let intent = Arc::new(PreparedIntent {
             trace_refs: vec!["config_1_trace_0".into(), "config_1_trace_1".into()],
             request: ValidationRequest {
@@ -1281,9 +1282,10 @@ pub(crate) mod tests {
             },
             parameters: Default::default(),
             raw: Arc::new(raw),
-            audit: bundle.audit().clone(),
+            audit: source.audit().clone(),
+            source: source.clone(),
         });
-        (directory, intent, bundle.references())
+        (directory, intent, source.references())
     }
     /// Direct call to the public service with the same captured request,
     /// parameters and reference preparer used by the native worker.

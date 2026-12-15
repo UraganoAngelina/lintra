@@ -48,9 +48,9 @@ function App() {
   }, [info]);
   const service: ServiceState = error ? { kind: "error", message: error }
     : ready && info ? { kind: "ready", version: info.app_version } : { kind: "starting" };
-  const [selection, onSelection] = useAnalysisSelection(service.kind === "ready");
   const [run, onRun, onStart, onDecide, onCancel] = useRun(service.kind === "ready");
   const running = busy(run);
+  const [selection, onSelection, onRefresh] = useAnalysisSelection(service.kind === "ready", view === "analisi", running);
   // Report availability as Rust declared it in the outcome of the last run.
   // Rust keeps the last published report across cancelled or failed runs;
   // the run screen (T-MIG-P5-06) and Risultati (T-MIG-P7-05) say whose
@@ -84,7 +84,7 @@ function App() {
   return <AppShell view={view} onView={setView} theme={theme} onTheme={setTheme}
     service={service} reportAvailable={reportAvailable} running={running} activeFlow={activeFlow}
     analysis={service.kind === "ready" ? <>{account}<div className="analysis-layout">
-      <AnalysisForm state={selection} onEvent={onSelection} busy={running} />
+      <AnalysisForm state={selection} onEvent={onSelection} onRefresh={onRefresh} busy={running} />
       <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div></> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}

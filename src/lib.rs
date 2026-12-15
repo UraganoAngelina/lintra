@@ -377,7 +377,7 @@ pub use schema::historical::{CompiledHistoricalFlowSchema, RecordByteProjectionD
 mod bundle_acquisition;
 mod bundle_resolution;
 pub use bundle::external_bundle_manifest_path;
-pub use bundle_acquisition::AnalysisBundle;
+pub use bundle_acquisition::{AnalysisBundle, BundleSource as CatalogSource};
 mod input_preview;
 pub use bundle_resolution::{
     BundleDirectories, BundleLevel as BundleSelectionLevel, BundleResolveError,

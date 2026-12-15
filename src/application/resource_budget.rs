@@ -2,8 +2,8 @@
 //! safety bounds. A prepared warning owns an exact request and file fingerprints;
 //! accepting it cannot authorize a different request or replaced input.
 use crate::{
-    CancellationToken, CompiledFlowSchema, InputSource, SchemaKey, SchemaResolutionError,
-    ValidationRequest, ValidationScope, ValidationService,
+    CancellationToken, CompiledFlowSchema, InputSource, SchemaResolutionError, ValidationRequest,
+    ValidationScope, ValidationService,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -191,7 +191,7 @@ impl AcceptedResourcePreflight {
         if request != &self.0.request || std::env::current_dir()? != self.0.working_directory {
             return Err(ResourcePreflightError::ChangedRequest);
         }
-        let (schema_hash, _) = service.resource_schema(&request.schema_key, self.0.historical)?;
+        let (schema_hash, _) = service.resource_schema(request, self.0.historical)?;
         if schema_hash != self.0.schema_hash {
             return Err(ResourcePreflightError::ChangedRequest);
         }
@@ -247,9 +247,10 @@ impl ValidationService {
     /// Hash and compiled schema of `key` through the chosen resolution path.
     fn resource_schema(
         &self,
-        key: &SchemaKey,
+        request: &ValidationRequest,
         historical: bool,
     ) -> Result<(crate::Sha256Digest, Arc<CompiledFlowSchema>), ResourcePreflightError> {
+        let key = &request.schema_key;
         let schema = |e: SchemaResolutionError| ResourcePreflightError::Schema(e.into());
         Ok(if historical {
             // The historical run resolves a snapshot profile (CAD) or, for a
@@ -272,10 +273,7 @@ impl ValidationService {
                 .map_err(schema)?;
             (resolved.schema_hash().clone(), resolved.schema().clone())
         } else {
-            let resolved = self
-                .schema_registry
-                .resolve_with_hash(key)
-                .map_err(schema)?;
+            let resolved = self.resolve_for_mode(request).map_err(schema)?;
             (resolved.schema_hash().clone(), resolved.schema().clone())
         })
     }
@@ -291,7 +289,7 @@ impl ValidationService {
         if cancellation.is_cancelled() {
             return Err(ResourcePreflightError::Cancelled);
         }
-        let (schema_hash, schema) = self.resource_schema(&request.schema_key, historical)?;
+        let (schema_hash, schema) = self.resource_schema(&request, historical)?;
         crate::reference_data::filesystem::validate_bindings(schema.required_reference_data())
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let inputs = match &request.scope {

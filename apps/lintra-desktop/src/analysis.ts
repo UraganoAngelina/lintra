@@ -71,7 +71,8 @@ export function provenanceText(provenance: Pick<BundleProvenance, "bundle_source
 }
 
 export type SelectionState = {
-  catalog: { status: "loading" } | { status: "ready"; entries: SchemaDescriptor[]; provenance: BundleProvenance } | { status: "failed"; message: string };
+  /** `notice`: the last refresh failed and Rust kept this listing. */
+  catalog: { status: "loading" } | { status: "ready"; entries: SchemaDescriptor[]; notice: string | null } | { status: "failed"; message: string };
   flow: string | null;
   schemaRef: string | null;
   configuration: { status: "idle" } | ({ status: "loading" } & Pending)
@@ -91,8 +92,9 @@ export type SelectionState = {
 };
 
 export type SelectionEvent =
-  | { type: "catalog_loaded"; entries: SchemaDescriptor[]; provenance: BundleProvenance }
+  | { type: "catalog_loaded"; entries: SchemaDescriptor[]; keep: boolean }
   | { type: "catalog_failed"; message: string }
+  | { type: "catalog_refresh_failed"; message: string }
   | { type: "select_flow"; flow: string | null }
   | { type: "select_version"; schemaRef: string | null }
   | { type: "configuration_loaded"; token: number; selection: ConfigurationSelection; traces: TraceOption[]; parameters?: ParameterOption[] }
@@ -122,7 +124,7 @@ export function flows(state: SelectionState): string[] {
   return [...new Set(state.catalog.entries.map(entry => entry.flow_id))];
 }
 
-/** Versions of the chosen flow in catalog order; never a "latest" default. */
+/** Versions of the chosen flow in catalog order (newest first, D-13). */
 export function versions(state: SelectionState): SchemaDescriptor[] {
   if (state.catalog.status !== "ready" || state.flow === null) return [];
   return state.catalog.entries.filter(entry => entry.flow_id === state.flow);
@@ -163,13 +165,29 @@ function requestPlan(state: SelectionState): SelectionState {
  * as AnalysisSelection::select_flow/select_version do in the Slint UI. */
 export function reduce(state: SelectionState, event: SelectionEvent): SelectionState {
   switch (event.type) {
-    case "catalog_loaded":
-      return { ...INITIAL_SELECTION, catalog: { status: "ready", entries: event.entries, provenance: event.provenance }, reports: state.reports, nextToken: state.nextToken };
+    case "catalog_loaded": {
+      const catalog = { status: "ready" as const, entries: event.entries, notice: null };
+      // Rust kept the selection (same key, source and schema hash): only its
+      // catalog reference changes. Otherwise every choice starts again.
+      const selected = state.configuration.status === "ready" ? state.configuration.selection : null;
+      const same = event.keep && selected
+        ? event.entries.find(entry => entry.flow_id === selected.flow_id && entry.schema_version === selected.schema_version) : undefined;
+      if (same) return { ...state, catalog, schemaRef: same.schema_ref };
+      return { ...INITIAL_SELECTION, catalog, reports: state.reports, nextToken: state.nextToken };
+    }
     case "catalog_failed":
       return { ...INITIAL_SELECTION, catalog: { status: "failed", message: event.message }, reports: state.reports, nextToken: state.nextToken };
+    case "catalog_refresh_failed":
+      return state.catalog.status === "ready" ? { ...state, catalog: { ...state.catalog, notice: event.message } }
+        : { ...INITIAL_SELECTION, catalog: { status: "failed", message: event.message }, reports: state.reports, nextToken: state.nextToken };
     case "select_flow": {
       if (event.flow !== null && !flows(state).includes(event.flow)) return state;
-      return { ...state, flow: event.flow, schemaRef: null, configuration: { status: "idle" }, traceRef: null, plan: { status: "idle" } };
+      const next = { ...state, flow: event.flow, schemaRef: null, configuration: { status: "idle" as const }, traceRef: null, plan: { status: "idle" as const } };
+      // D-12/D-13: Rust marks the version proposed by default; with none
+      // (two labels on the newest date, or no conventional version) the
+      // operator chooses.
+      const proposed = versions(next).find(entry => entry.default);
+      return proposed ? reduce(next, { type: "select_version", schemaRef: proposed.schema_ref }) : next;
     }
     case "select_version": {
       if (event.schemaRef !== null && !versions(state).some(entry => entry.schema_ref === event.schemaRef)) return state;
@@ -312,13 +330,15 @@ export const SELECTION_FAILED = "Non è stato possibile caricare lo schema scelt
 export const PLAN_FAILED = "Il servizio non ha accettato la selezione. Scegli di nuovo il tracciato; se il problema resta, chiudi e riapri Lintra.";
 export const CATALOG_FAILED = "Non è stato possibile leggere il catalogo degli schemi. Chiudi e riapri Lintra.";
 // The form completes this with what is still assigned (P503-01).
+export const CATALOG_REFRESH_FAILED = "L'elenco degli schemi non si è potuto aggiornare: una cartella esterna contiene uno schema non valido o non leggibile. Resta l'elenco precedente; correggi la cartella e premi «Aggiorna elenco».";
 export const PARAMETER_NOT_INTEGER = "Inserisci un numero intero, solo cifre con un eventuale segno meno.";
 export const PARAMETER_FAILED = "Il servizio non ha accettato questo valore per il parametro.";
 export const INPUT_FAILED = "Non è stato possibile usare il file scelto: potrebbe essere illeggibile o iniziare con un BOM non ammesso.";
 
 /** IPC operations the controller needs; injected so tests can replace them. */
 export type SelectionApi = {
-  catalogPage: (offset?: string) => Promise<{ entries: SchemaDescriptor[]; next_offset: string | null; provenance: BundleProvenance }>;
+  catalogPage: (offset?: string) => Promise<{ entries: SchemaDescriptor[]; next_offset: string | null; catalog_ref: string }>;
+  catalogRefresh: () => Promise<{ catalog_ref: string; selection_kept: boolean }>;
   configurationSelect: (schemaRef: string, encoding: "utf8") => Promise<ConfigurationSelection>;
   configurationPage: (configurationRef: string, offset?: string) => Promise<{ descriptors: ({ kind: "trace"; trace_ref: string; trace_id: string } | ({ kind: "parameter" } & ParameterOption))[]; next_offset: string | null }>;
   planCreate: (configurationRef: string, mode: AnalysisMode, traceRef: string | null) => Promise<PlanDraft>;
@@ -327,25 +347,38 @@ export type SelectionApi = {
 };
 type Dispatch = (event: SelectionEvent) => void;
 
-/** Reads every catalog page. Pages are bounded by Rust (64 rows); the
- * provenance must stay the same across pages of one catalog. */
-export async function loadCatalog(api: SelectionApi, dispatch: Dispatch): Promise<void> {
+/** Reads every catalog page. Pages are bounded by Rust (64 rows); every
+ * page of one listing carries the same `catalog_ref`. */
+export async function loadCatalog(api: SelectionApi, dispatch: Dispatch, keep = false): Promise<void> {
   try {
     const entries: SchemaDescriptor[] = [];
     let offset: string | null = "0";
-    let provenance: BundleProvenance | null = null;
+    let listing: string | null = null;
     while (offset !== null) {
       const page = await api.catalogPage(offset);
-      if (provenance !== null && JSON.stringify(provenance) !== JSON.stringify(page.provenance)) throw new Error("catalog changed while paging");
-      provenance = page.provenance;
+      if (listing !== null && listing !== page.catalog_ref) throw new Error("catalog changed while paging");
+      listing = page.catalog_ref;
       entries.push(...page.entries);
       offset = page.next_offset;
     }
-    if (provenance === null) throw new Error("empty catalog reply");
-    dispatch({ type: "catalog_loaded", entries, provenance });
+    dispatch({ type: "catalog_loaded", entries, keep });
   } catch {
     dispatch({ type: "catalog_failed", message: CATALOG_FAILED });
   }
+}
+
+/** D-11: entering Analisi, «Aggiorna elenco», after an import. Rust rescans
+ * the sources atomically; when that fails it keeps the previous listing and
+ * the form says so. */
+export async function refreshCatalog(api: SelectionApi, dispatch: Dispatch): Promise<void> {
+  let kept: boolean;
+  try {
+    kept = (await api.catalogRefresh()).selection_kept;
+  } catch {
+    dispatch({ type: "catalog_refresh_failed", message: CATALOG_REFRESH_FAILED });
+    return;
+  }
+  await loadCatalog(api, dispatch, kept);
 }
 
 /** Captures the chosen schema in Rust and lists its traces. The schema shown

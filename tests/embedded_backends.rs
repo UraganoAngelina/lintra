@@ -1,5 +1,5 @@
 //! Explicitly synthetic byte payloads; no clinical/regional rules or real inputs.
-#![cfg(feature = "embedded-bundle")]
+#![cfg(feature = "synthetic-bundle")]
 use lintra::*;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -25,7 +25,7 @@ fn schema_key() -> SchemaKey {
 
 #[test]
 fn builtin_manifest_repository_catalog_and_registry_are_real() {
-    let bundle = EmbeddedBundle::builtin().unwrap();
+    let bundle = EmbeddedBundle::synthetic().unwrap();
     assert_eq!(bundle.manifest().bundle_version(), "synthetic-embedded-v1");
     let embedded = Arc::new(EmbeddedSchemaRepository::new(bundle.clone()).unwrap());
     let entries = embedded.list_schemas().unwrap();
@@ -62,7 +62,7 @@ fn builtin_manifest_repository_catalog_and_registry_are_real() {
 
 #[test]
 fn verified_degraded_unavailable_and_strict_match_filesystem_evidence() {
-    let bundle = EmbeddedBundle::builtin().unwrap();
+    let bundle = EmbeddedBundle::synthetic().unwrap();
     let root = tempfile::tempdir().unwrap();
     fs::write(
         root.path().join("example-codes.json"),
@@ -118,7 +118,7 @@ fn verified_degraded_unavailable_and_strict_match_filesystem_evidence() {
 
 #[test]
 fn binding_errors_are_rejected_before_embedded_preparation() {
-    let bundle = EmbeddedBundle::builtin().unwrap();
+    let bundle = EmbeddedBundle::synthetic().unwrap();
     let dep = dependency(&bundle);
     assert!(
         EmbeddedReferenceDataProvider::new(bundle.clone(), vec![dep.clone(), dep.clone()]).is_err()
@@ -180,7 +180,7 @@ fn malformed_bytes_are_unavailable_not_a_salvaged_empty_set() {
 
 #[test]
 fn manifest_duplicates_unsafe_paths_missing_and_modified_assets_fail() {
-    let original = include_bytes!("../bundles/embedded/MANIFEST.json");
+    let original = include_bytes!("../bundles/synthetic/MANIFEST.json");
     assert!(
         BundleManifest::parse(
             br#"{"bundle_version":"a","bundle_version":"b","schema_format_version":1,"files":{}}"#

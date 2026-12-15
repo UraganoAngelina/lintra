@@ -52,7 +52,7 @@ fn intent(
         ValidationScope::Trace(_) => 1,
         ValidationScope::Flow(flow) => flow.traces.len(),
     };
-    let bundle = AnalysisBundle::builtin().unwrap();
+    let source = crate::configuration::synthetic_source();
     let intent = PreparedIntent {
         trace_refs: (0..traces).map(|i| format!("config_1_trace_{i}")).collect(),
         request: ValidationRequest {
@@ -70,9 +70,10 @@ fn intent(
         },
         parameters,
         raw: Arc::new(raw),
-        audit: bundle.audit().clone(),
+        audit: source.audit().clone(),
+        source: source.clone(),
     };
-    (Arc::new(intent), bundle.references())
+    (Arc::new(intent), source.references())
 }
 
 /// The golden scenarios of one producer root, in name order.

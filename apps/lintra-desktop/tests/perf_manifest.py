@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import sys
 
-EMBEDDED = Path(__file__).resolve().parents[3] / "bundles/embedded"
+EMBEDDED = Path(__file__).resolve().parents[3] / "bundles/synthetic"
 
 
 def sha256(path):

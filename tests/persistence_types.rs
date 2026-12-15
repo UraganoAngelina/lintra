@@ -345,7 +345,7 @@ fn per_record_historical_diff_is_explicit_typed_and_rejects_inconsistent_claims(
 #[test]
 fn pk_normalization_reuses_actual_compiled_projection_without_persistence_or_hash_defaults() {
     let mut value: Value = serde_json::from_slice(include_bytes!(
-        "../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+        "../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
     ))
     .unwrap();
     value["traces"][0]["fields"][0]["constraints"][0]["values"] = json!(["1", "2"]);

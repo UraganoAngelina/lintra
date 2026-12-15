@@ -131,7 +131,17 @@ impl SchemaRegistry {
         snapshot: bool,
         allow_cross_run: bool,
     ) -> Result<ResolvedHistoricalSchema, SchemaResolutionError> {
-        let mut raw = self.repository.load_raw(key)?;
+        let raw = self.repository.load_raw(key)?;
+        self.compile_historical(raw, key, snapshot, allow_cross_run)
+    }
+    /// Compile one loaded snapshot through the historical producer path.
+    fn compile_historical(
+        &self,
+        mut raw: super::raw::RawFlowSchema,
+        key: &SchemaKey,
+        snapshot: bool,
+        allow_cross_run: bool,
+    ) -> Result<ResolvedHistoricalSchema, SchemaResolutionError> {
         check_selected(&raw, key)?;
         let schema_hash =
             crate::schema_fingerprint(&raw).map_err(SchemaResolutionError::Canonical)?;
@@ -236,7 +246,41 @@ impl SchemaRegistry {
         &self,
         key: &SchemaKey,
     ) -> Result<ResolvedSchema, SchemaResolutionError> {
-        let mut raw = self.repository.load_raw(key)?;
+        let raw = self.repository.load_raw(key)?;
+        self.compile_ordinary(raw, key)
+    }
+    /// Resolution for a LocalOnly run (M-FLUSSI-02, D-07). A schema the
+    /// ordinary compiler accepts compiles exactly as `resolve_with_hash`. A
+    /// historical profile (CAD, SIOC) compiles through the same historical
+    /// producer path the historical engine uses (snapshot profile when it
+    /// declares a snapshot, otherwise the validation path), from this single
+    /// load. LocalOnly never reads history and skips every cross-record rule
+    /// (counted as skipped), so no historical check is executed or claimed.
+    /// Full stays on `resolve_with_hash`, which keeps rejecting historical
+    /// profiles: Full for them belongs to the historical engine only.
+    pub fn resolve_local_only(
+        &self,
+        key: &SchemaKey,
+    ) -> Result<ResolvedSchema, SchemaResolutionError> {
+        let raw = self.repository.load_raw(key)?;
+        // The ordinary compiler already accepts namespace-only and read-only
+        // temporal profiles; only what it refuses takes the historical path.
+        match raw
+            .persistence_policy
+            .as_ref()
+            .map(|p| p.snapshot.is_some())
+        {
+            Some(snapshot) if !SchemaCompiler::ordinary_policy(&raw) => {
+                Ok(self.compile_historical(raw, key, snapshot, true)?.resolved)
+            }
+            _ => self.compile_ordinary(raw, key),
+        }
+    }
+    fn compile_ordinary(
+        &self,
+        mut raw: super::raw::RawFlowSchema,
+        key: &SchemaKey,
+    ) -> Result<ResolvedSchema, SchemaResolutionError> {
         // Also enforce selection integrity for custom repository implementations.
         let found = SchemaKey {
             flow_id: FlowId(raw.flow_id.clone()),

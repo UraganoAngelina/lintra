@@ -253,10 +253,15 @@ impl<'a> App<'a> {
         app.ok("app_info", json!({"schemaVersion":1}));
         app.ok("client_ready", json!({"schemaVersion":1}));
         let catalog = app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
-        let entries = catalog["entries"].as_array().unwrap();
-        assert_eq!(entries.len(), 1, "{catalog}");
-        assert_eq!(entries[0]["flow_id"], flow);
-        app.schema_ref = entries[0]["schema_ref"].as_str().unwrap().to_owned();
+        // The fixture's external profile, among the embedded flows of the
+        // merged catalog (M-FLUSSI-02).
+        let entry = catalog["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["flow_id"] == flow && e["provenance"]["bundle_source"] == "external")
+            .unwrap_or_else(|| panic!("{catalog}"));
+        app.schema_ref = entry["schema_ref"].as_str().unwrap().to_owned();
         let parameters = app.ok(
             "history_namespace_parameters",
             json!({"schemaVersion":1,"schema_ref":app.schema_ref}),

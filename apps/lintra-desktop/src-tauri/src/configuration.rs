@@ -6,10 +6,29 @@ use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 
 const PAGE_SIZE: usize = 64;
 
+/// The embedded SYNTHETIC/v1 development source (tests only).
+#[cfg(test)]
+pub(crate) fn synthetic_source() -> Arc<CatalogSource> {
+    AnalysisBundle::builtin()
+        .unwrap()
+        .source(&SchemaKey {
+            flow_id: FlowId("SYNTHETIC".into()),
+            version: SchemaVersion("v1".into()),
+        })
+        .unwrap()
+        .clone()
+}
+
+/// Builds the merged catalog from the configured sources (D-11, D-12).
+pub(crate) type Loader =
+    Arc<dyn Fn() -> Result<AnalysisBundle, Box<dyn std::error::Error + Send + Sync>> + Send + Sync>;
+
 pub(crate) enum ConfigurationRequest {
     Catalog {
         offset: usize,
     },
+    /// Rescan the schema sources (M-FLUSSI-02, D-11).
+    Refresh,
     Select {
         schema_ref: String,
     },
@@ -143,6 +162,10 @@ impl ConfigurationRequest {
                     trace_ref: handle(payload, "trace_ref")?,
                 })
             }
+            "catalog_refresh" => {
+                fields(payload, &[])?;
+                Ok(Self::Refresh)
+            }
             "catalog_page" => {
                 fields(payload, &["offset"])?;
                 Ok(Self::Catalog {
@@ -204,7 +227,7 @@ mod tests {
         .unwrap()
     }
     fn fixture(count: usize) -> (tempfile::TempDir, Configuration) {
-        let embedded = EmbeddedBundle::builtin().unwrap();
+        let embedded = EmbeddedBundle::synthetic().unwrap();
         let sample: Value =
             serde_json::from_slice(embedded.file("schemas/SYNTHETIC/v1/flow.json").unwrap())
                 .unwrap();
@@ -232,35 +255,45 @@ mod tests {
         (directory, Configuration::new(bundle).unwrap())
     }
 
+    /// The merged catalog (D-12): embedded CAD and SIOC, then the external
+    /// SYNTHETIC versions and the embedded SYNTHETIC/v1 of the test build,
+    /// each row with its own source; no path crosses the IPC.
     #[test]
-    fn catalog_is_paged_in_acquisition_order_with_real_provenance_and_no_paths() {
+    fn catalog_is_paged_by_flow_with_per_entry_provenance_and_no_paths() {
         let (directory, mut state) = fixture(70);
         let page = call(&mut state, ConfigurationRequest::Catalog { offset: 0 });
+        let rows = page["payload"]["entries"].as_array().unwrap();
+        assert_eq!(rows.len(), PAGE_SIZE);
+        assert_eq!(rows[0]["flow_id"], "CAD");
+        assert_eq!(rows[0]["default"], true);
+        assert_eq!(rows[0]["provenance"]["bundle_source"], "embedded");
+        assert_eq!(rows[1]["flow_id"], "SIOC");
+        assert_eq!(rows[2]["schema_version"], "v000");
+        // Out-of-convention versions are never the default (D-13).
+        assert_eq!(rows[2]["default"], false);
         assert_eq!(
-            page["payload"]["entries"].as_array().unwrap().len(),
-            PAGE_SIZE
-        );
-        assert_eq!(page["payload"]["entries"][0]["schema_version"], "v000");
-        assert_eq!(page["payload"]["next_offset"], "64");
-        assert_eq!(
-            page["payload"]["provenance"],
+            rows[2]["provenance"],
             json!({"schemaVersion":1,"bundle_source":"external","bundle_version":null,"bundle_manifest_status":"absent"})
         );
+        assert_eq!(page["payload"]["next_offset"], "64");
         assert!(
             !page
                 .to_string()
                 .contains(directory.path().to_str().unwrap())
         );
         let page = call(&mut state, ConfigurationRequest::Catalog { offset: 64 });
-        assert_eq!(page["payload"]["entries"].as_array().unwrap().len(), 6);
+        let rows = page["payload"]["entries"].as_array().unwrap();
+        assert_eq!(rows.len(), 9);
+        assert_eq!(rows[8]["schema_version"], "v1");
+        assert_eq!(rows[8]["provenance"]["bundle_source"], "embedded");
         assert_eq!(page["payload"]["next_offset"], Value::Null);
         assert_eq!(
-            call(&mut state, ConfigurationRequest::Catalog { offset: 70 })["payload"]["entries"],
+            call(&mut state, ConfigurationRequest::Catalog { offset: 73 })["payload"]["entries"],
             json!([])
         );
         assert_eq!(
             state.dispatch(
-                ConfigurationRequest::Catalog { offset: 71 },
+                ConfigurationRequest::Catalog { offset: 74 },
                 "test_1",
                 &no_picker
             ),
@@ -269,10 +302,98 @@ mod tests {
         assert!(state.selected.is_none());
     }
 
+    /// D-11: a refresh rescans the sources. ZZTEST copied in appears, an
+    /// invalid source is refused with the previous listing kept, removal
+    /// makes it disappear; refs of an older listing are stale; a selection
+    /// whose schema did not change is kept, one that changed is dropped.
+    #[test]
+    fn refresh_rescans_sources_atomically_and_never_leaves_an_orphan_selection() {
+        let (directory, state) = fixture(1);
+        let schemas = directory.path().join("schemas");
+        let reference = directory.path().join("reference-data");
+        let loader: Loader = {
+            let (schemas, reference) = (schemas.clone(), reference.clone());
+            Arc::new(move || AnalysisBundle::merge(Some((&schemas, &reference)), None))
+        };
+        let mut state = state.with_loader(loader);
+        let flows = |state: &mut Configuration| {
+            call(state, ConfigurationRequest::Catalog { offset: 0 })["payload"]["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| {
+                    format!(
+                        "{}/{}",
+                        e["flow_id"].as_str().unwrap(),
+                        e["schema_version"].as_str().unwrap()
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let before = state.catalog_ref();
+        let old_ref = state.synthetic_ref(0);
+        call(
+            &mut state,
+            ConfigurationRequest::Select {
+                schema_ref: old_ref.clone(),
+            },
+        );
+        let sample = fs::read(schemas.join("SYNTHETIC/v000/flow.json")).unwrap();
+        let mut zztest: Value = serde_json::from_slice(&sample).unwrap();
+        zztest["flow_id"] = json!("ZZTEST");
+        zztest["schema_version"] = json!("2026-12-15.test.1");
+        let folder = schemas.join("ZZTEST/2026-12-15.test.1");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            folder.join("flow.json"),
+            serde_json::to_vec(&zztest).unwrap(),
+        )
+        .unwrap();
+        let refreshed = call(&mut state, ConfigurationRequest::Refresh);
+        assert_eq!(refreshed["payload"]["selection_kept"], true);
+        assert_ne!(refreshed["payload"]["catalog_ref"], before);
+        assert!(flows(&mut state).contains(&"ZZTEST/2026-12-15.test.1".to_owned()));
+        // A ref of the older listing names nothing now.
+        assert_eq!(
+            state.dispatch(
+                ConfigurationRequest::Select {
+                    schema_ref: old_ref
+                },
+                "test_1",
+                &no_picker
+            ),
+            Err(ErrorCode::StaleContext)
+        );
+        // Invalid source: refused, previous listing kept.
+        fs::write(folder.join("flow.json"), b"{ broken").unwrap();
+        let listing = state.catalog_ref();
+        assert_eq!(
+            state.dispatch(ConfigurationRequest::Refresh, "test_1", &no_picker),
+            Err(ErrorCode::TechnicalFailure)
+        );
+        assert_eq!(state.catalog_ref(), listing);
+        assert!(flows(&mut state).contains(&"ZZTEST/2026-12-15.test.1".to_owned()));
+        // Removal: ZZTEST disappears.
+        fs::remove_dir_all(schemas.join("ZZTEST")).unwrap();
+        call(&mut state, ConfigurationRequest::Refresh);
+        assert!(!flows(&mut state).iter().any(|f| f.starts_with("ZZTEST/")));
+        // The selected schema changes on disk: selection and plan go.
+        let mut changed: Value = serde_json::from_slice(&sample).unwrap();
+        changed["traces"][0]["fields"][0]["id"] = json!("CHANGED");
+        fs::write(
+            schemas.join("SYNTHETIC/v000/flow.json"),
+            serde_json::to_vec(&changed).unwrap(),
+        )
+        .unwrap();
+        let refreshed = call(&mut state, ConfigurationRequest::Refresh);
+        assert_eq!(refreshed["payload"]["selection_kept"], false);
+        assert!(state.selected.is_none() && state.plan.is_none());
+    }
+
     #[test]
     fn selected_snapshot_hash_and_descriptors_survive_external_change_but_old_refs_expire() {
         let (directory, mut state) = fixture(2);
-        let schema_ref = state.schema_ref(0);
+        let schema_ref = state.synthetic_ref(0);
         let selected = call(
             &mut state,
             request(
@@ -298,7 +419,7 @@ mod tests {
         );
         assert_eq!(page["payload"]["descriptors"][0]["trace_id"], "T1");
         assert_eq!(page["payload"]["descriptors"][0]["kind"], "trace");
-        let next = state.schema_ref(1);
+        let next = state.synthetic_ref(1);
         call(
             &mut state,
             ConfigurationRequest::Select { schema_ref: next },
@@ -319,7 +440,7 @@ mod tests {
     #[test]
     fn failed_selection_overflow_and_foreign_handles_preserve_current_configuration() {
         let (_directory, mut state) = fixture(1);
-        let schema_ref = state.schema_ref(0);
+        let schema_ref = state.synthetic_ref(0);
         let selected = call(
             &mut state,
             ConfigurationRequest::Select {
@@ -331,7 +452,7 @@ mod tests {
         assert_eq!(
             state.dispatch(
                 ConfigurationRequest::Select {
-                    schema_ref: other.schema_ref(0)
+                    schema_ref: other.synthetic_ref(0)
                 },
                 "test_1",
                 &no_picker
@@ -378,7 +499,7 @@ mod tests {
     }
 
     fn local_plan(state: &mut Configuration) -> (String, String) {
-        let schema_ref = state.schema_ref(0);
+        let schema_ref = state.synthetic_ref(0);
         let selected = call(state, ConfigurationRequest::Select { schema_ref });
         let reference = selected["payload"]["configuration_ref"]
             .as_str()
@@ -545,7 +666,7 @@ mod tests {
             .unwrap()
             .clone();
         fs::remove_file(directory.path().join("schemas/SYNTHETIC/v000/flow.json")).unwrap();
-        let next = state.schema_ref(1);
+        let next = state.synthetic_ref(1);
         call(
             &mut state,
             ConfigurationRequest::Select { schema_ref: next },
@@ -578,7 +699,7 @@ mod tests {
     #[test]
     fn full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only() {
         let (directory, mut state) = fixture_model(1, full_schema::raw());
-        let reference = state.schema_ref(0);
+        let reference = state.synthetic_ref(0);
         call(
             &mut state,
             ConfigurationRequest::Select {
@@ -657,7 +778,7 @@ mod tests {
         directory: &std::path::Path,
         data: [&[u8]; 2],
     ) -> String {
-        let reference = state.schema_ref(0);
+        let reference = state.synthetic_ref(0);
         call(
             state,
             ConfigurationRequest::Select {
@@ -787,7 +908,7 @@ mod tests {
                 RawResolvedEncoding::Utf8,
             )))
             .with_reference_data(
-                state.bundle.references(),
+                intent.source.references(),
                 DatasetPreparationPolicy::ContinueWithAvailableEvidence,
             );
             let direct = service
@@ -832,17 +953,19 @@ mod tests {
         let mut raw = history_schema::raw();
         raw["flow_id"] = json!("SYNTHETIC");
         let (_directory, mut state) = fixture_model(1, raw);
-        let schema_ref = state.schema_ref(0);
-        // The ordinary selection cannot host it: no Full plan for CAD.
-        assert_eq!(
-            state.dispatch(
-                ConfigurationRequest::Select {
-                    schema_ref: schema_ref.clone()
-                },
-                "t",
-                &no_picker
-            ),
-            Err(ErrorCode::TechnicalFailure)
+        let schema_ref = state.synthetic_ref(0);
+        // D-07 (M-FLUSSI-02): Analisi can select it; LocalOnly compiles it
+        // through the historical producer path, Full stays historical.
+        assert!(
+            state
+                .dispatch(
+                    ConfigurationRequest::Select {
+                        schema_ref: schema_ref.clone()
+                    },
+                    "t",
+                    &no_picker
+                )
+                .is_ok()
         );
         let declared = pre(
             &mut state,
@@ -958,7 +1081,7 @@ mod tests {
 
         // An ordinary Full schema has no historical profile.
         let (_directory, mut other) = fixture_model(1, full_schema::raw());
-        let schema_ref = other.schema_ref(0);
+        let schema_ref = other.synthetic_ref(0);
         assert_eq!(
             pre(
                 &mut other,
@@ -1584,7 +1707,7 @@ mod tests {
                 "start",
             )
             .unwrap();
-        let next = state.schema_ref(1);
+        let next = state.synthetic_ref(1);
         call(
             &mut state,
             ConfigurationRequest::Select { schema_ref: next },
@@ -1606,6 +1729,9 @@ mod tests {
 
 pub(crate) struct SelectedConfiguration {
     pub reference: String,
+    /// The source the schema was read from: its reference data and audit go
+    /// with every plan of this selection, whatever a later refresh finds.
+    pub source: Arc<CatalogSource>,
     pub raw: RawFlowSchema,
     pub schema: Arc<CompiledFlowSchema>,
     pub schema_hash: Sha256Digest,
@@ -1639,6 +1765,8 @@ pub(crate) struct PreparedIntent {
     pub parameters: BTreeMap<String, JoinParameterValue>,
     pub raw: Arc<RawFlowSchema>,
     pub audit: BundleAudit,
+    /// Source of `raw`: the run reads its reference data from it.
+    pub source: Arc<CatalogSource>,
 }
 
 impl DraftPlan {
@@ -1668,6 +1796,11 @@ pub(crate) struct Configuration {
     // Shared with a run's soft-budget preflight (D09), which counts the
     // references of this very bundle on the worker thread.
     bundle: Arc<AnalysisBundle>,
+    // Bumped by every successful refresh; part of every `schema_ref`, so a
+    // reference from an older listing is stale, never another entry.
+    catalog_generation: u64,
+    // Rebuilds the catalog on refresh (D-11); `None` keeps the one given.
+    loader: Option<Loader>,
     // Per-user application configuration directory (Tauri), where the
     // operator may place `resource-budget.json`; `None` means no budget.
     budget_directory: Option<PathBuf>,
@@ -1729,13 +1862,13 @@ impl Configuration {
                 {
                     return Err(ErrorCode::InvalidState);
                 }
-                let preflight = self.budget_preflight(false)?;
+                let preflight = self.budget_preflight(false, &intent.source)?;
                 self.jobs.start_budgeted(
                     &self.instance,
                     request_id,
                     plan,
-                    intent,
-                    self.bundle.references(),
+                    intent.clone(),
+                    intent.source.references(),
                     preflight,
                 )
             }
@@ -1852,8 +1985,8 @@ impl Configuration {
         let schema = match request.schema_ref() {
             None => None,
             Some(schema_ref) => {
-                let (key, raw) = self.catalog_raw(schema_ref)?;
-                Some((key.clone(), raw))
+                let (key, raw, _) = self.catalog_raw(schema_ref)?;
+                Some((key, raw))
             }
         };
         // An export worker took its protected files at `export_execute`: a key
@@ -1908,8 +2041,7 @@ impl Configuration {
         self.publish_history_run()?;
         let line = match (request.schema_ref(), request.line()) {
             (Some(schema_ref), Some((archive_ref, values))) => {
-                let (key, raw) = self.catalog_raw(schema_ref)?;
-                let key = key.clone();
+                let (key, raw, _) = self.catalog_raw(schema_ref)?;
                 Some(
                     self.history_preflight
                         .line(archive_ref, &key, raw, values)?,
@@ -1978,10 +2110,7 @@ impl Configuration {
         self.publish_history_run()?;
         let schema = match request.schema_ref() {
             None => None,
-            Some(schema_ref) => {
-                let (key, raw) = self.catalog_raw(schema_ref)?;
-                Some((key.clone(), raw))
-            }
+            Some(schema_ref) => Some(self.catalog_raw(schema_ref)?),
         };
         let payload = match request {
             RunRequest::State => match &self.history_run {
@@ -1991,7 +2120,7 @@ impl Configuration {
                 Some(current) => current.dto()?,
             },
             RunRequest::Traces { schema_ref } => {
-                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let (key, raw, _) = schema.ok_or(ErrorCode::StaleContext)?;
                 let traces = run::traces(raw, &key)?;
                 self.history_inputs.dto(&schema_ref, traces)
             }
@@ -1999,7 +2128,7 @@ impl Configuration {
                 schema_ref,
                 trace_id,
             } => {
-                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let (key, raw, _) = schema.ok_or(ErrorCode::StaleContext)?;
                 let traces = run::traces(raw, &key)?.ok_or(ErrorCode::InvalidState)?;
                 if !traces.iter().any(|t| t.0 == trace_id) {
                     return Err(ErrorCode::StaleContext);
@@ -2031,12 +2160,12 @@ impl Configuration {
                 values,
                 policy,
             } => {
-                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let (key, raw, source) = schema.ok_or(ErrorCode::StaleContext)?;
                 return self.start_history_run(
                     request_id,
                     schema_ref,
                     key,
-                    raw,
+                    (raw, source),
                     (archive_ref, submission_id, values),
                     policy,
                 );
@@ -2050,6 +2179,7 @@ impl Configuration {
     fn budget_preflight(
         &self,
         historical: bool,
+        source: &Arc<CatalogSource>,
     ) -> Result<Option<crate::jobs::Preflight>, ErrorCode> {
         Ok(
             match crate::budget::BudgetConfig::load(self.budget_directory.as_deref()) {
@@ -2057,7 +2187,7 @@ impl Configuration {
                 crate::budget::BudgetConfig::Unconfigured => None,
                 crate::budget::BudgetConfig::Configured(budget) => Some(crate::jobs::Preflight {
                     budget,
-                    bundle: self.bundle.clone(),
+                    source: source.clone(),
                     historical,
                 }),
             },
@@ -2074,7 +2204,7 @@ impl Configuration {
         request_id: &str,
         schema_ref: String,
         key: SchemaKey,
-        raw: RawFlowSchema,
+        (raw, source): (RawFlowSchema, Arc<CatalogSource>),
         (archive_ref, submission_id, values): (
             String,
             String,
@@ -2173,13 +2303,14 @@ impl Configuration {
             trace_refs,
             parameters: values,
             raw: Arc::new(raw),
-            audit: self.bundle.audit().clone(),
+            audit: source.audit().clone(),
+            source: source.clone(),
         });
         let launch = run::Launch {
             kind: bound.kind,
             intent: intent.clone(),
             repository: bound.repository,
-            references: self.bundle.references(),
+            references: source.references(),
             policy,
             parameters: bound.parameters,
             submission_id,
@@ -2189,7 +2320,7 @@ impl Configuration {
             candidates: self.history.clone(),
             archive: bound.archive,
         };
-        let preflight = self.budget_preflight(true)?;
+        let preflight = self.budget_preflight(true, &source)?;
         let (work, current) = launch.work(&archive_ref, scope, period, absent);
         let mut started = None;
         let bytes = self.jobs.spawn(
@@ -2253,15 +2384,39 @@ impl Configuration {
         self
     }
 
-    pub(crate) fn resolve() -> Result<Self, ErrorCode> {
-        let executable = std::env::current_exe().map_err(|_| ErrorCode::TechnicalFailure)?;
-        let bundle = AnalysisBundle::resolve(
-            &BundleDirectories::default(),
-            &SystemBundleEnvironment,
-            &executable,
-        )
-        .map_err(|_| ErrorCode::TechnicalFailure)?;
-        Self::new(bundle)
+    /// Production catalog: DET A.1 levels 1–3 when one selects a bundle,
+    /// otherwise the account's default pair (S-01), merged with the embedded
+    /// snapshots (D-12). The same loader serves every refresh (D-11).
+    pub(crate) fn resolve(
+        account: Option<&crate::account::AccountData>,
+    ) -> Result<Self, ErrorCode> {
+        let fallback = account.map(|a| {
+            let (schemas, references) = a.bundle();
+            (schemas.to_owned(), references.to_owned())
+        });
+        let loader: Loader = Arc::new(move || {
+            let executable = std::env::current_exe()?;
+            let selection = lintra::resolve_bundle_source(
+                &BundleDirectories::default(),
+                &SystemBundleEnvironment,
+                &executable,
+            )?;
+            let external = selection
+                .external_roots()
+                .or(fallback.as_ref().map(|(s, r)| (s.as_path(), r.as_path())));
+            AnalysisBundle::merge(external, None)
+        });
+        let bundle = loader().map_err(|_| ErrorCode::TechnicalFailure)?;
+        let mut configuration = Self::new(bundle)?;
+        configuration.loader = Some(loader);
+        Ok(configuration)
+    }
+
+    /// Catalog rebuilt by `catalog_refresh` (tests only).
+    #[cfg(test)]
+    pub(crate) fn with_loader(mut self, loader: Loader) -> Self {
+        self.loader = Some(loader);
+        self
     }
 
     pub(crate) fn new(bundle: AnalysisBundle) -> Result<Self, ErrorCode> {
@@ -2270,6 +2425,8 @@ impl Configuration {
         let instance = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
         Ok(Self {
             bundle: Arc::new(bundle),
+            catalog_generation: 0,
+            loader: None,
             budget_directory: None,
             instance,
             generation: 0,
@@ -2285,14 +2442,31 @@ impl Configuration {
         })
     }
 
-    fn provenance(&self) -> Value {
-        let audit = self.bundle.audit();
+    fn provenance(audit: &BundleAudit) -> Value {
         json!({"schemaVersion":1,"bundle_source":audit.source(),
             "bundle_version":audit.bundle_version(),"bundle_manifest_status":audit.manifest_status()})
     }
 
     fn schema_ref(&self, index: usize) -> String {
-        format!("{}_schema_{index}", self.instance)
+        format!(
+            "{}_schema_{}_{index}",
+            self.instance, self.catalog_generation
+        )
+    }
+
+    /// `schema_ref` of the `n`-th SYNTHETIC entry, whatever precedes it in
+    /// the merged catalog (tests only).
+    #[cfg(test)]
+    pub(crate) fn synthetic_ref(&self, n: usize) -> String {
+        let index = (0..self.bundle.entries().len())
+            .filter(|i| self.bundle.entries()[*i].key.flow_id.0 == "SYNTHETIC")
+            .nth(n)
+            .expect("synthetic entry");
+        self.schema_ref(index)
+    }
+
+    fn catalog_ref(&self) -> String {
+        format!("{}_catalog_{}", self.instance, self.catalog_generation)
     }
 
     fn page_end(offset: usize, count: usize) -> Result<usize, ErrorCode> {
@@ -2302,44 +2476,107 @@ impl Configuration {
         Ok(offset.saturating_add(PAGE_SIZE).min(count))
     }
 
+    /// One page of the merged catalog (D-12, D-13): flows, then versions
+    /// newest first; each row names its own source and whether it is the
+    /// version proposed by default. `catalog_ref` changes with every refresh.
     fn catalog_page(&self, offset: usize) -> Result<Value, ErrorCode> {
         let entries = self.bundle.entries();
         let end = Self::page_end(offset, entries.len())?;
-        let rows: Vec<_> = entries[offset..end]
-            .iter()
-            .enumerate()
-            .map(|(position, entry)| {
-                json!({"schemaVersion":1,"schema_ref":self.schema_ref(offset+position),
+        let rows = (offset..end)
+            .map(|index| {
+                let entry = &entries[index];
+                let source = self
+                    .bundle
+                    .source_at(index)
+                    .ok_or(ErrorCode::TechnicalFailure)?;
+                let default = self
+                    .bundle
+                    .default_version(&entry.key.flow_id.0)
+                    .is_some_and(|v| v == entry.key.version.0);
+                Ok(
+                    json!({"schemaVersion":1,"schema_ref":self.schema_ref(index),
                 "flow_id":entry.key.flow_id.0,"schema_version":entry.key.version.0,
-                "trace_count":entry.traces.len().to_string()})
+                "trace_count":entry.traces.len().to_string(),"default":default,
+                "provenance":Self::provenance(source.audit())}),
+                )
             })
-            .collect();
+            .collect::<Result<Vec<_>, ErrorCode>>()?;
         Ok(
             json!({"schemaVersion":1,"offset":offset.to_string(),"entries":rows,
-            "next_offset":(end<entries.len()).then(||end.to_string()),"provenance":self.provenance()}),
+            "next_offset":(end<entries.len()).then(||end.to_string()),"catalog_ref":self.catalog_ref()}),
         )
     }
 
-    /// One raw acquisition of the catalog entry `schema_ref` names.
-    fn catalog_raw(&self, schema_ref: &str) -> Result<(&SchemaKey, RawFlowSchema), ErrorCode> {
-        let index = self
-            .bundle
-            .entries()
-            .iter()
-            .enumerate()
-            .find_map(|(index, _)| (self.schema_ref(index) == schema_ref).then_some(index))
+    /// Rescan the schema sources (D-11): on entering Analisi, on «Aggiorna
+    /// elenco», after an import. All or nothing: a source that fails leaves
+    /// the previous catalog in place and the error is returned. A run in
+    /// progress keeps the source its intent holds. The selection survives
+    /// only if its key is still served by the same source with the same
+    /// schema hash; otherwise it and its plan are dropped, so nothing points
+    /// at a schema the catalog no longer offers.
+    fn refresh(&mut self) -> Result<Value, ErrorCode> {
+        let bundle = match &self.loader {
+            Some(loader) => loader().map_err(|_| ErrorCode::TechnicalFailure)?,
+            None => return Ok(self.refresh_dto(true)),
+        };
+        let generation = self
+            .catalog_generation
+            .checked_add(1)
+            .ok_or(ErrorCode::TechnicalFailure)?;
+        let kept = self.selected.as_ref().is_some_and(|selected| {
+            let key = SchemaKey {
+                flow_id: FlowId(selected.raw.flow_id.clone()),
+                version: SchemaVersion(selected.raw.schema_version.clone()),
+            };
+            bundle.source(&key).is_some_and(|source| {
+                source.audit().source() == selected.source.audit().source()
+                    && source.audit().bundle_version() == selected.source.audit().bundle_version()
+                    && source
+                        .repository()
+                        .load_raw(&key)
+                        .ok()
+                        .and_then(|raw| schema_fingerprint(&raw).ok())
+                        .is_some_and(|hash| hash == selected.schema_hash)
+            })
+        });
+        if !kept {
+            self.selected = None;
+            self.plan = None;
+        }
+        self.bundle = Arc::new(bundle);
+        self.catalog_generation = generation;
+        Ok(self.refresh_dto(kept))
+    }
+
+    fn refresh_dto(&self, kept: bool) -> Value {
+        json!({"schemaVersion":1,"catalog_ref":self.catalog_ref(),
+            "selection_kept":kept && self.selected.is_some()})
+    }
+
+    /// One raw acquisition of the catalog entry `schema_ref` names, with the
+    /// source it comes from.
+    fn catalog_raw(
+        &self,
+        schema_ref: &str,
+    ) -> Result<(SchemaKey, RawFlowSchema, Arc<CatalogSource>), ErrorCode> {
+        let index = (0..self.bundle.entries().len())
+            .find(|index| self.schema_ref(*index) == schema_ref)
             .ok_or(ErrorCode::StaleContext)?;
-        let key = &self.bundle.entries()[index].key;
-        let raw = self
+        let key = self.bundle.entries()[index].key.clone();
+        let source = self
             .bundle
+            .source_at(index)
+            .ok_or(ErrorCode::TechnicalFailure)?
+            .clone();
+        let raw = source
             .repository()
-            .load_raw(key)
+            .load_raw(&key)
             .map_err(|_| ErrorCode::TechnicalFailure)?;
-        Ok((key, raw))
+        Ok((key, raw, source))
     }
 
     fn prepare_selection(&self, schema_ref: &str) -> Result<SelectedConfiguration, ErrorCode> {
-        let (key, raw) = self.catalog_raw(schema_ref)?;
+        let (key, raw, source) = self.catalog_raw(schema_ref)?;
         let generation = self
             .generation
             .checked_add(1)
@@ -2354,11 +2591,14 @@ impl Configuration {
             SchemaCompiler,
             RawResolvedEncoding::Utf8,
         );
+        // A historical profile (CAD, SIOC) compiles through its historical
+        // producer path, the one its LocalOnly and historical runs use (D-07).
         let resolved = registry
-            .resolve_with_hash(key)
+            .resolve_local_only(&key)
             .map_err(|_| ErrorCode::TechnicalFailure)?;
         Ok(SelectedConfiguration {
             reference: format!("{}_config_{generation}", self.instance),
+            source,
             raw,
             schema: resolved.schema().clone(),
             schema_hash: resolved.schema_hash().clone(),
@@ -2370,7 +2610,7 @@ impl Configuration {
             "flow_id":selected.raw.flow_id,"schema_version":selected.raw.schema_version,
             "schema_hash":selected.schema_hash.to_string(),"encoding":"utf8",
             "trace_count":selected.schema.traces().len().to_string(),
-            "parameter_count":selected.schema.parameters().len().to_string(),"provenance":self.provenance()})
+            "parameter_count":selected.schema.parameters().len().to_string(),"provenance":Self::provenance(selected.source.audit())})
     }
 
     fn descriptors(&self, configuration_ref: &str, offset: usize) -> Result<Value, ErrorCode> {
@@ -2640,7 +2880,8 @@ impl Configuration {
             trace_refs,
             parameters: plan.parameters.clone(),
             raw: Arc::new(selected.raw.clone()),
-            audit: self.bundle.audit().clone(),
+            audit: selected.source.audit().clone(),
+            source: selected.source.clone(),
         })
     }
 
@@ -2697,6 +2938,10 @@ impl Configuration {
             } => self.choose_input(&plan_ref, &trace_ref, request_id, choose),
             ConfigurationRequest::Catalog { offset } => {
                 ipc::response(request_id, self.catalog_page(offset)?)
+            }
+            ConfigurationRequest::Refresh => {
+                let dto = self.refresh()?;
+                ipc::response(request_id, dto)
             }
             ConfigurationRequest::Descriptors {
                 configuration_ref,

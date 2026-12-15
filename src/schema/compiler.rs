@@ -505,6 +505,13 @@ impl Checks<'_> {
 }
 
 impl SchemaCompiler {
+    /// True when `compile` takes this profile's policy itself: no policy, a
+    /// namespace binding only, or read-only temporal checks.
+    pub(crate) fn ordinary_policy(raw: &RawFlowSchema) -> bool {
+        raw.persistence_policy.is_none()
+            || crate::schema::namespace_binding::binding_only(raw)
+            || temporal::read_only(raw)
+    }
     pub fn compile(
         &self,
         raw: RawFlowSchema,

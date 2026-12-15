@@ -26,7 +26,7 @@ def source_hash(repo):
         if (name in {"Cargo.toml", "Cargo.lock", "build.rs", "rust-toolchain.toml",
                      ".cargo/config.toml", "scripts/qualify_sqlite.py",
                      "xtask/Cargo.toml", "xtask/Cargo.lock"}
-                or name.startswith(("src/", "benches/", "bundles/embedded/", "xtask/src/"))):
+                or name.startswith(("src/", "benches/", "bundles/embedded/", "bundles/synthetic/", "xtask/src/"))):
             digest.update(encoded + b"\0")
             digest.update(hashlib.sha256((repo / name).read_bytes()).digest())
     return digest.hexdigest()

@@ -138,7 +138,7 @@ def main():
     common = ["--encoding", "utf8"]
     # The release CLI has no embedded bundle: the same SYNTHETIC schema files
     # the desktop embeds, given as an external bundle.
-    embedded = Path(__file__).resolve().parents[3] / "bundles/embedded"
+    embedded = Path(__file__).resolve().parents[3] / "bundles/synthetic"
     synthetic = ["--schema-dir", str(embedded / "schemas"), "--reference-data-dir", str(embedded / "reference-data")]
     synthetic_schema = {"embedded/schemas/SYNTHETIC/v1/flow.json": embedded / "schemas/SYNTHETIC/v1/flow.json"}
     scenarios = {}

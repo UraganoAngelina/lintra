@@ -205,7 +205,13 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
     s.ok("app_info", &json!({"schemaVersion":1}));
     s.ok("client_ready", &json!({"schemaVersion":1}));
     let catalog = s.ok("catalog_page", &json!({"schemaVersion":1,"offset":"0"}));
-    let schema_ref = find(&catalog, "schema_ref").unwrap().clone();
+    let schema_ref = catalog["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["flow_id"] == "SYNTHETIC")
+        .unwrap()["schema_ref"]
+        .clone();
     let selected = s.ok(
         "configuration_select",
         &json!({"schemaVersion":1,"schema_ref":schema_ref,"encoding":"utf8"}),

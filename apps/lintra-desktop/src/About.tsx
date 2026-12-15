@@ -88,17 +88,13 @@ function Bundle({ bundle }: { bundle: BundleProvenance }) {
 
 function SelectionProvenance({ selection }: { selection: SelectionState }) {
   const configuration = selection.configuration.status === "ready" ? selection.configuration.selection : null;
-  const catalog = selection.catalog.status === "ready" ? selection.catalog.provenance : null;
   return <section className="about-block" aria-labelledby="about-selection">
     <h2 id="about-selection">Analisi selezionata</h2>
     {configuration ? <dl>
       <dt>Schema</dt><dd>{configuration.flow_id} · {configuration.schema_version}</dd>
       <dt>Impronta dello schema</dt><dd>{configuration.schema_hash}</dd>
       <Bundle bundle={configuration.provenance} />
-    </dl> : <>
-      <p>Nessuno schema selezionato.</p>
-      {catalog && <dl><Bundle bundle={catalog} /></dl>}
-    </>}
+    </dl> : <p>Nessuno schema selezionato.</p>}
   </section>;
 }
 

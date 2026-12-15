@@ -45,7 +45,7 @@ fn definition() -> Sha256Digest {
 }
 fn keys(record: &[u8]) -> (JoinKey, JoinKey) {
     let mut raw: RawFlowSchema = serde_json::from_slice(include_bytes!(
-        "../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+        "../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
     ))
     .unwrap();
     raw.encoding.resolved = Some(RawResolvedEncoding::Utf8);

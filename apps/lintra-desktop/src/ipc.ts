@@ -17,6 +17,7 @@ type RequestPayloads = {
   app_info: { schemaVersion: 1 };
   client_ready: { schemaVersion: 1 };
   catalog_page: { schemaVersion: 1; offset: string };
+  catalog_refresh: { schemaVersion: 1 };
   configuration_select: { schemaVersion: 1; schema_ref: string; encoding: "utf8" };
   configuration_page: { schemaVersion: 1; configuration_ref: string; offset: string };
   plan_create: { schemaVersion: 1; configuration_ref: string; mode: "local_only" | "full"; trace_ref: string | null };
@@ -190,7 +191,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -249,8 +250,13 @@ export type BundleProvenance = {
   schemaVersion: 1; bundle_source: "embedded" | "external";
   bundle_version: string | null; bundle_manifest_status: "present" | "absent";
 };
-export type SchemaDescriptor = { schemaVersion: 1; schema_ref: string; flow_id: string; schema_version: string; trace_count: string };
-export type CatalogPage = { schemaVersion: 1; offset: string; entries: SchemaDescriptor[]; next_offset: string | null; provenance: BundleProvenance };
+/** One catalog row (M-FLUSSI-02): its own source, and whether Rust proposes
+ * it as the default version of its flow (D-12, D-13). */
+export type SchemaDescriptor = { schemaVersion: 1; schema_ref: string; flow_id: string; schema_version: string; trace_count: string;
+  default: boolean; provenance: BundleProvenance };
+/** `catalog_ref` changes with every refresh; pages of one listing share it. */
+export type CatalogPage = { schemaVersion: 1; offset: string; entries: SchemaDescriptor[]; next_offset: string | null; catalog_ref: string };
+export type CatalogRefresh = { schemaVersion: 1; catalog_ref: string; selection_kept: boolean };
 export type ConfigurationSelection = {
   schemaVersion: 1; configuration_ref: string; flow_id: string; schema_version: string;
   schema_hash: string; encoding: "utf8"; trace_count: string; parameter_count: string; provenance: BundleProvenance;
@@ -298,15 +304,25 @@ function page(dto: ObjectDto, name: "entries" | "descriptors", offset: string): 
 export async function catalogPage(offset = "0"): Promise<CatalogPage> {
   unsigned(offset);
   const dto = await exchange("catalog_page", { schemaVersion: 1, offset });
-  exact(dto, ["schemaVersion", "offset", "entries", "next_offset", "provenance"]);
+  exact(dto, ["schemaVersion", "offset", "entries", "next_offset", "catalog_ref"]);
   const entries = page(dto, "entries", offset).map(value => {
     const entry = object(value);
     version(entry);
-    exact(entry, ["schemaVersion", "schema_ref", "flow_id", "schema_version", "trace_count"]);
+    exact(entry, ["schemaVersion", "schema_ref", "flow_id", "schema_version", "trace_count", "default", "provenance"]);
+    if (typeof entry.default !== "boolean") invalid();
     return { schemaVersion: 1 as const, schema_ref: opaque(entry.schema_ref), flow_id: text(entry.flow_id),
-      schema_version: text(entry.schema_version), trace_count: unsigned(entry.trace_count) };
+      schema_version: text(entry.schema_version), trace_count: unsigned(entry.trace_count), default: entry.default,
+      provenance: provenance(entry.provenance) };
   });
-  return { schemaVersion: 1, offset, entries, next_offset: dto.next_offset === null ? null : unsigned(dto.next_offset), provenance: provenance(dto.provenance) };
+  return { schemaVersion: 1, offset, entries, next_offset: dto.next_offset === null ? null : unsigned(dto.next_offset), catalog_ref: opaque(dto.catalog_ref) };
+}
+
+/** Rescan of the schema sources in Rust (D-11). */
+export async function catalogRefresh(): Promise<CatalogRefresh> {
+  const dto = await exchange("catalog_refresh", { schemaVersion: 1 });
+  exact(dto, ["schemaVersion", "catalog_ref", "selection_kept"]);
+  if (typeof dto.selection_kept !== "boolean") invalid();
+  return { schemaVersion: 1, catalog_ref: opaque(dto.catalog_ref), selection_kept: dto.selection_kept };
 }
 
 export async function configurationSelect(schemaRef: string, encoding: "utf8"): Promise<ConfigurationSelection> {

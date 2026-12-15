@@ -388,6 +388,7 @@ impl AppState {
         if matches!(
             request.operation.as_str(),
             "catalog_page"
+                | "catalog_refresh"
                 | "configuration_select"
                 | "configuration_page"
                 | "plan_create"
@@ -403,12 +404,13 @@ impl AppState {
                 return ipc::error(Some(id), ErrorCode::InvalidState);
             }
             if permit.is_none() {
-                match Configuration::resolve() {
+                let account = self.account.get().and_then(|a| a.as_ref().ok());
+                match Configuration::resolve(account) {
                     Ok(configuration) => {
                         *permit = Some(
                             configuration
                                 .with_budget_directory(self.budget_directory.get().cloned())
-                                .with_account(self.account.get().and_then(|a| a.as_ref().ok())),
+                                .with_account(account),
                         )
                     }
                     Err(code) => return ipc::error(Some(id), code),

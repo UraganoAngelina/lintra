@@ -56,7 +56,7 @@ RESULTS_VIEW = ["Tab", "Tab", "Tab", "Return", "wait"]
 def sentinel_bundle(root):
     """The embedded SYNTHETIC schema with F2 widened to 20 bytes: the record
     `001` + SENTINEL is valid except for F2, whose allowed value is "A"."""
-    raw = json.loads((nc.Path(nc.__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json").read_text())
+    raw = json.loads((nc.Path(nc.__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json").read_text())
     trace = raw["traces"][0]
     trace["record_length"] = 3 + len(SENTINEL)
     f2 = trace["fields"][1]

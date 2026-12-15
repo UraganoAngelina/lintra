@@ -275,7 +275,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     minimum = int(os.environ.get("LINTRA_PERF_MIN_AVAILABLE_MIB", "1536"))
     schema = "embedded/schemas/SYNTHETIC/v1/flow.json"
-    provenance = {schema: sha256(Path(__file__).resolve().parents[3] / "bundles/embedded/schemas/SYNTHETIC/v1/flow.json")}
+    provenance = {schema: sha256(Path(__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json")}
     assert provenance[schema] == manifest["files"][schema]["sha256"], schema
     SAMPLE_DIR.mkdir(exist_ok=False)
     try:

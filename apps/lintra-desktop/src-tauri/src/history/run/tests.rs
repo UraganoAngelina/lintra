@@ -79,7 +79,13 @@ impl Harness {
                 .unwrap(),
         )
         .unwrap();
-        let schema_ref = page["payload"]["entries"][0]["schema_ref"]
+        // The merged catalog also lists the embedded flows (M-FLUSSI-02).
+        let schema_ref = page["payload"]["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["flow_id"] == flow && e["schema_version"] == version)
+            .unwrap()["schema_ref"]
             .as_str()
             .unwrap()
             .to_owned();

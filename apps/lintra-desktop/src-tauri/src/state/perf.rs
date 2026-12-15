@@ -142,7 +142,12 @@ impl Bench {
         self.ok("app_info", json!({"schemaVersion":1}));
         self.ok("client_ready", json!({"schemaVersion":1}));
         let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
-        let schema_ref = catalog["entries"][0]["schema_ref"].clone();
+        let schema_ref = catalog["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["flow_id"] == "SYNTHETIC")
+            .map_or(Value::Null, |e| e["schema_ref"].clone());
         assert!(!schema_ref.is_null(), "{catalog}");
         let selected = self.ok(
             "configuration_select",
@@ -268,7 +273,7 @@ fn write_cad_shape_bundle(dir: &std::path::Path) {
     ))
     .unwrap();
     let embedded: Value = serde_json::from_str(include_str!(
-        "../../../../../bundles/embedded/schemas/SYNTHETIC/v1/flow.json"
+        "../../../../../bundles/synthetic/schemas/SYNTHETIC/v1/flow.json"
     ))
     .unwrap();
     let exact = golden["traces"][0]["fields"][0].clone();
