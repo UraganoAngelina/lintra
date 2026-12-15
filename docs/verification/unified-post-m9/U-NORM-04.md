@@ -144,7 +144,7 @@ core.
 | --- | --- | --- |
 | R1-01 MAJOR: origini C1 e PROCEED dell'ultima run CAD restano visibili e azionabili sotto lo schema SIOC, al cambio schema e dopo il refresh di fine run | `History.tsx`: i pannelli origini/omissioni non vengono resi con `kind: "cross_run"`; `chooseSchema` azzera origini e omissioni per un profilo cross-run e le rilegge da Rust per uno snapshot; a fine run cross-run non vengono richieste. Lo slot CAD resta in Rust, quindi tornando al CAD c'è ancora | `history-view.test.mjs` «CAD origins and PROCEED left on the archive are not offered under the SIOC profile» (frame reali CAD e SIOC: al cambio schema e con la run SIOC finita; di nuovo visibili in CAD). La sonda hook del revisore, adattata al codice corretto: `origins` e `omissions` `null` dopo `chooseSchema` |
 | R1-02 MINOR: «Funzioni e limiti» dichiarava il SIOC non disponibile | `disclosure.rs`: `sioc_cross_run` disponibile, con i limiti tracciati 1–3, dati sintetici, solo l'archivio scelto, nessuna prova di carico, distribuzione dopo G-REL. Il valore `unavailable` resta nel contratto e nel client. Aggiornati `ipc-vectors.json`, i due transcript (cambia solo questa voce) e `G-CADUI3.md` | `nothing_is_certified_and_sioc_declares_its_scope`, `shared_wire_vectors_match_the_real_dispatcher`, e2e con i transcript |
-| R1-03 MINOR: un primo gennaio con record veniva descritto come «Invio vuoto di gennaio» | `CrossRunTable` mostra l'invito solo se `initial_baseline` e nessun tracciato è indeterminato; la causa per tracciato resta quella del core | `history-view.test.mjs` «only an empty first January is offered as the initial baseline» |
+| R1-03 MINOR: un primo gennaio con record veniva descritto come «Invio vuoto di gennaio» | `CrossRunTable` mostra l'invito solo se `initial_baseline` e nessun tracciato è indeterminato (regola insufficiente, corretta in R3-01 sotto); la causa per tracciato resta quella del core | `history-view.test.mjs` «only an empty first January is offered as the initial baseline» |
 
 I due test nuovi falliscono sul `History.tsx` di `7624533` e passano con la
 correzione. Il contratto IPC non cambia: `docs/migration/ipc-v1/HISTORY.md`
@@ -169,3 +169,36 @@ Log in `target/codex-review-evidence/U-NORM-04-r1/` del checkout principale.
 | core (fmt, clippy, test workspace) | NOT_RUN: nessun file del core toccato dal rework |
 | CI remota Desktop adapter su `72656c6` | PASS: run 49506420286 (`workflow_dispatch`, `installer=false`, push autorizzato dall'autore il 15/12), Windows e Linux success; Node 258/258 su entrambi, desktop Rust Linux 168/0/7 e Windows 165/0/6; i test nuovi presenti e PASS su entrambi; installer NSIS skipped, non PASS |
 | CI remota core su `72656c6` | NOT_RUN: core invariato dal rework, vale CI 49358760123 su `7624533` (review round 2, R2-01) |
+
+## Review Codex round 3 (15 dicembre 2026): CHANGES_REQUESTED su `c522c64`
+
+R2-01, R1-01 e R1-02 chiusi. Resta R3-01 (MINOR), il residuo di R1-03: un
+primo gennaio con un record privo del campo chiave 1.1 è rifiutato dal core
+(`CompletedInvalid`, nessuna generazione scritta), ma quel record non ha
+un'identità da confrontare, quindi tutti i tracciati restano determinati. La
+regola del round 1 («nessun tracciato indeterminato») lo descriveva come
+«Invio vuoto di gennaio». Il rilievo è fondato.
+
+Correzione, solo in `History.tsx`, core invariato: `CrossRunTable` riceve
+l'esito e propone la baseline iniziale solo se `initial_baseline`, l'esito
+è approvabile e ogni tracciato presente ha 0 record. Sono fatti che Rust già
+pubblica (`approvable` e `traces[].records`). Nessuna regola normativa nel
+frontend, nessun cambio del contratto IPC; `HISTORY.md` descrive la regola.
+
+Regressione nel test «only an empty first January is offered as the initial
+baseline»: il frame reale del gennaio vuoto, clonato con un record nel
+tracciato 1, rifiutato e con tutti i confronti determinati, mostra «Non
+approvabile» e nessun invito. Restano i casi vuoto ammissibile e non vuoto
+Unknown. Mutazione: con il `History.tsx` di `72656c6` il test fallisce (21
+pass, 1 fail); con la correzione 22/22.
+
+### Prove locali del round 3 (Linux)
+
+Log in `target/codex-review-evidence/U-NORM-04-r3/` del checkout principale.
+
+| Controllo | Esito |
+| --- | --- |
+| `node --import ./tests/a11y-setup.mjs --test --test-isolation=none tests/history-view.test.mjs tests/cad-e2e.test.mjs` | PASS, 22/22 (`fixed.log`); con il `History.tsx` di `72656c6` 21/1 (`mutation-72656c6.log`) |
+| `npm run lint`, `npm run build`, `npm test` | PASS, exit 0; 258/258 |
+| desktop e core Rust (fmt, clippy, test) | NOT_RUN: nessun file Rust toccato nel round 3 |
+| CI remota Desktop adapter sul commit del round 3 | NOT_RUN: serve il push del branch, da autorizzare |

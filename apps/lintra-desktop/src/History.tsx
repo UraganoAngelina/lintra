@@ -19,7 +19,7 @@ import {
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
   historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
   validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
-  type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryCrossRun, type HistoryKind, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
+  type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryCrossRun, type HistoryKind, type HistoryOutcome, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
   type HistoryRevision, type HistoryRevisionDiff, type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
   type ReferencePolicy, type RunRef, type SchemaDescriptor,
 } from "./ipc";
@@ -633,7 +633,10 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
 
 /** Counts the core compared against the approved history (SIOC, U-NORM-04).
  * A problem count other than zero is a badge with its number, never a color alone. */
-function CrossRunTable({ crossRun }: { crossRun: HistoryCrossRun }) {
+function CrossRunTable({ crossRun, outcome }: { crossRun: HistoryCrossRun; outcome: HistoryOutcome }) {
+  // The core flags every first January; "empty" is the core's own record counts, not determinacy:
+  // a record without its key is counted yet leaves every comparison determinate (Codex R3-01).
+  const emptyJanuary = crossRun.initial_baseline && outcome.approvable && outcome.traces.every(trace => trace.records === null || trace.records === "0");
   const problem = (count: string) => count === "0" ? count : <Badge tone="error">{count}</Badge>;
   return <>
     <table className="history-table">
@@ -654,8 +657,7 @@ function CrossRunTable({ crossRun }: { crossRun: HistoryCrossRun }) {
           : `Base ${trace.baseline_revision ?? "nessuna"}`}</td>
       </tr>)}</tbody>
     </table>
-    {/* The core flags every first January; only one with no record leaves every trace determinate (Codex R1-03). */}
-    {crossRun.initial_baseline && crossRun.traces.every(trace => !trace.indeterminate) &&
+    {emptyJanuary &&
       <p className="selection-status">Invio vuoto di gennaio: se lo approvi, diventa la baseline iniziale di questo archivio.</p>}
   </>;
 }
@@ -706,7 +708,7 @@ function RunPanel({ model, onAbandon, onApprove }: { model: HistoryModel; onAban
           <td>{trace.records ?? "—"}</td>
         </tr>)}</tbody>
       </table>
-      {outcome.cross_run && <CrossRunTable crossRun={outcome.cross_run} />}
+      {outcome.cross_run && <CrossRunTable crossRun={outcome.cross_run} outcome={outcome} />}
       {outcome.candidate && <>
         <h3>Candidato</h3>
         <dl aria-label="Variazioni del candidato">

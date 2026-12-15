@@ -394,4 +394,13 @@ test("only an empty first January is offered as the initial baseline", () => {
   assert.match(html, /Non approvabile/);
   assert.match(html, /manca la baseline iniziale approvata: approva prima un invio vuoto di gennaio/);
   assert.doesNotMatch(html, invite);
+  // Codex R3-01: a record without its key 1.1 is counted and rejected, yet it has
+  // no identity to compare, so every trace stays determinate (the core's real reply).
+  const keyless = structuredClone(empty);
+  Object.assign(keyless.outcome, { approvable: false, candidate: null, status: "completed_invalid" });
+  keyless.outcome.traces.find(trace => trace.trace_id === "1").records = "1";
+  assert.ok(keyless.outcome.cross_run.traces.every(trace => !trace.indeterminate));
+  const rejected = render({ kind: "cross_run", run: keyless });
+  assert.match(rejected, /Non approvabile/);
+  assert.doesNotMatch(rejected, invite);
 });

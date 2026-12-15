@@ -846,7 +846,10 @@ con queste differenze, tutte additive:
   ma con uno schema cross-run la GUI non lo chiede né mostra i pannelli
   origini/PROCEED; scegliendo di nuovo uno schema snapshot lo rilegge.
   `initial_baseline` è vero per ogni primo invio di gennaio: la GUI propone
-  di approvarlo come baseline solo se nessun tracciato è indeterminato.
+  di approvarlo come baseline solo se l'esito è approvabile e ogni tracciato
+  presente ha 0 record (`traces[].records`). Che i tracciati siano determinati
+  non basta: un record senza chiave viene contato e rifiutato, ma non ha
+  un'identità da confrontare (review Codex R3-01).
 - **Approvazione.** Come per lo snapshot (U-CAD-06), sullo stesso candidato.
 - **Consultazione.** Come per il CAD (sezione U-CAD-07): revisioni approvate
   della linea (`organisation_namespace`), diff di una revisione e ricerca di
