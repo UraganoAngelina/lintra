@@ -5,13 +5,13 @@
 //! fixed here, in the backend, so the renderer only displays them: it never
 //! decides what is available (DEC-MIG-07, `MIGRATION_SCOPE_PARITY.md`). Each
 //! limit is taken from a verification dossier (U-CAD-03…08, G-CADUI3.md,
-//! U-OPS-03 for the per-account folder);
+//! U-OPS-03 for the per-account folder, U-NORM-04 and DEC-SIOC-SCOPE-01 for
+//! the SIOC monthly run);
 //! changing a qualification means changing this table and its gate document
 //! together.
 //!
-//! Invariant: no entry claims a certification, and the function the build
-//! does not have (SIOC cross-run, G-SIOC1) is listed as unavailable instead
-//! of being left out.
+//! Invariant: no entry claims a certification, and a function a build does
+//! not have is listed as unavailable instead of being left out.
 
 use serde_json::{Value, json};
 
@@ -20,7 +20,9 @@ use serde_json::{Value, json};
 enum Readiness {
     /// Usable for internal work, within the limits listed with it.
     Available,
-    /// Not offered by this build; the limits say where it arrives.
+    /// Not offered by this build; the limits say where it arrives. No entry
+    /// uses it since U-NORM-04, but the wire contract and the client keep it.
+    #[allow(dead_code)]
     Unavailable,
 }
 
@@ -85,9 +87,15 @@ const CAPABILITIES: &[Capability] = &[
     },
     Capability {
         id: "sioc_cross_run",
-        function: "Controllo della chiave primaria SIOC fra invii diversi",
-        readiness: Readiness::Unavailable,
-        limits: &["Non presente in questa versione: arriva con il gate G-SIOC1."],
+        function: "Run mensile SIOC e controllo delle chiavi primarie fra invii diversi",
+        readiness: Readiness::Available,
+        limits: &[
+            "Solo i tracciati 1, 2 e 3: 4.1 e 4.2 li invia Azienda Zero e restano fuori dal flusso dell'operatore.",
+            SYNTHETIC,
+            "Il confronto vede solo gli invii approvati nell'archivio scelto.",
+            "Nessuna prova di carico con volumi SIOC reali.",
+            "Distribuibile ai colleghi solo dopo il gate di rilascio G-REL.",
+        ],
     },
 ];
 
@@ -153,20 +161,24 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_certified_and_the_missing_function_is_declared() {
+    fn nothing_is_certified_and_sioc_declares_its_scope() {
         let text = serde_json::to_string(&payload()).unwrap_or_default();
         assert!(!text.to_lowercase().contains("certificat"), "{text}");
         assert!(text.contains("nessuna certificazione normativa"));
+        // SIOC is offered since U-NORM-04, within DEC-SIOC-SCOPE-01: traces
+        // 1-3 only, and not distributable before G-REL.
         let sioc = CAPABILITIES
             .iter()
             .find(|entry| entry.id == "sioc_cross_run");
         assert_eq!(
             sioc.map(|entry| entry.readiness),
-            Some(Readiness::Unavailable)
+            Some(Readiness::Available)
         );
+        let sioc_limits = sioc.map(|entry| entry.limits.join(" ")).unwrap_or_default();
+        assert!(sioc_limits.contains("4.1 e 4.2") && sioc_limits.contains("G-REL"));
         // Every historical function the GUI offers carries the CAD83 status
         // or the synthetic-data limit, where it applies.
-        for id in ["history_run", "history_read"] {
+        for id in ["history_run", "history_read", "sioc_cross_run"] {
             let entry = CAPABILITIES.iter().find(|entry| entry.id == id);
             assert!(
                 entry.is_some_and(|entry| entry.limits.contains(&SYNTHETIC)),
@@ -181,7 +193,7 @@ mod tests {
         let first = &value[0];
         assert_eq!(first["schemaVersion"], 1);
         assert_eq!(first["readiness"], "available");
-        assert_eq!(value[CAPABILITIES.len() - 1]["readiness"], "unavailable");
+        assert_eq!(Readiness::Unavailable.wire(), "unavailable");
         let keys: Vec<_> = first
             .as_object()
             .map(|object| object.keys().cloned().collect())

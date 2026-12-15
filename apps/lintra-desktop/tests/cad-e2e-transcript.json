@@ -52,12 +52,16 @@
             "schemaVersion": 1
           },
           {
-            "function": "Controllo della chiave primaria SIOC fra invii diversi",
+            "function": "Run mensile SIOC e controllo delle chiavi primarie fra invii diversi",
             "id": "sioc_cross_run",
             "limits": [
-              "Non presente in questa versione: arriva con il gate G-SIOC1."
+              "Solo i tracciati 1, 2 e 3: 4.1 e 4.2 li invia Azienda Zero e restano fuori dal flusso dell'operatore.",
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Il confronto vede solo gli invii approvati nell'archivio scelto.",
+              "Nessuna prova di carico con volumi SIOC reali.",
+              "Distribuibile ai colleghi solo dopo il gate di rilascio G-REL."
             ],
-            "readiness": "unavailable",
+            "readiness": "available",
             "schemaVersion": 1
           }
         ],
@@ -4709,12 +4713,16 @@
             "schemaVersion": 1
           },
           {
-            "function": "Controllo della chiave primaria SIOC fra invii diversi",
+            "function": "Run mensile SIOC e controllo delle chiavi primarie fra invii diversi",
             "id": "sioc_cross_run",
             "limits": [
-              "Non presente in questa versione: arriva con il gate G-SIOC1."
+              "Solo i tracciati 1, 2 e 3: 4.1 e 4.2 li invia Azienda Zero e restano fuori dal flusso dell'operatore.",
+              "Provato solo con dati sintetici: nessuna certificazione normativa.",
+              "Il confronto vede solo gli invii approvati nell'archivio scelto.",
+              "Nessuna prova di carico con volumi SIOC reali.",
+              "Distribuibile ai colleghi solo dopo il gate di rilascio G-REL."
             ],
-            "readiness": "unavailable",
+            "readiness": "available",
             "schemaVersion": 1
           }
         ],

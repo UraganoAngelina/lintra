@@ -4,6 +4,7 @@
 // Every render also goes through the a11y oracle.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./tsx.mjs";
@@ -355,4 +356,42 @@ test("a cross-run run shows the month, every trace required and the core's count
     decision: null, approval: null, terminal: null }, candidate });
   assert.doesNotMatch(cad, /Confronto con lo storico approvato/);
   assert.match(cad, /<dt>Origini attestate<\/dt>/);
+});
+
+// Codex R1-01 (U-NORM-04): Rust keeps the last CAD run's origins and PROCEED
+// slot per archive. Switching to the SIOC profile on the same archive, and the
+// refresh after a SIOC run, must neither show nor offer those CAD actions;
+// back on a CAD profile they are offered again. Frames are the real ones.
+test("CAD origins and PROCEED left on the archive are not offered under the SIOC profile", () => {
+  const frames = name => JSON.parse(readFileSync(new URL(`${name}-e2e-transcript.json`, import.meta.url), "utf8"));
+  const [cad, sioc] = [frames("cad"), frames("sioc")];
+  const origins = cad.find(f => f.operation === "history_origins_page" && f.reply.payload.entries.length).reply.payload;
+  const omissions = { schemaVersion: 1, archive_ref: origins.archive_ref, rejection: null,
+    omission: { schemaVersion: 1, omission_ref: "f".repeat(32), traces: ["B1"], consent: false } };
+  const stale = { origins, omissions };
+  const cadActions = /history-omissions|history-proceed|Attesta|Ritira|B1_INITIAL_HISTORY/;
+  assert.match(render(stale), cadActions);
+  const switched = { ...stale, kind: "cross_run", traces: [{ schemaVersion: 1, trace_id: "1", input: preview }] };
+  assert.doesNotMatch(render(switched), cadActions);
+  const finished = sioc.findLast(f => f.operation === "history_run_state" && f.reply.payload.phase === "finished" && f.reply.payload.outcome?.cross_run).reply.payload;
+  const afterRun = render({ ...switched, run: finished });
+  assert.match(afterRun, /Confronto con lo storico approvato/);
+  assert.doesNotMatch(afterRun, cadActions);
+});
+
+// Codex R1-03 (U-NORM-04): the core flags every first January as the initial
+// baseline; only an empty one is invited to become it. A January with records
+// stays Unknown, and the table says why without that invitation.
+test("only an empty first January is offered as the initial baseline", () => {
+  const sioc = JSON.parse(readFileSync(new URL("sioc-e2e-transcript.json", import.meta.url), "utf8"));
+  const empty = sioc.findLast(f => f.operation === "history_run_state" && f.reply.payload.outcome?.cross_run?.initial_baseline).reply.payload;
+  const invite = /Invio vuoto di gennaio: se lo approvi/;
+  assert.match(render({ kind: "cross_run", run: empty }), invite);
+  const filled = structuredClone(empty);
+  Object.assign(filled.outcome, { approvable: false, candidate: null, completeness: "partial", non_definitive: true });
+  for (const trace of filled.outcome.cross_run.traces) Object.assign(trace, { indeterminate: true, unknown_reason: "missing_initial_approved_baseline" });
+  const html = render({ kind: "cross_run", run: filled });
+  assert.match(html, /Non approvabile/);
+  assert.match(html, /manca la baseline iniziale approvata: approva prima un invio vuoto di gennaio/);
+  assert.doesNotMatch(html, invite);
 });

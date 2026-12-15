@@ -841,7 +841,12 @@ con queste differenze, tutte additive:
 
   `unknown_reason` è il nome della causa che il core assegna a un confronto
   indeterminato (per esempio `missing_initial_baseline`). Nessuna origine C1
-  e nessuna omissione vengono pubblicate per una run cross-run.
+  e nessuna omissione vengono pubblicate per una run cross-run. Lo slot
+  dell'ultima run CAD sullo stesso archivio resta in Rust per tornare al CAD,
+  ma con uno schema cross-run la GUI non lo chiede né mostra i pannelli
+  origini/PROCEED; scegliendo di nuovo uno schema snapshot lo rilegge.
+  `initial_baseline` è vero per ogni primo invio di gennaio: la GUI propone
+  di approvarlo come baseline solo se nessun tracciato è indeterminato.
 - **Approvazione.** Come per lo snapshot (U-CAD-06), sullo stesso candidato.
 - **Consultazione.** Come per il CAD (sezione U-CAD-07): revisioni approvate
   della linea (`organisation_namespace`), diff di una revisione e ricerca di

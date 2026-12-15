@@ -133,3 +133,38 @@ del checkout principale (fuori dal repository).
 
 Il transcript CAD (`cad-e2e-transcript.json`) cambia solo per aggiunta:
 `kind`, `month`, `cross_run: null`; nessuna risposta CAD esistente cambia.
+
+## Review Codex round 1 (15 dicembre 2026): CHANGES_REQUESTED su `7624533`
+
+Rapporto: `lintra-review-handoffs/U-NORM-04.review-1.md` (fuori dal
+repository). Tutti e tre i rilievi sono fondati e corretti, senza toccare il
+core.
+
+| Rilievo | Correzione | Prova |
+| --- | --- | --- |
+| R1-01 MAJOR: origini C1 e PROCEED dell'ultima run CAD restano visibili e azionabili sotto lo schema SIOC, al cambio schema e dopo il refresh di fine run | `History.tsx`: i pannelli origini/omissioni non vengono resi con `kind: "cross_run"`; `chooseSchema` azzera origini e omissioni per un profilo cross-run e le rilegge da Rust per uno snapshot; a fine run cross-run non vengono richieste. Lo slot CAD resta in Rust, quindi tornando al CAD c'è ancora | `history-view.test.mjs` «CAD origins and PROCEED left on the archive are not offered under the SIOC profile» (frame reali CAD e SIOC: al cambio schema e con la run SIOC finita; di nuovo visibili in CAD). La sonda hook del revisore, adattata al codice corretto: `origins` e `omissions` `null` dopo `chooseSchema` |
+| R1-02 MINOR: «Funzioni e limiti» dichiarava il SIOC non disponibile | `disclosure.rs`: `sioc_cross_run` disponibile, con i limiti tracciati 1–3, dati sintetici, solo l'archivio scelto, nessuna prova di carico, distribuzione dopo G-REL. Il valore `unavailable` resta nel contratto e nel client. Aggiornati `ipc-vectors.json`, i due transcript (cambia solo questa voce) e `G-CADUI3.md` | `nothing_is_certified_and_sioc_declares_its_scope`, `shared_wire_vectors_match_the_real_dispatcher`, e2e con i transcript |
+| R1-03 MINOR: un primo gennaio con record veniva descritto come «Invio vuoto di gennaio» | `CrossRunTable` mostra l'invito solo se `initial_baseline` e nessun tracciato è indeterminato; la causa per tracciato resta quella del core | `history-view.test.mjs` «only an empty first January is offered as the initial baseline» |
+
+I due test nuovi falliscono sul `History.tsx` di `7624533` e passano con la
+correzione. Il contratto IPC non cambia: `docs/migration/ipc-v1/HISTORY.md`
+descrive ora come la GUI tratta lo slot CAD e `initial_baseline`.
+
+Nota: il prompt atomico esiste in
+`docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-NORM-04.md`; l'handoff
+del round 0 lo dava per assente. Il suo risultato richiesto (duplicati,
+namespace, legacy, restart, periodi, annullamenti) è coperto dalla tabella
+della prima fase in testa a questo dossier.
+
+### Prove locali del rework (Linux)
+
+Log in `target/codex-review-evidence/U-NORM-04-r1/` del checkout principale.
+
+| Controllo | Esito |
+| --- | --- |
+| desktop `cargo fmt -- --check` | PASS, exit 0 |
+| desktop `cargo clippy --locked --release --all-targets --features tauri/custom-protocol -- -D warnings` | PASS, exit 0 |
+| desktop `cargo test --locked --release --features tauri/custom-protocol` | PASS, 168 / 0 / 7 |
+| `npm run lint`, `npm run build`, `npm test` | PASS; 258 test, 0 falliti |
+| core (fmt, clippy, test workspace) | NOT_RUN: nessun file del core toccato dal rework |
+| CI remota sul commit del rework | NOT_RUN: richiede push autorizzato |

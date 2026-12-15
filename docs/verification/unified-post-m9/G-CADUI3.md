@@ -58,9 +58,10 @@ cui l'operatore leggesse cosa è qualificato e cosa no. U-CAD-09 lo aggiunge:
   servizio la sezione dice «Non ancora disponibile».
 
 Nessuna voce dichiara una certificazione (test
-`nothing_is_certified_and_the_missing_function_is_declared`), e la funzione che
-questa versione non ha (SIOC cross-run, G-SIOC1) è elencata come non
-disponibile invece di essere omessa. L'audit della policy di produzione
+`nothing_is_certified_and_sioc_declares_its_scope`). Una funzione che la
+versione non ha va elencata come non disponibile invece di essere omessa;
+fino a U-NORM-04 era il caso del SIOC cross-run, che da U-NORM-04 è
+disponibile con i limiti di DEC-SIOC-SCOPE-01 (riga sotto). L'audit della policy di produzione
 (`tests/security_audit.py`, T-MIG-P9-08) resta verde: una sola capability
 Tauri locale, nessun host nuovo nel bundle.
 
@@ -76,7 +77,7 @@ ai colleghi: quello è G-REL.
 | Origini degli eventi e consenso alle omissioni | `history_origins_page`, `history_origin_attest`, `history_origin_withdraw`, `history_omissions_state`, `history_omissions_consent` | U-CAD-04 | disponibile | un'origine attestata e non approvata si perde alla chiusura | U-CAD-08 (riavvio: l'attestazione non approvata non sopravvive) |
 | Anteprima, revisione e approvazione di una revisione | `history_run_traces`, `history_input_choose`, `history_run_start`, `history_run_state`, `history_candidate_state`, `history_candidate_decide`, `history_candidate_approve` | U-CAD-05, 06 | disponibile | CAD83 candidato di runtime, non FROZEN, solo da bundle esterno con i dataset; solo dati sintetici, nessuna certificazione; destinazioni di rete provate solo su cartelle locali | README dell'app (profilo CAD), U-CAD-06 («Limiti») |
 | Consultazione dello storico, diff e ricerca di un record | `history_read_snapshots`, `history_read_diff`, `history_read_diff_state`, `history_read_diff_cancel`, `history_read_diff_export`, `history_read_record` | U-CAD-07 | disponibile | solo dati sintetici; export del diff sul thread della GUI senza prove di carico; dialogo Win32 della chiave del record mai provato a mano | U-CAD-07 (`shortcut:` in `read.rs`, Win32 verificato per tipi) |
-| Controllo della chiave primaria SIOC fra invii diversi | nessuna | U-NORM-03/04 | non disponibile | arriva con G-SIOC1 | G-MIG-9 (scoreboard) |
+| Run mensile SIOC e controllo delle chiavi primarie fra invii diversi | le stesse dello storico, con `kind: "cross_run"` | U-NORM-03/04 | disponibile | solo tracciati 1–3 (4.1/4.2 di Azienda Zero fuori dal flusso dell'operatore); dati sintetici; confronto limitato all'archivio scelto; nessuna prova di carico con volumi reali; distribuibile solo dopo G-REL | DEC-SIOC-SCOPE-01, U-NORM-04 (review Codex R1-02) |
 
 **Aggiornamento U-OPS-03 (11 dicembre 2026).** La riga «Archivio, chiave e
 linea dello storico» descrive la qualifica su `1817f8b`. Con U-OPS-03 l'app

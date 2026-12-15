@@ -206,7 +206,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
           if (!(reason instanceof IpcError && reason.code === "IPC_STALE_CONTEXT")) throw reason;
         }
         if (state.terminal.kind === "validation" && state.terminal.report_available) published = state.run;
-        Object.assign(update, { candidate: null }, await listing(state.archive_ref));
+        Object.assign(update, { candidate: null }, current.current.kind === "cross_run" ? {} : await listing(state.archive_ref));
         done = true;
       }
       if (!alive) return false;
@@ -282,8 +282,12 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     }),
     chooseSchema: schemaRef => request(async () => {
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
+      // C1 origins and PROCEED belong to the snapshot (CAD) flow: a cross-run
+      // profile drops them, a snapshot one reads Rust's slot again (Codex R1-01).
+      const archive = archiveRef();
+      const listed = parameters.kind === "cross_run" ? { origins: null, omissions: null } : archive === null ? {} : await listing(archive);
       return { schemaRef, parameters: parameters.parameters, kind: parameters.kind, traces: traces.traces, values: {}, preflight: null, startRejection: null,
-        ...leaveLine(),
+        ...listed, ...leaveLine(),
         notHistorical: parameters.rejection !== null || traces.rejection !== null };
     }),
     setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null,
@@ -617,8 +621,11 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
 
     <div className="history-detail">
       <RunPanel model={model} onAbandon={actions.abandon} onApprove={actions.approve} />
-      <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
-      <OriginsPanel origins={model.origins} pending={model.pending} onMore={actions.moreOrigins} onAttest={actions.attest} onWithdraw={actions.withdraw} />
+      {/* Rust keeps the last CAD run's slot per archive: never offered under a cross-run profile (Codex R1-01). */}
+      {model.kind !== "cross_run" && <>
+        <OmissionsPanel omissions={model.omissions} pending={model.pending} onConsent={actions.consent} />
+        <OriginsPanel origins={model.origins} pending={model.pending} onMore={actions.moreOrigins} onAttest={actions.attest} onWithdraw={actions.withdraw} />
+      </>}
       <ReadPanel model={model} actions={actions} />
     </div>
   </div>;
@@ -647,7 +654,9 @@ function CrossRunTable({ crossRun }: { crossRun: HistoryCrossRun }) {
           : `Base ${trace.baseline_revision ?? "nessuna"}`}</td>
       </tr>)}</tbody>
     </table>
-    {crossRun.initial_baseline && <p className="selection-status">Invio vuoto di gennaio: se lo approvi, diventa la baseline iniziale di questo archivio.</p>}
+    {/* The core flags every first January; only one with no record leaves every trace determinate (Codex R1-03). */}
+    {crossRun.initial_baseline && crossRun.traces.every(trace => !trace.indeterminate) &&
+      <p className="selection-status">Invio vuoto di gennaio: se lo approvi, diventa la baseline iniziale di questo archivio.</p>}
   </>;
 }
 
