@@ -531,7 +531,8 @@ mod tests {
             Some(&request(
                 "configuration_select",
                 json!({"schemaVersion":1,
-            "schema_ref":catalog["payload"]["entries"][0]["schema_ref"],"encoding":"utf8"}),
+            "schema_ref":catalog["payload"]["entries"].as_array().unwrap().iter()
+                .find(|e| e["flow_id"] == "SYNTHETIC").unwrap()["schema_ref"],"encoding":"utf8"}),
             )),
         );
         assert_eq!(selected["payload"]["flow_id"], "SYNTHETIC");

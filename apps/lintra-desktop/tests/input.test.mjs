@@ -15,7 +15,7 @@ globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
 
 const provenance = { schemaVersion: 1, bundle_source: "embedded", bundle_version: "synthetic-v1", bundle_manifest_status: "present" };
-const catalog = [{ schemaVersion: 1, schema_ref: "s_v1", flow_id: "SYNTHETIC", schema_version: "v1", trace_count: "2" }];
+const catalog = [{ schemaVersion: 1, schema_ref: "s_v1", flow_id: "SYNTHETIC", schema_version: "v1", trace_count: "2", default: false, provenance }];
 const configuration = { schemaVersion: 1, configuration_ref: "config_1", flow_id: "SYNTHETIC", schema_version: "v1", schema_hash: "a".repeat(64),
   encoding: "utf8", trace_count: "2", parameter_count: "0", provenance };
 const traces = [{ trace_ref: "config_1_trace_0", trace_id: "T1" }, { trace_ref: "config_1_trace_1", trace_id: "T2" }];
@@ -25,7 +25,7 @@ const whole = { schemaVersion: 1, file_size: "14", sampled_bytes: "14", lf: "1",
 
 function planned() {
   let state = [
-    { type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+    { type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v1" }, { type: "configuration_loaded", token: 1, selection: configuration, traces },
     { type: "select_trace", traceRef: "config_1_trace_0" },
   ].reduce(reduce, INITIAL_SELECTION);

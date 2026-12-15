@@ -6,8 +6,8 @@ import { catalogPage, configurationSelect, configurationPage, planCreate, planIn
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
 const provenance = { schemaVersion: 1, bundle_source: "embedded", bundle_version: "synthetic-v1", bundle_manifest_status: "present" };
-const row = { schemaVersion: 1, schema_ref: "instance_schema_0", flow_id: "SYNTHETIC", schema_version: "v1", trace_count: "1" };
-const catalog = { schemaVersion: 1, offset: "0", entries: [row], next_offset: null, provenance };
+const row = { schemaVersion: 1, schema_ref: "instance_schema_0_0", flow_id: "SYNTHETIC", schema_version: "v1", trace_count: "1", default: false, provenance };
+const catalog = { schemaVersion: 1, offset: "0", entries: [row], next_offset: null, catalog_ref: "instance_catalog_0" };
 const selected = { schemaVersion: 1, configuration_ref: "instance_config_1", flow_id: "SYNTHETIC", schema_version: "v1", schema_hash: "a".repeat(64), encoding: "utf8", trace_count: "1", parameter_count: "0", provenance };
 const descriptors = { schemaVersion: 1, configuration_ref: selected.configuration_ref, offset: "0",
   descriptors: [{ schemaVersion: 1, kind: "trace", trace_ref: "instance_config_1_trace_0", trace_id: "T1" }], next_offset: null };
@@ -33,9 +33,11 @@ test("metadata page limits, offsets, nested versions and provenance fail explici
     { ...catalog, entries: Array(65).fill(row) }, { ...catalog, offset: "01" },
     { ...catalog, next_offset: "64" }, { ...catalog, entries: [{ ...row, extra: true }] },
     { ...catalog, entries: [{ ...row, schemaVersion: 2 }] },
-    { ...catalog, provenance: { ...provenance, bundle_manifest_status: "absent" } },
-    { ...catalog, provenance: { ...provenance, bundle_version: null } },
-    { ...catalog, provenance: { ...provenance, path: "SYNTHETIC" } },
+    { ...catalog, entries: [{ ...row, provenance: { ...provenance, bundle_manifest_status: "absent" } }] },
+    { ...catalog, entries: [{ ...row, provenance: { ...provenance, bundle_version: null } }] },
+    { ...catalog, entries: [{ ...row, provenance: { ...provenance, path: "SYNTHETIC" } }] },
+    { ...catalog, entries: [{ ...row, default: "true" }] }, { ...catalog, catalog_ref: "../x" },
+    { ...catalog, provenance },
   ]) {
     mock(payload); await assert.rejects(catalogPage, IpcError);
   }

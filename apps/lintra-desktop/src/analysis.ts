@@ -289,7 +289,7 @@ export function reduce(state: SelectionState, event: SelectionEvent): SelectionS
 export function missingChoice(state: SelectionState): string | null {
   if (state.catalog.status !== "ready") return null;
   if (state.flow === null) return "Scegli il flusso da analizzare.";
-  if (state.schemaRef === null) return "Scegli la versione dello schema: nessuna versione viene scelta in automatico.";
+  if (state.schemaRef === null) return "Scegli la versione dello schema.";
   if (state.configuration.status !== "ready") return null;
   if (state.mode === "full") {
     if (state.plan.status !== "ready") return null;

@@ -11,8 +11,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { loadComponent } from "./tsx.mjs";
 import {
-  CATALOG_FAILED, INITIAL_SELECTION, PLAN_FAILED, SELECTION_FAILED, createPlan, flows, loadCatalog,
-  loadConfiguration, missingChoice, reduce, versions,
+  CATALOG_FAILED, CATALOG_REFRESH_FAILED, INITIAL_SELECTION, PLAN_FAILED, SELECTION_FAILED, createPlan, flows, loadCatalog,
+  loadConfiguration, missingChoice, reduce, refreshCatalog, versions,
 } from "../src/analysis.ts";
 import { catalogPage, configurationPage, configurationSelect, planCreate } from "../src/ipc.ts";
 
@@ -20,7 +20,8 @@ globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
 
 const provenance = { schemaVersion: 1, bundle_source: "embedded", bundle_version: "synthetic-v1", bundle_manifest_status: "present" };
-const entry = (flow, version, ref) => ({ schemaVersion: 1, schema_ref: ref, flow_id: flow, schema_version: version, trace_count: "1" });
+const entry = (flow, version, ref, proposed = false) => ({ schemaVersion: 1, schema_ref: ref, flow_id: flow, schema_version: version, trace_count: "1",
+  default: proposed, provenance });
 const catalog = [entry("SYNTHETIC", "v1", "s_v1"), entry("SYNTHETIC", "v2", "s_v2"), entry("OTHER", "v1", "o_v1")];
 const configuration = (flow = "SYNTHETIC", version = "v2", ref = "config_1", traceCount = "1") => ({
   schemaVersion: 1, configuration_ref: ref, flow_id: flow, schema_version: version, schema_hash: "a".repeat(64),
@@ -30,7 +31,7 @@ const traces = [{ trace_ref: "config_1_trace_0", trace_id: "T1" }];
 const draft = { schemaVersion: 1, plan_ref: "plan_1", configuration_ref: "config_1", mode: "local_only", assigned_input_count: "0" };
 
 const run = (...events) => events.reduce(reduce, INITIAL_SELECTION);
-const loaded = () => run({ type: "catalog_loaded", entries: catalog, provenance });
+const loaded = () => run({ type: "catalog_loaded", entries: catalog, keep: false });
 
 test("catalog requires an explicit version and clears dependent choices (analysis_configuration parity)", () => {
   let state = loaded();
@@ -42,7 +43,7 @@ test("catalog requires an explicit version and clears dependent choices (analysi
   assert.equal(state.schemaRef, null);
   assert.equal(state.traceRef, null);
   assert.deepEqual(versions(state).map(item => item.schema_version), ["v1", "v2"]);
-  assert.match(missingChoice(state), /nessuna versione viene scelta in automatico/);
+  assert.match(missingChoice(state), /Scegli la versione dello schema\./);
   state = reduce(state, { type: "select_version", schemaRef: "s_v1" });
   assert.deepEqual(state.configuration, { status: "loading", token: 1 });
   state = reduce(state, { type: "configuration_loaded", token: 1, selection: configuration("SYNTHETIC", "v1"), traces });
@@ -67,7 +68,7 @@ test("catalog requires an explicit version and clears dependent choices (analysi
 });
 
 test("unknown or out-of-order choices never change the selection (invalid selection parity)", () => {
-  const ready = run({ type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+  const ready = run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v2" }, { type: "configuration_loaded", token: 1, selection: configuration(), traces });
   for (const event of [
     { type: "select_flow", flow: "MISSING" }, { type: "select_flow", flow: "synthetic" },
@@ -75,7 +76,7 @@ test("unknown or out-of-order choices never change the selection (invalid select
     { type: "select_trace", traceRef: "UNKNOWN" }, { type: "select_trace", traceRef: "T1" },
   ]) assert.deepEqual(reduce(ready, event), ready, JSON.stringify(event));
   // A trace cannot be chosen before Rust has returned the configuration.
-  const loading = run({ type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+  const loading = run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v2" });
   assert.deepEqual(reduce(loading, { type: "select_trace", traceRef: "config_1_trace_0" }), loading);
   // Nothing can be chosen before the catalog is loaded.
@@ -83,7 +84,7 @@ test("unknown or out-of-order choices never change the selection (invalid select
 });
 
 test("late replies for a replaced choice are ignored", () => {
-  let state = run({ type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+  let state = run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v1" }, { type: "select_version", schemaRef: "s_v2" });
   assert.deepEqual(state.configuration, { status: "loading", token: 2 });
   const stale = reduce(state, { type: "configuration_loaded", token: 1, selection: configuration("SYNTHETIC", "v1"), traces });
@@ -107,7 +108,7 @@ test("late replies for a replaced choice are ignored", () => {
 function fakeApi(overrides = {}) {
   const calls = [];
   const api = {
-    catalogPage: async offset => { calls.push(["catalog", offset]); return { entries: catalog, next_offset: null, provenance }; },
+    catalogPage: async offset => { calls.push(["catalog", offset]); return { entries: catalog, next_offset: null, catalog_ref: "i_catalog_0" }; },
     configurationSelect: async (ref, encoding) => { calls.push(["select", ref, encoding]); return configuration(); },
     configurationPage: async (ref, offset) => { calls.push(["page", ref, offset]); return { descriptors: [{ kind: "trace", ...traces[0] }], next_offset: null }; },
     planCreate: async (ref, mode, trace) => { calls.push(["plan", ref, mode, trace]); return draft; },
@@ -121,19 +122,19 @@ test("catalog and trace lists are read page by page and must stay consistent", a
   const many = Array.from({ length: 70 }, (_, i) => entry("F", `v${i}`, `ref_${i}`));
   const { api, calls } = fakeApi({ catalogPage: async offset => {
     calls.push(["catalog", offset]);
-    return offset === "0" ? { entries: many.slice(0, 64), next_offset: "64", provenance } : { entries: many.slice(64), next_offset: null, provenance };
+    return offset === "0" ? { entries: many.slice(0, 64), next_offset: "64", catalog_ref: "i_catalog_0" } : { entries: many.slice(64), next_offset: null, catalog_ref: "i_catalog_0" };
   } });
   let sink = collect();
   await loadCatalog(api, sink.dispatch);
   assert.deepEqual(calls, [["catalog", "0"], ["catalog", "64"]]);
   assert.equal(sink.events[0].type, "catalog_loaded");
   assert.equal(sink.events[0].entries.length, 70);
-  // A provenance change between pages means a different catalog: refuse it.
+  // A refresh between pages means a different listing: refuse it.
   sink = collect();
   let page = 0;
   await loadCatalog(fakeApi({ catalogPage: async () => (page++ === 0
-    ? { entries: many.slice(0, 64), next_offset: "64", provenance }
-    : { entries: [], next_offset: null, provenance: { ...provenance, bundle_version: "other" } }) }).api, sink.dispatch);
+    ? { entries: many.slice(0, 64), next_offset: "64", catalog_ref: "i_catalog_0" }
+    : { entries: [], next_offset: null, catalog_ref: "i_catalog_1" }) }).api, sink.dispatch);
   assert.deepEqual(sink.events, [{ type: "catalog_failed", message: CATALOG_FAILED }]);
   sink = collect();
   await loadCatalog(fakeApi({ catalogPage: async () => { throw new Error("IPC_BUSY"); } }).api, sink.dispatch);
@@ -198,7 +199,7 @@ test("the LocalOnly plan is created by Rust for the captured configuration and t
 test("the real IPC client wires the controller to the exact v1 operations", async () => {
   const api = { catalogPage, configurationSelect, configurationPage, planCreate };
   const replies = {
-    catalog_page: { schemaVersion: 1, offset: "0", entries: [catalog[1]], next_offset: null, provenance },
+    catalog_page: { schemaVersion: 1, offset: "0", entries: [catalog[1]], next_offset: null, catalog_ref: "i_catalog_0" },
     configuration_select: configuration(),
     configuration_page: { schemaVersion: 1, configuration_ref: "config_1", offset: "0",
       descriptors: [{ schemaVersion: 1, kind: "trace", trace_ref: "config_1_trace_0", trace_id: "T1" }], next_offset: null },
@@ -240,14 +241,14 @@ test("the form labels every choice, preselects nothing and enables a field only 
   assert.match(html, /<select id="selection-version" disabled="">/);
   assert.match(html, /<select id="selection-trace" disabled="">/);
   html = render(reduce(loaded(), { type: "select_flow", flow: "SYNTHETIC" }));
-  assert.match(html, /<select id="selection-version"><option value="" selected="">Scegli la versione<\/option><option value="s_v1">v1<\/option><option value="s_v2">v2<\/option><\/select>/);
-  assert.match(html, /nessuna versione viene scelta in automatico/);
+  assert.match(html, /<select id="selection-version"><option value="" selected="">Scegli la versione<\/option><option value="s_v1">v1 · incorporato<\/option><option value="s_v2">v2 · incorporato<\/option><\/select>/);
+  assert.match(html, /Scegli la versione dello schema\./);
   assert.equal((html.match(/<h2\b/g) ?? []).length, 1);
   assert.doesNotMatch(html, /\sstyle=|<img\b|onclick/i);
 });
 
 test("the summary shows the schema captured by Rust and failures are announced", () => {
-  let state = run({ type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+  let state = run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v2" });
   assert.match(render(state), /role="status">Il servizio acquisisce lo schema scelto…/);
   state = reduce(state, { type: "configuration_loaded", token: 1, selection: { ...configuration(), schema_hash: "0123456789abcdef".repeat(4) }, traces });
@@ -264,7 +265,47 @@ test("the summary shows the schema captured by Rust and failures are announced",
   assert.match(html, /<p class="selection-status" role="alert">Non è stato possibile caricare lo schema scelto\./);
   assert.doesNotMatch(html, /selection-summary/);
   const external = { ...configuration(), provenance: { schemaVersion: 1, bundle_source: "external", bundle_version: null, bundle_manifest_status: "absent" } };
-  const ext = reduce(run({ type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "SYNTHETIC" },
+  const ext = reduce(run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
     { type: "select_version", schemaRef: "s_v2" }), { type: "configuration_loaded", token: 1, selection: external, traces });
   assert.match(render(ext), /<dd>schemi esterni, versione non dichiarata<\/dd>/);
+});
+
+test("choosing a flow proposes the version Rust marks as default, never one the operator must choose (D-12, D-13)", () => {
+  const listing = [entry("CAD", "2024-06.runtime-candidate.1", "c_1", true), entry("CAD", "v9", "c_2"),
+    entry("TIE", "2026-04-20.a.1", "t_1"), entry("TIE", "2026-04-20.b.1", "t_2")];
+  let state = run({ type: "catalog_loaded", entries: listing, keep: false }, { type: "select_flow", flow: "CAD" });
+  assert.equal(state.schemaRef, "c_1");
+  assert.equal(state.configuration.status, "loading");
+  // Earlier or out-of-convention versions stay selectable.
+  state = reduce(state, { type: "select_version", schemaRef: "c_2" });
+  assert.equal(state.schemaRef, "c_2");
+  // No default marked: nothing is preselected.
+  state = reduce(state, { type: "select_flow", flow: "TIE" });
+  assert.equal(state.schemaRef, null);
+  assert.deepEqual(state.configuration, { status: "idle" });
+});
+
+test("a refresh keeps the selection only when Rust kept it, and a failed one keeps the listing (D-11)", async () => {
+  const ready = run({ type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "SYNTHETIC" },
+    { type: "select_version", schemaRef: "s_v2" }, { type: "configuration_loaded", token: 1, selection: configuration(), traces });
+  const relisted = catalog.map(item => ({ ...item, schema_ref: `${item.schema_ref}_g1` }));
+  const kept = reduce(ready, { type: "catalog_loaded", entries: relisted, keep: true });
+  assert.equal(kept.schemaRef, "s_v2_g1");
+  assert.equal(kept.configuration, ready.configuration);
+  const dropped = reduce(ready, { type: "catalog_loaded", entries: relisted, keep: false });
+  assert.equal(dropped.flow, null);
+  assert.deepEqual(dropped.configuration, { status: "idle" });
+  // Kept by Rust but no longer listed: start again rather than point at nothing.
+  const gone = reduce(ready, { type: "catalog_loaded", entries: relisted.filter(item => item.schema_version !== "v2"), keep: true });
+  assert.equal(gone.schemaRef, null);
+  let sink = collect();
+  await refreshCatalog(fakeApi({ catalogRefresh: async () => ({ catalog_ref: "i_catalog_1", selection_kept: true }) }).api, sink.dispatch);
+  assert.deepEqual(sink.events.map(event => [event.type, event.keep]), [["catalog_loaded", true]]);
+  sink = collect();
+  await refreshCatalog(fakeApi({ catalogRefresh: async () => { throw new Error("IPC_TECHNICAL_FAILURE"); } }).api, sink.dispatch);
+  assert.deepEqual(sink.events, [{ type: "catalog_refresh_failed", message: CATALOG_REFRESH_FAILED }]);
+  const noticed = reduce(ready, sink.events[0]);
+  assert.equal(noticed.catalog.notice, CATALOG_REFRESH_FAILED);
+  assert.equal(noticed.configuration, ready.configuration);
+  assert.equal(reduce(INITIAL_SELECTION, sink.events[0]).catalog.status, "failed");
 });

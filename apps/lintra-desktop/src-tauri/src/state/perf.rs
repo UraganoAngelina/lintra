@@ -142,11 +142,13 @@ impl Bench {
         self.ok("app_info", json!({"schemaVersion":1}));
         self.ok("client_ready", json!({"schemaVersion":1}));
         let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
-        let schema_ref = catalog["entries"]
-            .as_array()
-            .unwrap()
+        // The bench's external schema when it has one, else the embedded
+        // SYNTHETIC/v1 of the test build (merged catalog, M-FLUSSI-02).
+        let entries = catalog["entries"].as_array().unwrap();
+        let schema_ref = entries
             .iter()
-            .find(|e| e["flow_id"] == "SYNTHETIC")
+            .find(|e| e["provenance"]["bundle_source"] == "external")
+            .or_else(|| entries.iter().find(|e| e["flow_id"] == "SYNTHETIC"))
             .map_or(Value::Null, |e| e["schema_ref"].clone());
         assert!(!schema_ref.is_null(), "{catalog}");
         let selected = self.ok(

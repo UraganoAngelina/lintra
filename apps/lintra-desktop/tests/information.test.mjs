@@ -103,7 +103,7 @@ const about = { schemaVersion: 1, report_ref: "p_1", run, app_version: "0.1.1-rc
   flow_id: preview("SYNTHETIC"), schema_version: preview("v1"), schema_hash: preview("b".repeat(256), false), mode: "local_only",
   status: "completed_invalid", completeness: "complete", truncated: false, exportable: true, trace_count: "1",
   reference_dataset_count: "0", bundle: { ...bundle, bundle_version: null, bundle_manifest_status: "absent" } };
-const selected = { ...INITIAL_SELECTION, catalog: { status: "ready", entries: [], provenance: bundle },
+const selected = { ...INITIAL_SELECTION, catalog: { status: "ready", entries: [], notice: null },
   configuration: { status: "ready", traces: [], selection: { schemaVersion: 1, configuration_ref: "c_1", flow_id: "SYNTHETIC",
     schema_version: "v2", schema_hash: "c".repeat(64), encoding: "utf8", trace_count: "1", parameter_count: "0", provenance: bundle } } };
 const list = splitNotices(notices.toString("utf8"));
@@ -116,8 +116,10 @@ test("version, selection and report provenance come from Rust and stay apart", (
   assert.match(html, /Nessuno schema selezionato\./);
   assert.match(html, /Nessun report pubblicato in questa sessione\./);
   assert.match(render({ version: null }), /<dd>Non ancora disponibile<\/dd>/);
-  html = render({ selection: { ...INITIAL_SELECTION, catalog: { status: "ready", entries: [], provenance: bundle } } });
-  assert.match(html, /<dt>Origine<\/dt><dd>schemi incorporati, versione 2026\.11<\/dd><dt>Manifest del bundle<\/dt><dd>presente<\/dd>/);
+  // M-FLUSSI-02: the catalog has no single source; only a selection has one.
+  html = render({ selection: { ...INITIAL_SELECTION, catalog: { status: "ready", entries: [], notice: null } } });
+  assert.match(html, /Nessuno schema selezionato\./);
+  assert.doesNotMatch(html, /Manifest del bundle/);
   html = render({ selection: selected, report: { status: "ready", about } });
   // The selection shows v2 and its full hash; the report its own v1 and cut hash.
   assert.match(html, /<dd>SYNTHETIC · v2<\/dd><dt>Impronta dello schema<\/dt><dd>c{64}<\/dd>/);

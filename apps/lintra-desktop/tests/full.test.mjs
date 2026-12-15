@@ -19,8 +19,8 @@ globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
 
 const provenance = { schemaVersion: 1, bundle_source: "external", bundle_version: null, bundle_manifest_status: "absent" };
-const catalog = [{ schemaVersion: 1, schema_ref: "f_v1", flow_id: "FULLSYN", schema_version: "v1", trace_count: "2" },
-  { schemaVersion: 1, schema_ref: "f_v2", flow_id: "FULLSYN", schema_version: "v2", trace_count: "2" }];
+const catalog = [{ schemaVersion: 1, schema_ref: "f_v1", flow_id: "FULLSYN", schema_version: "v1", trace_count: "2", default: false, provenance },
+  { schemaVersion: 1, schema_ref: "f_v2", flow_id: "FULLSYN", schema_version: "v2", trace_count: "2", default: false, provenance }];
 const configuration = { schemaVersion: 1, configuration_ref: "config_1", flow_id: "FULLSYN", schema_version: "v1", schema_hash: "b".repeat(64),
   encoding: "utf8", trace_count: "2", parameter_count: "2", provenance };
 const traces = [{ trace_ref: "config_1_trace_0", trace_id: "S" }, { trace_ref: "config_1_trace_1", trace_id: "T" }];
@@ -34,7 +34,7 @@ const [UNIT, YEAR] = parameters.map(parameter => parameter.parameter_ref);
 const run = (state, ...events) => events.reduce(reduce, state);
 /** Flow and version chosen, schema captured by Rust, in the given mode. */
 function captured(mode = "full") {
-  let state = run(INITIAL_SELECTION, { type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "FULLSYN" });
+  let state = run(INITIAL_SELECTION, { type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "FULLSYN" });
   if (mode === "full") state = reduce(state, { type: "select_mode", mode: "full" });
   state = reduce(state, { type: "select_version", schemaRef: "f_v1" });
   return reduce(state, { type: "configuration_loaded", token: state.configuration.token, selection: configuration, traces, parameters });
@@ -51,7 +51,7 @@ function chosen(state, trace, planRef) {
 }
 
 test("the mode is an explicit choice, never a default version, and changing it drops the plan", () => {
-  let state = run(INITIAL_SELECTION, { type: "catalog_loaded", entries: catalog, provenance }, { type: "select_flow", flow: "FULLSYN" });
+  let state = run(INITIAL_SELECTION, { type: "catalog_loaded", entries: catalog, keep: false }, { type: "select_flow", flow: "FULLSYN" });
   assert.equal(state.mode, "local_only", "the existing LocalOnly form is unchanged by default");
   state = reduce(state, { type: "select_mode", mode: "full" });
   assert.equal(state.mode, "full");
