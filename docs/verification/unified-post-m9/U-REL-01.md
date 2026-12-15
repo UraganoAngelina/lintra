@@ -1,8 +1,11 @@
 # U-REL-01 — Scope della distribuzione interna, nessun freeze clinico
 
-Stato: **in review Codex**, non DONE. Codice `843e7f7`. 15 dicembre 2026, branch
-`work/U-REL-01` da `integration` `a071948` (chiusura U-NORM-04). Gate G-REL,
-che resta NOT_VERIFIED: lo chiudono U-REL-02 e la firma dell'autore.
+Stato: **DONE** (15 dicembre 2026). Review Codex round 1 APPROVED su
+`c62ae1a` (codice `843e7f7`), con R1-01 MINOR recepito nel registro P0/P1;
+integrazione autorizzata dall'autore: fast-forward di `integration` da
+a071948 a c62ae1a, nessun push di `integration`. Branch `work/U-REL-01` da
+`integration` `a071948` (chiusura U-NORM-04). Gate G-REL, che resta
+NOT_VERIFIED: lo chiudono U-REL-02 e la firma dell'autore.
 
 Fonti: prompt `PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-01.md`;
 `MASTER_PLAN_UNIFICATO.md` D14, §6 punto 6, §7 (G-REL), §11; ratifica
@@ -65,8 +68,8 @@ per le funzioni future.
 
 **Criterio.** P0: una funzione della release dà un esito falso (Complete o
 Valid non veri), perde o espone dati, o rompe un confine di sicurezza. P1:
-una funzione della release non funziona, oppure manca un requisito di G-REL
-senza una task che lo copre. P2: limite noto, mostrato all'operatore o con
+una funzione della release non funziona, oppure un requisito di G-REL non
+è ancora provato; avere un responsabile non lo chiude. P2: limite noto, mostrato all'operatore o con
 un responsabile. P3: strumenti o documenti, non il prodotto.
 
 **Ricognizione del 15/12** (fuori dal repository dove indicato):
@@ -90,14 +93,16 @@ un responsabile. P3: strumenti o documenti, non il prodotto.
 | RSK-MIG-01 (memoria del motore Full) | P2 | Misurata in U-PERF-02 (G-PERF PASS); SIOC non misurato, dichiarato |
 | RSK-MIG-03 (crash dump non provocato), RSK-MIG-08 (nessun secure erase) | P2 | Limiti; i dati reali passano da G-REAL |
 | GAP-01..06 «P1 prima dell'uso reale» | P2 per la release | Condizione d'uso, non difetto: dati reali solo con la checklist G-REAL chiusa, scritto nelle note di rilascio |
-| Prove manuali su Windows 11 (installer pulito con due account, Full sullo SHA finale, backup, ripristino, dialogo della chiave) | P1 se senza responsabile | Responsabile U-REL-02, requisito di G-REL; la disclosure dice cosa manca |
+| Prove manuali su Windows 11 (installer pulito con due account, Full sullo SHA finale, backup, ripristino, dialogo della chiave) | P1 aperto | Responsabile U-REL-02, requisito di G-REL da chiudere con evidenze reali sull'installer finale; la disclosure dice cosa manca |
 | `verify_full_contract.py` FAIL | P3 | Già noto da U-CAD-09: fissa il contenuto di `tests/cli_full.rs` alla qualifica Full, poi cambiato; strumento, non prodotto |
 | `security_audit.py` fuori dalla CI | P2 | Eseguito su questo codice: `PRODUCTION_POLICY_AUDIT_PASS` |
 | G-OPS0 aggregato NOT_VERIFIED | P3 | Non è un componente di G-REL; G-OPS1 e G-OPS2 PASS coprono l'operatività |
 | G-DUR hardware NOT_TESTED_HARDWARE | P2 | Limite ratificato (master §5) |
 
-**Esito: nessun P0, nessun P1 senza responsabile.** L'unico P1 (Windows 11)
-è il lavoro di U-REL-02.
+**Esito: nessun difetto P0/P1 di prodotto individuato. Resta aperto un P1
+di qualifica:** le prove manuali su Windows 11 dell'installer finale, a
+carico di U-REL-02. Va chiuso con evidenze reali prima di G-REL; avere un
+responsabile non lo chiude (R1-01 della review Codex).
 
 ## Installer per i colleghi autorizzati
 
@@ -150,6 +155,15 @@ Log in `lintra/target/codex-review-evidence/U-REL-01-dev/`.
   a scelta dell'autore, una nuova versione (0.2.1).
 - L'installer di prova dell'aggiornamento `0.2.1-rc.1` esiste solo per i
   test: la prova dell'aggiornamento reale da rc.5 è di U-REL-02.
+
+## Review
+
+| Round | SHA | Esito |
+| --- | --- | --- |
+| 1 | `c62ae1a` (codice `843e7f7`) | APPROVED; R1-01 MINOR (un responsabile non chiude il P1 Windows 11) recepito nel registro P0/P1 alla chiusura |
+
+Rapporto: `lintra-review-handoffs/U-REL-01.review-1.md` (fuori dal
+repository).
 
 ## Prossima task
 

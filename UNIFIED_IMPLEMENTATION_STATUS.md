@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **126/128 DONE;2 rimanenti** (2U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **127/128 DONE;1 rimanente** (1U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -74,7 +74,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-CAD-09 | U-CAD-08 | DONE | [Gate CAD UI finale](docs/verification/unified-post-m9/U-CAD-09.md) | Decisioni dell'autore 11/12: disclosure nell'app (`disclosure.rs`, campo additivo `capabilities` di `app_info`, decoder stretto, sezione «Funzioni e limiti» in Informazioni; SIOC cross-run dichiarato non disponibile, nessuna certificazione), readiness per funzione e qualifica di G-CADUI1..3 in [G-CADUI3.md](docs/verification/unified-post-m9/G-CADUI3.md), push del solo branch con CI e installer; `serde_json` 1.0.157 per RUSTSEC-2026-0649/0650/0659; bundle del test CAD83 in una cartella privata (rifiutato con SharedMutation sul runner Windows); CI48775290187 e Desktop48775295451 (installer) success su 1817f8b; core 1081/1089/1081, desktop 154, Node 245 PASS; Windows 11 dalla VM di U-CAD-08; cbe461e, 8fe9933, 1817f8b, d86d86f; review Codex round 1 APPROVED (R1-01 documentale recepito nel gate) | Acceptance PASS; G-CADUI1..3 PASS con limiti |
 | U-PERF-01 | U-GOV-02 | DONE | [Volumi aggregati e oracle](docs/verification/unified-post-m9/U-PERF-01.md) | Fonte anonima CAD187926 record;conteggi/larghezze/byte verificati;SIOC non calibrato;solo documenti | Acceptance analisi PASS;G-PERF aggregato NOT_VERIFIED,misure end-to-end in02 |
 | U-PERF-02 | U-PERF-01, T-MIG-P7-08 | DONE | [Profiling end-to-end e bridge](docs/verification/unified-post-m9/U-PERF-02.md) | Codice 008a884 (CLI con buffer) e 889b98c (consenso PROCEED); evidenze 8446561; CAD83 canonico e variante su Linux n=3 e VM Windows 11 n=1; CI49315314237 e desktop49315323509 success | Review Codex round 3 APPROVED; G-PERF PASS per decisione dell'autore |
-| U-REL-01 | U-UI-02, U-CAD-09, U-NORM-04, U-OPS-08 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-01.md) | —; Non eseguite | G-REL NOT_VERIFIED |
+| U-REL-01 | U-UI-02, U-CAD-09, U-NORM-04, U-OPS-08 | DONE | [Scope della distribuzione interna](docs/verification/unified-post-m9/U-REL-01.md) | app desktop 0.2.0 (core 0.1.1-rc.3), disclosure di tutte le funzioni con i limiti, note di rilascio, registro P0/P1, installer 0.2.0 1cb9f407 in lintra-releases/desktop-0.2.0; 843e7f7+c62ae1a; CI49531766137 e desktop49523755387 (installer) success; review Codex round 1 APPROVED, R1-01 MINOR recepito | Nessun P0/P1 di prodotto; P1 di qualifica Windows 11 aperto (U-REL-02); G-REL NOT_VERIFIED, nessuna distribuzione |
 | U-REL-02 | U-REL-01, U-OPS-06, U-REL-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-02.md) | —; Non eseguite | G-REL NOT_VERIFIED |
 | U-REL-03 | U-OPS-01, U-FIX-01 | DONE | [Sync report e crash/reopen manifest](docs/verification/unified-post-m9/U-REL-03.md) | 3aa0d14;CI43078048297 SUCCESS,7job;kill/fault/reopen3volte per OS,permessi Linux e path Windows PASS | G-DUR PASS software;hardware NOT_TESTED_HARDWARE |
 | T-MIG-P0-01 | U-UI-01 | DONE | [Baseline post-audit qualificata](docs/verification/unified-post-m9/T-MIG-P0-01.md) | cb70bee;CI42990775714 success7 job;HEAD documentale42620cf con520 input runtime identici | G-MIG-0 PASS governance; prove UI/runtime successive separate |
@@ -1432,3 +1432,20 @@ cross-run, sulla «strada 1» scelta dall'autore il 14/12 (DEC-SIOC-SCOPE-01).
 G-SIOC1 PASS con limiti per decisione dell'autore. Integrazione autorizzata:
 fast-forward di integration, nessun push di integration.
 Prossima U-REL-01 (dipendenze DONE), poi U-REL-02.
+
+Chiusura U-REL-01 (15 dicembre 2026): scope della distribuzione interna,
+nessun freeze clinico (D14).
+- App desktop 0.2.0 (core e CLI 0.1.1-rc.3) in manifest, lock, SBOM e
+  workflow dell'installer, con un test che tiene allineati i sette valori.
+- «Funzioni e limiti» dichiara ogni funzione della release: LocalOnly, Full,
+  export, storico CAD, run SIOC, backup e ripristino, con i limiti.
+- Note di rilascio `docs/releases/desktop-0.2.0.md`; registro P0/P1 nel
+  dossier: nessun difetto P0/P1 di prodotto, P1 di qualifica Windows 11
+  aperto a carico di U-REL-02.
+- Installer 0.2.0 `1cb9f407…` in lintra-releases/desktop-0.2.0 (fuori dal
+  repository), nessun tag né release GitHub, non firmato Authenticode.
+- CI49531766137 e desktop49523755387 (installer) success su 843e7f7.
+  Review Codex round 1 APPROVED, R1-01 MINOR recepito nella chiusura.
+G-REL NOT_VERIFIED: nessuna distribuzione. Integrazione autorizzata:
+fast-forward di integration, nessun push di integration.
+Prossima U-REL-02 (dipendenze U-REL-01, U-OPS-06, U-REL-03 DONE).
