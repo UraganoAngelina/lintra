@@ -1,6 +1,6 @@
 # U-REL-01 — Scope della distribuzione interna, nessun freeze clinico
 
-Stato: **in review Codex**, non DONE. 15 dicembre 2026, branch
+Stato: **in review Codex**, non DONE. Codice `843e7f7`. 15 dicembre 2026, branch
 `work/U-REL-01` da `integration` `a071948` (chiusura U-NORM-04). Gate G-REL,
 che resta NOT_VERIFIED: lo chiudono U-REL-02 e la firma dell'autore.
 
@@ -102,12 +102,28 @@ un responsabile. P3: strumenti o documenti, non il prodotto.
 ## Installer per i colleghi autorizzati
 
 `desktop-installer.yml` costruisce l'installer NSIS per macchina, con
-WebView2 offline, e la ricevuta. Non pubblica nulla. Dopo il push autorizzato
-si lancia `desktop.yml` con `installer=true` su questo SHA. L'installer, la
-ricevuta e le build Linux/Windows vanno in
-`lintra-releases/desktop-0.2.0/`, con manifest e SHA256SUMS come per rc.5.
-Nessun tag e nessuna release GitHub: l'artefatto arriva ai colleghi
-dall'autore, dopo G-REL.
+WebView2 offline, e la ricevuta. Non pubblica nulla. Push del branch
+autorizzato dall'autore il 15/12; Desktop adapter
+[49523755387](https://github.com/UraganoAngelina/lintra/actions/runs/49523755387)
+con `installer=true` su `843e7f7`: success sui tre job.
+
+Artefatti scaricati in `/home/alberto/Desktop/LINTRA/lintra-releases/desktop-0.2.0/`
+(fuori dal repository), con `release-manifest.json` e `SHA256SUMS` come per
+rc.5; gli hash dei file scaricati coincidono con la ricevuta e con i
+SHA256SUMS della CI.
+
+| Artefatto | SHA-256 |
+| --- | --- |
+| `installer/Lintra_0.2.0_x64-setup.exe` (304.785.097 byte) | `1cb9f407f6e0688eae3762a08f25bae7e428a7fae09362a96304e32aae72e1b6` |
+| eseguibile installato (dalla ricevuta) | `54e922c1b5fa31fe139b7c7542e785a26cf7ac80de15a30d03a3f567131e0513` |
+| WebView2 incluso, 1.3.327.23 | `00e9d4b9a1fc262393234092f4aa5ec565479caed2801d2df01634a7429674eb` |
+| `test-only/Lintra_0.2.1-rc.1_x64-setup.exe`, mai distribuito | `4ee84cd80ae4011516e96f2cead0986b4192a9f172b415d139fb98ca59cdc258` |
+| `windows/lintra-desktop.exe`, riproducibile | `ebd44924f75f6f9a6e51c8d288fbc2ee715b5b40bf407f8664c1184c933448f7` |
+| `linux/lintra-desktop`, riproducibile | `640535cf78e4a6d7ec2e8203ba0c2a65725d447bbb54eba605507165050e4b3e` |
+
+Nessun tag e nessuna release GitHub: l'installer arriva ai colleghi
+dall'autore, dopo G-REL. Non è firmato Authenticode, come rc.5. U-REL-02 lo
+prova su Windows 11.
 
 ## Test e verifiche
 
@@ -124,8 +140,8 @@ Log in `lintra/target/codex-review-evidence/U-REL-01-dev/`.
 | `apps/lintra-desktop/tests/security_audit.py` | `PRODUCTION_POLICY_AUDIT_PASS` |
 | `tests/native_smoke.py` su Wayland (CachyOS) | `NATIVE_DESKTOP_SMOKE_PASS`, nessun processo rimasto |
 | `cargo xtask verify-artifact --product desktop` in locale | NOT_RUN valido: senza le RUSTFLAGS di remap della CI l'eseguibile locale contiene `/home/` e viene rifiutato; lo esegue la CI |
-| CI remota Desktop adapter con installer | NOT_RUN: serve il push |
-| core (fmt, clippy, test) | NOT_RUN: nessun file del core toccato |
+| CI remota Desktop adapter 49523755387 su `843e7f7`, `installer=true` | PASS. Linux: Node 258/258, Rust desktop 169/0/7, `verify-artifact`, eseguibile riproducibile, smoke X11 `NATIVE_DESKTOP_SMOKE_PASS`, `SUPPLY_CHAIN_CHECK_PASS` e `SUPPLY_CHAIN_ADVISORIES_PASS`. Windows: Node 258/258, Rust desktop 166/0/6, smoke, eseguibile riproducibile. NSIS: due installer e ricevuta con WebView2 verificato. `the_internal_release_discloses_every_function_it_offers` PASS su entrambi gli OS. Log `desktop-49523755387.log` |
+| CI remota CI 49531766137 su `843e7f7` | PASS, cinque job: Verify Linux e Windows MSVC (con `unittest discover -s scripts/tests`, 51 test, `test_desktop_version_is_one_across_manifests_locks_sbom_and_installer` ok su entrambi), riapertura degli snapshot e confronto dei byte JSONL. Il core non cambia: la CI conferma che i suoi gate restano verdi. Log `ci-49531766137.log` |
 
 ## Limiti
 
