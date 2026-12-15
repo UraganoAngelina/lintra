@@ -7,7 +7,7 @@ Autorità: [ratifica D01–D15](docs/unified-post-m9/RATIFICATION_2026-11-10.md)
 [grafo completo](docs/unified-post-m9/DEPENDENCY_GRAPH.json).
 Consuntivo storico separato: **140/140 DONE**, QG-8/M9 invariati.
 
-Conteggio unificato: **127/128 DONE;1 rimanente** (1U-*; 89/89 T-MIG DONE).
+Conteggio unificato: **128/128 DONE;0 rimanenti** (0U-*; 89/89 T-MIG DONE).
 Le rimanenti comprendono le task avviate, sospese e bloccate; nessun gate
 pendente viene contato come task conclusa.
 
@@ -30,6 +30,7 @@ G-OPS2 PASS con limiti per decisione dell'autore del 14/12: [U-OPS-06](docs/veri
 G-PERF PASS per decisione dell'autore del 14/12: [U-PERF-01](docs/verification/unified-post-m9/U-PERF-01.md) e [U-PERF-02](docs/verification/unified-post-m9/U-PERF-02.md), CI49315314237 e desktop49315323509 su 889b98c; review Codex round 3 APPROVED. Limiti: Windows solo nella VM (n=1), nessun Windows 11 fisico, SIOC non misurato; non fissa soglie né autorizza ottimizzazioni.
 G-REAL per decisione dell'autore del 14/12: modello disponibile, PASS documentale ([checklist](docs/REAL_DATA_CHECKLIST.md) e oracolo di [U-OPS-09](docs/verification/unified-post-m9/U-OPS-09.md), review Codex round 2 APPROVED su 949e35e); non applicabile con dati sintetici; per un uso reale specifico è soddisfatto solo con la checklist chiusa e le condizioni verificate come attuate, mai attestato dal progetto. Nessuna checklist compilata nel repository.
 G-SIOC1 PASS con limiti per decisione dell'autore del 15/12: [U-NORM-04](docs/verification/unified-post-m9/U-NORM-04.md), CI49358760123 su 7624533 (core) e desktop49513645618 su c8392c5; review Codex round 4 APPROVED su d0b162f. Limiti: dati sintetici; nessun volume SIOC rappresentativo né misura di prestazioni; confronto solo con l'archivio scelto; 4.1/4.2 fuori dal flusso operativo (li invia solo Azienda Zero), logica nel profilo padre cross-run.1; join storico 4.2→4.1 non risolto; nessuna qualifica Windows 11 né dell'installer; distribuzione subordinata a G-REL.
+G-REL in attesa della firma dell'autore: U-REL-01 e [U-REL-02](docs/verification/unified-post-m9/U-REL-02.md) DONE, componenti G-MIG-9, G-CADUI3, G-SIOC1, G-OPS2 e G-DUR positivi con limiti, installer 0.2.0 1cb9f407 provato in VM Windows 11 con due account (review Codex round 1 APPROVED su 642d91d).
 G-OPS0 e G-REL:
 NOT_VERIFIED. Prove Win11/offline/due desktop e scale osservate distinte dalla
 CI Windows Server; VM ripristinata/spenta. Non è un gate di distribuzione.
@@ -75,7 +76,7 @@ CI antecedenti non qualificano nuovi delta runtime.
 | U-PERF-01 | U-GOV-02 | DONE | [Volumi aggregati e oracle](docs/verification/unified-post-m9/U-PERF-01.md) | Fonte anonima CAD187926 record;conteggi/larghezze/byte verificati;SIOC non calibrato;solo documenti | Acceptance analisi PASS;G-PERF aggregato NOT_VERIFIED,misure end-to-end in02 |
 | U-PERF-02 | U-PERF-01, T-MIG-P7-08 | DONE | [Profiling end-to-end e bridge](docs/verification/unified-post-m9/U-PERF-02.md) | Codice 008a884 (CLI con buffer) e 889b98c (consenso PROCEED); evidenze 8446561; CAD83 canonico e variante su Linux n=3 e VM Windows 11 n=1; CI49315314237 e desktop49315323509 success | Review Codex round 3 APPROVED; G-PERF PASS per decisione dell'autore |
 | U-REL-01 | U-UI-02, U-CAD-09, U-NORM-04, U-OPS-08 | DONE | [Scope della distribuzione interna](docs/verification/unified-post-m9/U-REL-01.md) | app desktop 0.2.0 (core 0.1.1-rc.3), disclosure di tutte le funzioni con i limiti, note di rilascio, registro P0/P1, installer 0.2.0 1cb9f407 in lintra-releases/desktop-0.2.0; 843e7f7+c62ae1a; CI49531766137 e desktop49523755387 (installer) success; review Codex round 1 APPROVED, R1-01 MINOR recepito | Nessun P0/P1 di prodotto; P1 di qualifica Windows 11 aperto (U-REL-02); G-REL NOT_VERIFIED, nessuna distribuzione |
-| U-REL-02 | U-REL-01, U-OPS-06, U-REL-03 | NOT_STARTED | [Prompt](docs/unified-post-m9/PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-02.md) | —; Non eseguite | G-REL NOT_VERIFIED |
+| U-REL-02 | U-REL-01, U-OPS-06, U-REL-03 | DONE | [NSIS per macchina, aggiornamento e disinstallazione conservativi](docs/verification/unified-post-m9/U-REL-02.md) | installer 0.2.0 1cb9f407 (exe 54e922c1) in VM Windows 11 offline, due account standard: Full, chiave, archivio, run CAD approvata, ricerca del record, backup e ripristino; 16 file di dati identici attraverso update a 0.2.1-rc.1, uninstall e reinstall; oracle check_evidence.py; solo documentazione, prodotto = 843e7f7 (CI49531766137 e desktop49523755387); 642d91d; review Codex round 1 APPROVED | P1 Windows 11 chiuso da evidenze; G-REL NOT_VERIFIED fino alla firma dell'autore |
 | U-REL-03 | U-OPS-01, U-FIX-01 | DONE | [Sync report e crash/reopen manifest](docs/verification/unified-post-m9/U-REL-03.md) | 3aa0d14;CI43078048297 SUCCESS,7job;kill/fault/reopen3volte per OS,permessi Linux e path Windows PASS | G-DUR PASS software;hardware NOT_TESTED_HARDWARE |
 | T-MIG-P0-01 | U-UI-01 | DONE | [Baseline post-audit qualificata](docs/verification/unified-post-m9/T-MIG-P0-01.md) | cb70bee;CI42990775714 success7 job;HEAD documentale42620cf con520 input runtime identici | G-MIG-0 PASS governance; prove UI/runtime successive separate |
 | T-MIG-P0-02 | T-MIG-P0-01 | DONE | [Matrice corrente/storia](docs/verification/unified-post-m9/T-MIG-P0-02.md) | Baselinecb70bee qualificata;22 discrepanze riconciliate senza riaprire140 task | G-MIG-0 PASS governance; prove UI/runtime successive separate |
@@ -1449,3 +1450,22 @@ nessun freeze clinico (D14).
 G-REL NOT_VERIFIED: nessuna distribuzione. Integrazione autorizzata:
 fast-forward di integration, nessun push di integration.
 Prossima U-REL-02 (dipendenze U-REL-01, U-OPS-06, U-REL-03 DONE).
+
+Chiusura U-REL-02 (15 dicembre 2026): installer 0.2.0 su Windows 11.
+- Installer `1cb9f407…` (exe `54e922c1…`, ricevuta CI 49523755387) installato
+  offline per macchina nella VM Windows 11, snapshot senza Lintra.
+- Due account standard, sessioni console non elevate: Full, chiave, archivio,
+  run CAD83 approvata con report, ricerca del record, backup e ripristino
+  verificati; dati dell'altro account negati.
+- Aggiornamento a 0.2.1-rc.1 di prova, disinstallazione e reinstallazione:
+  16 file di dati identici byte per byte; archivi riaperti con la stessa
+  chiave. Oracle `check_evidence.py`.
+- Limiti: WebView2 già presente, VM e non PC fisico, aggiornamento solo verso
+  la variante di prova, LocalOnly/SIOC/CSV/XLSX/diff/origini/rete non
+  esercitati su Windows 11, dati sintetici, installer non firmato, disclosure
+  della 0.2.0 più prudente della prova.
+- Review Codex round 1 APPROVED su 642d91d. Integrazione autorizzata:
+  fast-forward di integration, nessun push di integration.
+Tutte le 128 task DONE. G-REL: componenti positivi con limiti e P1 Windows 11
+chiuso da evidenze; resta NOT_VERIFIED fino alla firma dell'autore, che cita
+l'hash dell'installer e i limiti. Nessuna distribuzione prima della firma.

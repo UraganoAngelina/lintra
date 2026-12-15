@@ -1,9 +1,11 @@
 # U-REL-02: NSIS per macchina, aggiornamento e disinstallazione conservativi
 
-Stato: **in review Codex**, non DONE. 15 dicembre 2026, branch
+Stato: **DONE** (15 dicembre 2026). Review Codex round 1 APPROVED su
+`642d91d`; integrazione autorizzata dall'autore: fast-forward di
+`integration` da d3403a7 a 642d91d, nessun push di `integration`. Branch
 `work/U-REL-02` da `integration` `d3403a7` (chiusura U-REL-01). Gate G-REL:
 questa task porta la prova su Windows 11 che mancava. G-REL resta
-NOT_VERIFIED fino alla review, all'integrazione e alla firma dell'autore.
+NOT_VERIFIED fino alla firma dell'autore.
 
 Fonti:
 - prompt `PROMPT_ATOMICI/INTEGRAZIONE_39/U-REL-02.md` («Install offline
@@ -203,6 +205,15 @@ Restano i P2 di U-REL-01 (limiti dichiarati) e i limiti sotto.
 | `python3 scripts/check_unified_plan.py` | PASS, exit 0 |
 | `git diff --check` | PASS, exit 0 |
 | CI remota | NOT_RUN: nessun file di prodotto cambia. La CI di `843e7f7` (49523755387 e 49531766137) resta quella del codice provato |
+
+## Review
+
+| Round | SHA | Esito |
+| --- | --- | --- |
+| 1 | `642d91d` | APPROVED, nessun rilievo da correggere. Nota del revisore: i tentativi falliti del banco sono 10 (5 + 3 + 2, come nella tabella sopra), non gli 8 del riepilogo dell'handoff |
+
+Rapporto: `lintra-review-handoffs/U-REL-02.review-1.md` (fuori dal
+repository).
 
 ## Prossima task
 
