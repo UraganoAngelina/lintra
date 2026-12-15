@@ -201,4 +201,4 @@ Log in `target/codex-review-evidence/U-NORM-04-r3/` del checkout principale.
 | `node --import ./tests/a11y-setup.mjs --test --test-isolation=none tests/history-view.test.mjs tests/cad-e2e.test.mjs` | PASS, 22/22 (`fixed.log`); con il `History.tsx` di `72656c6` 21/1 (`mutation-72656c6.log`) |
 | `npm run lint`, `npm run build`, `npm test` | PASS, exit 0; 258/258 |
 | desktop e core Rust (fmt, clippy, test) | NOT_RUN: nessun file Rust toccato nel round 3 |
-| CI remota Desktop adapter sul commit del round 3 | NOT_RUN: serve il push del branch, da autorizzare |
+| CI remota Desktop adapter su `c8392c5` | PASS: run 49513645618 (`workflow_dispatch`, `installer=false`, push autorizzato dall'autore il 15/12), Windows e Linux success; Node 258/258 su entrambi, desktop Rust Windows 165/0/6 e Linux 168/0/7; «only an empty first January is offered as the initial baseline» presente e PASS su entrambi; installer NSIS skipped, non PASS. Log `desktop-49513645618.log` |
