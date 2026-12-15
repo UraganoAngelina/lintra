@@ -74,15 +74,25 @@ storico CAD/SIOC è nella sezione «Storico».
   `fuzz`, `perf`) e nella disclosure (`disclosure.rs:53`, testo «Provato solo
   con dati sintetici», non il nome del flusso).
 
-## F0.3 Comandi CLI (`target/debug/lintra --help`, stesso albero)
+## F0.3 Comandi CLI
+
+Sintassi presa da `target/debug/lintra --help`. Il binario dichiara
+`0.1.1-rc.3 (commit 63af84da…)`; fra `63af84d` e questo branch cambiano solo
+documenti. Gli help completi sono in `evidence/f0-help-*.out`, uno per
+comando (exit 0).
 
 ```
-lintra validate      --flow <flow> --schema-version <v> --summary <path> --encoding utf8 --trace <trace> --input <path>
-                     [--errors|--output <jsonl>] [--xlsx <path>] [--schema-dir <dir> --reference-data-dir <dir>]
-                     [--bundle-manifest <path>] [--reference-policy continue|strict] [--resource-budget <json>]
+lintra validate      --flow <flow> --schema-version <v> --summary <path> --encoding utf8
+                     --trace <trace> --input <path>
+                     (--errors|--output <jsonl> | --xlsx <path> | entrambi)
+                     [--schema-dir <dir> --reference-data-dir <dir>] [--bundle-manifest <path>]
+                     [--reference-policy continue|strict] [--resource-budget <json>]
                      [--proceed-over-budget] [--allow-shared-export]
-lintra validate-flow --flow <flow> --schema-version <v> --summary <path> --encoding utf8 --trace-input <ID=PATH>...
-                     [--errors <jsonl>] [--xlsx <path>] [stesse opzioni di bundle]
+lintra validate-flow --flow <flow> --schema-version <v> --summary <path> --encoding utf8
+                     --trace-input <ID=PATH> [--trace-input <ID=PATH> ...]
+                     [--parameter <ID=VALUE> ...]
+                     (--errors|--output <jsonl> | --xlsx <path> | entrambi)
+                     [stesse opzioni di bundle, policy e budget di validate]
 lintra schema list   --schema-dir <dir>
 lintra schema lint   --flow <flow> --schema-version <v> --schema-dir <dir> --encoding utf8
 lintra schema import --input <xlsx> --blueprint <json> --profile <json> --output <path> [--type-aliases <json>]
@@ -90,11 +100,25 @@ lintra reference-data …
 lintra history …     (archivio e storico, fuori da questa milestone)
 ```
 
+Vincoli:
+- **Destinazione obbligatoria.** Serve almeno una fra `--errors` (alias
+  `--output`) e `--xlsx`: `--errors` è `required_unless_present("xlsx")`
+  (`src/cli/args.rs:97`). Senza nessuna delle due, `validate` e
+  `validate-flow` escono con 1 prima di validare
+  (`evidence/f0-missing-export-*.out`).
+- **`--trace-input` e `--parameter` si ripetono** (`ArgAction::Append`,
+  `src/cli/args.rs:132-145`): uno per tracciato e uno per parametro dello
+  schema. CAD vuole `sending_ulss`, `year` e `quarter`; SIOC vuole
+  `organisation_namespace`, `reporting_year` e `reporting_month`.
+  `tests/cli_full.rs:227` prova il rifiuto senza parametri e l'accettazione
+  con i parametri espliciti.
+- **`validate` (LocalOnly) non ha `--parameter`.** Va verificato in R1 se un
+  tracciato CAD o SIOC si valida in LocalOnly senza parametri.
+
 Non c'è un comando `export` separato: la CLI scrive JSONL (`--errors`), XLSX
 (`--xlsx`) e il riepilogo (`--summary`) durante la validazione. La GUI esporta
 `jsonl | csv | xlsx` (`apps/lintra-desktop/src/ipc.ts:912`). Il CSV esiste
-solo nella GUI: va verificato in R3 se la CLI deve scriverlo per la parità
-R3.10.
+solo nella GUI (L5).
 
 ## F0.4 Controlli di T-MIG-P8-04 e T-MIG-P8-07
 
@@ -105,26 +129,52 @@ il comando `schema lint`. Uso il registro unificato, perché il titolo di R2
 parla di installer. Calamine è entrato in P8-08 (RUSTSEC-2026-0628 su 0.38.0,
 oggi `=0.39.0` in `Cargo.toml:60`).
 
-Controlli automatici, rieseguibili in R2.2 (comando dal dossier):
+Fonti:
+- P8-04: «Test locali», cioè lo script di replica locale; i comandi sono
+  trascritti qui sotto con i percorsi relativi al repository. Inoltre «Cosa
+  cambia», «CI remota» e «Windows 11».
+- P8-07: «Cosa è cambiato», «Comandi ed esiti» e «Rework 1».
 
-| ID | Controllo | Fonte |
-| --- | --- | --- |
-| P804-01 | `npm run lint`, test frontend, `npm run build` | P8-04 «Test locali» |
-| P804-02 | adapter Tauri: `cargo fmt --check`, `cargo test`, `cargo clippy`, build | idem |
-| P804-03 | `verify-artifact --product desktop` | idem |
-| P804-04 | smoke nativo (`--smoke-test`, `LINTRA_DESKTOP_READY`) | idem |
-| P804-05 | `scripts/supply_chain.py check` | idem |
-| P804-06 | `python3 -m unittest discover -s scripts/tests` | idem |
-| P804-07 | `git diff --check` | idem |
-| P804-08 | CI `desktop.yml` con `installer: true`: job Windows MSVC, Linux e NSIS verdi; ricevuta dell'installer | P8-04 «CI remota» |
-| P807-01 | `python3 apps/lintra-desktop/tests/extracted_smoke.py --self-test` | P8-07 «Comandi ed esiti» |
-| P807-02 | `extracted_smoke.py <zip linux> sha256:<digest Actions> <out>`: estrazione in una cartella con spazi e lettere accentate, inventario, `SHA256SUMS`, `BUILD.json`, smoke, byte alterato rifiutato, runtime mancante | idem |
-| P807-03 | `python3 -B -m unittest discover -s scripts/tests` | idem |
+Tipi di controllo:
+- **Locale:** automatico, si esegue su Linux.
+- **CI:** automatico, in GitHub Actions; serve push e dispatch autorizzati.
+- **VM:** automatico, ma solo in una sessione console Windows 11 di un
+  account standard, avviato da un task pianificato. Il login e la
+  preparazione della VM sono manuali, le asserzioni sono dello script.
 
-Controlli manuali o in VM di P8-04 e P8-07: installazione offline, due
-account, aggiornamento, disinstallazione, `extracted_smoke.ps1` su Windows 11.
-R2.2 chiede solo quelli automatici; questi sono coperti da R2.1 (ASSUNTO) e
-R2.7.
+| ID | Controllo | Comando (dalla fonte) | Tipo |
+| --- | --- | --- | --- |
+| P804-01 | Lint frontend | `cd apps/lintra-desktop && npm run lint` | Locale |
+| P804-02 | Test frontend, compreso `tests/assets.test.mjs` (hash e misure delle icone) | `npm test` | Locale |
+| P804-03 | Build frontend | `npm run build` | Locale |
+| P804-04 | Formato dell'adapter | `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check` | Locale |
+| P804-05 | Test dell'adapter | `cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
+| P804-06 | Clippy dell'adapter | `cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -- -D warnings` | Locale |
+| P804-07 | Build dell'adapter | `cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol` | Locale |
+| P804-08 | Politica dell'artefatto | `cargo xtask verify-artifact --product desktop --target x86_64-unknown-linux-gnu --artifact <exe>` | Locale |
+| P804-09 | Smoke nativo | `python3 apps/lintra-desktop/tests/native_smoke.py <exe>` | Locale |
+| P804-10 | Supply chain | `python3 scripts/supply_chain.py check` | Locale |
+| P804-11 | Test degli script | `python3 -B -m unittest discover -s scripts/tests` | Locale |
+| P804-12 | Spazi e fine riga | `git diff --check` | Locale |
+| P804-13 | Dati per account in `%LOCALAPPDATA%\Lintra` (test Rust `windows_account_data_stays_under_local_app_data_lintra`, solo Windows) | job Windows MSVC di `desktop.yml` | CI |
+| P804-14 | Installer NSIS e installer di prova; `tests/windows_installer_receipt.ps1` li apre con 7-Zip senza eseguirli. Fallisce se non trova un solo `lintra-desktop.exe` e un solo redistributable WebView2 firmato `Valid` da Microsoft; poi scrive la ricevuta | `desktop.yml` con `installer: true`, che chiama `desktop-installer.yml` | CI |
+| P804-15 | Banco Windows 11 (`tests/windows_installer_probe.ps1`): installazione `/S` offline, due account, aggiornamento, disinstallazione, reinstallazione, dati conservati, isolamento | task Interactive e Limited per account; installazione dell'amministratore via SSH | VM |
+| P807-01 | Self-test dell'harness di estrazione | `python3 apps/lintra-desktop/tests/extracted_smoke.py --self-test` | Locale (e in CI tramite `scripts/tests/test_extracted_smoke.py`) |
+| P807-02 | Estrazione Linux dello zip di Actions: digest verificato prima di estrarre, cartella con spazi e lettere accentate, inventario, `SHA256SUMS`, `BUILD.json`, smoke, byte alterato rifiutato, WebKit mancante | `python3 apps/lintra-desktop/tests/extracted_smoke.py <zip linux> sha256:<digest Actions> <out.json>` | Locale, sullo zip della CI |
+| P807-03 | Test degli script, compreso il self-test sopra | `python3 -B -m unittest discover -s scripts/tests` | Locale e CI (Linux e Windows) |
+| P807-04 | Estrazione Windows dello zip di Actions, con gli stessi controlli. La negativa punta `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` a una cartella vuota: il dialogo d'errore compare entro 30 s, l'app esce con codice diverso da zero, senza `READY` né nuovi processi EdgeUpdate. Prove del rework: digest sbagliato rifiutato prima di estrarre, e `-InjectDialogFailure` senza processi né cartelle lasciati | `powershell -File apps/lintra-desktop/tests/extracted_smoke.ps1 -Zip <zip windows> -ExpectedSha256 sha256:<digest> -Output <out.json>` (più `-InjectDialogFailure` e un digest tutto zero) da un task `/IT` | VM |
+
+**Cosa attesta cosa in R2.**
+- **R2.1 (ASSUNTO, `843e7f7`):** copre solo la prova dell'autore
+  sull'installer 0.2.0 di quel commit. Non copre P804-15 né P807-04 su un
+  artefatto nuovo.
+- **R2.2 sul commit finale:**
+  - P804-01…12, P807-01…03 si eseguono in locale; P807-02 usa lo zip della
+    CI del commit finale.
+  - P804-13 e P804-14 richiedono la CI remota.
+  - P804-15 e P807-04 richiedono la VM.
+  - Ogni controllo non eseguito resta **NOT_RUN** o **BLOCKED** nel report,
+    con il motivo. Non è coperto da R2.1 né da R2.7.
 
 ## F0.5 CSV, codifica, fine riga (`docs/DETAILED_DESIGN.md`)
 
@@ -146,14 +196,20 @@ R2.7.
 ## F0.6 Test attuali
 
 Elenchi presi su `63af84d` (checkout principale, stesso commit), con
-`cargo 1.97`, il 15 dicembre 2026:
+cargo e rustc **1.99.1**, il 15 dicembre 2026. La versione la fissa
+`rust-toolchain.toml` (`channel = "1.99.1"`), che vale per ogni comando
+`cargo` lanciato nel repository; `rustup show active-toolchain` lo conferma
+(`evidence/f0-toolchain.out`). La prima stesura scriveva «cargo 1.97»: era
+sbagliato.
 
 | Workspace | Comando | Exit | Test (`: test`) | Evidenza (SHA-256) |
 | --- | --- | --- | --- | --- |
 | core e CLI | `cargo test --workspace --locked -- --list` | 0 | **1108** | `evidence/f0-tests-core.list` (`f09965ce…`) |
 | adapter Tauri | `cd apps/lintra-desktop/src-tauri && cargo test --locked -- --list` | 0 | **176** | `evidence/f0-tests-desktop.list` (`672daf47…`) |
 
-Il frontend ha i suoi test (Vitest): la base è il conteggio di `npm test`
+Il frontend ha i suoi test con il runner di Node (`node --import
+./tests/a11y-setup.mjs --test --test-isolation=none tests/*.test.mjs`, lo
+script `npm test` di `apps/lintra-desktop/package.json`): la base è il conteggio di `npm test`
 alla prima esecuzione di R1, riportato nel report.
 
 ## Lacune e conflitti

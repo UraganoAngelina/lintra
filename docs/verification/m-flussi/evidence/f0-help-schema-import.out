@@ -1,0 +1,7 @@
+$ lintra schema import --help
+error: unrecognized subcommand 'schema import'
+
+Usage: lintra <COMMAND>
+
+For more information, try '--help'.
+exit=1

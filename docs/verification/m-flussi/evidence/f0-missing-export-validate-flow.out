@@ -1,0 +1,8 @@
+$ lintra validate-flow (senza --errors/--xlsx)
+error: the following required arguments were not provided:
+  --errors <errors>
+
+Usage: lintra validate-flow --flow <flow> --schema-version <schema-version> --summary <summary> --encoding <encoding> --trace-input <ID=PATH> --errors <errors>
+
+For more information, try '--help'.
+exit=1

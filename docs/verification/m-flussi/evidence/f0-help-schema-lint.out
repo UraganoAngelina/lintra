@@ -1,0 +1,7 @@
+$ lintra schema lint --help
+error: unrecognized subcommand 'schema lint'
+
+Usage: lintra <COMMAND>
+
+For more information, try '--help'.
+exit=1

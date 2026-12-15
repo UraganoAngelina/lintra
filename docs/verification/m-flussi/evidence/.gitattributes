@@ -1,0 +1,2 @@
+# Command output kept verbatim: clap pads empty help lines with spaces.
+*.out -text -whitespace

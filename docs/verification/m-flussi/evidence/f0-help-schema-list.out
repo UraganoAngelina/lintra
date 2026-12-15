@@ -1,0 +1,7 @@
+$ lintra schema list --help
+error: unrecognized subcommand 'schema list'
+
+Usage: lintra <COMMAND>
+
+For more information, try '--help'.
+exit=1

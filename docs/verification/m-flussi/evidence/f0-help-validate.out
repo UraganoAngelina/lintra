@@ -1,0 +1,39 @@
+$ lintra validate --help
+Valida un tracciato LocalOnly
+
+Usage: lintra validate [OPTIONS] --flow <flow> --schema-version <schema-version> --summary <summary> --encoding <encoding> --trace <trace> --input <input>
+
+Options:
+      --flow <flow>
+          
+      --schema-version <schema-version>
+          
+      --errors <errors>
+          [alias: --output]
+      --xlsx <xlsx>
+          
+      --summary <summary>
+          
+      --allow-shared-export
+          Conferma per questo comando il salvataggio su destinazioni remote o non determinabili; non ignora protezioni o errori tecnici
+      --encoding <encoding>
+          [possible values: utf8]
+      --bundle-manifest <bundle-manifest>
+          
+      --schema-dir <schema-dir>
+          
+      --reference-data-dir <reference-data-dir>
+          
+      --reference-policy <reference-policy>
+          [default: continue] [possible values: continue, strict]
+      --resource-budget <resource-budget>
+          Configurazione JSON v1 di budget soft misurati
+      --proceed-over-budget
+          Procedi comunque sul budget soft per questa richiesta; non ignora errori tecnici
+      --trace <trace>
+          
+      --input <input>
+          
+  -h, --help
+          Print help
+exit=0
