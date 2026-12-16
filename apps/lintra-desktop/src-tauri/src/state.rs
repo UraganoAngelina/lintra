@@ -89,6 +89,19 @@ pub(crate) struct AppState {
 }
 
 impl AppState {
+    /// The instance's configuration, created on its first use: catalog,
+    /// account folders and budget directory (DET A.1, S-01, U-OPS-03).
+    fn provision(&self, permit: &mut Option<Configuration>) -> Result<(), ErrorCode> {
+        if permit.is_none() {
+            let account = self.account.get().and_then(|a| a.as_ref().ok());
+            *permit = Some(
+                Configuration::resolve(account)?
+                    .with_budget_directory(self.budget_directory.get().cloned())
+                    .with_account(account),
+            );
+        }
+        Ok(())
+    }
     pub(crate) fn new(smoke: bool) -> Self {
         Self {
             gate: Mutex::new(None),
@@ -190,6 +203,13 @@ impl AppState {
                 };
             if !self.info_sent.load(Ordering::Acquire) {
                 return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            // The budget is read at start, whatever the renderer asks first
+            // (M-FLUSSI-02: Analisi now rescans the catalog after it).
+            if matches!(command, crate::jobs::JobRequest::BudgetState) {
+                if let Err(code) = self.provision(&mut permit) {
+                    return ipc::error(Some(id), code);
+                }
             }
             return match permit.as_mut() {
                 Some(configuration) => configuration
@@ -408,18 +428,8 @@ impl AppState {
             if !self.info_sent.load(Ordering::Acquire) {
                 return ipc::error(Some(id), ErrorCode::InvalidState);
             }
-            if permit.is_none() {
-                let account = self.account.get().and_then(|a| a.as_ref().ok());
-                match Configuration::resolve(account) {
-                    Ok(configuration) => {
-                        *permit = Some(
-                            configuration
-                                .with_budget_directory(self.budget_directory.get().cloned())
-                                .with_account(account),
-                        )
-                    }
-                    Err(code) => return ipc::error(Some(id), code),
-                }
+            if let Err(code) = self.provision(&mut permit) {
+                return ipc::error(Some(id), code);
             }
             return permit
                 .as_mut()
@@ -493,6 +503,29 @@ mod tests {
             &|| Err(ErrorCode::TechnicalFailure),
         ))
         .unwrap()
+    }
+
+    /// M-FLUSSI-02 regression: the budget is the renderer's first request
+    /// on WebKitGTK (Analisi rescans the catalog after it); it creates the
+    /// configuration instead of answering IPC_INVALID_STATE.
+    #[test]
+    fn the_budget_read_first_creates_the_configuration() {
+        let state = state();
+        call(
+            &state,
+            Some(&request("app_info", json!({"schemaVersion":1}))),
+        );
+        assert!(state.gate.lock().unwrap().is_none());
+        let budget = call(
+            &state,
+            Some(&request(
+                "resource_budget_state",
+                json!({"schemaVersion":1}),
+            )),
+        );
+        assert_eq!(budget["kind"], "result", "{budget}");
+        assert_eq!(budget["payload"]["state"], "unconfigured", "{budget}");
+        assert!(state.gate.lock().unwrap().is_some());
     }
 
     #[test]
