@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "build:cad-gui": "tsc --noEmit -p tests/cad-gui && vite build --config tests/cad-gui/vite.config.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:flussi-gui": "tsc --noEmit -p tests/flussi-gui && vite build --config tests/flussi-gui/vite.config.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.5.0",

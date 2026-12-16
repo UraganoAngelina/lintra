@@ -60,7 +60,8 @@ export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { stat
   return <section className="selection" aria-labelledby="selection-title">
     <div className="selection-head">
       <h2 id="selection-title">Schema e tracciato</h2>
-      {onRefresh && <button type="button" className="secondary" disabled={busy || state.catalog.status === "loading"} onClick={onRefresh}>Aggiorna elenco</button>}
+      {onRefresh && <button type="button" className="secondary" aria-disabled={busy || state.catalog.status === "loading"}
+        onClick={() => { if (!busy && state.catalog.status !== "loading") onRefresh(); }}>Aggiorna elenco</button>}
     </div>
     {state.catalog.status === "ready" && state.catalog.notice && <p className="selection-status" role="alert">{state.catalog.notice}</p>}
     <div className="fields">

@@ -591,7 +591,7 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
 
 /// An app on the production catalog (`Configuration::resolve`): the
 /// account's default external folder (S-01) merged with the embedded one.
-fn production_state(files: &Files, local: &str) -> AppState {
+pub(super) fn production_state(files: &Files, local: &str) -> AppState {
     let state = AppState::new(false);
     #[cfg(target_os = "windows")]
     state

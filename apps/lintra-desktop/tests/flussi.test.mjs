@@ -132,3 +132,22 @@ test("Storico offers the flow's archive actions only for a historical schema, wi
   assert.match(ready, /Archivio storico attivo: storico-sioc/);
   assert.equal([...ready.matchAll(/aria-disabled="false"[^>]*>(Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico)</g)].length, 3);
 });
+
+test("a rescan that answers after a new choice keeps that choice when Rust kept the listing (D-11)", async () => {
+  const { INITIAL_SELECTION, reduce } = await import("../src/analysis.ts");
+  const provenance = { schemaVersion: 1, bundle_source: "embedded", bundle_version: "v", bundle_manifest_status: "present" };
+  const entry = (flow, ref) => ({ schemaVersion: 1, schema_ref: ref, flow_id: flow, schema_version: "1", trace_count: "1", default: true, provenance });
+  const entries = [entry("CAD", "s_0"), entry("SIOC", "s_1")];
+  let state = reduce(INITIAL_SELECTION, { type: "catalog_loaded", entries, keep: false });
+  state = reduce(state, { type: "select_flow", flow: "SIOC" });
+  assert.equal(state.schemaRef, "s_1");
+  assert.equal(state.configuration.status, "loading");
+  // The listing is unchanged: the in-flight selection survives the reply.
+  const kept = reduce(state, { type: "catalog_loaded", entries, keep: true });
+  assert.equal(kept.schemaRef, "s_1");
+  assert.equal(kept.configuration.status, "loading");
+  // A changed listing names other references: every choice starts again.
+  const changed = reduce(state, { type: "catalog_loaded", entries: [entry("CAD", "s_2"), entry("SIOC", "s_3")], keep: false });
+  assert.equal(changed.schemaRef, null);
+  assert.equal(changed.flow, null);
+});

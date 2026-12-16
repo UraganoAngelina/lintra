@@ -338,6 +338,17 @@ mod tests {
                 schema_ref: old_ref.clone(),
             },
         );
+        // Nothing changed on disk: the listing and its references stay, so a
+        // selection sent while Analisi rescans is never stale.
+        let unchanged = call(&mut state, ConfigurationRequest::Refresh);
+        assert_eq!(unchanged["payload"]["catalog_ref"], before);
+        assert_eq!(unchanged["payload"]["selection_kept"], true);
+        call(
+            &mut state,
+            ConfigurationRequest::Select {
+                schema_ref: old_ref.clone(),
+            },
+        );
         let sample = fs::read(schemas.join("SYNTHETIC/v000/flow.json")).unwrap();
         let mut zztest: Value = serde_json::from_slice(&sample).unwrap();
         zztest["flow_id"] = json!("ZZTEST");
@@ -2630,10 +2641,35 @@ impl Configuration {
             Some(loader) => loader().map_err(|_| ErrorCode::TechnicalFailure)?,
             None => return Ok(self.refresh_dto(true)),
         };
-        let generation = self
-            .catalog_generation
-            .checked_add(1)
-            .ok_or(ErrorCode::TechnicalFailure)?;
+        // The same entries in the same order, each from the same source with
+        // the same schema: the references of the listing stay valid, so a
+        // selection sent while Analisi rescans (D-11) is never stale. The
+        // new bundle is still taken, with its current reference data.
+        let listing = |bundle: &AnalysisBundle| -> Vec<_> {
+            (0..bundle.entries().len())
+                .map(|index| {
+                    let key = bundle.entries()[index].key.clone();
+                    let source = bundle.source_at(index);
+                    let audit = source.map(|s| {
+                        (
+                            s.audit().source().to_owned(),
+                            s.audit().bundle_version().map(str::to_owned),
+                        )
+                    });
+                    let hash = source
+                        .and_then(|s| s.repository().load_raw(&key).ok())
+                        .and_then(|raw| schema_fingerprint(&raw).ok());
+                    (key, audit, hash)
+                })
+                .collect()
+        };
+        let generation = if listing(&bundle) == listing(&self.bundle) {
+            self.catalog_generation
+        } else {
+            self.catalog_generation
+                .checked_add(1)
+                .ok_or(ErrorCode::TechnicalFailure)?
+        };
         let kept = self.selected.as_ref().is_some_and(|selected| {
             let key = SchemaKey {
                 flow_id: FlowId(selected.raw.flow_id.clone()),

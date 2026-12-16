@@ -180,6 +180,13 @@
     border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
   }
   .run .secondary[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
+  /* M-FLUSSI-02: «Aggiorna elenco» beside the form title, as the run's secondary button. */
+  .selection-head { display: flex; align-items: center; justify-content: space-between; gap: var(--control-gap); }
+  .selection-head .secondary {
+    min-height: 40px; padding: 0 var(--space-block);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+  }
+  .selection-head .secondary[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
   /* Indeterminate run bar drawn here: Tailwind's preflight border on <progress>
      makes WebKitGTK drop the native animated bar for a still grey block.
      Rust gives no total (PROGRESS.md), so a sliding segment, never a fill. */

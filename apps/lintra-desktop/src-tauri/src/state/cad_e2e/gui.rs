@@ -111,16 +111,19 @@ fn dialogs(files: &Files, out: &Path, document: &Path) -> Vec<Dialog> {
 
 /// One HTTP request of the page, answered by the test thread, which owns
 /// the app state and the operator.
-struct Exchange {
-    method: String,
-    path: String,
-    body: Vec<u8>,
-    reply: mpsc::Sender<(&'static str, &'static str, Vec<u8>)>,
+pub(super) struct Exchange {
+    pub(super) method: String,
+    pub(super) path: String,
+    pub(super) body: Vec<u8>,
+    pub(super) reply: mpsc::Sender<(&'static str, &'static str, Vec<u8>)>,
 }
 
 /// Reads one request (headers and a `Content-Length` body) and passes it to
 /// the test thread; a connection the browser opens and never uses times out.
-fn serve(mut stream: TcpStream, requests: mpsc::Sender<Exchange>) -> std::io::Result<()> {
+pub(super) fn serve(
+    mut stream: TcpStream,
+    requests: mpsc::Sender<Exchange>,
+) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
     let mut buffer = Vec::new();
     let mut chunk = [0_u8; 16 * 1024];
@@ -177,7 +180,7 @@ fn serve(mut stream: TcpStream, requests: mpsc::Sender<Exchange>) -> std::io::Re
 }
 
 /// A file of the built page; nothing outside `dist` is served.
-fn asset(dist: &Path, path: &str) -> Option<(&'static str, Vec<u8>)> {
+pub(super) fn asset(dist: &Path, path: &str) -> Option<(&'static str, Vec<u8>)> {
     let path = path.split('?').next().unwrap_or_default();
     let relative = if path == "/" {
         "index.html"
@@ -202,7 +205,7 @@ fn asset(dist: &Path, path: &str) -> Option<(&'static str, Vec<u8>)> {
 }
 
 /// The browser process, killed when the test ends, passed or not.
-struct Browser(Child);
+pub(super) struct Browser(pub(super) Child);
 impl Drop for Browser {
     fn drop(&mut self) {
         let _ = self.0.kill();

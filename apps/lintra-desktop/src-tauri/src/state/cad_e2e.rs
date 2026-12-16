@@ -26,6 +26,7 @@ use std::{
 };
 
 mod flussi;
+mod flussi_gui;
 mod gui;
 mod perf;
 mod sioc;
