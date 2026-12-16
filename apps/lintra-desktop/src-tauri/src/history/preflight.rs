@@ -672,7 +672,15 @@ impl Preflight {
             PreflightRequest::Flow { request, .. } => {
                 let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
                 let historical = resolve(raw, &key)?.is_some();
-                self.dispatch_flow(request, &key.flow_id.0, historical, pickers)?
+                let mut answer =
+                    self.dispatch_flow(request, &key.flow_id.0, historical, pickers)?;
+                // An import always says what it imported, `null` included.
+                if request == FlowArchive::Import {
+                    if let Some(object) = answer.as_object_mut() {
+                        object.entry("imported").or_insert(Value::Null);
+                    }
+                }
+                answer
             }
             PreflightRequest::ChooseKey { key_id } => {
                 let Some(path) = pickers.key_file()? else {
