@@ -645,9 +645,12 @@ fn approve(
 
 /// The automatic commit of a preview (author, 16/12): the review the core
 /// produced is approved once, through the same `approve_reviewed`, report
-/// publication and CAS as an operator's approval, without a dialog. Nothing
-/// is retried; a commit that did not happen leaves the archive unchanged
-/// and its reason in `approval`. The validation itself stays published.
+/// publication, CAS and `settle` as an operator's approval, without a
+/// dialog. Nothing is retried: a commit the reconciliation found not written
+/// ends as not approved, never as a new attempt. The job ends as the manual
+/// path's (`terminal`, Codex R1-02): a commit closes it as the validation,
+/// a commit that did not happen or stays uncertain as a technical failure,
+/// with its reason in `approval`.
 fn commit_automatically(
     preview: &mut HistoricalValidationPreview<'_>,
     automatic: &Automatic,
@@ -658,9 +661,8 @@ fn commit_automatically(
     let lock = || facts.lock().map_err(|_| ErrorCode::TechnicalFailure);
     let ended = match approval::automatic(pending, &automatic.folder, &automatic.secrets)? {
         approval::Prepared::Ready(plan) => match approve(preview, *plan, pending, facts, token)? {
-            Next::End("approved") => "approved",
-            Next::End("cancelled") => "cancelled",
-            _ => "not_approved",
+            Next::End(ended) => ended,
+            Next::Again => "not_approved",
         },
         approval::Prepared::NotRequested(reason) => {
             lock()?.approval = Some(json!({"schemaVersion":1,"outcome":reason,
@@ -672,7 +674,7 @@ fn commit_automatically(
         preview.cancel().map_err(|_| ErrorCode::TechnicalFailure)?;
     }
     lock()?.decision = Some(ended);
-    Ok(())
+    terminal(ended)
 }
 
 /// Publishes the candidate and follows the operator until the preview is

@@ -60,7 +60,7 @@ function App() {
   const [historyReport, setHistoryReport] = useState<RunRef | null>(null);
   const [historyNewest, setHistoryNewest] = useState(false);
   useEffect(() => { if (run.report !== null) setHistoryNewest(false); }, [run.report?.instance_id, run.report?.run_id]);
-  const [history, historyActions] = useHistory(service.kind === "ready", published => { setHistoryReport(published); setHistoryNewest(true); });
+  const [history, historyActions] = useHistory(service.kind === "ready", published => { setHistoryReport(published); setHistoryNewest(true); }, view === "storico");
   const published = historyNewest ? historyReport : run.report;
   const reportAvailable = published !== null;
   const report = service.kind === "ready" ? published : null;

@@ -1670,7 +1670,12 @@ export async function historyRunState(): Promise<HistoryRunState> {
   if (approval !== null && outcome?.candidate == null) invalid();
   if ((decision === "approved") !== (approval?.outcome === "committed")) invalid();
   if (decision === "outcome_unknown" && approval?.outcome !== "commit_outcome_unknown") invalid();
-  if (decision === "not_approved" && (approval === null || !["publication_failed", "generation_conflict", "technical_failure"].includes(approval.outcome))) invalid();
+  // M-FLUSSI-02 (D-15): the automatic commit of Analisi also ends not approved
+  // when its approval folder is refused, or when the read-only
+  // reconciliation found the commit not written (it never retries).
+  if (decision === "not_approved" && (approval === null || !(["publication_failed", "generation_conflict", "technical_failure",
+    "destination_not_allowed", "destination_not_local"].includes(approval.outcome)
+    || (approval.outcome === "commit_outcome_unknown" && approval.resolution === "not_published")))) invalid();
   if (phase === "awaiting_decision" && approval !== null && approval.resolution !== "not_published") invalid();
   // As the CLI and U-CAD-01 D-3: a commit closes the job as a validation;
   // no commit after an approval, or an uncertain one, as a technical failure.

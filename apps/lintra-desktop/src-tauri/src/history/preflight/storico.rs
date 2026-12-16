@@ -185,7 +185,11 @@ impl Preflight {
         let storico = self.storico.as_ref().ok_or("account_unavailable")?;
         let folder = flow_folder(flow).ok_or("archive_unavailable")?;
         let default = storico.join(folder);
-        Ok(match self.settings().archives.remove(flow) {
+        let remembered = match self.chosen.get(flow) {
+            Some(session) => session.clone(),
+            None => self.settings().archives.remove(flow),
+        };
+        Ok(match remembered {
             Some(chosen) if chosen != default => (chosen, false),
             _ => (default, true),
         })
@@ -303,6 +307,8 @@ impl Preflight {
                             name,
                             default,
                         });
+                        self.chosen
+                            .insert(flow.to_owned(), (!default).then(|| canonical.clone()));
                         let saved = self.save_settings(|s| {
                             if default {
                                 s.archives.remove(flow);
@@ -350,6 +356,7 @@ impl Preflight {
             default: true,
         });
         // The new default archive is the flow's active one again.
+        self.chosen.insert(flow.to_owned(), None);
         self.save_settings(|s| {
             s.archives.remove(flow);
         });
@@ -507,6 +514,7 @@ impl Preflight {
             discard(&staging);
             return Ok(refused(self, "archive_busy"));
         }
+        self.chosen.insert(flow.to_owned(), None);
         self.save_settings(|s| {
             s.archives.remove(flow);
         });

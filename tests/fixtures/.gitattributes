@@ -1,0 +1,3 @@
+# Fixed-width records: trailing spaces are field padding (R1.8).
+CAD/**/*.dat -whitespace
+SIOC/**/*.dat -whitespace

@@ -191,6 +191,15 @@ try {
   await until(() => flowOptions().includes("ZZTEST"), "ZZTEST listed");
   outcomes["ZZTEST A"] = await localOnly("ZZTEST", "A");
   await shot("zztest");
+  // Codex R1-04: the rescan renamed every reference; Storico reads the list
+  // again on entry, finds its CAD schema by key and resolves its archive.
+  await view("Storico");
+  await until(() => [...((document.getElementById("history-schema") as HTMLSelectElement | null)?.options ?? [])].some(o => text(o).startsWith("ZZTEST")), "Storico list read again");
+  await until(() => text().includes("Archivio storico attivo: storico-cad (predefinito del flusso)"), "Storico CAD chosen again");
+  const siocSchema = await optionByText("history-schema", "SIOC ·");
+  await choose("history-schema", siocSchema.value);
+  await until(() => text().includes("Archivio storico attivo: storico-sioc (predefinito del flusso)"), "Storico SIOC after the rescan");
+  await view("Analisi");
   await post("/zztest/remove");
   await press("Aggiorna elenco");
   await until(() => !flowOptions().includes("ZZTEST"), "ZZTEST gone");

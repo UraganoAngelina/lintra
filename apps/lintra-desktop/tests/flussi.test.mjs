@@ -151,3 +151,68 @@ test("a rescan that answers after a new choice keeps that choice when Rust kept 
   assert.equal(changed.schemaRef, null);
   assert.equal(changed.flow, null);
 });
+
+// Codex R1-02: the automatic commit's failures are decoded, and only with the
+// job closed as a technical failure, as the manual path.
+test("an automatic commit that did not happen is read with its reason and a technical-failure terminal", async () => {
+  const { historyRunState } = await import("../src/ipc.ts");
+  const outcome = { schemaVersion: 1, approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false,
+    unknown_evaluations: "0", skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0", cross_run: null,
+    traces: [{ schemaVersion: 1, trace_id: "1", presence: "present", records: "0" }],
+    candidate: { schemaVersion: 1, state: "validated", audit: { schemaVersion: 1, inserted: "0", updated: "0", disappeared: "0", reactivated: "0", unchanged: "0" }, origins: [] } };
+  const technical = { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
+  const frame = (approval, terminal) => ({ schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome,
+    decision: "not_approved", approval, terminal });
+  const refused = { schemaVersion: 1, outcome: "destination_not_allowed", revision: null, resolution: null, files: null };
+  mock(frame(refused, technical));
+  const state = await historyRunState();
+  assert.equal(state.approval.outcome, "destination_not_allowed");
+  assert.deepEqual(commitText(state), { title: "Storico non aggiornato",
+    detail: "I file di approvazione non si possono salvare nella cartella dati del tuo account: lo storico non è stato aggiornato." });
+  const notWritten = { schemaVersion: 1, outcome: "commit_outcome_unknown", revision: null, resolution: "not_published", files: null };
+  mock(frame(notWritten, technical));
+  assert.equal((await historyRunState()).approval.resolution, "not_published");
+  // Still refused: a not-approved run closed as a validation, or an uncertain
+  // commit whose reconciliation did not find it unwritten.
+  const validation = { schemaVersion: 1, kind: "validation", outcome: { schemaVersion: 1 } };
+  mock(frame(refused, validation));
+  await rejects(historyRunState());
+  mock(frame({ ...notWritten, resolution: "unavailable" }, technical));
+  await rejects(historyRunState());
+});
+
+// Codex R1-03: a configuration Rust dropped never stays on screen.
+test("a rescan that dropped the acquired configuration resets the form even under the same reference", async () => {
+  const { INITIAL_SELECTION, reduce } = await import("../src/analysis.ts");
+  const provenance = { schemaVersion: 1, bundle_source: "external", bundle_version: null, bundle_manifest_status: "absent" };
+  const entries = [{ schemaVersion: 1, schema_ref: "s_0", flow_id: "CAD", schema_version: "1", trace_count: "1", default: true, provenance }];
+  const ready = { ...reduce(reduce(INITIAL_SELECTION, { type: "catalog_loaded", entries, keep: false }), { type: "select_flow", flow: "CAD" }),
+    configuration: { status: "ready", token: 1, selection: { flow_id: "CAD", schema_version: "1", configuration_ref: "old_config" }, traces: [], parameters: [] } };
+  const dropped = reduce(ready, { type: "catalog_loaded", entries, keep: false });
+  assert.equal(dropped.configuration.status, "idle");
+  assert.equal(dropped.schemaRef, null);
+  const kept = reduce(ready, { type: "catalog_loaded", entries, keep: true });
+  assert.equal(kept.configuration.status, "ready");
+});
+
+// Codex R1-04: Storico reads the list again and finds its schema by key.
+test("Storico reconciles its chosen schema with a new listing by flow, version and source", async () => {
+  const { INITIAL_HISTORY, reconcileSchemas } = await loadComponent("History");
+  const provenance = { schemaVersion: 1, bundle_source: "embedded", bundle_version: "v", bundle_manifest_status: "present" };
+  const entry = (flow, ref) => ({ schemaVersion: 1, schema_ref: ref, flow_id: flow, schema_version: "1", trace_count: "1", default: true, provenance });
+  const before = { ...INITIAL_HISTORY, schemas: [entry("CAD", "c_0"), entry("SIOC", "c_1")], schemaRef: "c_1", kind: "cross_run", values: { x: "1" } };
+  // Same references: nothing changes but the list.
+  assert.deepEqual(reconcileSchemas(before, before.schemas), { model: before, rechoose: null });
+  // Renamed by a rescan: SIOC is chosen again under its new reference.
+  const renamed = reconcileSchemas(before, [entry("CAD", "c2_0"), entry("SIOC", "c2_1"), entry("ZZTEST", "c2_2")]);
+  assert.equal(renamed.rechoose, "c2_1");
+  assert.equal(renamed.model.schemaRef, null);
+  assert.deepEqual(renamed.model.values, {});
+  // Gone: the choice starts again, said in words.
+  const gone = reconcileSchemas(before, [entry("CAD", "c3_0")]);
+  assert.equal(gone.rechoose, null);
+  assert.match(gone.model.message.text, /scegli di nuovo lo schema/);
+  // A running historical run keeps its context.
+  const running = { ...before, run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "running", rejection: null, outcome: null, decision: null, approval: null, terminal: null } };
+  assert.equal(reconcileSchemas(running, [entry("SIOC", "c4_1")]).model.schemaRef, "c_1");
+});

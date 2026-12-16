@@ -740,6 +740,35 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         local_only(&mut app, "CAD")["outcome"]["status"],
         "completed_invalid"
     );
+    // Codex R1-03: the selected external CAD changes in place (same flow and
+    // version, no manifest). The rescan compares with what it acquired, so
+    // it drops the selection and renames the listing; the old configuration
+    // is stale, never kept.
+    let (configuration, _, _) = app.analysis_select();
+    let before =
+        app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}))["catalog_ref"].clone();
+    let field = changed["traces"][0]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|f| f["id"] == "1.10")
+        .unwrap();
+    field["constraints"][0]["values"] = json!(["1"]);
+    fs::write(cad.join("flow.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
+    let refreshed = app.ok("catalog_refresh", json!({"schemaVersion":1}));
+    assert_eq!(refreshed["selection_kept"], false, "{refreshed}");
+    assert_ne!(refreshed["catalog_ref"], before, "{refreshed}");
+    assert_eq!(
+        app.error(
+            "configuration_page",
+            json!({"schemaVersion":1,"configuration_ref":configuration,"offset":"0"})
+        ),
+        "IPC_STALE_CONTEXT"
+    );
+    assert_eq!(
+        local_only(&mut app, "CAD")["outcome"]["status"],
+        "completed_valid"
+    );
     // Both removed: ZZTEST disappears, the embedded CAD answers again.
     fs::remove_dir_all(account.join("schemas/ZZTEST")).unwrap();
     fs::remove_dir_all(account.join("schemas/CAD")).unwrap();
@@ -764,4 +793,73 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     );
     assert!(!flows(&mut app).iter().any(|(f, _)| f == "ZZTEST"));
     app.finish();
+}
+
+/// Codex R1-01 and R1-02: an archive chosen with «Seleziona archivio
+/// storico» whose choice cannot be saved stays the flow's archive for the
+/// session, in Storico and for the Full of Analisi; a commit whose approval
+/// folder is refused writes nothing and closes the job as a technical
+/// failure, as an operator's approval that did not commit.
+#[test]
+fn an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_failure() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    let account = files.dir.path().join("local/Lintra");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    app.flow_archive("history_archive_create_default");
+    let other = app.ok(
+        "history_archive_create",
+        json!({"schemaVersion":1,"name":"selected-history"}),
+    );
+    assert_eq!(other["rejection"], Value::Null, "{other}");
+    // The settings cannot be written: their temporary name is taken.
+    fs::create_dir(account.join("storico/impostazioni.json.tmp")).unwrap();
+    app.operator
+        .expect([Dialog::Archive(account.join("archives/selected-history"))]);
+    let selected = app.flow_archive("history_archive_select");
+    assert_eq!(
+        selected["state"]["rejection"], "settings_unsaved",
+        "{selected}"
+    );
+    let chosen =
+        json!({"schemaVersion":1,"flow_id":"SIOC","name":"selected-history","default":false});
+    assert_eq!(selected["active"], chosen);
+    // Resolved again: the same archive, not the default one.
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(resolved["active"], chosen, "{resolved}");
+    assert_eq!(resolved["state"]["rejection"], Value::Null, "{resolved}");
+    // The Full of Analisi writes into it.
+    let plan = app.analysis_plan("initial", None, 1, &rows(&TRACES));
+    let (_, facts) = app.analysis_full(&plan);
+    assert_eq!(committed(&files, "local", &facts), "1");
+    assert_eq!(
+        app.flow_archive("history_archive_default")["active"],
+        chosen
+    );
+    assert_eq!(app.sioc_revisions().len(), 1);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // The approval folder refuses a new subfolder: nothing is written.
+        let approvals = account.join("storico/approvazioni");
+        fs::set_permissions(&approvals, fs::Permissions::from_mode(0o500)).unwrap();
+        let plan = app.analysis_plan("jan", None, 1, &rows(&[]));
+        let (job, facts) = app.analysis_full(&plan);
+        fs::set_permissions(&approvals, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(facts["decision"], "not_approved", "{facts}");
+        assert_eq!(
+            facts["approval"]["outcome"], "destination_not_allowed",
+            "{facts}"
+        );
+        assert_eq!(facts["approval"]["revision"], Value::Null, "{facts}");
+        assert_eq!(facts["terminal"]["kind"], "technical_failure", "{facts}");
+        assert_eq!(job["outcome"]["kind"], "technical_failure", "{job}");
+        assert_eq!(app.sioc_revisions().len(), 1, "nothing written");
+    }
+    app.close();
 }

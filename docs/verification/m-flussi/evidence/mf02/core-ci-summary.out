@@ -10,3 +10,4 @@ exit=0
 exit=0
 == scripts tests
 exit=0
+== rerun after the byte_char_slices fix (commit 7d95a14): cargo clippy --workspace --all-targets --all-features --target x86_64-unknown-linux-gnu --locked -- -D warnings: exit=0, output core-clippy-all.out

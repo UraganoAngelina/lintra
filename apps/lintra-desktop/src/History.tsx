@@ -142,7 +142,25 @@ const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}
  * ordinary or historical start finds the validation slot free. A report the
  * run published is handed to Risultati through `onReport`.
  */
-export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => void): [HistoryModel, HistoryActions] {
+/** The schema list read again (D-11, Codex R1-04): a rescan in Analisi may
+ * have renamed every reference. The chosen schema is kept when its reference
+ * still names it; found again by flow, version and source under a new
+ * reference, it is chosen again (`rechoose`), so Rust reads its parameters,
+ * traces and archive; gone, the choice starts again. A historical run keeps
+ * its context until it ends. */
+export function reconcileSchemas(state: HistoryModel, schemas: SchemaDescriptor[]): { model: HistoryModel; rechoose: string | null } {
+  const chosen = state.schemas?.find(schema => schema.schema_ref === state.schemaRef) ?? null;
+  if (state.schemaRef === null || chosen === null || runActive(state.run)
+      || schemas.some(schema => schema.schema_ref === state.schemaRef)) return { model: { ...state, schemas }, rechoose: null };
+  const again = schemas.find(schema => schema.flow_id === chosen.flow_id && schema.schema_version === chosen.schema_version
+    && schema.provenance?.bundle_source === chosen.provenance?.bundle_source);
+  return { model: { ...state, schemas, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false, flowArchive: null,
+    values: {}, preflight: null, startRejection: null, history: null, diff: null, diffLine: null, readNote: null,
+    message: again ? null : { text: "L’elenco degli schemi è cambiato: scegli di nuovo lo schema.", alert: false } },
+  rechoose: again?.schema_ref ?? null };
+}
+
+export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => void, entered = true): [HistoryModel, HistoryActions] {
   const [model, setModel] = useState<HistoryModel>(INITIAL_HISTORY);
   const patch = (update: Partial<HistoryModel>) => setModel(current => ({ ...current, ...update }));
   const current = useRef(model);
@@ -164,6 +182,16 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     let alive = true;
     void (async () => {
       const archive = await historyArchiveState();
+      const run = await historyRunState();
+      if (alive) setModel(state => ({ ...state, archive, run, keyId: archive.key?.key_id ?? state.keyId }));
+    })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
+    return () => { alive = false; };
+  }, [serviceReady]);
+  // The schema list, read each time the section is entered (Codex R1-04).
+  useEffect(() => {
+    if (!serviceReady || !entered) return;
+    let alive = true;
+    void (async () => {
       const schemas: SchemaDescriptor[] = [];
       let offset: string | null = "0";
       // The bundle catalog is small; 16 pages of 64 bound the loop.
@@ -172,11 +200,14 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
         schemas.push(...found.entries);
         offset = found.next_offset;
       }
-      const run = await historyRunState();
-      if (alive) setModel(state => ({ ...state, archive, schemas, run, keyId: archive.key?.key_id ?? state.keyId }));
+      if (!alive) return;
+      const { model: next, rechoose } = reconcileSchemas(current.current, schemas);
+      setModel(next);
+      current.current = next;
+      if (rechoose !== null) actions.chooseSchema(rechoose);
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
-  }, [serviceReady]);
+  }, [serviceReady, entered]);
 
   // Polling of the run: phase and outcome from history_run_state, the
   // candidate review while a decision is awaited, then the job terminal.

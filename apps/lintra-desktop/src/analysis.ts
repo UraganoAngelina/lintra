@@ -168,11 +168,14 @@ export function reduce(state: SelectionState, event: SelectionEvent): SelectionS
     case "catalog_loaded": {
       const catalog = { status: "ready" as const, entries: event.entries, notice: null };
       // Rust keeps the references of an unchanged listing (D-11): a choice
-      // made while the rescan was in flight still names its entry, so it
-      // stays, request in flight included.
+      // still in flight (no configuration acquired yet) that names an entry
+      // of the listing stays. An acquired configuration stays only when Rust
+      // kept it (`keep`, below): a rescan that dropped it never leaves it
+      // shown (Codex R1-03).
+      const inFlight = state.configuration.status !== "ready";
       const still = state.schemaRef !== null ? event.entries.some(entry => entry.schema_ref === state.schemaRef)
         : state.flow !== null && event.entries.some(entry => entry.flow_id === state.flow);
-      if (state.catalog.status === "ready" && still) return { ...state, catalog };
+      if (state.catalog.status === "ready" && inFlight && still) return { ...state, catalog };
       // Rust kept the selection (same key, source and schema hash): only its
       // catalog reference changes. Otherwise every choice starts again.
       const selected = state.configuration.status === "ready" ? state.configuration.selection : null;

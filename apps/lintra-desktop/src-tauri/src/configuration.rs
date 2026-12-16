@@ -19,6 +19,34 @@ pub(crate) fn synthetic_source() -> Arc<CatalogSource> {
         .clone()
 }
 
+/// One catalog entry as acquired: key, source and bundle version, schema
+/// hash (`None` when the schema could not be read).
+type ListingEntry = (
+    SchemaKey,
+    Option<(String, Option<String>)>,
+    Option<Sha256Digest>,
+);
+
+/// The identity of a listing, read once when the bundle is acquired.
+fn listing_identity(bundle: &AnalysisBundle) -> Vec<ListingEntry> {
+    (0..bundle.entries().len())
+        .map(|index| {
+            let key = bundle.entries()[index].key.clone();
+            let source = bundle.source_at(index);
+            let audit = source.map(|s| {
+                (
+                    s.audit().source().to_owned(),
+                    s.audit().bundle_version().map(str::to_owned),
+                )
+            });
+            let hash = source
+                .and_then(|s| s.repository().load_raw(&key).ok())
+                .and_then(|raw| schema_fingerprint(&raw).ok());
+            (key, audit, hash)
+        })
+        .collect()
+}
+
 /// Builds the merged catalog from the configured sources (D-11, D-12).
 pub(crate) type Loader =
     Arc<dyn Fn() -> Result<AnalysisBundle, Box<dyn std::error::Error + Send + Sync>> + Send + Sync>;
@@ -1810,6 +1838,8 @@ pub(crate) struct Configuration {
     // Bumped by every successful refresh; part of every `schema_ref`, so a
     // reference from an older listing is stale, never another entry.
     catalog_generation: u64,
+    // Identity of the listing when it was acquired (`listing_identity`).
+    listing: Vec<ListingEntry>,
     // Rebuilds the catalog on refresh (D-11); `None` keeps the one given.
     loader: Option<Loader>,
     // Per-user application configuration directory (Tauri), where the
@@ -2546,6 +2576,7 @@ impl Configuration {
         getrandom::fill(&mut nonce).map_err(|_| ErrorCode::TechnicalFailure)?;
         let instance = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
         Ok(Self {
+            listing: listing_identity(&bundle),
             bundle: Arc::new(bundle),
             catalog_generation: 0,
             loader: None,
@@ -2642,28 +2673,13 @@ impl Configuration {
             None => return Ok(self.refresh_dto(true)),
         };
         // The same entries in the same order, each from the same source with
-        // the same schema: the references of the listing stay valid, so a
-        // selection sent while Analisi rescans (D-11) is never stale. The
-        // new bundle is still taken, with its current reference data.
-        let listing = |bundle: &AnalysisBundle| -> Vec<_> {
-            (0..bundle.entries().len())
-                .map(|index| {
-                    let key = bundle.entries()[index].key.clone();
-                    let source = bundle.source_at(index);
-                    let audit = source.map(|s| {
-                        (
-                            s.audit().source().to_owned(),
-                            s.audit().bundle_version().map(str::to_owned),
-                        )
-                    });
-                    let hash = source
-                        .and_then(|s| s.repository().load_raw(&key).ok())
-                        .and_then(|raw| schema_fingerprint(&raw).ok());
-                    (key, audit, hash)
-                })
-                .collect()
-        };
-        let generation = if listing(&bundle) == listing(&self.bundle) {
+        // the same schema as when the current listing was acquired: its
+        // references stay valid, so a selection sent while Analisi rescans
+        // (D-11) is never stale. Compared with the identity taken at
+        // acquisition, never with the files read again now (Codex R1-03).
+        // The new bundle is still taken, with its current reference data.
+        let identity = listing_identity(&bundle);
+        let generation = if identity == self.listing {
             self.catalog_generation
         } else {
             self.catalog_generation
@@ -2691,6 +2707,7 @@ impl Configuration {
             self.plan = None;
         }
         self.bundle = Arc::new(bundle);
+        self.listing = identity;
         self.catalog_generation = generation;
         Ok(self.refresh_dto(kept))
     }

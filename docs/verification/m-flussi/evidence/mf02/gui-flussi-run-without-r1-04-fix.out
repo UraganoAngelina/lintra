@@ -1,0 +1,101 @@
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02)
+   Compiling lintra-desktop v0.2.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02/apps/lintra-desktop/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 11.86s
+     Running unittests src/main.rs (/home/alberto/Desktop/LINTRA/lintra/target/debug/deps/lintra_desktop-2a883b7c9d5e245f)
+
+running 1 test
+
+DevTools listening on ws://127.0.0.1:40819/devtools/browser/22cb0cc3-8068-4322-a0d4-1ec87893fb74
+[133926:133926:1216/112244.351253:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: Interfaccia «org.freedesktop.portal.Secret» inesistente
+page: "{\"CAD A\":\"Controlli incompleti\",\"CAD B1\":\"Controlli incompleti\",\"CAD B2\":\"Controlli incompleti\",\"CAD C\":\"Controlli incompleti\",\"CAD D\":\"Controlli incompleti\",\"SIOC 1\":\"Nessuna violazione nei controlli eseguiti\",\"SIOC 2\":\"Controlli incompleti\",\"SIOC 3\":\"Controlli incompleti\"}"
+test state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app has been running for over 60 seconds
+page: "Error: timeout: Storico list read again"
+page report: {
+  "error": "Error: timeout: Storico list read again",
+  "last": [
+    "plan_input_choose",
+    "resource_budget_state",
+    "plan_prepare",
+    "analysis_history_start",
+    "validation_state",
+    "validation_progress",
+    "validation_budget",
+    "validation_state",
+    "validation_progress",
+    "validation_acknowledge",
+    "history_archive_default",
+    "history_run_state",
+    "catalog_refresh",
+    "catalog_page",
+    "history_archive_default",
+    "history_archive_default",
+    "configuration_select",
+    "configuration_page",
+    "plan_create",
+    "plan_create",
+    "plan_input_choose",
+    "resource_budget_state",
+    "plan_prepare",
+    "validation_start",
+    "validation_state",
+    "validation_progress",
+    "validation_budget",
+    "validation_state",
+    "validation_progress",
+    "validation_acknowledge"
+  ],
+  "ok": false,
+  "run": ""
+}
+
+thread 'state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app' (133923) panicked at src/state/cad_e2e/flussi_gui.rs:321:5:
+assertion `left == right` failed: {
+  "error": "Error: timeout: Storico list read again",
+  "last": [
+    "plan_input_choose",
+    "resource_budget_state",
+    "plan_prepare",
+    "analysis_history_start",
+    "validation_state",
+    "validation_progress",
+    "validation_budget",
+    "validation_state",
+    "validation_progress",
+    "validation_acknowledge",
+    "history_archive_default",
+    "history_run_state",
+    "catalog_refresh",
+    "catalog_page",
+    "history_archive_default",
+    "history_archive_default",
+    "configuration_select",
+    "configuration_page",
+    "plan_create",
+    "plan_create",
+    "plan_input_choose",
+    "resource_budget_state",
+    "plan_prepare",
+    "validation_start",
+    "validation_state",
+    "validation_progress",
+    "validation_budget",
+    "validation_state",
+    "validation_progress",
+    "validation_acknowledge"
+  ],
+  "ok": false,
+  "run": ""
+}
+  left: Bool(false)
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app ... FAILED
+
+failures:
+
+failures:
+    state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 182 filtered out; finished in 66.74s
+
+error: test failed, to rerun pass `--bin lintra-desktop`

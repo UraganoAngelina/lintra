@@ -411,6 +411,11 @@ pub(crate) struct Preflight {
     active: Option<storico::Active>,
     /// A rejection to show at the next state (the remembered key failed).
     notice: Option<&'static str>,
+    /// The archive each flow uses in this session, as last chosen, created
+    /// or imported (`None`: the flow's default folder). It wins over the
+    /// remembered settings, so a choice that could not be saved still holds
+    /// for the session (Codex R1-01).
+    chosen: BTreeMap<String, Option<PathBuf>>,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {

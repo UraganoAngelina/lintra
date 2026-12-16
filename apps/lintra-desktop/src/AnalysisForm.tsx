@@ -60,8 +60,10 @@ export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { stat
   return <section className="selection" aria-labelledby="selection-title">
     <div className="selection-head">
       <h2 id="selection-title">Schema e tracciato</h2>
-      {onRefresh && <button type="button" className="secondary" aria-disabled={busy || state.catalog.status === "loading"}
-        onClick={() => { if (!busy && state.catalog.status !== "loading") onRefresh(); }}>Aggiorna elenco</button>}
+      {/* Not while a schema is being acquired: the rescan's answer about the
+          selection would refer to the request still in flight. */}
+      {onRefresh && <button type="button" className="secondary" aria-disabled={refreshHeld(state, busy)}
+        onClick={() => { if (!refreshHeld(state, busy)) onRefresh(); }}>Aggiorna elenco</button>}
     </div>
     {state.catalog.status === "ready" && state.catalog.notice && <p className="selection-status" role="alert">{state.catalog.notice}</p>}
     <div className="fields">
@@ -236,4 +238,9 @@ function ReportFormats({ reports, busy, onEvent }: { reports: ReportSelection; b
     </div>
     <p id="report-formats-note">Nessun file viene scritto ora. Dopo l’analisi il report si salva un formato alla volta: viene proposto il primo scelto tra XLSX, CSV e JSONL, oppure JSONL se non ne scegli nessuno.</p>
   </fieldset>;
+}
+
+/** «Aggiorna elenco» waits for a run, a catalog read or a schema acquisition. */
+function refreshHeld(state: SelectionState, busy: boolean): boolean {
+  return busy || state.catalog.status === "loading" || state.configuration.status === "loading";
 }

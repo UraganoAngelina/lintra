@@ -27,6 +27,12 @@ di M-FLUSSI-01. M-FLUSSI-02 è pronto per la review di Codex, non DONE.
 | S-07 | **Rilettura senza cambiamenti** (D-11): se le fonti non cambiano, l'elenco tiene i riferimenti e la selezione in corso resta. | Trovato dalla prova GUI: entrare in Analisi rendeva scaduta una scelta appena fatta. |
 | S-04 | **Dati di riferimento CAD incorporati** (`icd9-membership.json`, 1,2 KB; `prestations-membership.json`, 0,5 KB), con gli SHA dichiarati dal profilo. | Sono ricavati dal tracciato regionale e già distribuiti con il bundle della 0.2.0. |
 
+## Review di M-FLUSSI-02
+
+| Round | SHA | Esito | Rilievi e risposta |
+| --- | --- | --- | --- |
+| 1 | `7d95a14` | CHANGES_REQUESTED | **R1-01** scelta dell'archivio non salvata persa al resolve successivo → scelta di sessione (`Preflight::chosen`) che prevale sulle impostazioni, anche per il Full. **R1-02** commit automatico fallito incompatibile con il client → `commit_automatically` chiude con `terminal()` come l'approvazione manuale, nessun nuovo tentativo; decoder: `not_approved` ammette i due rifiuti di destinazione e `commit_outcome_unknown` con `not_published`. **R1-03** rescan confrontato con la rilettura del disco → confronto con l'identità acquisita (`listing_identity`); il reducer conserva solo una scelta ancora in volo, una configurazione acquisita solo se Rust l'ha tenuta; «Aggiorna elenco» attende l'acquisizione in corso. **R1-04** Storico con riferimenti scaduti → elenco riletto a ogni ingresso, schema ritrovato per flusso, versione e fonte (`reconcileSchemas`), run attiva intatta. `git diff --check`: `tests/fixtures/.gitattributes` dichiara il padding dei record a larghezza fissa |
+
 ## Tracciabilità (una riga per criterio originale)
 
 Esiti: PASS, FAIL, NON VERIFICATO, ASSUNTO, N.A., oppure «da fare» finché il
