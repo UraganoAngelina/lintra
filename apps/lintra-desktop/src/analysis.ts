@@ -315,6 +315,14 @@ export function runTraces(state: SelectionState): TraceOption[] {
   return state.configuration.traces.filter(trace => inputs[trace.trace_ref]?.chosen != null);
 }
 
+/** Full: the traces of the schema that still have no file, in schema
+ * order. A historical Full (CAD, SIOC) needs every one of them (R1.6). */
+export function missingTraces(state: SelectionState): string[] {
+  if (state.mode !== "full" || state.plan.status !== "ready" || state.configuration.status !== "ready") return [];
+  const inputs = state.plan.inputs;
+  return state.configuration.traces.filter(trace => inputs[trace.trace_ref]?.chosen == null).map(trace => trace.trace_id);
+}
+
 /** The plan "Avvia analisi" may send, or null. LocalOnly: the trace has a
  * file. Full: at least one file and every typed value accepted by Rust;
  * whether the required traces and parameters are all there is decided by

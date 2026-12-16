@@ -3,7 +3,7 @@
 // `approvable` is the core's verdict (only a Preview is a candidate); the
 // reasons listed next to a non-approvable outcome only restate facts Rust
 // reported, so the operator sees why without React inventing a rule.
-import type { HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryDiffExport, HistoryOutcome, HistoryRecordLookup, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
+import type { FlowArchiveState, HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryDiffExport, HistoryOutcome, HistoryRecordLookup, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
 
 /** Rejections of key, archive, namespace, start, run and attestation, in Italian. */
 const REJECTIONS: Record<string, string> = {
@@ -53,7 +53,49 @@ const REJECTIONS: Record<string, string> = {
   revision_unknown: "La revisione non esiste in questo namespace.",
   technical_failure: "Errore tecnico durante la lettura dello storico.",
   not_declared: "Il tracciato non dichiara una chiave di record nello storico.",
+  // The flow's archive of the account (M-FLUSSI-02, D-09, D-10).
+  key_missing: "Nessuna chiave dello storico caricata: sceglila una volta in Storico, Lintra la ricorda per il tuo account.",
+  key_reload_failed: "La chiave ricordata per il tuo account non si è potuta caricare: sceglila di nuovo.",
+  settings_unsaved: "La scelta vale per questa sessione: Lintra non è riuscito a ricordarla per il tuo account.",
+  account_unavailable: "La cartella dati del tuo account non è disponibile.",
+  archive_other_flow: "L’archivio scelto contiene revisioni di un altro flusso: non è stato importato.",
+  import_declined: "Import annullato: l’archivio del flusso non è cambiato.",
+  destination_not_allowed: "I file di approvazione non si possono salvare nella cartella dati del tuo account: lo storico non è stato aggiornato.",
+  destination_not_local: "La cartella dati del tuo account non risulta locale: lo storico non è stato aggiornato.",
 };
+
+/** The flow's archive as the operator sees it (D-09): the active archive,
+ * or why there is none. Never a path. */
+export function activeArchiveText(state: FlowArchiveState | null): string {
+  if (state === null) return "Lettura dell’archivio storico del flusso…";
+  if (state.active !== null) {
+    return `Archivio storico attivo: ${state.active.name}${state.active.default ? " (predefinito del flusso)" : " (scelto)"}, chiave «${state.state.key?.key_id}».`;
+  }
+  if (state.state.rejection === "archive_missing") {
+    return "Il flusso non ha ancora un archivio storico: crealo o importalo in Storico. Lintra non avvia mai uno storico vuoto da solo.";
+  }
+  return rejectionText(state.state.rejection ?? "archive_unavailable");
+}
+
+/** What happened to the history after a Full run from Analisi (author,
+ * 16/12): committed by itself, or why nothing was written. */
+export function commitText(run: HistoryRunState): { title: string; detail: string } | null {
+  if (run.run === null || run.phase !== "finished") return null;
+  if (run.approval?.outcome === "committed" && run.approval.revision !== null) {
+    return { title: `Storico aggiornato: revisione ${run.approval.revision}`,
+      detail: "Report, riepilogo e audit dell’approvazione sono nella cartella dati del tuo account (storico/approvazioni)." };
+  }
+  if (run.rejection !== null) return { title: "Storico non aggiornato", detail: rejectionText(run.rejection) };
+  if (run.approval !== null) {
+    const known = REJECTIONS[run.approval.outcome];
+    return { title: "Storico non aggiornato", detail: known !== undefined ? known : approvalText(run.approval).text };
+  }
+  if (run.outcome !== null && !run.outcome.approvable) {
+    const facts = blockingFacts(run.outcome);
+    return { title: "Storico non aggiornato", detail: facts.length > 0 ? facts.join(" ") : "La run non è approvabile." };
+  }
+  return { title: "Storico non aggiornato", detail: "La run non è stata completata." };
+}
 export function rejectionText(code: string): string {
   return REJECTIONS[code] ?? "Richiesta rifiutata dal servizio.";
 }
@@ -168,6 +210,7 @@ export function approvalText(approval: HistoryApproval): { text: string; alert: 
       case "publication_failed": return "Non tutti i file dell’approvazione sono stati salvati: l’archivio non è stato modificato.";
       case "generation_conflict": return "L’archivio è cambiato dopo la revisione: il candidato non è stato scritto. Avvia una nuova run sulla base attuale.";
       case "technical_failure": return "Approvazione non riuscita per un errore tecnico: il candidato non è stato scritto.";
+      case "destination_not_allowed": case "destination_not_local": return REJECTIONS[approval.outcome] ?? "Lo storico non è stato aggiornato.";
       case "commit_outcome_unknown": switch (approval.resolution) {
         case "published": return `${unknown}; la verifica in sola lettura ha trovato il candidato nell’archivio alla revisione ${approval.revision}.`;
         case "not_published": return `${unknown}; la verifica in sola lettura non ha trovato il candidato nell’archivio. `

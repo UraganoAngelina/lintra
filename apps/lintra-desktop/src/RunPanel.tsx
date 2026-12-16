@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import {
-  planPrepare, resourceBudgetState, validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
-  validationProgress, validationStart, validationState, type BudgetGate, type RunProgress, type RunRef,
+  analysisHistoryStart, historyArchiveFlow, historyRunState, planPrepare, resourceBudgetState, validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
+  validationProgress, validationStart, validationState, type BudgetGate, type FlowArchiveState, type RunProgress, type RunRef,
 } from "./ipc";
-import { runTraces, startablePlan, type SelectionState } from "./analysis";
+import { missingTraces, runTraces, startablePlan, type SelectionState } from "./analysis";
+import { activeArchiveText, commitText, rejectionText } from "./historical";
 import {
   INITIAL_RUN, POLL_MS, acknowledge, activeText, budgetText, bytes, canCancel, canStart, cancelRun, counterRows, decide, gateOpen, lastPhaseText, loadBudget,
   outcomeText, phaseText, phaseTrace, pollRun, reduceRun, startRun, BUDGET_UNREADABLE, CANCEL_FAILED, CANCEL_TOO_LATE, DECISION_FAILED, type RunApi, type RunContext, type RunEvent, type RunState,
@@ -13,6 +14,11 @@ const api: RunApi = {
   resourceBudgetState, planPrepare, validationStart: (planRef, mode) => validationStart(planRef, mode),
   validationState: run => validationState(run), validationProgress, validationBudget, validationBudgetDecide, validationAcknowledge,
   validationCancel,
+  analysisHistoryStart: async planRef => {
+    const started = await analysisHistoryStart(planRef);
+    return started.run === null ? { run: null, ordinary: started.rejection === "not_historical", message: rejectionText(started.rejection) }
+      : { run: started.run };
+  },
 };
 
 /** Owns the run screen state for the window lifetime and drives the
@@ -66,6 +72,24 @@ export function useRun(serviceReady: boolean): [RunState, (event: RunEvent) => v
   return [state, dispatch, start, choose, interrupt];
 }
 
+/** The flow's archive for a Full schema (D-09), resolved by Rust exactly as
+ * in Storico; read again when the schema or mode changes and after each
+ * run. `ordinary`: the schema has no historical profile. */
+type FlowArchive = { status: "none" | "loading" | "ordinary" | "failed" } | { status: "ready"; state: FlowArchiveState };
+function useFlowArchive(schemaRef: string | null, again: string | null): FlowArchive {
+  const [archive, setArchive] = useState<FlowArchive>({ status: "none" });
+  useEffect(() => {
+    if (schemaRef === null) return setArchive({ status: "none" });
+    let alive = true;
+    setArchive({ status: "loading" });
+    historyArchiveFlow("default", schemaRef).then(
+      state => { if (alive) setArchive(state.state.rejection === "not_historical" ? { status: "ordinary" } : { status: "ready", state }); },
+      () => { if (alive) setArchive({ status: "failed" }); });
+    return () => { alive = false; };
+  }, [schemaRef, again]);
+  return archive;
+}
+
 /** "Avvia analisi", budget configuration status, progress and outcome. */
 export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCancel }: {
   state: RunState; selection: SelectionState; onEvent: (event: RunEvent) => void;
@@ -74,12 +98,35 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
   const view = state.view;
   const plan = startablePlan(selection);
   const busy = view.status === "starting" || view.status === "active";
-  // The stored budget state is information only: "Avvia" reads the file
-  // again, so a corrected or removed file is honoured (P505-02).
-  const ready = plan !== null && canStart(state);
   // In the single-column layout the outcome may be below the fold: bring it
   // into view once, when Rust reports the terminal (focus is not moved).
   const terminal = view.status === "terminal" ? `${view.run.instance_id}:${view.run.run_id}` : null;
+  // M-FLUSSI-02 (author, 16/12): Full of CAD or SIOC is one workflow on the
+  // flow's archive; it needs the archive and a file for every trace.
+  const full = selection.mode === "full";
+  const archive = useFlowArchive(full && !busy ? selection.schemaRef : null, terminal);
+  const historical = full && archive.status === "ready";
+  const missing = historical ? missingTraces(selection) : [];
+  // Only a historical schema whose archive is not active (or still being
+  // read) holds the start; for any other Full plan Rust decides at start.
+  const archiveReady = !full || !(archive.status === "loading" || (archive.status === "ready" && archive.state.active === null));
+  // The stored budget state is information only: "Avvia" reads the file
+  // again, so a corrected or removed file is honoured (P505-02).
+  const ready = plan !== null && canStart(state) && archiveReady && missing.length === 0;
+  // What the last historical Full did to the archive, as Rust reports it.
+  const historicalRun = useRef<string | null>(null);
+  const [commit, setCommit] = useState<{ title: string; detail: string } | null>(null);
+  useEffect(() => {
+    setCommit(null);
+    if (terminal === null || historicalRun.current !== terminal) return;
+    let alive = true;
+    historyRunState().then(run => { if (alive) setCommit(commitText(run)); },
+      () => { if (alive) setCommit({ title: "Esito dello storico non disponibile", detail: "Lo stato della run storica non si è potuto leggere: controlla in Storico." }); });
+    return () => { alive = false; };
+  }, [terminal]);
+  useEffect(() => {
+    if (view.status === "active" && historicalRun.current === "") historicalRun.current = `${view.run.instance_id}:${view.run.run_id}`;
+  }, [view.status === "active" ? view.run.run_id : null]);
   const outcome = useRef<HTMLDivElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -97,7 +144,7 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
     {state.budgetFailed ? <p className="selection-status" role="alert">{BUDGET_UNREADABLE}</p>
       : state.budget && <p className="selection-status" role={state.budget.state === "invalid" ? "alert" : "status"}>{budgetText(state.budget)}</p>}
     <button type="button" ref={startButton} className="primary" aria-disabled={!ready}
-      onClick={() => { if (ready && plan) { onStart({ planRef: plan.plan_ref, mode: plan.mode });
+      onClick={() => { if (ready && plan) { historicalRun.current = historical ? "" : null; onStart({ planRef: plan.plan_ref, mode: plan.mode });
         onEvent({ type: "start", reports: selection.reports, context: { mode: plan.mode, traces: runTraces(selection) } }); } }}>
       Avvia analisi
     </button>
@@ -107,10 +154,17 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
       onClick={() => { if (canCancel(view)) onCancel(); }}>
       {view.cancel === "none" || view.cancel === "failed" ? "Interrompi analisi" : "Interruzione richiesta"}
     </button>}
+    {full && !busy && archive.status !== "none" && archive.status !== "ordinary" &&
+      <p className="selection-status" role={archive.status === "ready" && archive.state.active !== null ? "status" : "alert"}>
+        {archive.status === "ready" ? activeArchiveText(archive.state) : archive.status === "failed"
+          ? "L’archivio storico del flusso non si è potuto leggere." : activeArchiveText(null)}</p>}
+    {historical && !busy && plan !== null && missing.length > 0 && <p className="selection-status" role="alert">
+      {`Mancano i file dei tracciati ${missing.join(", ")}: l’analisi Full di questo flusso richiede un file per ogni tracciato.`}</p>}
     {!busy && plan === null && <p className="selection-status">{selection.mode === "full"
       ? "Completa la selezione, scegli i file dei tracciati e applica i parametri per avviare l'analisi."
       : "Completa la selezione e scegli il file per avviare l'analisi."}</p>}
-    <div ref={outcome}><RunStatus state={state} /></div>
+    <div ref={outcome}><RunStatus state={state} />
+      {commit && <div className="run-state" role="status"><h3>{commit.title}</h3><p>{commit.detail}</p></div>}</div>
     {view.status === "active" && view.gate?.state === "confirmation_required" &&
       <BudgetDialog gate={view.gate} deciding={view.deciding} onDecide={onDecide} />}
   </section>;

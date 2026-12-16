@@ -287,6 +287,9 @@ export type RunApi = {
   validationBudgetDecide: (run: RunRef, confirmationRef: string, decision: "proceed" | "cancel") => Promise<"proceeding" | "cancelled">;
   validationAcknowledge: (run: RunRef) => Promise<void>;
   validationCancel: (run: RunRef) => Promise<"requested" | "already_requested" | "too_late" | "already_terminal">;
+  /** M-FLUSSI-02: Full of a historical profile (CAD, SIOC) on the historical
+   * engine: the run, or the operator's text of Rust's refusal. */
+  analysisHistoryStart?: (planRef: string) => Promise<{ run: RunRef } | { run: null; ordinary: boolean; message: string }>;
 };
 type Dispatch = (event: RunEvent) => void;
 
@@ -306,6 +309,15 @@ export async function startRun(api: RunApi, dispatch: Dispatch, token: number, p
     if (budget.state === "invalid") return dispatch({ type: "start_failed", token, message: BUDGET_INVALID });
     const prepared = await api.planPrepare(planRef);
     if (prepared.plan_ref !== planRef || prepared.mode !== mode) throw new Error("prepared another plan");
+    if (mode === "full" && api.analysisHistoryStart) {
+      // M-FLUSSI-02 (author, 16/12): Full of a historical profile is one
+      // workflow on the historical engine; Rust resolves the flow's archive
+      // and commits by itself when the core allows it. Rust alone says
+      // whether the schema is historical (`not_historical`: ordinary Full).
+      const started = await api.analysisHistoryStart(planRef);
+      if (started.run !== null) return dispatch({ type: "started", token, run: started.run });
+      if (!started.ordinary) return dispatch({ type: "start_failed", token, message: started.message });
+    }
     dispatch({ type: "started", token, run: await api.validationStart(planRef, mode) });
   } catch {
     // The reply may be lost after Rust accepted the start (LIFECYCLE.md):

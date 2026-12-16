@@ -54,6 +54,11 @@ type RequestPayloads = {
   history_key_choose: { schemaVersion: 1; key_id: string };
   history_archive_choose: { schemaVersion: 1 };
   history_archive_create: { schemaVersion: 1; name: string };
+  history_archive_default: { schemaVersion: 1; schema_ref: string };
+  history_archive_create_default: { schemaVersion: 1; schema_ref: string };
+  history_archive_select: { schemaVersion: 1; schema_ref: string };
+  history_archive_import: { schemaVersion: 1; schema_ref: string };
+  analysis_history_start: { schemaVersion: 1; plan_ref: string };
   history_archive_backup: { schemaVersion: 1 };
   history_archive_restore: { schemaVersion: 1 };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
@@ -191,7 +196,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import", "analysis_history_start", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -1125,9 +1130,19 @@ const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
 const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified"] as const;
 const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_unverified"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
+/** M-FLUSSI-02 (D-09, D-10): the flow's archive of the account. */
+const FLOW_REJECTIONS = [...RESTORE_REJECTIONS, "archive_exists", "key_missing", "account_unavailable", "not_historical",
+  "settings_unsaved", "archive_other_flow", "import_declined"] as const;
 const HISTORY_KINDS = ["snapshot", "cross_run"] as const;
 export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number]
-  | typeof RESTORE_REJECTIONS[number];
+  | typeof RESTORE_REJECTIONS[number] | typeof FLOW_REJECTIONS[number] | "key_reload_failed";
+/** The flow's active archive (D-09): its folder name, never a path. */
+export type FlowArchiveActive = { schemaVersion: 1; flow_id: string; name: string; default: boolean };
+/** One line of an imported archive (D-10): organization, revisions, records, periods. */
+export type ImportedLine = { schemaVersion: 1; organization: string; revisions: string; records: string; periods: string[] };
+export type FlowArchiveImport = { schemaVersion: 1; lines: ImportedLine[]; organizations_differ: boolean; replaced: string | null };
+export type FlowArchiveState = { schemaVersion: 1; state: HistoryArchiveState; active: FlowArchiveActive | null; imported: FlowArchiveImport | null };
+export type FlowArchiveOperation = "default" | "create_default" | "select" | "import";
 /** What Rust verified in a restored archive (U-OPS-08): counts as decimal text. */
 export type HistoryInventory = { schemaVersion: 1; name: string; namespaces: string; revisions: string; records: string; facts: string };
 export type HistoryArchiveRestore = { schemaVersion: 1; state: HistoryArchiveState; restored: HistoryInventory | null };
@@ -1178,13 +1193,16 @@ function readArchiveState(value: unknown, rejections: readonly HistoryArchiveRej
   return { schemaVersion: 1, key, archive, rejection };
 }
 export async function historyArchiveState(): Promise<HistoryArchiveState> {
-  return readArchiveState(await exchange("history_archive_state", { schemaVersion: 1 }), []);
+  // S-02: the key the account remembered could not be loaded again at start.
+  return readArchiveState(await exchange("history_archive_state", { schemaVersion: 1 }), ["key_reload_failed"]);
 }
 /** Opens the native key-file dialog; a rejected or new key drops the archive. */
 export async function historyKeyChoose(keyId: string): Promise<HistoryArchiveState> {
   boundedText(keyId);
-  const result = readArchiveState(await exchange("history_key_choose", { schemaVersion: 1, key_id: keyId }), KEY_REJECTIONS);
-  if (result.rejection !== null && (result.key !== null || result.archive !== null)) invalid();
+  const result = readArchiveState(await exchange("history_key_choose", { schemaVersion: 1, key_id: keyId }), [...KEY_REJECTIONS, "settings_unsaved"]);
+  // `settings_unsaved`: loaded for this session, not remembered (S-02).
+  if (result.rejection === "settings_unsaved" ? result.key === null || result.archive !== null
+    : result.rejection !== null && (result.key !== null || result.archive !== null)) invalid();
   return result;
 }
 /** Opens the native folder dialog and verifies the archive with the loaded key. */
@@ -1192,6 +1210,37 @@ export async function historyArchiveChoose(): Promise<HistoryArchiveState> {
   const result = readArchiveState(await exchange("history_archive_choose", { schemaVersion: 1 }), ARCHIVE_REJECTIONS);
   if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
   return result;
+}
+/** M-FLUSSI-02: resolve, create, select (with the native folder dialog) or
+ * import it (folder dialog, then native confirmation): the account's archive of
+ * the schema's flow. The
+ * active archive is held only with the key that verified it. */
+export async function historyArchiveFlow(operation: FlowArchiveOperation, schemaRef: string): Promise<FlowArchiveState> {
+  opaque(schemaRef);
+  if (!["default", "create_default", "select", "import"].includes(operation)) invalid();
+  const keys = operation === "import" ? ["schemaVersion", "state", "active", "imported"] : ["schemaVersion", "state", "active"];
+  const dto = versioned(await exchange(`history_archive_${operation}` as `history_archive_${FlowArchiveOperation}`, { schemaVersion: 1, schema_ref: schemaRef }), keys);
+  const state = readArchiveState(dto.state, FLOW_REJECTIONS);
+  const active = nullable(dto.active, item => {
+    const active = versioned(item, ["schemaVersion", "flow_id", "name", "default"]);
+    if (typeof active.default !== "boolean") invalid();
+    return { schemaVersion: 1 as const, flow_id: boundedText(active.flow_id as string), name: boundedText(active.name as string), default: active.default };
+  });
+  const imported = nullable(dto.imported ?? null, item => {
+    const imported = versioned(item, ["schemaVersion", "lines", "organizations_differ", "replaced"]);
+    if (!Array.isArray(imported.lines) || imported.lines.length > 1024 || typeof imported.organizations_differ !== "boolean") invalid();
+    const lines = (imported.lines as unknown[]).map(entry => {
+      const line = versioned(entry, ["schemaVersion", "organization", "revisions", "records", "periods"]);
+      if (!Array.isArray(line.periods) || line.periods.length > 4096) invalid();
+      return { schemaVersion: 1 as const, organization: boundedText(line.organization as string), revisions: unsigned(line.revisions),
+        records: unsigned(line.records), periods: (line.periods as unknown[]).map(period => boundedText(period as string)) };
+    });
+    return { schemaVersion: 1 as const, lines, organizations_differ: imported.organizations_differ,
+      replaced: nullable(imported.replaced, name => boundedText(name as string)) };
+  });
+  // An active archive exists only while held, and only with its key.
+  if (active !== null && (state.archive === null || state.key === null)) invalid();
+  return { schemaVersion: 1, state, active, imported };
 }
 /** A new archive's folder name as Rust accepts it: 1–64 ASCII letters,
  * digits, `-` or `_`, starting with a letter or digit, not a Windows device
@@ -1416,7 +1465,9 @@ export type HistoryTraces =
   | { schemaVersion: 1; schema_ref: string; traces: null; rejection: "not_historical" };
 export type HistoryInputChoice = { schemaVersion: 1; schema_ref: string; trace_id: string; disposition: "selected" | "cancelled"; input: InputPreviewDto | null };
 /** `traces_required`: a cross-run (SIOC) run needs every trace of its profile (U-NORM-04). */
-const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required", "traces_required"] as const;
+const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required", "traces_required",
+  // analysis_history_start (M-FLUSSI-02): the flow's archive is resolved first.
+  "key_missing", "key_inside_archive", "account_unavailable", "destination_not_allowed"] as const;
 export type HistoryStartRejection = typeof START_REJECTIONS[number];
 export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
 const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict", "submission_already_approved"] as const;
@@ -1465,7 +1516,9 @@ function readCrossRun(value: unknown): HistoryCrossRun {
 }
 const DECISIONS = ["abandoned", "cancelled", "approved", "not_approved", "outcome_unknown"] as const;
 export type HistoryDecision = typeof DECISIONS[number];
-const APPROVAL_OUTCOMES = ["committed", "cancelled", "publication_failed", "generation_conflict", "commit_outcome_unknown", "technical_failure"] as const;
+const APPROVAL_OUTCOMES = ["committed", "cancelled", "publication_failed", "generation_conflict", "commit_outcome_unknown", "technical_failure",
+  // Automatic commit from Analisi (M-FLUSSI-02): the approval files could not go to the account folder.
+  "destination_not_allowed", "destination_not_local"] as const;
 const APPROVAL_ROLES = ["report", "summary", "audit", "audit_summary"] as const;
 /** The last approval attempt, exactly as Rust settled the core's result. */
 export type HistoryApproval = {
@@ -1544,6 +1597,15 @@ export async function historyRunStart(schemaRef: string, archiveRef: string, sub
   if (policy !== "strict" && policy !== "continue_with_available_evidence") invalid();
   const dto = versioned(await exchange("history_run_start", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
     submission_id: submissionId, values: namespaceWire(values), reference_policy: policy }), ["schemaVersion", "run", "rejection"]);
+  if (dto.run === null) return { schemaVersion: 1, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
+  if (dto.rejection !== null) invalid();
+  return { schemaVersion: 1, run: readRun(dto.run), rejection: null };
+}
+/** M-FLUSSI-02: Full of the prepared Analisi plan on the historical engine,
+ * with the flow's archive and the automatic commit; answered as `history_run_start`. */
+export async function analysisHistoryStart(planRef: string): Promise<HistoryRunStart> {
+  opaque(planRef);
+  const dto = versioned(await exchange("analysis_history_start", { schemaVersion: 1, plan_ref: planRef }), ["schemaVersion", "run", "rejection"]);
   if (dto.run === null) return { schemaVersion: 1, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
   if (dto.rejection !== null) invalid();
   return { schemaVersion: 1, run: readRun(dto.run), rejection: null };

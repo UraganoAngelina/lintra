@@ -1,0 +1,134 @@
+// M-FLUSSI-02: the flow's archive (D-09, D-10, S-02) and Full of CAD/SIOC
+// from Analisi with the automatic commit (author, 16 December 2026).
+// Expected texts and shapes are the contract written in src/ipc.ts and
+// docs/migration/ipc-v1/HISTORY.md, not captured output.
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
+import { loadComponent } from "./tsx.mjs";
+import { IpcError, analysisHistoryStart, historyArchiveFlow, historyArchiveState, historyKeyChoose } from "../src/ipc.ts";
+import { activeArchiveText, commitText } from "../src/historical.ts";
+import { INITIAL_RUN, reduceRun, startRun } from "../src/run.ts";
+
+globalThis.window = { crypto: globalThis.crypto };
+afterEach(clearMocks);
+const archiveRef = "c".repeat(32);
+const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "7" };
+const key = { schemaVersion: 1, key_id: "synthetic-key" };
+const held = { schemaVersion: 1, key, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null };
+const active = { schemaVersion: 1, flow_id: "SIOC", name: "storico-sioc", default: true };
+function mock(response, observe = () => {}) {
+  mockIPC((command, bytes) => {
+    assert.equal(command, "lintra_ipc");
+    const request = JSON.parse(new TextDecoder().decode(bytes)); observe(request);
+    return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload: response })).buffer;
+  });
+}
+async function rejects(promise, code = "IPC_INVALID_MESSAGE") {
+  await assert.rejects(promise, error => error instanceof IpcError && error.code === code);
+}
+
+test("the flow's archive: the request names only the schema, the reply only the folder name", async () => {
+  for (const operation of ["default", "create_default", "select"]) {
+    const reply = { schemaVersion: 1, state: held, active };
+    mock(reply, r => { assert.equal(r.operation, `history_archive_${operation}`); assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }); });
+    assert.deepEqual(await historyArchiveFlow(operation, "i_schema_0"), { ...reply, imported: null });
+  }
+  const missing = { schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_missing" }, active: null };
+  mock(missing); assert.equal((await historyArchiveFlow("default", "i_schema_0")).state.rejection, "archive_missing");
+  const imported = { schemaVersion: 1, lines: [{ schemaVersion: 1, organization: "organisation_namespace=1", revisions: "3", records: "6",
+    periods: ["2026-01", "2026-01", "2026-02"] }], organizations_differ: true, replaced: "storico-sioc-sostituito-20261216-101500" };
+  mock({ schemaVersion: 1, state: held, active, imported }, r => assert.equal(r.operation, "history_archive_import"));
+  assert.deepEqual((await historyArchiveFlow("import", "i_schema_0")).imported, imported);
+  mock({ schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_other_flow" }, active: null, imported: null });
+  assert.equal((await historyArchiveFlow("import", "i_schema_0")).state.rejection, "archive_other_flow");
+});
+
+test("flow-archive replies outside the contract are protocol errors", async () => {
+  for (const [operation, bad] of [
+    ["default", { schemaVersion: 1, state: held, active, path: "/home" }], // no path, ever
+    ["default", { schemaVersion: 1, state: { ...held, archive: null }, active }], // active only while held
+    ["default", { schemaVersion: 1, state: { ...held, rejection: "key_length" }, active: null }], // not a flow refusal
+    ["import", { schemaVersion: 1, state: held, active }], // an import always says what it imported
+    ["select", { schemaVersion: 1, state: held, active: { ...active, default: "yes" } }],
+  ]) {
+    mock(bad);
+    await rejects(historyArchiveFlow(operation, "i_schema_0"));
+  }
+  await rejects(historyArchiveFlow("delete", "i_schema_0"));
+});
+
+test("the remembered key: a failed reload is shown once, an unsaved choice keeps the key", async () => {
+  mock({ schemaVersion: 1, key: null, archive: null, rejection: "key_reload_failed" });
+  assert.equal((await historyArchiveState()).rejection, "key_reload_failed");
+  mock({ schemaVersion: 1, key, archive: null, rejection: "settings_unsaved" });
+  assert.deepEqual((await historyKeyChoose("synthetic-key")).key, key);
+  mock({ schemaVersion: 1, key: null, archive: null, rejection: "settings_unsaved" });
+  await rejects(historyKeyChoose("synthetic-key"));
+});
+
+test("Full from Analisi starts on the historical engine and falls back only when Rust says not_historical", async () => {
+  mock({ schemaVersion: 1, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, plan_ref: "i_plan_3" }));
+  assert.deepEqual(await analysisHistoryStart("i_plan_3"), { schemaVersion: 1, run, rejection: null });
+  mock({ schemaVersion: 1, run: null, rejection: "key_missing" });
+  assert.equal((await analysisHistoryStart("i_plan_3")).rejection, "key_missing");
+  const events = [];
+  const calls = [];
+  const api = (answer, mode = "full") => ({
+    resourceBudgetState: async () => ({ schemaVersion: 1, state: "unconfigured" }),
+    planPrepare: async planRef => ({ plan_ref: planRef, mode }),
+    validationStart: async () => { calls.push("ordinary"); return run; },
+    validationState: async () => ({ schemaVersion: 1, state: "idle", run: null, outcome: null }),
+    analysisHistoryStart: async () => { calls.push("historical"); return answer; },
+  });
+  await startRun(api({ run }), event => events.push(event), 1, "i_plan_3", null, "full");
+  assert.deepEqual(calls, ["historical"]);
+  assert.deepEqual(events.at(-1), { type: "started", token: 1, run });
+  calls.length = 0;
+  await startRun(api({ run: null, ordinary: true, message: "x" }), event => events.push(event), 2, "i_plan_3", null, "full");
+  assert.deepEqual(calls, ["historical", "ordinary"]);
+  calls.length = 0;
+  await startRun(api({ run: null, ordinary: false, message: "Nessuna chiave." }), event => events.push(event), 3, "i_plan_3", null, "full");
+  assert.deepEqual(calls, ["historical"]);
+  assert.deepEqual(events.at(-1), { type: "start_failed", token: 3, message: "Nessuna chiave." });
+  // LocalOnly never asks the historical engine.
+  calls.length = 0;
+  await startRun(api({ run }, "local_only"), () => {}, 4, "i_plan_3", null, "local_only");
+  assert.ok(reduceRun(INITIAL_RUN, { type: "budget_failed" }));
+  assert.deepEqual(calls, ["ordinary"]);
+});
+
+test("Analisi says which archive is active, and what the run did to it", () => {
+  assert.match(activeArchiveText({ schemaVersion: 1, state: held, active, imported: null }), /storico-sioc \(predefinito del flusso\), chiave «synthetic-key»/);
+  assert.match(activeArchiveText({ schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_missing" }, active: null, imported: null }),
+    /non ha ancora un archivio storico: crealo o importalo in Storico/);
+  assert.match(activeArchiveText({ schemaVersion: 1, state: { ...held, archive: null, rejection: "key_missing" }, active: null, imported: null }), /Nessuna chiave/);
+  const finished = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, decision: "approved",
+    outcome: { approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false, unknown_evaluations: "0",
+      skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0", cross_run: null, traces: [], candidate: null },
+    approval: { schemaVersion: 1, outcome: "committed", revision: "4", resolution: null, files: null }, terminal: {} };
+  assert.equal(commitText(finished).title, "Storico aggiornato: revisione 4");
+  const partial = { ...finished, decision: null, approval: null,
+    outcome: { ...finished.outcome, approvable: false, completeness: "partial" } };
+  assert.deepEqual(commitText(partial), { title: "Storico non aggiornato", detail: "La run è parziale." });
+  const refused = { ...finished, decision: "not_approved", approval: { ...finished.approval, outcome: "destination_not_local", revision: null } };
+  assert.match(commitText(refused).detail, /non risulta locale: lo storico non è stato aggiornato/);
+  assert.equal(commitText({ ...finished, phase: "running" }), null);
+});
+
+test("Storico offers the flow's archive actions only for a historical schema, with the key", async () => {
+  const { HistoryView, INITIAL_HISTORY } = await loadComponent("History");
+  const actions = new Proxy({}, { get: () => () => {} });
+  const render = model => renderToStaticMarkup(createElement(HistoryView, { model: { ...INITIAL_HISTORY, ...model }, actions }));
+  const flowButtons = /Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico/g;
+  assert.equal(render({ kind: null }).match(flowButtons), null);
+  const keyless = render({ kind: "cross_run", schemaRef: "i_schema_0", archive: { schemaVersion: 1, key: null, archive: null, rejection: null } });
+  assert.equal(keyless.match(flowButtons).length, 3);
+  assert.match(keyless, /Carica la chiave per usare l’archivio storico del flusso/);
+  assert.equal([...keyless.matchAll(/aria-disabled="true"[^>]*>(Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico)</g)].length, 3);
+  const ready = render({ kind: "cross_run", schemaRef: "i_schema_0", archive: held, flowArchive: { schemaVersion: 1, state: held, active, imported: null } });
+  assert.match(ready, /Archivio storico attivo: storico-sioc/);
+  assert.equal([...ready.matchAll(/aria-disabled="false"[^>]*>(Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico)</g)].length, 3);
+});

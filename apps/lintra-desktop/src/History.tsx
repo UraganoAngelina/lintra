@@ -14,17 +14,17 @@
 // up by a key typed in a native dialog. No record or key value reaches React.
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
-  IpcError, archiveNameValid, catalogPage, errorText, integerText, historyArchiveBackup, historyArchiveChoose, historyArchiveRestore, historyArchiveCreate, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
+  IpcError, archiveNameValid, catalogPage, errorText, historyArchiveFlow, integerText, historyArchiveBackup, historyArchiveChoose, historyArchiveRestore, historyArchiveCreate, historyArchiveState, historyCandidateApprove, historyCandidateDecide, historyCandidateState, historyInputChoose,
   historyKeyChoose, historyNamespaceCheck, historyNamespaceParameters, historyOmissionsConsent, historyOmissionsState,
   historyOriginAttest, historyOriginsPage, historyOriginWithdraw, historyReadDiff, historyReadDiffCancel, historyReadDiffExport, historyReadDiffState,
   historyReadRecord, historyReadSnapshots, historyRunStart, historyRunState, historyRunTraces,
   validationAcknowledge, validationBudget, validationBudgetDecide, validationCancel,
   type BudgetGate, type CatalogPage, type ExportFormat, type HistoryArchiveState, type HistoryCandidate, type HistoryCrossRun, type HistoryKind, type HistoryOutcome, type HistoryRunState, type HistoryTrace, type InputPreviewDto,
   type HistoryRevision, type HistoryRevisionDiff, type MissingOrigin, type NamespaceParameter, type NamespacePreflight, type Omissions, type OriginsPage,
-  type ReferencePolicy, type RunRef, type SchemaDescriptor,
+  type ReferencePolicy, type RunRef, type SchemaDescriptor, type FlowArchiveOperation, type FlowArchiveState,
 } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
-import { APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
+import { activeArchiveText, APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
   identifierProblem, recordText, rejectionText, runActive, terminalText, unknownReasonText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
@@ -44,6 +44,8 @@ export type HistoryModel = {
   traces: HistoryTrace[] | null;
   /** Set when the chosen schema has no historical profile. */
   notHistorical: boolean;
+  /** The flow's archive of the account (M-FLUSSI-02, D-09), as Rust resolved it. */
+  flowArchive: FlowArchiveState | null;
   values: Record<string, string>;
   submissionId: string;
   preflight: NamespacePreflight | null;
@@ -79,6 +81,8 @@ export type HistoryActions = {
   backupArchive: () => void;
   restoreArchive: () => void;
   chooseSchema: (schemaRef: string) => void;
+  /** D-09/D-10: resolve, create, select or import the chosen flow's archive. */
+  flowArchive: (operation: FlowArchiveOperation) => void;
   setValue: (parameterId: string, text: string) => void;
   setSubmissionId: (value: string) => void;
   check: () => void;
@@ -126,7 +130,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
-  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false,
+  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false, flowArchive: null,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
   origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
@@ -260,6 +264,18 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
   };
   const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null,
     message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
+  /** The flow's archive becomes the section's archive; a missing or refused
+   * one is said in the operator's words (D-09), and an import lists what it
+   * holds (D-10). */
+  const flowAnswer = (flow: FlowArchiveState) => {
+    const imported = flow.imported;
+    const message = imported !== null ? { alert: false, text: `Archivio importato ed attivo: ${imported.lines.length === 0 ? "nessuna revisione"
+      : imported.lines.map(line => `${line.organization}: ${line.revisions} revisioni, ${line.records} record`).join("; ")}.`
+      + (imported.organizations_differ ? " Le organizzazioni sono diverse da quelle dell’archivio sostituito." : "")
+      + (imported.replaced !== null ? ` L’archivio precedente è conservato come «${imported.replaced}».` : "") }
+      : flow.state.rejection !== null ? { text: activeArchiveText(flow), alert: true } : null;
+    return { ...archiveAnswer(flow.state), flowArchive: flow, message };
+  };
   const actions: HistoryActions = {
     setKeyId: keyId => patch({ keyId }),
     chooseKey: () => request(async () => archiveAnswer(await historyKeyChoose(current.current.keyId))),
@@ -284,11 +300,19 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const [parameters, traces] = [await historyNamespaceParameters(schemaRef), await historyRunTraces(schemaRef)];
       // C1 origins and PROCEED belong to the snapshot (CAD) flow: a cross-run
       // profile drops them, a snapshot one reads Rust's slot again (Codex R1-01).
-      const archive = archiveRef();
+      // D-09: the flow's archive, resolved as Analisi resolves it.
+      const flow = parameters.kind !== null && current.current.archive?.key ? await historyArchiveFlow("default", schemaRef) : null;
+      const resolved = flow === null ? { flowArchive: null } : flowAnswer(flow);
+      const archive = flow === null ? archiveRef() : flow.state.archive?.archive_ref ?? null;
       const listed = parameters.kind === "cross_run" ? { origins: null, omissions: null } : archive === null ? {} : await listing(archive);
       return { schemaRef, parameters: parameters.parameters, kind: parameters.kind, traces: traces.traces, values: {}, preflight: null, startRejection: null,
-        ...listed, ...leaveLine(),
+        ...resolved, ...listed, ...leaveLine(),
         notHistorical: parameters.rejection !== null || traces.rejection !== null };
+    }),
+    flowArchive: operation => request(async () => {
+      const schemaRef = current.current.schemaRef;
+      if (schemaRef === null) return;
+      return { ...flowAnswer(await historyArchiveFlow(operation, schemaRef)), ...leaveLine() };
     }),
     setValue: (parameterId, text) => patch({ values: { ...current.current.values, [parameterId]: text }, preflight: null,
       ...(current.current.parameters?.some(p => p.parameter_id === parameterId && p.namespace) ? leaveLine() : {}) }),
@@ -568,6 +592,20 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
           </div>}
         </div>
         {model.notHistorical && <p className="selection-status" role="alert">{rejectionText("not_historical")}</p>}
+        {model.kind !== null && <>
+          <p className="selection-status" role="status">{model.archive?.key ? activeArchiveText(model.flowArchive ?? null)
+            : "Carica la chiave per usare l’archivio storico del flusso."}</p>
+          <div className="history-actions">
+            <Button aria-disabled={locked || !model.archive?.key} aria-describedby="history-flow-note"
+              onClick={() => { if (!locked && model.archive?.key) actions.flowArchive("create_default"); }}>Crea l’archivio del flusso</Button>
+            <Button aria-disabled={locked || !model.archive?.key} aria-describedby="history-flow-note"
+              onClick={() => { if (!locked && model.archive?.key) actions.flowArchive("select"); }}>Seleziona archivio storico</Button>
+            <Button aria-disabled={locked || !model.archive?.key} aria-describedby="history-flow-note"
+              onClick={() => { if (!locked && model.archive?.key) actions.flowArchive("import"); }}>Importa archivio storico</Button>
+          </div>
+          <p id="history-flow-note" className="sample-note">Ogni flusso ha il suo archivio nella cartella dati del tuo account, usato anche dall’analisi Full.
+            L’import verifica l’archivio, mostra organizzazioni e revisioni e chiede conferma; quello sostituito resta conservato.</p>
+        </>}
         {model.parameters && <div className="history-actions">
           <Button aria-disabled={locked || namespace !== null} aria-describedby="history-namespace-note"
             onClick={() => { if (!locked && namespace === null) actions.check(); }}>Verifica namespace</Button>
