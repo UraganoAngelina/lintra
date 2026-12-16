@@ -146,11 +146,14 @@ const runKey = (run: RunRef | null) => run === null ? null : `${run.instance_id}
  * have renamed every reference. The chosen schema is kept when its reference
  * still names it; found again by flow, version and source under a new
  * reference, it is chosen again (`rechoose`), so Rust reads its parameters,
- * traces and archive; gone, the choice starts again. A historical run keeps
- * its context until it ends. */
+ * traces and archive; gone, the choice starts again. While a historical run
+ * is active nothing changes, the list included, so the chosen schema's key
+ * is still there when the run ends and the list is read again (Codex
+ * R2-01). */
 export function reconcileSchemas(state: HistoryModel, schemas: SchemaDescriptor[]): { model: HistoryModel; rechoose: string | null } {
+  if (runActive(state.run)) return { model: state, rechoose: null };
   const chosen = state.schemas?.find(schema => schema.schema_ref === state.schemaRef) ?? null;
-  if (state.schemaRef === null || chosen === null || runActive(state.run)
+  if (state.schemaRef === null || chosen === null
       || schemas.some(schema => schema.schema_ref === state.schemaRef)) return { model: { ...state, schemas }, rechoose: null };
   const again = schemas.find(schema => schema.flow_id === chosen.flow_id && schema.schema_version === chosen.schema_version
     && schema.provenance?.bundle_source === chosen.provenance?.bundle_source);
@@ -187,9 +190,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
   }, [serviceReady]);
-  // The schema list, read each time the section is entered (Codex R1-04).
+  // The schema list, read each time the section is entered (Codex R1-04)
+  // and when a historical run ends there (R2-01).
+  const active = runActive(model.run);
   useEffect(() => {
-    if (!serviceReady || !entered) return;
+    if (!serviceReady || !entered || active) return;
     let alive = true;
     void (async () => {
       const schemas: SchemaDescriptor[] = [];
@@ -207,7 +212,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       if (rechoose !== null) actions.chooseSchema(rechoose);
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
-  }, [serviceReady, entered]);
+  }, [serviceReady, entered, active]);
 
   // Polling of the run: phase and outcome from history_run_state, the
   // candidate review while a decision is awaited, then the job terminal.

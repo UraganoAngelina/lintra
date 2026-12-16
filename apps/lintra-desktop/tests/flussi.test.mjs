@@ -212,7 +212,32 @@ test("Storico reconciles its chosen schema with a new listing by flow, version a
   const gone = reconcileSchemas(before, [entry("CAD", "c3_0")]);
   assert.equal(gone.rechoose, null);
   assert.match(gone.model.message.text, /scegli di nuovo lo schema/);
-  // A running historical run keeps its context.
-  const running = { ...before, run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "running", rejection: null, outcome: null, decision: null, approval: null, terminal: null } };
-  assert.equal(reconcileSchemas(running, [entry("SIOC", "c4_1")]).model.schemaRef, "c_1");
+  // Codex R2-01, the whole sequence: run active → listing renamed → run
+  // ended → read again. While active nothing changes, the list included,
+  // so once the run ends the schema is found again by key.
+  const runState = phase => ({ schemaVersion: 1, run, archive_ref: archiveRef, phase, rejection: null, outcome: null, decision: null, approval: null,
+    terminal: phase === "finished" ? { schemaVersion: 1, kind: "validation" } : null });
+  const running = { ...before, run: runState("running") };
+  const renamedList = [entry("CAD", "c4_0"), entry("SIOC", "c4_1")];
+  const during = reconcileSchemas(running, renamedList);
+  assert.equal(during.model, running);
+  assert.equal(during.rechoose, null);
+  const ended = { ...during.model, run: runState("finished") };
+  const after = reconcileSchemas(ended, renamedList);
+  assert.equal(after.rechoose, "c4_1");
+  assert.equal(after.model.schemaRef, null);
+  assert.deepEqual(after.model.schemas, renamedList);
+  // Gone by the time the run ends: the choice starts again, said in words.
+  const vanished = reconcileSchemas(ended, [entry("CAD", "c5_0")]);
+  assert.equal(vanished.rechoose, null);
+  assert.equal(vanished.model.schemaRef, null);
+  assert.match(vanished.model.message.text, /scegli di nuovo lo schema/);
+});
+
+test("Storico reads the list again when its historical run ends (Codex R2-01)", async () => {
+  // The effect that reads the list depends on the run being active: its end
+  // reconciles, also while the section stays open.
+  const source = (await import("node:fs")).readFileSync(new URL("../src/History.tsx", import.meta.url), "utf8");
+  assert.match(source, /if \(!serviceReady \|\| !entered \|\| active\) return;/);
+  assert.match(source, /\}, \[serviceReady, entered, active\]\);/);
 });
