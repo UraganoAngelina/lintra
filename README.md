@@ -37,11 +37,13 @@ aperte per i dati reali sono descritti nelle [operazioni sullo storico](docs/PER
 ## Avvio con il binario distribuito
 
 Scaricare ed estrarre l’archivio nativo dalla release privata autorizzata.
-Non serve Rust sulla macchina che esegue il binario. `SYNTHETIC/v1` è un
-esempio incorporato di collaudo: non è uno schema sanitario certificato.
-Eseguire l’esempio in una cartella nuova contenente il solo eseguibile estratto,
-senza directory dati esterne né variabili `LINTRA_SCHEMA_DIR` e
-`LINTRA_REFERENCE_DATA_DIR`. Le due spaziature dopo `A` fanno parte del record.
+Non serve Rust sulla macchina che esegue il binario. Il binario incorpora i
+profili operativi CAD (`2024-06.runtime-candidate.1`) e SIOC
+(`2026-04-20.cross-run-monthly.1`). L’esempio valida in LocalOnly un record
+sintetico del tracciato 1 SIOC: `E001`, spazi fino alla colonna 194, poi
+`050001STS001` (206 byte). Eseguire l’esempio in una cartella nuova contenente il
+solo eseguibile estratto, senza directory dati esterne né variabili
+`LINTRA_SCHEMA_DIR` e `LINTRA_REFERENCE_DATA_DIR`.
 
 Linux, dalla cartella dell’eseguibile:
 
@@ -49,8 +51,8 @@ Linux, dalla cartella dell’eseguibile:
 ```sh
 ./lintra --version
 ./lintra --help
-printf '001A  \r\n' > input.txt
-./lintra validate --flow SYNTHETIC --schema-version v1 --trace T1 --encoding utf8 --input input.txt --errors errors.jsonl --summary summary.json --xlsx report.xlsx
+printf '%-194s050001STS001\r\n' E001 > input.txt
+./lintra validate --flow SIOC --schema-version 2026-04-20.cross-run-monthly.1 --trace 1 --encoding utf8 --input input.txt --errors errors.jsonl --summary summary.json --xlsx report.xlsx
 ```
 <!-- /lintra-quickstart -->
 
@@ -60,8 +62,8 @@ Windows PowerShell5.1 o successivo, dalla cartella di `lintra.exe`:
 ```powershell
 .\lintra.exe --version
 .\lintra.exe --help
-[System.IO.File]::WriteAllBytes((Join-Path $PWD 'input.txt'), [byte[]](48,48,49,65,32,32,13,10))
-.\lintra.exe validate --flow SYNTHETIC --schema-version v1 --trace T1 --encoding utf8 --input input.txt --errors errors.jsonl --summary summary.json --xlsx report.xlsx
+[System.IO.File]::WriteAllText((Join-Path $PWD 'input.txt'), 'E001'.PadRight(194) + "050001STS001`r`n", [System.Text.Encoding]::ASCII)
+.\lintra.exe validate --flow SIOC --schema-version 2026-04-20.cross-run-monthly.1 --trace 1 --encoding utf8 --input input.txt --errors errors.jsonl --summary summary.json --xlsx report.xlsx
 if ($LASTEXITCODE -ne 0) { throw 'Controllare stderr e summary prima di proseguire' }
 ```
 <!-- /lintra-quickstart -->
@@ -70,9 +72,9 @@ Attesi: un record elaborato, zero errori, `errors.jsonl` vuoto e summary con
 `validation_mode: local_only`, `result: VALID`, origine `embedded`.
 `report.xlsx` contiene Riepilogo ed Errori e si apre direttamente in Excel.
 L’esempio verifica solo i controlli locali del tracciato: leggere sempre scope,
-completezza, warning e stati reference nel riepilogo. Non attesta conformità
-normativa completa SIOC/CAD. Per più tracciati usare `validate-flow --help`
-e una versione esplicita che dichiari le capacità realmente implementate.
+completezza, warning e stati reference nel riepilogo. I controlli fra tracciati
+e quelli storici (mese precedente, snapshot CAD) non fanno parte di LocalOnly:
+si eseguono in Full con l’archivio storico del flusso.
 
 ### Codici di uscita
 
@@ -189,12 +191,17 @@ su una copia alterata con path host, senza modificare l'originale. Non certifica
 la risoluzione delle librerie su ogni macchina destinataria o caricamenti via plugin.
 
 Lo snapshot incorporato si abilita con `--features embedded-bundle`; la ricetta
-`cargo xtask build-release` lo include sempre. Gli asset SYNTHETIC/v1 sono esempi
-sintetici dichiarati, senza dataset ufficiali o certificazione normativa.
-La CLI seleziona una coppia completa di root: opzioni esplicite, variabili
-LINTRA_SCHEMA_DIR/LINTRA_REFERENCE_DATA_DIR, directory accanto all’eseguibile,
-infine snapshot (solo se compilato). Errori o file mancanti nella sorgente scelta
-non attivano fallback allo snapshot.
+`cargo xtask build-release` lo include sempre. Contiene i profili operativi CAD e
+SIOC e i dati di riferimento CAD (`bundles/embedded`). SYNTHETIC/v1
+(`bundles/synthetic`) è un esempio di collaudo che entra solo nelle build di test
+(`--features synthetic-bundle`), mai in una release.
+La CLI seleziona una coppia completa di root esterne: opzioni esplicite, variabili
+LINTRA_SCHEMA_DIR/LINTRA_REFERENCE_DATA_DIR, directory accanto all’eseguibile.
+Il catalogo è l’unione di quella coppia e dello snapshot, per flusso e versione
+(M-FLUSSI-02, D-12): se la coppia esterna contiene il flusso e la versione
+richiesti vince lei, altrimenti risponde lo snapshot. Una sorgente esterna non
+valida (manifest, schema illeggibile o malformato) resta un errore e non attiva
+lo snapshot. Il summary dice quale sorgente ha risposto (`bundle_source`).
 
 Per la validazione esterna `--bundle-manifest PATH` è opzionale. In sua assenza
 si considera soltanto MANIFEST.json del parent comune delle root standard
@@ -318,8 +325,9 @@ Risoluzione di bundle esterno per coppie complete, in ordine: opzioni
 `LINTRA_REFERENCE_DATA_DIR`; directory `schemas/`/`reference-data/` accanto
 all’eseguibile. Una coppia incompleta o una directory scelta non valida produce
 errore, senza ripiego su livelli inferiori. Nessuna ricerca in cwd/home.
-Lo snapshot incorporato è disponibile con `--features embedded-bundle`; senza
-questa feature, il comando richiede un bundle esterno e fallisce se non lo trova.
+Lo snapshot incorporato è disponibile con `--features embedded-bundle` e risponde
+per i flussi e le versioni che la coppia esterna non contiene; senza questa
+feature il comando richiede un bundle esterno e fallisce se non lo trova.
 Le reference membership vengono preparate dal
 provider filesystem: `--reference-policy continue` usa le evidenze disponibili,
 con audit distinto per dataset verificati/degradati/indisponibili; `strict`

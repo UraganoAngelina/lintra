@@ -201,13 +201,13 @@ jobs:
           path: ${{ matrix.workdir || github.workspace }}/target/readme-smoke.json
           if-no-files-found: error
           retention-days: 7
-      - name: Package synthetic data for native bundle probe
+      - name: Package the operational data for native bundle probe
         shell: bash
         run: |
           mkdir target/cross-os-bundle
-          cargo xtask bundle-data --input bundles/synthetic --output-dir target/cross-os-bundle
+          cargo xtask bundle-data --input bundles/embedded --output-dir target/cross-os-bundle
       - name: Exercise native release and executable-relative bundle resolution
-        run: python tests/packaging_probe.py produce --build-log target/native-release.log --bundle target/cross-os-bundle/schemas-synthetic-embedded-v1.zip --output target/cross-os-jsonl
+        run: python tests/packaging_probe.py produce --build-log target/native-release.log --bundle target/cross-os-bundle/schemas-operational-embedded-2026-12-15.1.zip --output target/cross-os-jsonl
       - name: Upload raw JSONL from native runner
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

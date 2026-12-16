@@ -16,6 +16,10 @@ import tempfile
 import zipfile
 import xml.etree.ElementTree as ET
 
+# M-FLUSSI-02: release builds embed only the operational CAD and SIOC profiles.
+SIOC_VERSION = "2026-04-20.cross-run-monthly.1"
+SIOC_RECORD = b"E001".ljust(194) + b"050001STS001"
+
 
 def fragment(readme, shell):
     pattern = rf"<!-- lintra-quickstart:{re.escape(shell)} -->\s*```[^\n]+\n(.*?)\n```\s*<!-- /lintra-quickstart -->"
@@ -71,8 +75,9 @@ def smoke(binary, readme, output):
         else:
             command = ["bash", "--noprofile", "--norc", str(script)]
         call(command, 0)
-        # Independent expected byte sequence from the supplied synthetic schema.
-        if (install / "input.txt").read_bytes() != b"001A  \r\n":
+        # Independent expected bytes: SIOC trace 1 is 206 bytes, 1.1 in 1-20,
+        # 1.17 in 195-200, 1.18 in 201-206 (embedded operational profile).
+        if (install / "input.txt").read_bytes() != SIOC_RECORD + b"\r\n":
             raise ValueError("README shell did not preserve fixed-width bytes/CRLF")
         summary = json.loads((install / "summary.json").read_bytes())
         if (summary["result"], summary["records_processed"], summary["total_errors"],
@@ -87,11 +92,11 @@ def smoke(binary, readme, output):
                 raise ValueError("README XLSX must contain the documented sheets")
         evidence["cases"].append({"case": "literal-readme-shell-block", "exit": 0, "records": 1, "errors": 0})
 
-        def validate_case(name, data, expected, version="v1", extra=()):
+        def validate_case(name, data, expected, version=SIOC_VERSION, extra=()):
             input_path = install / f"{name}.txt"
             input_path.write_bytes(data)
-            args = [str(executable), "validate", "--flow", "SYNTHETIC", "--schema-version", version,
-                    "--trace", "T1", "--encoding", "utf8", "--input", input_path.name,
+            args = [str(executable), "validate", "--flow", "SIOC", "--schema-version", version,
+                    "--trace", "1", "--encoding", "utf8", "--input", input_path.name,
                     "--errors", f"{name}.jsonl", "--summary", f"{name}.json", *extra]
             call(args, expected)
             if input_path.read_bytes() != data:
@@ -110,10 +115,11 @@ def smoke(binary, readme, output):
                     raise ValueError("exit2 is not the expected completed invalid result")
             evidence["cases"].append({"case": name, "exit": expected})
 
-        validate_case("invalid", b"001Z  \n", 2)
-        validate_case("bom", b"\xef\xbb\xbf001A  \r\n", 1)
-        validate_case("version-explicit-missing", b"001A  \n", 1, "does-not-exist")
-        validate_case("incomplete-external", b"001A  \n", 1, extra=("--schema-dir", str(install)))
+        # 1.1 forbids a value made only of zeros: one domain error.
+        validate_case("invalid", b"0000".ljust(194) + b"050001STS001\n", 2)
+        validate_case("bom", b"\xef\xbb\xbf" + SIOC_RECORD + b"\r\n", 1)
+        validate_case("version-explicit-missing", SIOC_RECORD + b"\n", 1, "does-not-exist")
+        validate_case("incomplete-external", SIOC_RECORD + b"\n", 1, extra=("--schema-dir", str(install)))
         call([str(executable), "--unknown-option"], 1)
         evidence["cases"].append({"case": "parse-error-is-technical", "exit": 1})
         if hashlib.sha256(executable.read_bytes()).hexdigest() != evidence["binary_sha256"]:

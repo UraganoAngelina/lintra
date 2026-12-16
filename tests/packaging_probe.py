@@ -15,6 +15,14 @@ import zipfile
 
 
 CASES = {"embedded.jsonl", "external.jsonl", "external-override.jsonl"}
+# M-FLUSSI-02: release builds embed the operational profiles only. SIOC trace 1
+# is 206 bytes: 1.1 in 1-20 (all zeros forbidden), 1.17 in 195-200 (digits).
+FLOW, VERSION, TRACE = "SIOC", "2026-04-20.cross-run-monthly.1", "1"
+SCHEMA = f"schemas/{FLOW}/{VERSION}/flow.json"
+
+
+def record(identity, tail=b"050001STS001"):
+    return identity.encode().ljust(194) + tail
 
 
 def artifact(log):
@@ -55,7 +63,7 @@ def produce(binary, bundle, output):
 
     First run without external directories proves embedded fallback. Extracting
     the real bundle beside the copied executable then proves level 3 without
-    CLI/env overrides. A changed, rehashed synthetic constraint proves external
+    CLI/env overrides. A changed, rehashed SIOC constraint proves external
     precedence by changing the validation result, rather than just an audit flag.
     """
     binary, bundle, output = binary.resolve(), bundle.resolve(), output.resolve()
@@ -75,8 +83,8 @@ def produce(binary, bundle, output):
             for name in ("errors.jsonl", "summary.json"):
                 (work / name).unlink(missing_ok=True)
             result = subprocess.run([
-                str(executable), "validate", "--flow", "SYNTHETIC", "--schema-version", "v1",
-                "--trace", "T1", "--encoding", "utf8", "--input", "input.txt",
+                str(executable), "validate", "--flow", FLOW, "--schema-version", VERSION,
+                "--trace", TRACE, "--encoding", "utf8", "--input", "input.txt",
                 "--errors", "errors.jsonl", "--summary", "summary.json",
             ], cwd=work, env=env, capture_output=True, timeout=60)
             if result.returncode != code:
@@ -92,9 +100,11 @@ def produce(binary, bundle, output):
             jsonl(errors)
             return errors, summary
 
-        # UTF-8 accented identity, invalid logical value, short/long records,
-        # multiple diagnostics and CRLF input exercise actual serializer bytes.
-        sample = "002É \r\n001Z  \r\nABC\r\n1234567\r\n".encode()
+        # UTF-8 accented identity (1.17 not numeric), forbidden zeros in 1.1,
+        # short/long records, multiple diagnostics and CRLF input exercise the
+        # actual serializer bytes.
+        sample = b"\r\n".join([record("É001", b"05000XSTS001"), record("0000"), b"ABC",
+                                record("E002") + b"7", b""])
         embedded, _ = run(sample, 2, "embedded")
         if not embedded or b"\xc3\x89" not in embedded:
             raise ValueError("diagnostic scenario did not exercise UTF-8 identity")
@@ -107,22 +117,23 @@ def produce(binary, bundle, output):
         if external != embedded or audit["bundle_manifest_status"] != "present":
             raise ValueError("extracted bundle changed errors or lost manifest audit")
         (output / "external.jsonl").write_bytes(external)
-        schema = install / "schemas/SYNTHETIC/v1/flow.json"
+        schema = install / SCHEMA
         raw = json.loads(schema.read_bytes())
-        raw["traces"][0]["fields"][0]["constraints"][0]["values"] = ["2"]
+        # 1.1 now forbids only an empty value: all zeros become admissible.
+        raw["traces"][0]["fields"][0]["constraints"][0]["pattern"] = "^$"
         schema.write_bytes((json.dumps(raw, sort_keys=True) + "\n").encode())
         manifest = install / "MANIFEST.json"
         raw_manifest = json.loads(manifest.read_bytes())
-        raw_manifest["bundle_version"] = "synthetic-cross-os-override-v1"
-        raw_manifest["files"]["schemas/SYNTHETIC/v1/flow.json"] = hashlib.sha256(schema.read_bytes()).hexdigest()
+        raw_manifest["bundle_version"] = "operational-cross-os-override-v1"
+        raw_manifest["files"][SCHEMA] = hashlib.sha256(schema.read_bytes()).hexdigest()
         manifest.write_bytes((json.dumps(raw_manifest, sort_keys=True) + "\n").encode())
-        errors, audit = run("002É \n".encode(), 0, "external")
-        if errors or audit["bundle_version"] != "synthetic-cross-os-override-v1":
+        errors, audit = run(record("0000") + b"\n", 0, "external")
+        if errors or audit["bundle_version"] != "operational-cross-os-override-v1":
             raise ValueError("external constraint did not override embedded snapshot")
         # This record was a violation in the embedded run, now it is valid.
         (output / "external-override.jsonl").write_bytes(errors)
         schema.write_bytes(b"{")
-        run(b"001A  \n", 1)  # A broken external bundle must never silently fall back.
+        run(record("E001") + b"\n", 1)  # A broken external bundle must never silently fall back.
         if hashlib.sha256(executable.read_bytes()).digest() != original:
             raise ValueError("data update changed the executable")
 
