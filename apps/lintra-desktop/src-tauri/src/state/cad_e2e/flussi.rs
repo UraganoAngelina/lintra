@@ -193,7 +193,10 @@ impl<'a> App<'a> {
         if rows.len() < trace_count && trace.is_none() {
             // A Full plan without every trace: the ordinary preflight may
             // refuse it already (SIOC); otherwise the start must (R1.6).
-            let reply = self.frame("plan_prepare", json!({"schemaVersion":1,"plan_ref":plan_ref}));
+            let reply = self.frame(
+                "plan_prepare",
+                json!({"schemaVersion":1,"plan_ref":plan_ref}),
+            );
             if reply["kind"] == "result" {
                 let refused = self.ok(
                     "analysis_history_start",
@@ -378,6 +381,40 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     assert_eq!(facts["approval"], Value::Null, "{facts}");
     assert_eq!(facts["decision"], Value::Null, "{facts}");
 
+    // R1.9 and R1.5: April with one error in trace 3 only (3.2 empty, a
+    // field no other trace refers to; a changed key would also orphan the
+    // records that refer to it). The report lists the traces in the
+    // profile's order, the error is trace 3's, the others have none, and
+    // nothing is written.
+    let mut april = rows(&[]);
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIOC");
+    let broken = fs::read(fixtures.join("3/required.dat")).unwrap();
+    april.insert("3".into(), vec![broken[..broken.len() - 1].to_vec()]);
+    let plan = app.analysis_plan("apr", None, 4, &april);
+    let (job, facts) = app.analysis_full(&plan);
+    assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+    assert_eq!(facts["approval"], Value::Null, "{facts}");
+    let overview = app.ok(
+        "results_overview",
+        json!({"schemaVersion":1,"run":job["run"]}),
+    );
+    let by_trace: Vec<(&str, &str)> = overview["by_trace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["trace"]["text"].as_str().unwrap(),
+                t["count"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(by_trace, [("1", "0"), ("2", "0"), ("3", "1")], "{overview}");
+    assert_eq!(
+        overview["by_code"][0]["code"]["text"], "E_REQUIRED_FIELD",
+        "{overview}"
+    );
+
     // LocalOnly runs its checks and never commits.
     let plan = app.analysis_plan("local", Some("1"), 4, &rows(&[]));
     app.ok(
@@ -550,4 +587,181 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     assert!(revisions[0].1.starts_with("analisi-cad-"), "{revisions:?}");
     assert!(app.revisions("502").is_empty());
     app.close();
+}
+
+/// An app on the production catalog (`Configuration::resolve`): the
+/// account's default external folder (S-01) merged with the embedded one.
+fn production_state(files: &Files, local: &str) -> AppState {
+    let state = AppState::new(false);
+    #[cfg(target_os = "windows")]
+    state
+        .guards
+        .resource_guard_ready
+        .store(true, Ordering::Release);
+    let local = files.private_dir(local);
+    let _ = state
+        .account
+        .set(crate::account::AccountData::provision(&local));
+    let account = state.account.get().and_then(|a| a.as_ref().ok());
+    *state.gate.lock().unwrap() = Some(
+        Configuration::resolve(account)
+            .unwrap()
+            .with_account(account),
+    );
+    state
+}
+
+/// R1.2, R1.3, D-11, D-12 through the real IPC: CAD copied into the
+/// account's external folder as ZZTEST appears after «Aggiorna elenco»
+/// and validates; an external CAD of the same version with one value
+/// removed from 1.10 wins and changes the outcome while SIOC stays the
+/// embedded one; removing both brings the embedded CAD back and ZZTEST
+/// disappears, with no restart.
+#[test]
+fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(
+        &files,
+        &transcript,
+        production_state(&files, "local"),
+        "CAD",
+    );
+    let account = files.dir.path().join("local/Lintra");
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../schemas/operational/CAD/2024-06.runtime-candidate.1");
+    let mut zztest: Value =
+        serde_json::from_slice(&fs::read(source.join("flow.json")).unwrap()).unwrap();
+    zztest["flow_id"] = json!("ZZTEST");
+    let folder = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(
+        folder.join("flow.json"),
+        serde_json::to_vec(&zztest).unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(account.join("reference-data/data")).unwrap();
+    for dataset in ["icd9-membership.json", "prestations-membership.json"] {
+        fs::copy(
+            source.join("data").join(dataset),
+            account.join("reference-data/data").join(dataset),
+        )
+        .unwrap();
+    }
+    let flows = |app: &mut App| -> Vec<(String, String)> {
+        app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}))["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                (
+                    e["flow_id"].as_str().unwrap().to_owned(),
+                    e["provenance"]["bundle_source"]
+                        .as_str()
+                        .unwrap()
+                        .to_owned(),
+                )
+            })
+            .collect()
+    };
+    assert!(!flows(&mut app).iter().any(|(f, _)| f == "ZZTEST"));
+    app.ok("catalog_refresh", json!({"schemaVersion":1}));
+    let listed = flows(&mut app);
+    assert!(
+        listed.contains(&("ZZTEST".into(), "external".into())),
+        "{listed:?}"
+    );
+    let valid =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/CAD/A/valid.dat");
+    let local_only = |app: &mut App, flow: &str| -> Value {
+        let catalog = app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
+        app.schema_ref = catalog["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["flow_id"] == flow)
+            .unwrap()["schema_ref"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let (configuration, traces, _) = app.analysis_select();
+        let plan = app.ok(
+            "plan_create",
+            json!({"schemaVersion":1,"configuration_ref":configuration,
+            "mode":"local_only","trace_ref":traces["A"]}),
+        );
+        app.operator.expect([Dialog::Input(valid.clone())]);
+        let chosen = app.ok(
+            "plan_input_choose",
+            json!({"schemaVersion":1,"plan_ref":plan["plan_ref"],"trace_ref":traces["A"]}),
+        );
+        app.ok(
+            "plan_prepare",
+            json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"]}),
+        );
+        app.ok(
+            "validation_start",
+            json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"],"mode":"local_only"}),
+        );
+        app.acknowledge()
+    };
+    assert_eq!(
+        local_only(&mut app, "ZZTEST")["outcome"]["status"],
+        "completed_valid"
+    );
+    assert_eq!(
+        local_only(&mut app, "CAD")["outcome"]["status"],
+        "completed_valid"
+    );
+    // The external CAD of the same version wins (D-12): 1.10 now admits "2" only.
+    let mut changed: Value =
+        serde_json::from_slice(&fs::read(source.join("flow.json")).unwrap()).unwrap();
+    let field = changed["traces"][0]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|f| f["id"] == "1.10")
+        .unwrap();
+    field["constraints"][0]["values"] = json!(["2"]);
+    let cad = account.join("schemas/CAD/2024-06.runtime-candidate.1");
+    fs::create_dir_all(&cad).unwrap();
+    fs::write(cad.join("flow.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
+    app.ok("catalog_refresh", json!({"schemaVersion":1}));
+    let listed = flows(&mut app);
+    assert!(
+        listed.contains(&("CAD".into(), "external".into())),
+        "{listed:?}"
+    );
+    assert!(
+        listed.contains(&("SIOC".into(), "embedded".into())),
+        "{listed:?}"
+    );
+    assert_eq!(
+        local_only(&mut app, "CAD")["outcome"]["status"],
+        "completed_invalid"
+    );
+    // Both removed: ZZTEST disappears, the embedded CAD answers again.
+    fs::remove_dir_all(account.join("schemas/ZZTEST")).unwrap();
+    fs::remove_dir_all(account.join("schemas/CAD")).unwrap();
+    app.ok("catalog_refresh", json!({"schemaVersion":1}));
+    let listed = flows(&mut app);
+    assert!(!listed.iter().any(|(f, _)| f == "ZZTEST"), "{listed:?}");
+    assert!(
+        listed.contains(&("CAD".into(), "embedded".into())),
+        "{listed:?}"
+    );
+    assert_eq!(
+        local_only(&mut app, "CAD")["outcome"]["status"],
+        "completed_valid"
+    );
+    // An invalid external schema is refused; the previous listing stays.
+    let broken = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    fs::create_dir_all(&broken).unwrap();
+    fs::write(broken.join("flow.json"), b"{ broken").unwrap();
+    assert_eq!(
+        app.error("catalog_refresh", json!({"schemaVersion":1})),
+        "IPC_TECHNICAL_FAILURE"
+    );
+    assert!(!flows(&mut app).iter().any(|(f, _)| f == "ZZTEST"));
+    app.finish();
 }

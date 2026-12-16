@@ -284,3 +284,38 @@ fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
     // 5 CAD traces x 5 cases, 3 SIOC traces x 4 cases (no SIOC date field).
     assert_eq!(checked, 37);
 }
+
+/// R1.10: an empty file, CRLF and LF, a file of the other flow and accented
+/// UTF-8 bytes end as diagnostics or a correct outcome, never a panic.
+#[test]
+fn robustness_of_localonly_on_both_flows() {
+    let catalog = AnalysisBundle::merge(None, None).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let cad_a = fs::read(root.join("CAD/A/valid.dat")).unwrap();
+    let sioc_1 = fs::read(root.join("SIOC/1/valid.dat")).unwrap();
+    // Empty file: no record, no diagnostic.
+    let (summary, errors) = local_only(&catalog, key("CAD", CAD), "A", b"");
+    assert_eq!((summary.records_processed, errors.len()), (0, 0));
+    // CRLF and LF give the same result for the same record.
+    let crlf = [&cad_a[..cad_a.len() - 1], b"\r\n"].concat();
+    for bytes in [&cad_a, &crlf] {
+        let (summary, errors) = local_only(&catalog, key("CAD", CAD), "A", bytes);
+        assert_eq!((summary.records_processed, errors.len()), (1, 0));
+    }
+    // A SIOC record validated as CAD A: 206 bytes against 218.
+    let (_, errors) = local_only(&catalog, key("CAD", CAD), "A", &sioc_1);
+    let codes: Vec<_> = errors.iter().map(|e| e.code.as_symbol().unwrap()).collect();
+    assert_eq!(codes, ["E_RECORD_LENGTH"]);
+    // Accented UTF-8 in a free-text field: two bytes for one letter, so the
+    // record is one byte too long; then the same letter in place of two
+    // spaces keeps the length and is accepted as text.
+    let mut accented = cad_a.clone();
+    accented.splice(3..4, "È".bytes());
+    let (_, errors) = local_only(&catalog, key("CAD", CAD), "A", &accented);
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].code.as_symbol().unwrap(), "E_RECORD_LENGTH");
+    let mut name = cad_a.clone();
+    name[24..26].copy_from_slice("È".as_bytes()); // 1.4, optional free text
+    let (summary, errors) = local_only(&catalog, key("CAD", CAD), "A", &name);
+    assert_eq!((summary.records_processed, errors.len()), (1, 0), "{errors:?}");
+}
