@@ -4,6 +4,11 @@ Milestone «flussi cablati + import GUI» (requisiti R1–R5, T1–T5 del docume
 dell'autore del 15 dicembre 2026). Inventario fatto prima di toccare codice,
 su `integration` `63af84d`, branch `work/M-FLUSSI`.
 
+Stato: **DONE**. Review Codex: round 1 `ab442f2` CHANGES_REQUESTED (F1, F2,
+M1), round 2 `1ba0098` CHANGES_REQUESTED (F2 residuo, M2), round 3 `d9dc355`
+APPROVED. Integrata il 16/12/2026 insieme a M-FLUSSI-02, con il fast-forward
+di `integration` a `3eef6cb`, autorizzato dall'autore.
+
 Decisioni dell'autore, 15 dicembre 2026:
 - **Workflow attuale.** Inventario, report ed evidenze stanno in
   `docs/verification/m-flussi/`, non in `.ai_bridge/` (protocollo dismesso il

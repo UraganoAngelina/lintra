@@ -11,9 +11,10 @@ blocchi:
 L'inventario F0 è [INVENTORY.md](INVENTORY.md), M-FLUSSI-01, review Codex
 APPROVED su `d9dc355`.
 
-Stato della milestone: **in corso**. Blocco attivo: M-FLUSSI-02, branch
-`work/M-FLUSSI-02` da `work/M-FLUSSI` (`d9dc355`), in attesa dell'integrazione
-di M-FLUSSI-01. M-FLUSSI-02 è pronto per la review di Codex, non DONE.
+Stato della milestone: **in corso**. M-FLUSSI-01 e M-FLUSSI-02 **DONE**:
+review Codex round 3 APPROVED su `3eef6cb` per M-FLUSSI-02, integrate il
+16/12/2026 con il fast-forward di `integration` a `3eef6cb`, autorizzato
+dall'autore, senza push. Blocco attivo: M-FLUSSI-04.
 
 ## Scelte tecniche dello sviluppatore (reversibili, dentro le decisioni)
 
@@ -33,6 +34,7 @@ di M-FLUSSI-01. M-FLUSSI-02 è pronto per la review di Codex, non DONE.
 | --- | --- | --- | --- |
 | 1 | `7d95a14` | CHANGES_REQUESTED | **R1-01** scelta dell'archivio non salvata persa al resolve successivo → scelta di sessione (`Preflight::chosen`) che prevale sulle impostazioni, anche per il Full. **R1-02** commit automatico fallito incompatibile con il client → `commit_automatically` chiude con `terminal()` come l'approvazione manuale, nessun nuovo tentativo; decoder: `not_approved` ammette i due rifiuti di destinazione e `commit_outcome_unknown` con `not_published`. **R1-03** rescan confrontato con la rilettura del disco → confronto con l'identità acquisita (`listing_identity`); il reducer conserva solo una scelta ancora in volo, una configurazione acquisita solo se Rust l'ha tenuta; «Aggiorna elenco» attende l'acquisizione in corso. **R1-04** Storico con riferimenti scaduti → elenco riletto a ogni ingresso, schema ritrovato per flusso, versione e fonte (`reconcileSchemas`), run attiva intatta. `git diff --check`: `tests/fixtures/.gitattributes` dichiara il padding dei record a larghezza fissa |
 | 2 | `4240634` | CHANGES_REQUESTED | R1-01, R1-02, R1-03 chiusi. **R2-01** (residuo di R1-04): durante una run attiva `reconcileSchemas` sostituiva già l'elenco e perdeva la chiave dello schema scelto; a run conclusa il riferimento scaduto restava. Ora durante la run lo stato non cambia, elenco compreso, e la lettura dell'elenco riparte alla fine della run o al rientro in Storico (`active` fra le dipendenze); regressione sull'intera sequenza attiva → elenco cambiato → conclusa → riconciliazione |
+| 3 | `3eef6cb` | **APPROVED** | R2-01 chiuso, nessun rilievo nuovo; Codex ha provato anche `useHistory` con hook e IPC simulati |
 
 ## Tracciabilità (una riga per criterio originale)
 
