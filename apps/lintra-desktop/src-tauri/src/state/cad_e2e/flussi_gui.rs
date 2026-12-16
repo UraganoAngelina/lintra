@@ -68,6 +68,11 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
         script.push(write(format!("cad-{trace}.dat"), &rows[trace]));
     }
     script.push(Dialog::Input(fixture("CAD", "A")));
+    let structural =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/structural");
+    for name in ["regionale.xlsx", "valid.txt", "invalid.txt"] {
+        script.push(Dialog::Input(structural.join(name)));
+    }
     script
 }
 
@@ -328,9 +333,20 @@ fn flussi_gui_cad_and_sioc_driven_by_the_real_react_app() {
             "risultati-sioc",
             "full-sioc",
             "full-cad",
-            "zztest"
+            "zztest",
+            "xlsx-preview",
+            "xlsx-invalid"
         ]
     );
+    // Optional evidence for comparing the actual GUI publication with the
+    // CLI in an isolated directory. The only copied file is the synthetic one.
+    if let Some(dir) = shots {
+        fs::copy(
+            account.join("schemas/ESEMPIO/2026-03.struttura.1/flow.json"),
+            dir.join("structural-flow.json"),
+        )
+        .unwrap();
+    }
     state.close();
     state.shutdown();
 }

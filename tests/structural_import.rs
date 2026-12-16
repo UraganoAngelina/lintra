@@ -1,0 +1,375 @@
+//! Independent expectations from the regional worksheets, before import.
+//! Neither workbook is published as a new profile.
+use lintra::{ImportError, StructuralWorkbook, structural_import_error};
+use std::{collections::BTreeMap, path::Path};
+
+#[test]
+fn sioc_preserves_ids_and_requires_explicit_type_at_f124() {
+    let book = StructuralWorkbook::read(Path::new(
+        "schemas/xlsx/SIOC_tracciato_regionale_20260420-definitivo_v05.xlsx",
+    ))
+    .unwrap();
+    let shape: Vec<_> = book
+        .traces()
+        .iter()
+        .map(|t| (t.id.as_str(), t.fields.len()))
+        .collect();
+    assert_eq!(
+        shape,
+        [("1", 18), ("2", 50), ("3", 36), ("4.1", 20), ("4.2", 11)]
+    );
+    assert_eq!(book.traces()[0].fields[9].id, "1.10");
+    assert!(matches!(
+        book.compile("SIOC", "2026-04-20", &[], &BTreeMap::new()),
+        Err(ImportError::Cell {
+            row: 124,
+            column: 6,
+            ..
+        })
+    ));
+    let raw = book
+        .compile(
+            "SIOC",
+            "2026-04-20",
+            &[
+                "2026-04-20.struttura.1".into(),
+                "2026-04-20.struttura.3".into(),
+            ],
+            &BTreeMap::from([(124, "N".into())]),
+        )
+        .unwrap();
+    assert_eq!(raw.schema_version, "2026-04-20.struttura.2");
+    assert_eq!(
+        raw.traces
+            .iter()
+            .map(|t| t.record_length)
+            .collect::<Vec<_>>(),
+        [206, 271, 135, 394, 67]
+    );
+    assert_eq!(raw.traces[0].record_key.fields, ["1.1", "1.17", "1.18"]);
+    assert!(raw.persistence_policy.is_none());
+}
+
+#[test]
+fn repeated_shifted_headers_and_integer_ids() {
+    let book = StructuralWorkbook::read(Path::new(
+        "schemas/xlsx/SDO_tracciato_regionale_20260309.xlsx",
+    ))
+    .unwrap();
+    assert_eq!(book.traces().len(), 2);
+    assert_eq!(book.traces()[0].fields.len(), 22);
+    assert_eq!(book.traces()[1].fields.len(), 21);
+    assert_eq!(book.traces()[1].fields[0].id, "23");
+    assert_eq!(book.traces()[0].fields[6].kind.as_deref(), Some("AN"));
+    assert!(!book.traces()[0].fields[4].required);
+    assert!(book.traces()[0].fields[0].required);
+}
+
+use rust_xlsxwriter::Workbook;
+use std::fs;
+
+// Layout and expected coordinates are hand-written. A three-byte key,
+// two digits and an eight-byte date make a 13-byte record.
+fn fixture(path: &Path, change: &str) {
+    let mut book = Workbook::new();
+    let sheet = book.add_worksheet();
+    sheet.set_name("Tracciati").unwrap();
+    sheet.write(0, 0, "1. TRACCIATO Primo").unwrap();
+    let header = [
+        "N",
+        "Chiave",
+        "Descrizione Campo",
+        "LUNGH.",
+        "POS. INIZ.",
+        "TIPO",
+        "OBB",
+    ];
+    for (i, h) in header.iter().enumerate() {
+        if change != "sheet" && !(change == "header" && i == 4) {
+            sheet.write(1, i as u16, *h).unwrap();
+        }
+    }
+    for (r, id, key, name, len, pos, kind, obb) in [
+        (2, "1", "X", "Codice", 3, 1, "AN", "OBB"),
+        (3, "2", "", "Numero", 2, 4, "N", "FAC"),
+        (4, "3", "", "Data", 8, 6, "D", "NBB"),
+    ] {
+        sheet.write(r, 0, id).unwrap();
+        if !key.is_empty() && change != "key" {
+            sheet.write(r, 1, key).unwrap();
+        }
+        sheet
+            .write(
+                r,
+                2,
+                if change == "duplicate" && r == 3 {
+                    "Codice"
+                } else {
+                    name
+                },
+            )
+            .unwrap();
+        if change == "length" && r == 3 {
+            sheet.write(r, 3, "due").unwrap();
+        } else {
+            sheet.write(r, 3, len).unwrap();
+        }
+        sheet
+            .write(
+                r,
+                4,
+                match (r, change) {
+                    (3, "overlap") => 3,
+                    (3, "gap") => 5,
+                    _ => pos,
+                },
+            )
+            .unwrap();
+        if change != "blank" || r != 3 {
+            sheet.write(r, 5, kind).unwrap();
+        }
+        sheet.write(r, 6, obb).unwrap();
+    }
+    book.save(path).unwrap();
+}
+
+#[test]
+fn rejects_bad_layout_at_the_source_cell() {
+    let root = tempfile::tempdir().unwrap();
+    for (change, y, x) in [
+        ("header", 2, 5),
+        ("sheet", 1, 1),
+        ("overlap", 4, 5),
+        ("gap", 4, 5),
+        ("duplicate", 4, 3),
+        ("length", 4, 4),
+        ("key", 1, 2),
+        ("corrupt", 1, 1),
+        ("xls", 1, 1),
+    ] {
+        let path = root.path().join(if change == "xls" {
+            "input.xls"
+        } else {
+            "input.xlsx"
+        });
+        if matches!(change, "corrupt" | "xls") {
+            fs::write(&path, b"broken").unwrap()
+        } else {
+            fixture(&path, change)
+        }
+        let error = StructuralWorkbook::read(&path).unwrap_err();
+        assert!(
+            matches!(&error,ImportError::Cell{row,column,..} if (*row,*column)==(y,x)),
+            "{change}: {error}"
+        );
+        // R4.6: the CLI reports the message the GUI shows and writes nothing.
+        let schemas = root.path().join(format!("schemas-{change}"));
+        let refs = root.path().join(format!("refs-{change}"));
+        fs::create_dir(&schemas).unwrap();
+        fs::create_dir(&refs).unwrap();
+        let cli = std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+            .args(["schema", "import-structure", "--flow", "PROVA", "--date"])
+            .args(["2026-03", "--field-type", "4=N", "--save", "--input"])
+            .arg(&path)
+            .arg("--schema-dir")
+            .arg(&schemas)
+            .arg("--reference-data-dir")
+            .arg(&refs)
+            .output()
+            .unwrap();
+        assert_eq!(cli.status.code(), Some(1), "{change}");
+        let stderr = String::from_utf8_lossy(&cli.stderr);
+        assert_eq!(
+            stderr.trim_end(),
+            format!("command failed: {}", structural_import_error(&error)),
+            "{change}"
+        );
+        assert!(!stderr.contains("panicked"), "{change}");
+        assert_eq!(fs::read_dir(&schemas).unwrap().count(), 0, "{change}");
+    }
+}
+
+#[test]
+fn choices_do_not_override_known_types_and_are_bound_to_the_source_row() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("struttura è.xlsx");
+    fixture(&path, "blank");
+    let book = StructuralWorkbook::read(&path).unwrap();
+    let compile = |choices| book.compile("PROVA", "2026-03", &[], &choices);
+    assert!(compile(BTreeMap::from([(4, "D".into())])).is_err());
+    assert!(compile(BTreeMap::from([(3, "AN".into()), (4, "N".into())])).is_err());
+    let raw = compile(BTreeMap::from([(4, "N".into())])).unwrap();
+    assert_eq!(raw.traces[0].record_length, 13);
+    assert_eq!(
+        raw.source["structural_xlsx"]["conditional_presence_unchecked"],
+        serde_json::json!([5])
+    );
+    assert!(
+        book.compile(
+            "../unsafe",
+            "2026-03",
+            &[],
+            &BTreeMap::from([(4, "N".into())])
+        )
+        .is_err()
+    );
+    assert!(
+        book.compile(
+            "PROVA",
+            "2026-02-29",
+            &[],
+            &BTreeMap::from([(4, "N".into())])
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes() {
+    let root = tempfile::tempdir().unwrap();
+    let schemas = root.path().join("schemas");
+    let refs = root.path().join("reference-data");
+    fs::create_dir(&schemas).unwrap();
+    fs::create_dir(&refs).unwrap();
+    let path = root.path().join("Esempio è.xlsx");
+    fixture(&path, "blank");
+    let run = |extra: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+            .args([
+                "schema",
+                "import-structure",
+                "--flow",
+                "ESEMPIO",
+                "--date",
+                "2026-03",
+                "--input",
+            ])
+            .arg(&path)
+            .arg("--schema-dir")
+            .arg(&schemas)
+            .arg("--reference-data-dir")
+            .arg(&refs)
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let result = run(&["--save"]);
+    assert_eq!(result.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("--field-type"));
+    let preview = run(&["--field-type", "4=N"]);
+    assert!(preview.status.success(), "{preview:?}");
+    let folder = schemas.join("ESEMPIO");
+    assert!(!folder.exists());
+    let book = StructuralWorkbook::read(&path).unwrap();
+    let plan = book
+        .prepare(
+            &schemas,
+            &refs,
+            "ESEMPIO",
+            "2026-03",
+            &BTreeMap::from([(4, "N".into())]),
+        )
+        .unwrap();
+    let expected = lintra::canonical_schema_bytes(plan.schema()).unwrap();
+    let saved = run(&["--field-type", "4=N", "--save"]);
+    assert!(saved.status.success(), "{saved:?}");
+    let first = folder.join("2026-03.struttura.1/flow.json");
+    let second = folder.join("2026-03.struttura.2/flow.json");
+    assert_eq!(fs::read(&first).unwrap(), expected);
+    assert!(plan.publish(true).is_err());
+    assert_eq!(
+        run(&["--field-type", "4=N", "--save"]).status.code(),
+        Some(1)
+    );
+    assert!(!second.exists());
+    assert!(
+        run(&["--field-type", "4=N", "--save", "--confirm-existing"])
+            .status
+            .success()
+    );
+    assert!(second.exists());
+    assert_eq!(fs::read(first).unwrap(), expected);
+}
+
+#[test]
+fn an_unwritable_destination_leaves_the_catalog_intact() {
+    let dir = tempfile::tempdir().unwrap();
+    let schemas = dir.path().join("schemas");
+    let references = dir.path().join("reference-data");
+    fs::create_dir(&schemas).unwrap();
+    fs::create_dir(&references).unwrap();
+    let book =
+        StructuralWorkbook::read(Path::new("tests/fixtures/structural/regionale.xlsx")).unwrap();
+    let choices = BTreeMap::from([(4, "N".into())]);
+    let prepare = || {
+        book.prepare(&schemas, &references, "ESEMPIO", "2026-03", &choices)
+            .unwrap()
+    };
+    prepare().publish(false).unwrap();
+    let first = schemas.join("ESEMPIO/2026-03.struttura.1/flow.json");
+    let bytes = fs::read(&first).unwrap();
+    let plan = prepare();
+    // Portable write failure even for administrators. An unrelated regular
+    // file occupies the required directory. The catalog ignores that file.
+    let occupied = schemas.join("ESEMPIO/2026-03.struttura.2");
+    fs::write(&occupied, b"keep").unwrap();
+    assert!(plan.publish(true).is_err());
+    assert_eq!(fs::read(&occupied).unwrap(), b"keep");
+    assert_eq!(fs::read(first).unwrap(), bytes);
+    assert_eq!(prepare().existing(), ["2026-03.struttura.1"]);
+}
+
+#[test]
+fn rejects_workbooks_over_64_mib_before_parsing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("large.xlsx");
+    fs::File::create(&path)
+        .unwrap()
+        .set_len(64 * 1024 * 1024 + 1)
+        .unwrap();
+    assert!(
+        StructuralWorkbook::read(&path)
+            .unwrap_err()
+            .to_string()
+            .contains("64 MiB")
+    );
+}
+
+#[test]
+fn sioc_matches_every_reviewed_structural_coordinate_type_and_key() {
+    // D-05 excludes persistence, cross-trace rules and curated semantics.
+    let baseline: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../schemas/sioc/2026-04-20.structural-minimal.2/flow_schema.json"
+    ))
+    .unwrap();
+    let book = StructuralWorkbook::read(Path::new(
+        "schemas/xlsx/SIOC_tracciato_regionale_20260420-definitivo_v05.xlsx",
+    ))
+    .unwrap();
+    let imported = book
+        .compile(
+            "SIOC",
+            "2026-04-20",
+            &[],
+            &BTreeMap::from([(124, "N".into())]),
+        )
+        .unwrap();
+    let actual = serde_json::to_value(imported).unwrap();
+    let old = baseline["traces"].as_array().unwrap();
+    let new = actual["traces"].as_array().unwrap();
+    assert_eq!(old.len(), new.len());
+    for (a, b) in old.iter().zip(new) {
+        for k in ["id", "record_length", "record_key"] {
+            assert_eq!(a[k], b[k])
+        }
+        let left = a["fields"].as_array().unwrap();
+        let right = b["fields"].as_array().unwrap();
+        assert_eq!(left.len(), right.len());
+        for (x, y) in left.iter().zip(right) {
+            assert_eq!(x["id"], y["id"]);
+            for k in ["type", "length", "start"] {
+                assert_eq!(x["physical"][k], y["physical"][k], "{} {k}", x["id"])
+            }
+        }
+    }
+}

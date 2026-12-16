@@ -241,3 +241,22 @@ test("Storico reads the list again when its historical run ends (Codex R2-01)", 
   assert.match(source, /if \(!serviceReady \|\| !entered \|\| active\) return;/);
   assert.match(source, /\}, \[serviceReady, entered, active\]\);/);
 });
+
+test("structural preview accepts only the current reference and versioned summaries, never a native path", async () => {
+  const { xlsx } = await import("../src/ipc.ts");
+  const input = { schemaVersion: 1, import_ref: "one" };
+  const trace = { schemaVersion: 1, id: "1", fields: "3", bytes: "13", keys: ["1"], missing: [{ schemaVersion: 1, row: "4", name: "Numero" }] };
+  const preview = { ...input, phase: "preview", sheet: "Tracciati", cached: "0", traces: [trace] };
+  mock(preview);
+  assert.deepEqual((await xlsx("xlsx_state", input)).traces[0].missing, [{ row: "4", name: "Numero" }]);
+  // IPC v1 CONTRACT § grammar, lines 74–75. An integer 2 is well
+  // formed but unsupported, unlike the missing nested version below.
+  mock({ ...preview, traces: [{ ...trace, schemaVersion: 2 }] });
+  await rejects(xlsx("xlsx_state", input), "IPC_UNSUPPORTED_VERSION");
+  for (const bad of [{ ...preview, import_ref: "old" }, { ...preview, path: "not-an-ipc-field" },
+    { ...preview, traces: [{ ...trace, bytes: 13 }] },
+    { ...preview, traces: [{ ...trace, missing: [{ row: "4", name: "Numero" }] }] }]) {
+    mock(bad);
+    await rejects(xlsx("xlsx_state", input));
+  }
+});

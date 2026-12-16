@@ -4,6 +4,7 @@ use lintra::*;
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 
+mod structural;
 const PAGE_SIZE: usize = 64;
 
 /// The embedded SYNTHETIC/v1 development source (tests only).
@@ -1842,6 +1843,7 @@ pub(crate) struct Configuration {
     listing: Vec<ListingEntry>,
     // Rebuilds the catalog on refresh (D-11); `None` keeps the one given.
     loader: Option<Loader>,
+    pub(crate) import: structural::Import,
     // Per-user application configuration directory (Tauri), where the
     // operator may place `resource-budget.json`; `None` means no budget.
     budget_directory: Option<PathBuf>,
@@ -2546,7 +2548,7 @@ impl Configuration {
             let (schemas, references) = a.bundle();
             (schemas.to_owned(), references.to_owned())
         });
-        let loader: Loader = Arc::new(move || {
+        let roots: structural::Roots = Arc::new(move || {
             let executable = std::env::current_exe()?;
             let selection = lintra::resolve_bundle_source(
                 &BundleDirectories::default(),
@@ -2556,11 +2558,17 @@ impl Configuration {
             let external = selection
                 .external_roots()
                 .or(fallback.as_ref().map(|(s, r)| (s.as_path(), r.as_path())));
-            AnalysisBundle::merge(external, None)
+            Ok(external.map(|(s, r)| (s.to_owned(), r.to_owned())))
+        });
+        let source = roots.clone();
+        let loader: Loader = Arc::new(move || {
+            let pair = source()?;
+            AnalysisBundle::merge(pair.as_ref().map(|(s, r)| (s.as_path(), r.as_path())), None)
         });
         let bundle = loader().map_err(|_| ErrorCode::TechnicalFailure)?;
         let mut configuration = Self::new(bundle)?;
         configuration.loader = Some(loader);
+        configuration.import.roots = Some(roots);
         Ok(configuration)
     }
 
@@ -2580,6 +2588,7 @@ impl Configuration {
             bundle: Arc::new(bundle),
             catalog_generation: 0,
             loader: None,
+            import: Default::default(),
             budget_directory: None,
             instance,
             generation: 0,
@@ -2770,11 +2779,16 @@ impl Configuration {
     }
 
     fn selection_dto(&self, selected: &SelectedConfiguration) -> Value {
-        json!({"schemaVersion":1,"configuration_ref":selected.reference,
+        let mut dto = json!({"schemaVersion":1,"configuration_ref":selected.reference,
             "flow_id":selected.raw.flow_id,"schema_version":selected.raw.schema_version,
             "schema_hash":selected.schema_hash.to_string(),"encoding":"utf8",
             "trace_count":selected.schema.traces().len().to_string(),
-            "parameter_count":selected.schema.parameters().len().to_string(),"provenance":Self::provenance(selected.source.audit())})
+            "parameter_count":selected.schema.parameters().len().to_string(),"provenance":Self::provenance(selected.source.audit())});
+        // Read a capability declaration, never infer it from a flow name.
+        if selected.raw.source.contains_key("structural_xlsx") {
+            dto["structural_only"] = json!(true);
+        }
+        dto
     }
 
     fn descriptors(&self, configuration_ref: &str, offset: usize) -> Result<Value, ErrorCode> {

@@ -43,6 +43,14 @@ impl WindowNative<'_> {
     }
 }
 impl state::Native for WindowNative<'_> {
+    fn choose_workbook(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
+        self.live(native_picker::pick(
+            self.window,
+            "Scegli la specifica del tracciato (.xlsx)",
+            false,
+            None,
+        )?)
+    }
     fn choose_input(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
         self.live(native_picker::choose(self.window)?)
     }

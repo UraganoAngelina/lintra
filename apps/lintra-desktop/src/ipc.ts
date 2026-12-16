@@ -18,6 +18,11 @@ type RequestPayloads = {
   client_ready: { schemaVersion: 1 };
   catalog_page: { schemaVersion: 1; offset: string };
   catalog_refresh: { schemaVersion: 1 };
+  xlsx_choose: { schemaVersion: 1 };
+  xlsx_state: { schemaVersion: 1; import_ref: string };
+  xlsx_cancel: { schemaVersion: 1; import_ref: string };
+  xlsx_prepare: { schemaVersion: 1; import_ref: string; flow: string; date: string; types: { schemaVersion: 1; row: string; kind: string }[] };
+  xlsx_save: { schemaVersion: 1; import_ref: string; confirm_existing: boolean };
   configuration_select: { schemaVersion: 1; schema_ref: string; encoding: "utf8" };
   configuration_page: { schemaVersion: 1; configuration_ref: string; offset: string };
   plan_create: { schemaVersion: 1; configuration_ref: string; mode: "local_only" | "full"; trace_ref: string | null };
@@ -196,7 +201,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import", "analysis_history_start", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "xlsx_choose", "xlsx_state", "xlsx_cancel", "xlsx_prepare", "xlsx_save", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import", "analysis_history_start", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -263,6 +268,7 @@ export type SchemaDescriptor = { schemaVersion: 1; schema_ref: string; flow_id: 
 export type CatalogPage = { schemaVersion: 1; offset: string; entries: SchemaDescriptor[]; next_offset: string | null; catalog_ref: string };
 export type CatalogRefresh = { schemaVersion: 1; catalog_ref: string; selection_kept: boolean };
 export type ConfigurationSelection = {
+  structural_only?: true;
   schemaVersion: 1; configuration_ref: string; flow_id: string; schema_version: string;
   schema_hash: string; encoding: "utf8"; trace_count: string; parameter_count: string; provenance: BundleProvenance;
 };
@@ -334,12 +340,13 @@ export async function configurationSelect(schemaRef: string, encoding: "utf8"): 
   opaque(schemaRef);
   if (encoding !== "utf8") invalid();
   const dto = await exchange("configuration_select", { schemaVersion: 1, schema_ref: schemaRef, encoding });
-  exact(dto, ["schemaVersion", "configuration_ref", "flow_id", "schema_version", "schema_hash", "encoding", "trace_count", "parameter_count", "provenance"]);
+  const structural = dto.structural_only === true;
+  exact(dto, ["schemaVersion", "configuration_ref", "flow_id", "schema_version", "schema_hash", "encoding", "trace_count", "parameter_count", "provenance", ...(structural ? ["structural_only"] : [])]);
   const hash = text(dto.schema_hash);
   if (!/^[0-9a-f]{64}$/.test(hash) || dto.encoding !== "utf8") invalid();
   return { schemaVersion: 1, configuration_ref: opaque(dto.configuration_ref), flow_id: text(dto.flow_id),
     schema_version: text(dto.schema_version), schema_hash: hash, encoding: "utf8", trace_count: unsigned(dto.trace_count),
-    parameter_count: unsigned(dto.parameter_count), provenance: provenance(dto.provenance) };
+    parameter_count: unsigned(dto.parameter_count), provenance: provenance(dto.provenance), ...(structural ? { structural_only: true as const } : {}) };
 }
 
 export async function configurationPage(configurationRef: string, offset = "0"): Promise<ConfigurationPage> {
@@ -1863,4 +1870,57 @@ export async function historyReadRecord(line: Line, traceId: string): Promise<Hi
       if (dto.field_id !== null || dto.occurrence !== null || generation !== null) invalid();
       return { ...none, disposition, reason: oneOf(dto.reason, RECORD_REJECTIONS), generation: null };
   }
+}
+
+type XlsxTrace = { id: string; fields: string; bytes: string; keys: string[]; missing: { row: string; name: string }[] };
+export type XlsxState =
+  | { phase: "cancelled" }
+  | { phase: "working" | "saved"; token: string }
+  | { phase: "failed"; token: string; message: string }
+  | { phase: "preview"; token: string; sheet: string; cached: string; traces: XlsxTrace[] }
+  | { phase: "ready"; token: string; flow: string; version: string; existing: string[] };
+
+/** No native path crosses the bridge. Only the current phase's reference
+ * can authorize a transition; save cannot carry a modified schema. */
+export async function xlsx<K extends "xlsx_choose" | "xlsx_state" | "xlsx_cancel" | "xlsx_prepare" | "xlsx_save">(operation: K, input: RequestPayloads[K]): Promise<XlsxState> {
+  const dto = await exchange(operation, input);
+  const phase = dto.phase;
+  if (phase === "cancelled") {
+    exact(dto, ["schemaVersion", "phase"]);
+    if (operation !== "xlsx_choose" && operation !== "xlsx_cancel") invalid();
+    return { phase };
+  }
+  const token = opaque(dto.import_ref);
+  const base = ["schemaVersion", "phase", "import_ref"];
+  if (operation === "xlsx_cancel" || (operation !== "xlsx_state" && phase !== "working")) invalid();
+  if (operation === "xlsx_state" && "import_ref" in input && input.import_ref !== token) invalid();
+  if (phase === "working" || phase === "saved") {
+    exact(dto, base);
+    return { phase, token };
+  }
+  if (phase === "failed") {
+    exact(dto, [...base, "message"]);
+    return { phase, token, message: text(dto.message) };
+  }
+  if (phase === "ready") {
+    exact(dto, [...base, "flow", "version", "existing"]);
+    if (!Array.isArray(dto.existing)) invalid();
+    return { phase, token, flow: text(dto.flow), version: text(dto.version), existing: dto.existing.map(text) };
+  }
+  if (phase !== "preview") invalid();
+  exact(dto, [...base, "sheet", "cached", "traces"]);
+  if (!Array.isArray(dto.traces) || !dto.traces.length) invalid();
+  return { phase, token, sheet: text(dto.sheet), cached: unsigned(dto.cached), traces: dto.traces.map(item => {
+    const trace = object(item);
+    version(trace);
+    exact(trace, ["schemaVersion", "id", "fields", "bytes", "keys", "missing"]);
+    if (!Array.isArray(trace.keys) || !trace.keys.length || !Array.isArray(trace.missing)) invalid();
+    return { id: text(trace.id), fields: unsigned(trace.fields), bytes: unsigned(trace.bytes), keys: trace.keys.map(text),
+      missing: trace.missing.map(value => {
+        const field = object(value);
+        version(field);
+        exact(field, ["schemaVersion", "row", "name"]);
+        return { row: unsigned(field.row), name: text(field.name) };
+      }) };
+  }) };
 }

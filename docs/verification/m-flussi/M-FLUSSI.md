@@ -16,6 +16,16 @@ review Codex round 3 APPROVED su `3eef6cb` per M-FLUSSI-02, integrate il
 16/12/2026 con il fast-forward di `integration` a `3eef6cb`, autorizzato
 dall'autore, senza push. Blocco attivo: M-FLUSSI-04.
 
+M-FLUSSI-04: il 16/12/2026, per una finestra autorizzata dall'autore, Codex
+ha scritto la prima implementazione (importer strutturale, CLI, IPC, GUI,
+test e prove su SIOC e CAD) senza committarla. Claude l'ha riportata sul
+branch `work/M-FLUSSI-04` senza modifiche, l'ha rivista e ha aggiunto le
+prove R4.3 (GUI = libreria = CLI) e R4.6 (stesso errore della CLI, nessuno
+schema scritto). La review resta di Codex, come da protocollo. LANE-3
+(D-01): l'autore ha approvato il 16/12/2026 il diff dell'importer
+(`src/schema/importer/{structural,publication}.rs`, `importer.rs`) per la
+review di Codex.
+
 ## Scelte tecniche dello sviluppatore (reversibili, dentro le decisioni)
 
 | # | Scelta | Motivo |
@@ -26,6 +36,9 @@ dall'autore, senza push. Blocco attivo: M-FLUSSI-04.
 | S-05 | **File dell'approvazione automatica** (D-15). Il commit automatico pubblica report, riepilogo e audit in una cartella nuova di `storico/approvazioni/<ID di invio>` dell'account, con le verifiche di `prepare`; una destinazione non locale rifiuta il commit. | Il core apre la transazione solo dopo la pubblicazione dei quattro file; D-15 esclude dialoghi. La cartella dati dell'account è locale e privata. |
 | S-06 | **ID di invio generato** per il Full dall'Analisi: `analisi-<flusso>-<AAAAMMGG-hhmmss>-<8 hex>`. | Un ID nuovo per run non collide con una presentazione approvata; l'operatore non deve inventarlo. |
 | S-07 | **Rilettura senza cambiamenti** (D-11): se le fonti non cambiano, l'elenco tiene i riferimenti e la selezione in corso resta. | Trovato dalla prova GUI: entrare in Analisi rendeva scaduta una scelta appena fatta. |
+| S-08 | **Import strutturale sempre come nuova versione** (D-19). Nessun file viene sostituito: «il file sostituito resta conservato» vale perché non se ne sostituisce nessuno. | La versione `<data>.struttura.<n>` è sempre libera; la conferma resta obbligatoria se il flusso esiste. |
+| S-09 | **Catalogo con manifest**: l'import è rifiutato con un messaggio esplicito, senza modificare il manifest né scegliere un'altra cartella. | Un manifest vincola i file acquisibili; D-14 esclude ripieghi. |
+| S-10 | **Limiti dichiarati nello schema**: `source.structural_xlsx` registra SHA-256 del workbook, foglio, tipi scelti dall'operatore, coordinate lette dal valore salvato di una formula e righe NBB non verificate; alla selezione la GUI mostra «Solo struttura XLSX» (`structural_only`). | D-18 «tutto il resto è dichiarato non verificato», anche dopo il riavvio. |
 | S-04 | **Dati di riferimento CAD incorporati** (`icd9-membership.json`, 1,2 KB; `prestations-membership.json`, 0,5 KB), con gli SHA dichiarati dal profilo. | Sono ricavati dal tracciato regionale e già distribuiti con il bundle della 0.2.0. |
 
 ## Review di M-FLUSSI-02
@@ -65,10 +78,17 @@ il suo SHA-256 sul commit indicato.
 | R2.7 | 05 | Diff da `843e7f7`: RIVERIFICA MANUALE WIN 11 CONSIGLIATA, se tocca packaging, dialoghi o percorsi | da fare | |
 | R3.1–R3.10 | 05 | Export (D-04) | da fare | |
 | R3.11 | 05 | Nota sul limite di righe XLSX `[P2]` | da fare | |
-| R4.1–R4.8 | 04 | Import xlsx strutturale da GUI e CLI (D-05, D-13, D-14) | da fare | |
-| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04, 05 da fare | |
-| R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | da fare | |
-| T1–T5 | 05 (T5 anche 02 e 04) | Gate di qualità, nessun panic, CI Windows, conteggio dei test, guida utente | da fare | |
+| R4.1 | 04 | «Importa XLSX» in Analisi: anteprima di foglio, tracciati, campi, byte e chiavi, tipi mancanti scelti dall'operatore, «Verifica schema», «Salva schema». `flussi_gui` (React reale, `evidence/mf04/xlsx-preview.png`, `xlsx-invalid.png`); E2E IPC `structural_xlsx_publishes_only_after_confirmation_and_validates`. Salvato in `schemas/<flusso>/<data>.struttura.<n>/flow.json` della cartella esterna (D-14) | PASS (locale, Chromium) | vedi handoff |
+| R4.2 | 04 | Una sola libreria: `StructuralWorkbook::read`, `prepare`, `StructuralPlan::publish`, `structural_import_error` (`src/schema/importer/{structural,publication}.rs`). GUI: `apps/lintra-desktop/src-tauri/src/configuration/structural.rs:79`, `:136`, `:157`; CLI: `src/cli/tooling.rs:170`, `:204`, `:228`. Nessun parsing nel renderer | PASS | |
+| R4.3 | 04 | Nessuna normalizzazione. CLI = libreria (`tests/structural_import.rs::cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes`); GUI = stessa libreria (asserzione R4.3 nell'E2E IPC); confronto diretto del `flow.json` salvato dalla GUI con quello della CLI (`evidence/mf04/r43-parity.out`) | PASS (locale) | |
+| R4.4 | 04 | SIOC: l'import del workbook v05 riproduce id, lunghezza del record, chiave, tipo, inizio e lunghezza di tutti i 135 campi del profilo versionato `schemas/sioc/2026-04-20.structural-minimal.2` (`sioc_matches_every_reviewed_structural_coordinate_type_and_key`). Il profilo operativo incorporato è un sottoinsieme con intervalli EXCLUDED, quindi non è il riferimento delle coordinate. CAD: **N.A.** (decisione dell'autore del 16/12): nel repository c'è solo il PDF `schemas/xlsx/2025-05-14_FLUSSO_ADI.pdf`; prova separata delle 83 coordinate PDF contro il profilo CAD in `evidence/mf04/cad-check.out` (`cad_check.py`), tutte uguali | PASS (SIOC), N.A. (CAD) | |
+| R4.5 | 04 | Dopo il salvataggio il renderer chiede `catalog_refresh` (D-11); il flusso compare senza riavvio, si valida un TXT conforme (`completed_valid`) e uno con il 29/02/2023 (`completed_invalid`); in Full una chiave ripetuta è `completed_invalid`; riavvio: 2 versioni; altro account: nessuna (E2E IPC e `flussi_gui`) | PASS (locale) | |
+| R4.6 | 04 | `rejects_bad_layout_at_the_source_cell`: intestazione mancante, foglio senza tracciati, posizioni sovrapposte, buco, lunghezza non numerica, nome duplicato, chiave assente, file corrotto, `.xls`. Per ognuno: foglio, riga e colonna attese scritte a mano, CLI con exit 1 e lo stesso messaggio della GUI (`structural_import_error`), nessun file nella cartella degli schemi, nessun panic. Oltre 64 MiB: `rejects_workbooks_over_64_mib_before_parsing` | PASS | |
+| R4.7 | 04 | D-19: l'import non sostituisce mai, aggiunge `<data>.struttura.<n>` col primo `n` libero. Flusso già presente: `xlsx_save` senza conferma → `IPC_INVALID_STATE`, file precedente identico byte per byte; con conferma → nuova versione, precedente invariato (E2E IPC); CLI senza `--confirm-existing` → exit 1 (test CLI); annullamento → riferimento scaduto, nulla scritto | PASS | |
+| R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | |
+| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 da fare | |
+| R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | PASS (locale) | |
+| T1–T5 | 05 (T5 anche 02 e 04) | Gate di qualità, nessun panic, CI Windows, conteggio dei test, guida utente. 04: README «Importare una specifica XLSX» (T5 parziale) | da fare | |
 | D-07/D-08/D-15 | 02 | E2E: SIOC gennaio vuoto (baseline iniziale), gennaio e febbraio committati da soli, marzo parziale non scritto, aprile con violazioni non scritto; CAD primo trimestre 501 committato, 502 solo rivalutazione (Unknown) non scritto; LocalOnly mai scritto; `validation_start` rifiuta Full storico. Il bootstrap SIOC resta solo il gennaio vuoto del core (nessun bootstrap a metà anno: l'import continua dall'ultimo periodo, marzo dopo l'import = revisione 4 senza `initial_baseline`) | PASS (locale) | |
 | D-09 | 02 | E2E: senza chiave `key_missing`; archivio mancante `archive_missing` (nessuna creazione implicita); «Crea l'archivio del flusso» una volta sola (`archive_exists`); stessa risoluzione in Analisi e Storico; chiave ricordata e ricaricata dopo il riavvio senza byte della chiave nel file | PASS (locale) | |
 | D-10/D-16 | 02 | E2E: archivio SIOC importato come CAD → `archive_other_flow`, nessuno staging rimasto; annullato → nulla scritto; confermato → riepilogo (organizzazione, revisioni, record) e attivo senza riavvio; reimport → precedente conservato `storico-sioc-sostituito-<data>` byte per byte | PASS (locale) | |

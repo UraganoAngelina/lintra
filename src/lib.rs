@@ -345,8 +345,9 @@ pub use domain::{
 pub use engine::flow_execution::preflight_flow_inputs;
 
 pub use schema::importer::{
-    CoordinateFormulaPolicy, ImportError, SchemaImporter, XlsxColumn, XlsxColumns, XlsxFieldRow,
-    XlsxImportProfile, XlsxSchemaImporter, XlsxTraceBlock,
+    CoordinateFormulaPolicy, ImportError, SchemaImporter, StructuralField, StructuralPlan,
+    StructuralTrace, StructuralWorkbook, XlsxColumn, XlsxColumns, XlsxFieldRow, XlsxImportProfile,
+    XlsxSchemaImporter, XlsxTraceBlock, structural_import_error,
 };
 
 pub use schema::authoring::{

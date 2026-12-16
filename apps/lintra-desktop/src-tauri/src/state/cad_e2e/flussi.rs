@@ -863,3 +863,143 @@ fn an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_f
     }
     app.close();
 }
+
+/// R4: exercise the native IPC boundary with the real compiler, publisher,
+/// catalog and validator. Only the user's file choices are scripted.
+#[test]
+fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let open = |local| App::embedded(&files, &transcript, production_state(&files, local), "CAD");
+    let mut app = open("local");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/structural");
+    let ready = |app: &mut App, op: &str, payload: Value| {
+        let start = app.ok(op, payload);
+        assert_eq!(start["phase"], "working");
+        app.until(
+            "xlsx_state",
+            json!({"schemaVersion":1,"import_ref":start["import_ref"]}),
+            |p| p["phase"] != "working",
+        )
+    };
+    let prepare = |app: &mut App| {
+        app.operator
+            .expect([Dialog::Input(fixtures.join("regionale.xlsx"))]);
+        let preview = ready(app, "xlsx_choose", json!({"schemaVersion":1}));
+        assert_eq!(preview["phase"], "preview", "{preview}");
+        assert_eq!(preview["traces"][0]["missing"][0]["row"], "4");
+        let bad = json!({"schemaVersion":1,"import_ref":preview["import_ref"],"flow":"ESEMPIO","date":"2026-03",
+            "types":[{"schemaVersion":2,"row":"4","kind":"N"}]});
+        assert_eq!(app.error("xlsx_prepare", bad), "IPC_UNSUPPORTED_VERSION");
+        let plan = ready(
+            app,
+            "xlsx_prepare",
+            json!({"schemaVersion":1,"import_ref":preview["import_ref"],
+         "flow":"ESEMPIO","date":"2026-03","types":[{"schemaVersion":1,"row":"4","kind":"N"}]}),
+        );
+        assert_eq!(plan["phase"], "ready", "{plan}");
+        plan
+    };
+    let catalog = |app: &mut App| {
+        app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}))["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["flow_id"] == "ESEMPIO")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let plan = prepare(&mut app);
+    let cancel = json!({"schemaVersion":1,"import_ref":plan["import_ref"]});
+    app.ok("xlsx_cancel", cancel.clone());
+    assert_eq!(app.error("xlsx_state", cancel), "IPC_STALE_CONTEXT");
+    let plan = prepare(&mut app);
+    assert_eq!(plan["version"], "2026-03.struttura.1");
+    assert_eq!(
+        ready(
+            &mut app,
+            "xlsx_save",
+            json!({"schemaVersion":1,"import_ref":plan["import_ref"],"confirm_existing":false})
+        )["phase"],
+        "saved"
+    );
+    app.ok("catalog_refresh", json!({"schemaVersion":1}));
+    let listed = catalog(&mut app);
+    assert_eq!(listed.len(), 1);
+    app.schema_ref = listed[0]["schema_ref"].as_str().unwrap().to_owned();
+    for (input, status) in [
+        ("valid.txt", "completed_valid"),
+        ("invalid.txt", "completed_invalid"),
+    ] {
+        let (configuration, traces, _) = app.analysis_select();
+        let plan=app.ok("plan_create",json!({"schemaVersion":1,"configuration_ref":configuration,"mode":"local_only","trace_ref":traces["1"]}));
+        app.operator.expect([Dialog::Input(fixtures.join(input))]);
+        let chosen = app.ok(
+            "plan_input_choose",
+            json!({"schemaVersion":1,"plan_ref":plan["plan_ref"],"trace_ref":traces["1"]}),
+        );
+        app.ok(
+            "plan_prepare",
+            json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"]}),
+        );
+        app.ok(
+            "validation_start",
+            json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"],"mode":"local_only"}),
+        );
+        assert_eq!(app.acknowledge()["outcome"]["status"], status);
+    }
+    // In Full the repeated composite key is a violation even when
+    // each individual field is well formed.
+    let (configuration, traces, _) = app.analysis_select();
+    let plan = app.ok(
+        "plan_create",
+        json!({"schemaVersion":1,"configuration_ref":configuration,"mode":"full","trace_ref":null}),
+    );
+    app.operator
+        .expect([Dialog::Input(fixtures.join("duplicate.txt"))]);
+    let chosen = app.ok(
+        "plan_input_choose",
+        json!({"schemaVersion":1,"plan_ref":plan["plan_ref"],"trace_ref":traces["1"]}),
+    );
+    app.ok(
+        "plan_prepare",
+        json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"]}),
+    );
+    app.ok(
+        "validation_start",
+        json!({"schemaVersion":1,"plan_ref":chosen["plan_ref"],"mode":"full"}),
+    );
+    assert_eq!(app.acknowledge()["outcome"]["status"], "completed_invalid");
+    let prior = files
+        .dir
+        .path()
+        .join("local/Lintra/schemas/ESEMPIO/2026-03.struttura.1/flow.json");
+    let bytes = fs::read(&prior).unwrap();
+    // R4.3, no normalization: the GUI file equals the bytes the CLI writes,
+    // which tests/structural_import.rs binds to this same library plan.
+    let cli = tempfile::tempdir().unwrap();
+    let (schemas, references) = (cli.path().join("s"), cli.path().join("r"));
+    fs::create_dir(&schemas).unwrap();
+    fs::create_dir(&references).unwrap();
+    let book = lintra::StructuralWorkbook::read(&fixtures.join("regionale.xlsx")).unwrap();
+    let choices = std::collections::BTreeMap::from([(4, "N".to_owned())]);
+    let plan = book
+        .prepare(&schemas, &references, "ESEMPIO", "2026-03", &choices)
+        .unwrap();
+    assert_eq!(
+        lintra::canonical_schema_bytes(plan.schema()).unwrap(),
+        bytes
+    );
+    let second = prepare(&mut app);
+    assert_eq!(second["existing"], json!(["2026-03.struttura.1"]));
+    let mut save =
+        json!({"schemaVersion":1,"import_ref":second["import_ref"],"confirm_existing":false});
+    assert_eq!(app.error("xlsx_save", save.clone()), "IPC_INVALID_STATE");
+    assert_eq!(fs::read(&prior).unwrap(), bytes);
+    save["confirm_existing"] = json!(true);
+    assert_eq!(ready(&mut app, "xlsx_save", save)["phase"], "saved");
+    assert_eq!(fs::read(&prior).unwrap(), bytes);
+    drop(app);
+    assert_eq!(catalog(&mut open("local")).len(), 2);
+    assert!(catalog(&mut open("other")).is_empty());
+}

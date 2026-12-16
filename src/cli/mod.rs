@@ -38,6 +38,7 @@ pub fn run() -> u8 {
         args::CliCommand::ReferenceList(args) => {
             tooling::reference_list(args, &mut std::io::stdout().lock()).map(|()| 0)
         }
+        args::CliCommand::StructuralImport(args) => tooling::structural_import(args).map(|()| 0),
         args::CliCommand::SchemaImport(args) => {
             tooling::schema_import(args, &mut std::io::stderr().lock()).map(|()| 0)
         }

@@ -34,6 +34,7 @@ pub enum CliCommand {
     SchemaList(PathBuf),
     ReferenceList(ReferenceListArgs),
     SchemaImport(ImportArgs),
+    StructuralImport(StructuralArgs),
 }
 /// Creating an archive is a separate command, never a fallback from opening.
 pub struct ArchiveArgs {
@@ -54,6 +55,16 @@ pub struct ReferenceListArgs {
     pub schema_root: PathBuf,
     pub reference_root: PathBuf,
     pub key: SchemaKey,
+}
+pub struct StructuralArgs {
+    pub input: PathBuf,
+    pub schemas: PathBuf,
+    pub references: PathBuf,
+    pub flow: String,
+    pub date: String,
+    pub choices: Vec<String>,
+    pub save: bool,
+    pub confirm: bool,
 }
 pub struct ImportArgs {
     pub input: PathBuf,
@@ -166,6 +177,18 @@ pub fn command() -> Command {
                     Command::new("list")
                         .about("Elenca schemi acquisibili, senza certificarli")
                         .arg(path("schema-dir").required(true)),
+                )
+                .subcommand(
+                    Command::new("import-structure")
+                        .about("Anteprima XLSX regionale. Con --save pubblica una nuova versione strutturale")
+                        .arg(path("input").required(true))
+                        .arg(path("schema-dir").required(true))
+                        .arg(path("reference-data-dir").required(true))
+                        .arg(text("flow"))
+                        .arg(text("date").help("Data normativa AAAA-MM oppure AAAA-MM-GG"))
+                        .arg(Arg::new("field-type").long("field-type").value_name("RIGA=AN|N|D").action(clap::ArgAction::Append))
+                        .arg(Arg::new("save").long("save").action(clap::ArgAction::SetTrue))
+                        .arg(Arg::new("confirm-existing").long("confirm-existing").requires("save").action(clap::ArgAction::SetTrue)),
                 )
                 .subcommand(
                     Command::new("import")
@@ -292,6 +315,23 @@ where
         let (operation, lint) = args.subcommand().expect("clap requires schema subcommand");
         if operation == "list" {
             return Ok(CliCommand::SchemaList(required(lint, "schema-dir")));
+        }
+        if operation == "import-structure" {
+            return Ok(CliCommand::StructuralImport(StructuralArgs {
+                input: required(lint, "input"),
+                schemas: required(lint, "schema-dir"),
+                references: required(lint, "reference-data-dir"),
+                flow: required(lint, "flow"),
+                date: required(lint, "date"),
+                choices: lint
+                    .get_many::<String>("field-type")
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+                save: lint.get_flag("save"),
+                confirm: lint.get_flag("confirm-existing"),
+            }));
         }
         if operation == "import" {
             return Ok(CliCommand::SchemaImport(ImportArgs {

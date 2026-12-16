@@ -203,6 +203,22 @@ try {
   await post("/zztest/remove");
   await press("Aggiorna elenco");
   await until(() => !flowOptions().includes("ZZTEST"), "ZZTEST gone");
+  // R4: no default for the missing type. The workbook alone cannot save.
+  await press("Importa XLSX");
+  await type("xlsx-flow", "ESEMPIO");
+  await type("xlsx-date", "2026-03");
+  check(findButton("Verifica schema")?.disabled === true, "missing type must be supplied");
+  await choose("xlsx-type-4", "N");
+  await shot("xlsx-preview");
+  await press("Verifica schema");
+  await until(() => text().includes("2026-03.struttura.1"), "compiled preview");
+  await press("Salva schema");
+  await until(() => flowOptions().includes("ESEMPIO"), "import refreshed the catalog");
+  outcomes["ESEMPIO valid"] = await localOnly("ESEMPIO", "1");
+  check(text().includes("Non sono state rilevate violazioni") || outcomes["ESEMPIO valid"] === "Nessuna violazione nei controlli eseguiti", "valid structural TXT");
+  outcomes["ESEMPIO invalid"] = await localOnly("ESEMPIO", "1");
+  check(outcomes["ESEMPIO invalid"] === "Violazioni rilevate", "non-leap February 29 rejected");
+  await shot("xlsx-invalid");
   await post("/done", { ok: true, sent: sent.length, outcomes });
 } catch (error) {
   log(String(error));

@@ -1,0 +1,7 @@
+$ lintra schema import-structure --input tests/fixtures/structural/regionale.xlsx --flow ESEMPIO --date 2026-03 --field-type 4=N --save --schema-dir <tmp>/s --reference-data-dir <tmp>/r
+{"cached_coordinates":0,"conditional_presence_checked":false,"existing":[],"flow":"ESEMPIO","saved":true,"scope":"structural","traces":[{"bytes":13,"fields":3,"id":"1","key":["1"]}],"version":"2026-03.struttura.1"}
+exit=0
+sha256 GUI (flussi_gui, structural-flow.json) e CLI:
+b539978673904b94a416051d7adb0d15a91fbfabe0cdf3d5a35e59d1f8aad291  structural-flow.json
+b539978673904b94a416051d7adb0d15a91fbfabe0cdf3d5a35e59d1f8aad291  <tmp>/s/ESEMPIO/2026-03.struttura.1/flow.json
+cmp: identici byte per byte

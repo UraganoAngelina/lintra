@@ -182,3 +182,31 @@ confine Tauri/Rust/TS resta da integrare e provare nei gate applicabili.
 Il receipt71vettori su0f65539 fotografa la proposta precedente, non qualifica
 il nome ratificato `schemaVersion` o i DTO/categorie aggiornati. Il nuovo
 receipt `T-MIG-P2-02-ratified-checks.json` identifica gli input attuali.
+
+## Import strutturale XLSX (M-FLUSSI-04)
+
+Si applicano envelope, versione 1 su ogni DTO, dimensione e profondità
+ordinarie. Dopo app_info il dispatcher mantiene per finestra una sola
+operazione. Le righe e i conteggi sono stringhe decimali. Il riferimento
+opaco import_ref cambia a ogni lavoro avviato. Uno scaduto è rifiutato.
+Le operazioni seguenti indicano i campi oltre a schemaVersion.
+
+| Operazione | Campi | Effetto |
+| --- | --- | --- |
+| xlsx_choose | nessuno | Scelta nativa. Restituisce cancelled senza riferimento o working con riferimento. |
+| xlsx_state | import_ref | Legge lo stato del lavoro, senza riavviarlo. |
+| xlsx_prepare | import_ref, flow, date, types | Da preview. Ogni scelta ha schemaVersion, row e kind (AN, N o D). Solo righe senza tipo. Avvia la compilazione. |
+| xlsx_save | import_ref, confirm_existing | Da ready. Il booleano deve essere vero se il flusso esiste. Avvia la pubblicazione. |
+| xlsx_cancel | import_ref | Scarta l’anteprima o la proposta prima del salvataggio e risponde cancelled. |
+
+Le risposte di stato contengono phase e import_ref. working e saved
+non hanno altri dati. failed aggiunge message senza percorsi. preview
+aggiunge sheet, cached e traces. Ogni tracciato contiene schemaVersion, id,
+fields, bytes, keys (ID) e missing (schemaVersion, row e name). ready
+aggiunge flow, version ed existing (versioni già elencate).
+Lettura, compilazione e scrittura avvengono sul worker Rust. La scelta del
+file resta sul thread GUI. Il renderer richiede catalog_refresh dopo saved.
+Il workbook, il percorso e lo schema compilato restano in Rust.
+configuration_select per uno schema strutturale aggiunge il campo
+opzionale structural_only con valore true per dichiarare i limiti anche
+alla selezione successiva. Le altre risposte restano invariate.

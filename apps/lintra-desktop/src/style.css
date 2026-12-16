@@ -205,6 +205,14 @@
     max-width: min(36rem, calc(100vw - 2 * var(--page-padding))); padding: var(--page-padding);
     border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow);
   }
+  .selection-head { flex-wrap: wrap; }
+  .selection-head h2 { margin-inline-end: auto; }
+  .selection-head > [role="status"] { order: 2; flex-basis: 100%; }
+  .xlsx-dialog { margin: auto; overflow-wrap: anywhere; max-height: 90vh; overflow-y: auto; }
+  .xlsx-dialog > * + * { margin-top: var(--space-block); }
+  .xlsx-dialog table { width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+  .xlsx-dialog :is(th, td) { padding: var(--space-row); border-bottom: 1px solid var(--border); }
+  .xlsx-dialog button:disabled, .selection-head .secondary:disabled { color: var(--muted); background: var(--surface); cursor: not-allowed; }
   .budget-dialog::backdrop { background: color-mix(in srgb, var(--bg) 75%, transparent); }
   .budget-dialog p { color: var(--ink); }
   .budget-dialog button:not(.primary) { background: var(--surface); color: var(--ink); border-color: var(--border); }

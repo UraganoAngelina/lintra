@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { appInfo, clientReady, errorText, type AppInfo, type RunRef } from "./ipc";
 import { AccountNotice, AppShell, type ServiceState } from "./AppShell";
+import { StructuralImport } from "./StructuralImport";
 import { AnalysisForm, useAnalysisSelection } from "./AnalysisForm";
 import { RunPanel, useRun } from "./RunPanel";
 import { About, useReportAbout } from "./About";
@@ -84,7 +85,7 @@ function App() {
   return <AppShell view={view} onView={setView} theme={theme} onTheme={setTheme}
     service={service} reportAvailable={reportAvailable} running={running} activeFlow={activeFlow}
     analysis={service.kind === "ready" ? <>{account}<div className="analysis-layout">
-      <AnalysisForm state={selection} onEvent={onSelection} onRefresh={onRefresh} busy={running} />
+      <AnalysisForm state={selection} onEvent={onSelection} onRefresh={onRefresh} importAction={held => <StructuralImport held={held} refresh={onRefresh} />} busy={running} />
       <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div></> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}

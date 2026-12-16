@@ -417,6 +417,53 @@ annullato non sostituisce i definitivi. Un guasto tecnico durante la finalizzazi
 resta exit 1. Dopo il checkpoint RunCompleted un segnale non riscrive l'esito già
 fissato dal servizio. L'handler Ctrl+C non interrompe `schema lint`.
 
+## Importare una specifica XLSX
+
+1. Apri **Analisi → Importa XLSX** e scegli la specifica regionale (massimo 64 MiB).
+2. Controlla foglio, tracciati, numero di campi, lunghezze e chiavi. Inserisci il codice del flusso e la data normativa (`AAAA-MM` o `AAAA-MM-GG`). Indica il tipo per ciascuna cella TIPO vuota.
+3. Premi **Verifica schema**. Lintra compila la struttura e mostra la versione che aggiungerà. Se il flusso esiste, confronta le versioni e conferma l’aggiunta. **Annulla** lascia il catalogo invariato.
+4. Premi **Salva schema**. Scegli il flusso e la versione nell’elenco aggiornato. Usa **Singolo tracciato** per i campi o **Flusso completo** per controllare anche le chiavi duplicate.
+
+Il file viene scritto in `schemas/<flusso>/<data>.struttura.<n>/flow.json` nel
+catalogo esterno configurato, di norma nei dati dell’account. Lintra sceglie
+il primo numero libero a partire da 1 e conserva le versioni precedenti.
+A parità di data tra etichette diverse scegli esplicitamente la versione.
+Se la cartella è protetta o il catalogo è vincolato a un manifest, usa un
+catalogo esterno scrivibile configurato correttamente. Non c’è un salvataggio
+automatico in una seconda cartella.
+
+### Formato e limiti
+
+Sono supportati i layout regionali SIOC v05 e SDO 20260309. Un solo foglio
+deve contenere le sezioni numerate `1. TRACCIATO …`, `4.1 TRACCIATO …` ecc.
+Le intestazioni contigue sono `N`, `Chiave`, `Descrizione Campo`, `LUNGH.`,
+`POS. INIZ.`, `TIPO`, `OBB`. Possono ripetersi. Le posizioni in byte partono
+da 1 e non ammettono sovrapposizioni o buchi. Per le coordinate calcolate
+Lintra usa i valori salvati nel workbook. Ricalcola le formule prima di
+salvarlo se hai modificato le lunghezze.
+
+- A e AN indicano testo con riempimento a destra con spazi. N indica cifre con riempimento a sinistra con zeri. D e Data richiedono una data valida di otto cifre GGMMAAAA.
+- O e OBB indicano campi obbligatori. F, FAC e NBB indicano campi facoltativi per questo controllo. Un campo di soli spazi è assente.
+- Le X compongono la chiave del singolo tracciato. La struttura non verifica condizioni NBB, domini normativi, relazioni tra tracciati o storico. Le istruzioni libere del foglio non diventano regole.
+
+### Import strutturale dalla CLI
+
+Indica le due cartelle esistenti del catalogo esterno. Per esempio, con
+la specifica sintetica e il tipo N alla riga 4, visualizza l’anteprima con
+
+```sh
+lintra schema import-structure --input tests/fixtures/structural/regionale.xlsx \
+  --flow ESEMPIO --date 2026-03 --field-type 4=N \
+  --schema-dir ./bundle/schemas --reference-data-dir ./bundle/reference-data
+```
+
+Per pubblicare, aggiungi `--save`. Se il flusso esiste aggiungi anche
+`--confirm-existing`. Puoi ripetere `--field-type RIGA=TIPO`. Da terminale
+la CLI chiede i tipi mancanti. In esecuzione non interattiva devi indicarli
+tutti. Per vedere gli stessi profili incorporati della GUI usa una build con
+`embedded-bundle`. Il percorso `schema import` con blueprint e profilo
+revisionati rimane disponibile per i draft.
+
 ## Importi Decimal — formato 2
 
 Il formato 1 resta invariato. Il formato 2 aggiunge campi dichiarati

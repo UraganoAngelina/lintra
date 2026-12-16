@@ -160,6 +160,77 @@ pub fn schema_import(args: ImportArgs, diagnostics: &mut dyn Write) -> Result<()
     Ok(())
 }
 
+/// Non-interactive clients supply explicit row numbers. A terminal asks
+/// for each missing type; no default is applied on blank input or EOF.
+pub fn structural_import(args: super::args::StructuralArgs) -> Result<(), Failure> {
+    use std::{
+        collections::BTreeMap,
+        io::{BufRead, IsTerminal, Read},
+    };
+    let book = StructuralWorkbook::read(&args.input).map_err(|e| structural_import_error(&e))?;
+    let mut types = BTreeMap::new();
+    for pair in args.choices {
+        let (row, kind) = pair.split_once('=').ok_or("Usa --field-type RIGA=AN|N|D")?;
+        if types.insert(row.parse::<u32>()?, kind.to_owned()).is_some() {
+            return Err("Tipo ripetuto per la stessa riga".into());
+        }
+    }
+    for field in book
+        .traces()
+        .iter()
+        .flat_map(|t| &t.fields)
+        .filter(|f| f.kind.is_none())
+    {
+        if types.contains_key(&field.row) {
+            continue;
+        }
+        eprintln!(
+            "Foglio {:?}, riga {}, colonna {}. Indica il tipo AN, N o D (--field-type {}=N per il tipo numerico).",
+            book.sheet(),
+            field.row,
+            book.type_column(),
+            field.row
+        );
+        if io::stdin().is_terminal() {
+            let mut answer = String::new();
+            io::stdin().lock().take(16).read_line(&mut answer)?;
+            if !answer.ends_with('\n') {
+                return Err("Tipo mancante o troppo lungo".into());
+            }
+            types.insert(field.row, answer.trim().to_owned());
+        }
+    }
+    let plan = book
+        .prepare(
+            &args.schemas,
+            &args.references,
+            &args.flow,
+            &args.date,
+            &types,
+        )
+        .map_err(|e| structural_import_error(e.as_ref()))?;
+    let raw = plan.schema();
+    let traces = raw
+        .traces
+        .iter()
+        .map(|t| {
+            json!({
+                "id":t.id,"fields":t.fields.len(),"bytes":t.record_length,"key":t.record_key.fields
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut summary = json!({
+        "flow":raw.flow_id,"version":raw.schema_version,"existing":plan.existing(),
+        "scope":"structural","conditional_presence_checked":false,
+        "cached_coordinates":book.cached_coordinates().len(),"traces":traces,"saved":false
+    });
+    if args.save {
+        plan.publish(args.confirm).map_err(|e| -> Failure { e })?;
+        summary["saved"] = json!(true);
+    }
+    emit(&summary, &mut io::stdout().lock())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

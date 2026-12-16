@@ -1,0 +1,32 @@
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-04)
+   Compiling lintra-desktop v0.2.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-04/apps/lintra-desktop/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 18.78s
+     Running unittests src/main.rs (target/debug/deps/lintra_desktop-4f5643b303262899)
+
+running 1 test
+
+DevTools listening on ws://127.0.0.1:36789/devtools/browser/7cfacc36-2c3c-49d3-96fa-7b4d1d11a492
+[39631:39631:1216/145242.620191:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.Get: object_path= /org/freedesktop/portal/desktop: org.freedesktop.DBus.Error.InvalidArgs: Interfaccia «org.freedesktop.portal.Secret» inesistente
+page: "{\"CAD A\":\"Controlli incompleti\",\"CAD B1\":\"Controlli incompleti\",\"CAD B2\":\"Controlli incompleti\",\"CAD C\":\"Controlli incompleti\",\"CAD D\":\"Controlli incompleti\",\"SIOC 1\":\"Nessuna violazione nei controlli eseguiti\",\"SIOC 2\":\"Controlli incompleti\",\"SIOC 3\":\"Controlli incompleti\"}"
+page report: {
+  "ok": true,
+  "outcomes": {
+    "CAD A": "Controlli incompleti",
+    "CAD B1": "Controlli incompleti",
+    "CAD B2": "Controlli incompleti",
+    "CAD C": "Controlli incompleti",
+    "CAD D": "Controlli incompleti",
+    "ESEMPIO invalid": "Violazioni rilevate",
+    "ESEMPIO valid": "Nessuna violazione nei controlli eseguiti",
+    "SIOC 1": "Nessuna violazione nei controlli eseguiti",
+    "SIOC 2": "Controlli incompleti",
+    "SIOC 3": "Controlli incompleti",
+    "ZZTEST A": "Controlli incompleti"
+  },
+  "sent": 246
+}
+test state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 11.79s
+
+exit=0

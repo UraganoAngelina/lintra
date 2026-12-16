@@ -1,0 +1,16 @@
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-04)
+   Compiling lintra-desktop v0.2.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-04/apps/lintra-desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 1m 08s
+     Running unittests src/main.rs (src-tauri/target/x86_64-unknown-linux-gnu/release/deps/lintra_desktop-798929575e7bf8cb)
+
+running 6 tests
+test state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app ... ignored, needs LINTRA_CAD_GUI_BROWSER and `npm run build:flussi-gui`
+test state::cad_e2e::flussi::structural_xlsx_publishes_only_after_confirmation_and_validates ... ok
+test state::cad_e2e::flussi::an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_failure ... ok
+test state::cad_e2e::flussi::a_flow_added_to_the_external_folder_appears_validates_and_disappears ... ok
+test state::cad_e2e::flussi::analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one ... ok
+test state::cad_e2e::flussi::analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 178 filtered out; finished in 0.93s
+
+exit=0

@@ -244,7 +244,7 @@ impl AnalysisBundle {
 
 /// `<normative date>.<label>.<n>` with the date `YYYY-MM` or `YYYY-MM-DD`,
 /// a nonempty label and a decimal `n` (D-13). Anything else is `None`.
-fn convention(version: &str) -> Option<((u16, u8, u8), &str, u64)> {
+pub(crate) fn convention(version: &str) -> Option<((u16, u8, u8), &str, u64)> {
     let (date, rest) = version.split_once('.')?;
     let (label, n) = rest.rsplit_once('.')?;
     let digits = |s: &str, len: usize| -> Option<u16> {

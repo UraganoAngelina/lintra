@@ -29,6 +29,9 @@ pub(crate) trait Native:
     + crate::history::read::ReadDialogs
 {
     fn choose_input(&self) -> Result<Option<std::path::PathBuf>, ErrorCode>;
+    fn choose_workbook(&self) -> Result<Option<std::path::PathBuf>, ErrorCode> {
+        self.choose_input()
+    }
 }
 /// A bare picker closure (tests, or no export capability): export dialogs
 /// are unavailable and answer with a technical failure.
@@ -185,6 +188,25 @@ impl AppState {
             Err(code) => return ipc::error(None, code),
         };
         let id = &request.request_id;
+        if matches!(
+            request.operation.as_str(),
+            "xlsx_choose" | "xlsx_state" | "xlsx_prepare" | "xlsx_save" | "xlsx_cancel"
+        ) {
+            if !self.info_sent.load(Ordering::Acquire) {
+                return ipc::error(Some(id), ErrorCode::InvalidState);
+            }
+            if let Err(code) = self.provision(&mut permit) {
+                return ipc::error(Some(id), code);
+            }
+            return permit
+                .as_mut()
+                .ok_or(ErrorCode::InvalidState)
+                .and_then(|c| {
+                    c.import
+                        .handle(&request.operation, &request.payload, id, native)
+                })
+                .unwrap_or_else(|code| ipc::error(Some(id), code));
+        }
         if matches!(
             request.operation.as_str(),
             "validation_start"

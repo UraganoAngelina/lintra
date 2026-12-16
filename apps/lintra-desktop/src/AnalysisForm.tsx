@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, type ReactNode } from "react";
 import { catalogPage, catalogRefresh, configurationPage, configurationSelect, planCreate, planInputChoose, planParameterSet, type InputPreviewDto } from "./ipc";
 import {
   INITIAL_SELECTION, REPORT_FORMATS, chooseInput, createPlan, flows, loadConfiguration, missingChoice, provenanceText, reduce, refreshCatalog, setParameter, versions,
@@ -51,7 +51,7 @@ export function useAnalysisSelection(serviceReady: boolean, entered: boolean, ru
 }
 
 /** Presentational form: every choice and status comes from the state. */
-export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { state: SelectionState; onEvent: (event: SelectionEvent) => void; onRefresh?: () => void; busy?: boolean }) {
+export function AnalysisForm({ state, onEvent, onRefresh, importAction, busy = false }: { state: SelectionState; onEvent: (event: SelectionEvent) => void; onRefresh?: () => void; importAction?: (held: boolean) => ReactNode; busy?: boolean }) {
   const catalogReady = state.catalog.status === "ready";
   const configuration = state.configuration.status === "ready" ? state.configuration : null;
   const trace = configuration?.traces.find(item => item.trace_ref === state.traceRef) ?? null;
@@ -60,6 +60,7 @@ export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { stat
   return <section className="selection" aria-labelledby="selection-title">
     <div className="selection-head">
       <h2 id="selection-title">Schema e tracciato</h2>
+      {importAction?.(refreshHeld(state, busy))}
       {/* Not while a schema is being acquired: the rescan's answer about the
           selection would refer to the request still in flight. */}
       {onRefresh && <button type="button" className="secondary" aria-disabled={refreshHeld(state, busy)}
@@ -84,6 +85,7 @@ export function AnalysisForm({ state, onEvent, onRefresh, busy = false }: { stat
         </select>
       </div>
     </div>
+    {configuration?.selection.structural_only && <p className="selection-status" role="status">Solo struttura XLSX. Le condizioni NBB, le regole normative e lo storico sono esclusi. Per verificare anche le chiavi duplicate scegli Flusso completo.</p>}
     {/* Explicit mode (T-MIG-P5-09): native radios, one Tab stop, arrows move. */}
     <fieldset className="analysis-mode" disabled={!catalogReady || busy}>
       <legend>Tipo di analisi</legend>

@@ -1,4 +1,7 @@
 //! Offline XLSX authoring adapter. Never called by the validation engine.
+mod publication;
+pub use publication::{StructuralPlan, structural_import_error};
+mod structural;
 use super::raw::RawPhysical;
 use crate::{CanonicalSchemaError, RawFlowSchema, schema_fingerprint};
 use calamine::{Data, Range, Reader, Xlsx, XlsxError};
@@ -6,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, error::Error, fmt, fs, io::Cursor, path::Path};
+pub use structural::{StructuralField, StructuralTrace, StructuralWorkbook};
 
 pub trait SchemaImporter {
     /// Returns a draft raw model, not a verified or executable schema.

@@ -219,3 +219,10 @@ prevale su una precedente sullo stesso tema.
 | D-17 | Formato del workbook | Solo il layout regionale dei tracciati SIOC v05 e SDO 20260309: sezioni «n. TRACCIATO …», un tracciato per sezione con ID = numero di sezione (1, 2, 3, 4.1…), riga d'intestazione N, Chiave, Descrizione Campo, LUNGH., POS. INIZ., TIPO, OBB trovata per testo. Ogni altro layout è rifiutato con foglio, riga e colonna | R4.1, R4.6 |
 | D-18 | Controlli dello schema importato | Lunghezza del record e posizioni; OBB obbligatorio, FAC e NBB facoltativi (le condizioni NBB non si verificano e lo si dichiara); AN allineato a sinistra con spazi, N allineato a destra con zeri e solo cifre (Indicazioni operative); TIPO D o Data = data valida GGMMAAAA; Chiave X = unicità della chiave nel file del tracciato. Tutto il resto è dichiarato «non verificato» | R4.1, R4.5 |
 | D-19 | Nome, versione e collisioni | Codice del flusso e data normativa li scrive l'operatore; versione `<data>.struttura.<n>` con `n` il primo libero. Ammessi anche SIOC e CAD: convivono come altra versione (a parità di data nessun default, D-13). Importare un flusso già presente chiede conferma; il file sostituito resta conservato | R4.7, D-13 |
+
+## Precisazioni dell’autore del 16 dicembre 2026 su D-18
+
+- Nei due layout regionali SIOC e SDO si accettano anche O (obbligatorio) e F (facoltativo). A equivale ad AN in entrambi.
+- Se TIPO è vuoto, l’operatore indica il tipo nella schermata di anteprima o nella CLI. Nessuna preselezione, neppure per il campo 4.5 del SIOC v05.
+- Limite del file XLSX scelto dall’autore per GUI e CLI il 16 dicembre 2026: 64 MiB. Oltre la soglia l’import si interrompe con un errore esplicito.
+- R4.4, decisione dell’autore del 16 dicembre 2026. Il round-trip XLSX CAD è N.A. nel repository attuale. Il documento CAD disponibile è il PDF `schemas/xlsx/2025-05-14_FLUSSO_ADI.pdf`, senza allegati XLSX. Il confronto delle coordinate del PDF con il profilo CAD è una prova separata.
