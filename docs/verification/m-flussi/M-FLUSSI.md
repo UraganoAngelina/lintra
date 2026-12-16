@@ -14,7 +14,10 @@ APPROVED su `d9dc355`.
 Stato della milestone: **in corso**. M-FLUSSI-01 e M-FLUSSI-02 **DONE**:
 review Codex round 3 APPROVED su `3eef6cb` per M-FLUSSI-02, integrate il
 16/12/2026 con il fast-forward di `integration` a `3eef6cb`, autorizzato
-dall'autore, senza push. Blocco attivo: M-FLUSSI-04.
+dall'autore, senza push. M-FLUSSI-04 **DONE**: review Codex round 1 APPROVED
+su `2de97fd`, nessun rilievo, integrata il 16/12/2026 con il fast-forward di
+`integration` a `2de97fd`, autorizzato dall'autore, senza push. Blocco
+attivo: M-FLUSSI-05.
 
 M-FLUSSI-04: il 16/12/2026, per una finestra autorizzata dall'autore, Codex
 ha scritto la prima implementazione (importer strutturale, CLI, IPC, GUI,
@@ -25,6 +28,14 @@ schema scritto). La review resta di Codex, come da protocollo. LANE-3
 (D-01): l'autore ha approvato il 16/12/2026 il diff dell'importer
 (`src/schema/importer/{structural,publication}.rs`, `importer.rs`) per la
 review di Codex.
+
+Review di M-FLUSSI-04: round 1 APPROVED su `2de97fd`. Codex dichiara un
+limite di indipendenza: la prima implementazione è sua. L'autore ha chiesto a
+Claude una revisione del solo codice scritto da Codex prima di integrare:
+nessun difetto bloccante; un rilievo minore aperto per M-FLUSSI-05 (la CLI di
+default, senza `embedded-bundle`, non vede le versioni incorporate e quindi
+non chiede `--confirm-existing` per SIOC e CAD; nessuna sostituzione e byte
+identici, comportamento descritto nel README).
 
 ## Scelte tecniche dello sviluppatore (reversibili, dentro le decisioni)
 
@@ -78,14 +89,14 @@ il suo SHA-256 sul commit indicato.
 | R2.7 | 05 | Diff da `843e7f7`: RIVERIFICA MANUALE WIN 11 CONSIGLIATA, se tocca packaging, dialoghi o percorsi | da fare | |
 | R3.1–R3.10 | 05 | Export (D-04) | da fare | |
 | R3.11 | 05 | Nota sul limite di righe XLSX `[P2]` | da fare | |
-| R4.1 | 04 | «Importa XLSX» in Analisi: anteprima di foglio, tracciati, campi, byte e chiavi, tipi mancanti scelti dall'operatore, «Verifica schema», «Salva schema». `flussi_gui` (React reale, `evidence/mf04/xlsx-preview.png`, `xlsx-invalid.png`); E2E IPC `structural_xlsx_publishes_only_after_confirmation_and_validates`. Salvato in `schemas/<flusso>/<data>.struttura.<n>/flow.json` della cartella esterna (D-14) | PASS (locale, Chromium) | vedi handoff |
-| R4.2 | 04 | Una sola libreria: `StructuralWorkbook::read`, `prepare`, `StructuralPlan::publish`, `structural_import_error` (`src/schema/importer/{structural,publication}.rs`). GUI: `apps/lintra-desktop/src-tauri/src/configuration/structural.rs:79`, `:136`, `:157`; CLI: `src/cli/tooling.rs:170`, `:204`, `:228`. Nessun parsing nel renderer | PASS | |
-| R4.3 | 04 | Nessuna normalizzazione. CLI = libreria (`tests/structural_import.rs::cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes`); GUI = stessa libreria (asserzione R4.3 nell'E2E IPC); confronto diretto del `flow.json` salvato dalla GUI con quello della CLI (`evidence/mf04/r43-parity.out`) | PASS (locale) | |
-| R4.4 | 04 | SIOC: l'import del workbook v05 riproduce id, lunghezza del record, chiave, tipo, inizio e lunghezza di tutti i 135 campi del profilo versionato `schemas/sioc/2026-04-20.structural-minimal.2` (`sioc_matches_every_reviewed_structural_coordinate_type_and_key`). Il profilo operativo incorporato è un sottoinsieme con intervalli EXCLUDED, quindi non è il riferimento delle coordinate. CAD: **N.A.** (decisione dell'autore del 16/12): nel repository c'è solo il PDF `schemas/xlsx/2025-05-14_FLUSSO_ADI.pdf`; prova separata delle 83 coordinate PDF contro il profilo CAD in `evidence/mf04/cad-check.out` (`cad_check.py`), tutte uguali | PASS (SIOC), N.A. (CAD) | |
-| R4.5 | 04 | Dopo il salvataggio il renderer chiede `catalog_refresh` (D-11); il flusso compare senza riavvio, si valida un TXT conforme (`completed_valid`) e uno con il 29/02/2023 (`completed_invalid`); in Full una chiave ripetuta è `completed_invalid`; riavvio: 2 versioni; altro account: nessuna (E2E IPC e `flussi_gui`) | PASS (locale) | |
-| R4.6 | 04 | `rejects_bad_layout_at_the_source_cell`: intestazione mancante, foglio senza tracciati, posizioni sovrapposte, buco, lunghezza non numerica, nome duplicato, chiave assente, file corrotto, `.xls`. Per ognuno: foglio, riga e colonna attese scritte a mano, CLI con exit 1 e lo stesso messaggio della GUI (`structural_import_error`), nessun file nella cartella degli schemi, nessun panic. Oltre 64 MiB: `rejects_workbooks_over_64_mib_before_parsing` | PASS | |
-| R4.7 | 04 | D-19: l'import non sostituisce mai, aggiunge `<data>.struttura.<n>` col primo `n` libero. Flusso già presente: `xlsx_save` senza conferma → `IPC_INVALID_STATE`, file precedente identico byte per byte; con conferma → nuova versione, precedente invariato (E2E IPC); CLI senza `--confirm-existing` → exit 1 (test CLI); annullamento → riferimento scaduto, nulla scritto | PASS | |
-| R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | |
+| R4.1 | 04 | «Importa XLSX» in Analisi: anteprima di foglio, tracciati, campi, byte e chiavi, tipi mancanti scelti dall'operatore, «Verifica schema», «Salva schema». `flussi_gui` (React reale, `evidence/mf04/xlsx-preview.png`, `xlsx-invalid.png`); E2E IPC `structural_xlsx_publishes_only_after_confirmation_and_validates`. Salvato in `schemas/<flusso>/<data>.struttura.<n>/flow.json` della cartella esterna (D-14) | PASS (locale, Chromium) | `2de97fd` |
+| R4.2 | 04 | Una sola libreria: `StructuralWorkbook::read`, `prepare`, `StructuralPlan::publish`, `structural_import_error` (`src/schema/importer/{structural,publication}.rs`). GUI: `apps/lintra-desktop/src-tauri/src/configuration/structural.rs:79`, `:136`, `:157`; CLI: `src/cli/tooling.rs:170`, `:204`, `:228`. Nessun parsing nel renderer | PASS | `2de97fd` |
+| R4.3 | 04 | Nessuna normalizzazione. CLI = libreria (`tests/structural_import.rs::cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes`); GUI = stessa libreria (asserzione R4.3 nell'E2E IPC); confronto diretto del `flow.json` salvato dalla GUI con quello della CLI (`evidence/mf04/r43-parity.out`) | PASS (locale) | `2de97fd` |
+| R4.4 | 04 | SIOC: l'import del workbook v05 riproduce id, lunghezza del record, chiave, tipo, inizio e lunghezza di tutti i 135 campi del profilo versionato `schemas/sioc/2026-04-20.structural-minimal.2` (`sioc_matches_every_reviewed_structural_coordinate_type_and_key`). Il profilo operativo incorporato è un sottoinsieme con intervalli EXCLUDED, quindi non è il riferimento delle coordinate. CAD: **N.A.** (decisione dell'autore del 16/12): nel repository c'è solo il PDF `schemas/xlsx/2025-05-14_FLUSSO_ADI.pdf`; prova separata delle 83 coordinate PDF contro il profilo CAD in `evidence/mf04/cad-check.out` (`cad_check.py`), tutte uguali | PASS (SIOC), N.A. (CAD) | `2de97fd` |
+| R4.5 | 04 | Dopo il salvataggio il renderer chiede `catalog_refresh` (D-11); il flusso compare senza riavvio, si valida un TXT conforme (`completed_valid`) e uno con il 29/02/2023 (`completed_invalid`); in Full una chiave ripetuta è `completed_invalid`; riavvio: 2 versioni; altro account: nessuna (E2E IPC e `flussi_gui`) | PASS (locale) | `2de97fd` |
+| R4.6 | 04 | `rejects_bad_layout_at_the_source_cell`: intestazione mancante, foglio senza tracciati, posizioni sovrapposte, buco, lunghezza non numerica, nome duplicato, chiave assente, file corrotto, `.xls`. Per ognuno: foglio, riga e colonna attese scritte a mano, CLI con exit 1 e lo stesso messaggio della GUI (`structural_import_error`), nessun file nella cartella degli schemi, nessun panic. Oltre 64 MiB: `rejects_workbooks_over_64_mib_before_parsing` | PASS | `2de97fd` |
+| R4.7 | 04 | D-19: l'import non sostituisce mai, aggiunge `<data>.struttura.<n>` col primo `n` libero. Flusso già presente: `xlsx_save` senza conferma → `IPC_INVALID_STATE`, file precedente identico byte per byte; con conferma → nuova versione, precedente invariato (E2E IPC); CLI senza `--confirm-existing` → exit 1 (test CLI); annullamento → riferimento scaduto, nulla scritto | PASS | `2de97fd` |
+| R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | `2de97fd` |
 | R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 da fare | |
 | R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | PASS (locale) | |
 | T1–T5 | 05 (T5 anche 02 e 04) | Gate di qualità, nessun panic, CI Windows, conteggio dei test, guida utente. 04: README «Importare una specifica XLSX» (T5 parziale) | da fare | |
