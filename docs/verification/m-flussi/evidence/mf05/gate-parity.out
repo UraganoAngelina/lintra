@@ -1,0 +1,10 @@
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-05)
+   Compiling lintra-desktop v0.2.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-05/apps/lintra-desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 1m 19s
+     Running unittests src/main.rs (src-tauri/target/x86_64-unknown-linux-gnu/release/deps/lintra_desktop-b2e61fcb43f7c432)
+
+running 1 test
+test state::cad_e2e::flussi::gui_and_cli_exports_are_equivalent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 1.79s
+

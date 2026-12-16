@@ -140,6 +140,7 @@ struct Reports {
     summary: AtomicReportFile,
     audit: AtomicReportFile,
     audit_summary: AtomicReportFile,
+    csv: Option<AtomicReportFile>,
     xlsx: Option<AtomicReportFile>,
 }
 impl Reports {
@@ -150,8 +151,10 @@ impl Reports {
         )?;
         let errors = ErrorSpool::create(args.validation.errors.as_deref())?;
         let mut reports = Vec::new();
+        // Positional: the optional CSV and XLSX guards are split by presence below.
         for path in [&args.validation.summary, &args.audit, &args.audit_summary]
             .into_iter()
+            .chain(args.validation.csv.iter())
             .chain(args.validation.xlsx.iter())
         {
             match AtomicReportFile::create_replacing(path, PartialOutputPolicy::Delete) {
@@ -173,11 +176,13 @@ impl Reports {
             audit_summary: reports
                 .next()
                 .expect("three mandatory report guards were constructed"),
+            csv: args.validation.csv.as_ref().and_then(|_| reports.next()),
             xlsx: reports.next(),
         })
     }
     fn parts(self) -> (ErrorSpool, Vec<AtomicReportFile>) {
         let mut reports = vec![self.summary, self.audit, self.audit_summary];
+        reports.extend(self.csv);
         reports.extend(self.xlsx);
         (self.errors, reports)
     }
@@ -263,9 +268,17 @@ pub(super) fn execute(
     if cancellation.is_cancelled() {
         return Ok(RunStatus::Cancelled);
     }
-    let mut reports = Reports::create(&args)?;
     let service =
         HistoricalValidationService::new(&selected.service, &repository, repository.protector());
+    // D-21: the Full of a snapshot profile (CAD) is a preview, never a commit.
+    if args.review && service.text_runs_as_snapshot(&args.validation.request.schema_key) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "--review is not available for a snapshot profile (CAD): its history preview never commits",
+        )
+        .into());
+    }
+    let mut reports = Reports::create(&args)?;
     let result = (|| -> Result<HistoricalValidationOutcome<'_>, HistoricalValidationError> {
         // Buffered like the plain CLI run (U-PERF-02); finish() flushes and reports errors.
         let mut sink = JsonlSink::new(io::BufWriter::new(reports.errors.writer()));
@@ -313,7 +326,7 @@ pub(super) fn execute(
                     reports.audit_summary.writer(),
                     &json!({"format_version":1,"historical_audit":"not_executed","reason":"no_complete_historical_preview"}),
                 )?;
-                write_xlsx(&mut reports, &outcome.summary)?;
+                write_derived_reports(&mut reports, &outcome.summary)?;
                 Ok(())
             })();
             if let Err(error) = result {
@@ -349,7 +362,7 @@ pub(super) fn execute(
             &preview.outcome().summary,
             &selected.audit,
         )?;
-        write_xlsx(&mut reports, &preview.outcome().summary)?;
+        write_derived_reports(&mut reports, &preview.outcome().summary)?;
         Ok(())
     })();
     if let Err(error) = result {
@@ -467,9 +480,22 @@ fn report_approval(
     }
 }
 
-fn write_xlsx(reports: &mut Reports, summary: &ValidationSummary) -> Result<(), Failure> {
+/// Derived exports from the canonical JSONL: XLSX and the GUI's CSV path.
+fn write_derived_reports(
+    reports: &mut Reports,
+    summary: &ValidationSummary,
+) -> Result<(), Failure> {
     if summary.run_status == RunStatus::Cancelled || summary.truncated {
         return Ok(());
+    }
+    if let Some(csv) = reports.csv.as_mut() {
+        // Cancellation is checked by the caller around this synchronous write.
+        command::write_csv(
+            &mut reports.errors,
+            summary,
+            csv,
+            &CancellationToken::default(),
+        )?;
     }
     if let Some(workbook) = reports.xlsx.as_mut() {
         XlsxReportWriter::new().write(

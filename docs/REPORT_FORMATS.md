@@ -17,8 +17,14 @@ come testo prima di caricare i valori. L'apertura con doppio clic non fa parte
 del contratto di preservazione dei tipi. Non viene creata una variante CSV
 sanificata, né aggiunto un apostrofo ai dati canonici.
 
-L'app desktop esporta tramite i writer Rust, come faceva la GUI Slint ritirata. La CLI corrente offre
-JSONL/XLSX; questo documento non introduce un'opzione CSV che non esiste.
+L'app desktop esporta tramite i writer Rust, come faceva la GUI Slint ritirata. La CLI offre
+JSONL (`--errors`), CSV (`--csv`, da M-FLUSSI-05) e XLSX (`--xlsx`): CSV e XLSX
+si ricavano dal JSONL canonico come nell'export della GUI, quindi i tre formati
+hanno le stesse righe. Lo schema di una riga JSONL è
+[errors-jsonl.v1.schema.json](reports/errors-jsonl.v1.schema.json)
+(JSON Schema 2020-12). Un foglio XLSX ha al massimo 1.048.576 righe,
+intestazione compresa: gli errori oltre il limite continuano in «Errori (2)»,
+«Errori (3)» e così via, ognuno con la stessa intestazione (`tests/xlsx.rs`).
 L'export è integrale, non una riscrittura dei soli risultati filtrati. La
 receipt distingue i singoli output riusciti e gli errori: report e summary
 non costituiscono una sola transazione di filesystem.

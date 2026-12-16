@@ -1,0 +1,6 @@
+Cargo.lock:name = "calamine"
+Cargo.lock-version = "0.39.0"
+Cargo.lock-source = "registry+https://github.com/rust-lang/crates.io-index"
+apps/lintra-desktop/src-tauri/Cargo.lock:name = "calamine"
+apps/lintra-desktop/src-tauri/Cargo.lock-version = "0.39.0"
+apps/lintra-desktop/src-tauri/Cargo.lock-source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -226,3 +226,10 @@ prevale su una precedente sullo stesso tema.
 - Se TIPO è vuoto, l’operatore indica il tipo nella schermata di anteprima o nella CLI. Nessuna preselezione, neppure per il campo 4.5 del SIOC v05.
 - Limite del file XLSX scelto dall’autore per GUI e CLI il 16 dicembre 2026: 64 MiB. Oltre la soglia l’import si interrompe con un errore esplicito.
 - R4.4, decisione dell’autore del 16 dicembre 2026. Il round-trip XLSX CAD è N.A. nel repository attuale. Il documento CAD disponibile è il PDF `schemas/xlsx/2025-05-14_FLUSSO_ADI.pdf`, senza allegati XLSX. Il confronto delle coordinate del PDF con il profilo CAD è una prova separata.
+
+## Sul blocco M-FLUSSI-05 (16 dicembre 2026)
+
+| # | Tema | Decisione | Effetto sui criteri |
+| --- | --- | --- | --- |
+| D-20 | Campi di R3.1 | Gli export restano quelli di DET A.2 (14 colonne, uguali in CLI e GUI). «File» si legge come tracciato: un file per tracciato, il percorso non entra nei report. La severità non esiste: tutto ciò che finisce nel report è un errore ed è contrassegnato come tale dal report stesso (`errors.jsonl`, foglio «Errori», CSV degli errori) | R3.1 |
+| D-21 | Full di CAD dalla CLI | `history preview` della CLI si estende ai profili con snapshot (CAD) usando lo stesso servizio del core della GUI, in sola anteprima, senza commit. Serve alla parità GUI↔CLI anche per il Full di CAD | R1.7, R3.10 |

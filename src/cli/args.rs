@@ -21,6 +21,8 @@ pub struct ValidateArgs {
     pub reference_policy: DatasetPreparationPolicy,
     pub errors: Option<PathBuf>,
     pub xlsx: Option<PathBuf>,
+    /// RFC 4180 diagnostics, replayed from the canonical JSONL like the GUI export.
+    pub csv: Option<PathBuf>,
     pub summary: PathBuf,
     pub parameters: BTreeMap<String, String>,
 }
@@ -105,9 +107,10 @@ pub fn command() -> Command {
             .arg(
                 path("errors")
                     .visible_alias("output")
-                    .required_unless_present("xlsx"),
+                    .required_unless_present_any(["xlsx", "csv"]),
             )
             .arg(path("xlsx"))
+            .arg(path("csv"))
             .arg(path("summary").required(true))
             .arg(Arg::new("allow-shared-export").long("allow-shared-export")
                 .action(clap::ArgAction::SetTrue)
@@ -230,7 +233,7 @@ pub fn command() -> Command {
         .subcommand(validation_command("validate-flow", true))
         .subcommand(
             Command::new("history")
-                .about("Archivio locale e preview storico audit-only con approvazione separata")
+                .about("Archivio locale e preview storico: audit-only con approvazione separata, CAD solo preview")
                 .subcommand_required(true)
                 .arg_required_else_help(true)
                 .subcommand(
@@ -425,6 +428,7 @@ where
         },
         errors: args.get_one::<PathBuf>("errors").cloned(),
         xlsx: args.get_one::<PathBuf>("xlsx").cloned(),
+        csv: args.get_one::<PathBuf>("csv").cloned(),
         summary: required(args, "summary"),
         parameters,
     };

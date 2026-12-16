@@ -1003,3 +1003,298 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
     assert_eq!(catalog(&mut open("local")).len(), 2);
     assert!(catalog(&mut open("other")).is_empty());
 }
+
+/// R1.7, R3.7, R3.10: for each scenario of R1.4 (LocalOnly, every trace of
+/// both flows) and R1.5 (Full of both flows) the GUI's exports through the
+/// real IPC (`report_about`, `export_prepare`, `export_execute`) equal the
+/// CLI's on the same input (`validate`, or `history preview` for Full on the
+/// same archive). Inputs: the R1.8 fixtures of each trace in one file, so
+/// every trace has violations. Excluded metadata only (R1.7): `started_at`
+/// and `elapsed` of the summary, the same two rows of the «Riepilogo» sheet
+/// and the workbook's `docProps/core.xml` (creation time).
+#[test]
+#[ignore = "needs LINTRA_CLI_BIN, a lintra CLI built with embedded-bundle"]
+fn gui_and_cli_exports_are_equivalent() {
+    let cli = PathBuf::from(std::env::var_os("LINTRA_CLI_BIN").expect("LINTRA_CLI_BIN"));
+    let files = files();
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures");
+    let out = files.dir.path().join("parity");
+    // One input file per trace: its R1.8 cases, one record each.
+    let input = |flow: &str, trace: &str| -> Vec<Vec<u8>> {
+        ["valid", "length", "required", "domain", "date"]
+            .iter()
+            .filter_map(|case| {
+                fs::read(fixtures.join(flow).join(trace).join(format!("{case}.dat"))).ok()
+            })
+            .flat_map(|bytes| {
+                bytes
+                    .split(|b| *b == b'\n')
+                    .filter(|r| !r.is_empty())
+                    .map(<[u8]>::to_vec)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    /// Flow, version, traces and Full parameters as (ID, kind, text).
+    type Flow<'a> = (
+        &'a str,
+        &'a str,
+        &'a [&'a str],
+        [(&'a str, &'a str, &'a str); 3],
+    );
+    let flows: [Flow; 2] = [
+        (
+            "CAD",
+            "2024-06.runtime-candidate.1",
+            &["A", "B1", "B2", "C", "D"],
+            [
+                ("sending_ulss", "text", "501"),
+                ("year", "integer", "2026"),
+                ("quarter", "integer", "1"),
+            ],
+        ),
+        (
+            "SIOC",
+            "2026-04-20.cross-run-monthly.1",
+            &["1", "2", "3"],
+            [
+                ("organisation_namespace", "integer", "1"),
+                ("reporting_year", "integer", "2026"),
+                ("reporting_month", "integer", "1"),
+            ],
+        ),
+    ];
+    let mut cli_runs = Vec::new();
+    for (flow, version, traces, params) in &flows {
+        let transcript = RefCell::new(Vec::new());
+        let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), flow);
+        app.operator.expect([Dialog::Key(files.key.clone())]);
+        app.ok(
+            "history_key_choose",
+            json!({"schemaVersion":1,"key_id":KEY_ID}),
+        );
+        if app.flow_archive("history_archive_default")["state"]["rejection"] == "archive_missing" {
+            app.flow_archive("history_archive_create_default");
+        }
+        let rows: BTreeMap<String, Vec<Vec<u8>>> = traces
+            .iter()
+            .map(|t| ((*t).to_owned(), input(flow, t)))
+            .collect();
+        let gui_export = |app: &mut App, run: &Value, name: &str| {
+            let dir = out.join(name);
+            fs::create_dir_all(dir.join("gui")).unwrap();
+            let about = app.ok("report_about", json!({"schemaVersion":1,"run":run}));
+            assert_eq!(about["exportable"], true, "{about}");
+            for (format, file) in [
+                ("jsonl", "errors.jsonl"),
+                ("csv", "errors.csv"),
+                ("xlsx", "report.xlsx"),
+            ] {
+                app.operator
+                    .expect([Dialog::Save(dir.join("gui").join(file))]);
+                let ready = app.ok(
+                    "export_prepare",
+                    json!({"schemaVersion":1,"report_ref":about["report_ref"],"format":format}),
+                );
+                let export_ref = ready["export_ref"].clone();
+                app.ok(
+                    "export_execute",
+                    json!({"schemaVersion":1,"export_ref":export_ref}),
+                );
+                let done = app.until(
+                    "export_state",
+                    json!({"schemaVersion":1,"export_ref":export_ref}),
+                    |s| s["state"] != "writing",
+                );
+                assert_eq!(done["state"], "succeeded", "{done}");
+            }
+            dir
+        };
+        // R1.4: LocalOnly, one run per trace, on the plan's own copy.
+        for trace in *traces {
+            let name = format!("{flow}-{trace}");
+            let plan = app.analysis_plan_with(&name, Some(trace), &[], &rows, traces.len());
+            app.ok(
+                "validation_start",
+                json!({"schemaVersion":1,"plan_ref":plan,"mode":"local_only"}),
+            );
+            let job = app.acknowledge();
+            assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+            let dir = gui_export(&mut app, &job["run"], &name);
+            let data = files
+                .dir
+                .path()
+                .join("inputs")
+                .join(&name)
+                .join(format!("{trace}.dat"));
+            cli_runs.push((
+                dir,
+                vec![trace.to_string()],
+                vec![
+                    "validate".into(),
+                    "--flow".into(),
+                    flow.to_string(),
+                    "--schema-version".into(),
+                    version.to_string(),
+                    "--trace".into(),
+                    trace.to_string(),
+                    "--input".into(),
+                    data.display().to_string(),
+                ],
+            ));
+        }
+        // R1.5 and R3.7: Full of every trace on the flow archive; the
+        // violations keep the archive unchanged, so the CLI reads the same.
+        let name = format!("{flow}-full");
+        let plan = app.analysis_plan_with(&name, None, params, &rows, traces.len());
+        let (job, _) = app.analysis_full(&plan);
+        assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+        let dir = gui_export(&mut app, &job["run"], &name);
+        let mut args: Vec<String> = [
+            "history",
+            "preview",
+            "--flow",
+            flow,
+            "--schema-version",
+            version,
+        ]
+        .map(String::from)
+        .into();
+        for (id, _, value) in params {
+            args.extend(["--parameter".into(), format!("{id}={value}")]);
+        }
+        for trace in *traces {
+            let data = files
+                .dir
+                .path()
+                .join("inputs")
+                .join(&name)
+                .join(format!("{trace}.dat"));
+            args.extend([
+                "--trace-input".into(),
+                format!("{trace}={}", data.display()),
+            ]);
+        }
+        let archive = files.dir.path().join(format!(
+            "local/Lintra/storico/storico-{}",
+            flow.to_lowercase()
+        ));
+        args.extend([
+            "--archive".into(),
+            archive.display().to_string(),
+            "--key-id".into(),
+            KEY_ID.into(),
+            "--key-file".into(),
+            files.key.display().to_string(),
+            "--submission-id".into(),
+            "parity".into(),
+            "--audit".into(),
+            dir.join("cli/audit.jsonl").display().to_string(),
+            "--audit-summary".into(),
+            dir.join("cli/audit-summary.json").display().to_string(),
+        ]);
+        cli_runs.push((dir, traces.iter().map(|t| t.to_string()).collect(), args));
+        app.close();
+    }
+    for (dir, traces, mut args) in cli_runs {
+        let cli_dir = dir.join("cli");
+        fs::create_dir_all(&cli_dir).unwrap();
+        args.extend(["--encoding".into(), "utf8".into()]);
+        for (flag, file) in [
+            ("--errors", "errors.jsonl"),
+            ("--csv", "errors.csv"),
+            ("--xlsx", "report.xlsx"),
+            ("--summary", "summary.json"),
+        ] {
+            args.extend([flag.into(), cli_dir.join(file).display().to_string()]);
+        }
+        let output = std::process::Command::new(&cli)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{dir:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        equivalent_reports(&dir, &traces);
+    }
+}
+
+/// The R1.7 comparison of one scenario's `gui` and `cli` folders.
+fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
+    let read = |side: &str, file: &str| fs::read(dir.join(side).join(file)).unwrap();
+    let what = dir.display();
+    let jsonl = read("gui", "errors.jsonl");
+    assert!(!jsonl.is_empty(), "{what}: violations expected");
+    assert_eq!(jsonl, read("cli", "errors.jsonl"), "{what}: JSONL");
+    assert_eq!(
+        read("gui", "errors.csv"),
+        read("cli", "errors.csv"),
+        "{what}: CSV"
+    );
+    let summary = |side: &str, file: &str| {
+        let mut value: Value = serde_json::from_slice(&read(side, file)).unwrap();
+        let map = value.as_object_mut().unwrap();
+        assert!(map.remove("started_at").is_some() && map.remove("elapsed").is_some());
+        value
+    };
+    // Every GUI export writes the same summary beside it.
+    let gui = summary("gui", "errors.jsonl.summary.json");
+    for file in ["errors.csv.summary.json", "report.xlsx.summary.json"] {
+        assert_eq!(summary("gui", file), gui, "{what}: {file}");
+    }
+    assert_eq!(gui, summary("cli", "summary.json"), "{what}: summary");
+    // R3.7: the trace column names, and covers, every trace of the run.
+    let traces: std::collections::BTreeSet<String> = String::from_utf8(jsonl)
+        .unwrap()
+        .lines()
+        .map(|l| {
+            serde_json::from_str::<Value>(l).unwrap()["trace"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        traces,
+        expected_traces.iter().cloned().collect(),
+        "{what}: traces"
+    );
+    let entries = |side: &str| {
+        let mut zip =
+            zip::ZipArchive::new(fs::File::open(dir.join(side).join("report.xlsx")).unwrap())
+                .unwrap();
+        (0..zip.len())
+            .map(|i| {
+                let mut entry = zip.by_index(i).unwrap();
+                let mut bytes = Vec::new();
+                std::io::Read::read_to_end(&mut entry, &mut bytes).unwrap();
+                (entry.name().unwrap().into_owned(), bytes)
+            })
+            .filter(|(name, _)| name != "docProps/core.xml")
+            .map(|(name, bytes)| {
+                if name != "xl/worksheets/sheet1.xml" {
+                    return (name, bytes);
+                }
+                // «Riepilogo»: blank the values of the excluded rows only.
+                let text = String::from_utf8(bytes).unwrap();
+                let rows: Vec<String> = text
+                    .split("<row ")
+                    .map(|row| {
+                        if row.contains("<t>/elapsed/") || row.contains("<t>/started_at</t>") {
+                            let value = row.rfind("<t>").unwrap();
+                            let end = row[value..].find("</t>").unwrap() + value;
+                            format!("{}<t>{}", &row[..value], &row[end..])
+                        } else {
+                            row.to_owned()
+                        }
+                    })
+                    .collect();
+                (name, rows.join("<row ").into_bytes())
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(entries("gui"), entries("cli"), "{what}: XLSX");
+}

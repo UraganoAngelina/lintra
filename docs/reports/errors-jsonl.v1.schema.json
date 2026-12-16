@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lintra:report:errors-jsonl:1",
+  "title": "Lintra errors.jsonl, una riga (versione 1)",
+  "description": "Una diagnostica per riga di errors.jsonl (DET A.2, D-04). Ricavato da src/report/jsonl.rs (ErrorLine) e da ValidationError::validate. Ogni riga e un errore (D-20). Zero diagnostiche = file vuoto. Vincolo non esprimibile qui e verificato da validate: field.end >= field.start.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "flow", "schema_version", "trace", "line", "record_identity", "field", "actual", "expected", "context", "message"],
+  "properties": {
+    "code": {"type": "string", "pattern": "^E_[A-Z][A-Z0-9_]*$"},
+    "flow": {"type": "string", "minLength": 1},
+    "schema_version": {"type": "string", "minLength": 1},
+    "trace": {"type": "string", "minLength": 1},
+    "line": {"type": "integer", "minimum": 1},
+    "record_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sioc_record_id", "fiscal_code", "episode_id", "technical_ids"],
+      "properties": {
+        "sioc_record_id": {"type": ["string", "null"]},
+        "fiscal_code": {"type": ["string", "null"]},
+        "episode_id": {"type": ["string", "null"]},
+        "technical_ids": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "field": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "start", "end"],
+          "properties": {
+            "id": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "start": {"type": "integer", "minimum": 1},
+            "end": {"type": "integer", "minimum": 1}
+          }
+        }
+      ]
+    },
+    "actual": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/value"}]},
+    "expected": {"type": ["string", "null"]},
+    "context": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trace", "field_id", "value"],
+        "properties": {
+          "trace": {"type": "string", "minLength": 1},
+          "field_id": {"type": "string", "minLength": 1},
+          "value": {"$ref": "#/$defs/value"}
+        }
+      }
+    },
+    "message": {"type": "string"}
+  },
+  "$defs": {
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display", "raw_hex"],
+      "properties": {
+        "display": {"type": "string"},
+        "raw_hex": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

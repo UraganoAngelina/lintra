@@ -125,6 +125,7 @@ pub(super) fn check_outputs(
         .iter()
         .chain(std::iter::once(&args.summary))
         .chain(args.xlsx.iter())
+        .chain(args.csv.iter())
         .chain(extra_destinations.iter())
     {
         let mut part = destination.as_os_str().to_os_string();
@@ -157,6 +158,7 @@ pub(super) fn authorize_report_outputs(
         .iter()
         .chain(std::iter::once(&args.summary))
         .chain(args.xlsx.iter())
+        .chain(args.csv.iter())
         .chain(extra.iter())
         .cloned()
         .collect();
@@ -242,6 +244,18 @@ fn validate_with_token(
         },
         None => None,
     };
+    // Published before XLSX, which stays the last fallible action (below).
+    let mut csv = match &args.csv {
+        Some(path) => match AtomicReportFile::create_replacing(path, PartialOutputPolicy::Delete) {
+            Ok(output) => Some(output),
+            Err(error) => {
+                let mut reports = vec![summary];
+                reports.extend(xlsx);
+                return Err(abort(Some(errors), reports, error.into()));
+            }
+        },
+        None => None,
+    };
     let result = (|| -> Result<ValidationRunOutcome, Failure> {
         if let Some(resources) = &resources {
             resources.verify_unchanged(&service, &args.request, cancellation)?;
@@ -290,12 +304,16 @@ fn validate_with_token(
             let reader = BufReader::new(errors.reader()?);
             XlsxReportWriter::new().write(reader, &outcome.summary, workbook.writer_send())?;
         }
+        if let Some(csv) = csv.as_mut() {
+            write_csv(&mut errors, &outcome.summary, csv, cancellation)?;
+        }
         Ok(outcome)
     })();
     let outcome = match result {
         Ok(outcome) => outcome,
         Err(error) => {
             let mut reports = vec![summary];
+            reports.extend(csv);
             reports.extend(xlsx);
             if matches!(
                 error.downcast_ref::<ResourcePreflightError>(),
@@ -316,15 +334,24 @@ fn validate_with_token(
         && let Err(error) = export_permission.verify_unchanged(&export_paths)
     {
         let mut reports = vec![summary];
+        reports.extend(csv);
         reports.extend(xlsx);
         return Err(abort(Some(errors), reports, error.into()));
     }
     if let Err(error) = errors.complete(completion) {
         let mut reports = vec![summary];
+        reports.extend(csv);
         reports.extend(xlsx);
         return Err(abort(None, reports, error.into()));
     }
     if let Err(error) = summary.complete(completion) {
+        let mut reports: Vec<_> = csv.into_iter().collect();
+        reports.extend(xlsx);
+        return Err(abort(None, reports, error.into()));
+    }
+    if let Some(output) = csv
+        && let Err(error) = output.complete(completion)
+    {
         return Err(abort(None, xlsx.into_iter().collect(), error.into()));
     }
     // Last fallible action: Err/Cancelled cannot leave a new definitive XLSX.
@@ -332,6 +359,29 @@ fn validate_with_token(
         workbook.complete(completion)?;
     }
     Ok(outcome.status)
+}
+
+/// The GUI's CSV export path (`report::export`): the canonical JSONL replayed
+/// into `CsvSink`, so both write the same bytes for the same run. Skipped for a
+/// cancelled or truncated run, as XLSX: the guard is then never published.
+pub(super) fn write_csv(
+    errors: &mut ErrorSpool,
+    summary: &ValidationSummary,
+    output: &mut AtomicReportFile,
+    cancellation: &CancellationToken,
+) -> Result<(), Failure> {
+    if summary.run_status == RunStatus::Cancelled || summary.truncated {
+        return Ok(());
+    }
+    let mut sink = CsvSink::new(io::BufWriter::new(output.writer_send()))?;
+    replay_canonical_report(
+        BufReader::new(errors.reader()?),
+        summary,
+        &mut sink,
+        cancellation,
+    )?;
+    sink.finish()?;
+    Ok(())
 }
 
 /// Lint follows the same repository/registry/compiler path as validate. Loading
@@ -434,6 +484,7 @@ mod cancellation_tests {
                 encoding: RawResolvedEncoding::Utf8,
                 errors: persistent.then(|| root.join("errors.jsonl")),
                 xlsx: Some(root.join("report.xlsx")),
+                csv: None,
                 summary: root.join("summary.json"),
             };
             let cancellation = CancellationToken::default();

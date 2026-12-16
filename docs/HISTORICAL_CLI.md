@@ -3,6 +3,10 @@
 T-PERSIST-10,4novembre2026. Il percorso corrente esegue **Full + audit-only** per
 schemi che dichiarano le capability supportate. Policy cumulative/temporali CAD,
 dataset mancanti e profili regionali completi non vengono attivati implicitamente.
+Da M-FLUSSI-05 (D-21) `history preview` di un profilo snapshot (CAD) esegue
+il Full sul percorso snapshot usato dalla GUI, senza origini C1 né consenso
+alle omissioni (servono tutti i tracciati). È solo un'anteprima: `--review`
+è rifiutato prima di leggere gli input e l'archivio non cambia.
 La [ratifica provisioning](verification/PERSIST-KEY-PROVISIONING-01-ratification.md)
 e il [contratto portabile](PORTABLE_KEY_BUNDLE.md) descrivono la sorgente della chiave.
 

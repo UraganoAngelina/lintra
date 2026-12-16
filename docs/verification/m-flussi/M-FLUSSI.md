@@ -19,6 +19,18 @@ su `2de97fd`, nessun rilievo, integrata il 16/12/2026 con il fast-forward di
 `integration` a `2de97fd`, autorizzato dall'autore, senza push. Blocco
 attivo: M-FLUSSI-05.
 
+M-FLUSSI-05: D-20 (campi di R3.1) e D-21 (Full di CAD dalla CLI) in
+[REQUISITI.md](REQUISITI.md). D-21 tocca il core: `validate_text`, usato
+solo dalla CLI, passa al percorso snapshot quando il profilo è rifiutato
+dal percorso audit-only ma accettato come snapshot (CAD); con `--review` la
+CLI rifiuta prima di leggere gli input. Un Full di CAD valido esce con 0,
+pubblica i report con `new_commit: false` e lascia l'archivio identico byte
+per byte, così come uno con errori, uno parziale e uno con `--review`
+(`history_preview_runs_the_full_of_cad_and_never_writes_the_archive`). Il comportamento dei profili già
+audit-only non cambia (`tests/sioc_persistence.rs` invariato e verde). Il
+rilievo minore del blocco 04 (CLI senza `embedded-bundle` e
+`--confirm-existing`) resta aperto: tocca l'importer, fuori dallo scope di 05.
+
 M-FLUSSI-04: il 16/12/2026, per una finestra autorizzata dall'autore, Codex
 ha scritto la prima implementazione (importer strutturale, CLI, IPC, GUI,
 test e prove su SIOC e CAD) senza committarla. Claude l'ha riportata sul
@@ -75,20 +87,29 @@ il suo SHA-256 sul commit indicato.
 | R1.4 | 02 | `flussi_gui`: 8 run LocalOnly dalla GUI, esito in Esecuzione e Risultati (`risultati-cad.png`, `risultati-sioc.png`). Esiti: SIOC 1 «Nessuna violazione»; gli altri «Controlli incompleti» perché in LocalOnly i controlli fra record e tracciati sono saltati (D-07), mai «completi» | PASS (locale, Chromium) | |
 | R1.5 | 02 | Full dalla GUI per SIOC e CAD (`full-sioc.png`, `full-cad.png`, «Storico aggiornato: revisione 1»); ordine dei tracciati nel report = ordine dello schema (`results_overview.by_trace`, test `analysis_full_commits_by_itself…`) | PASS (locale) | |
 | R1.6 | 02 | GUI: «Mancano i file dei tracciati X» e avvio bloccato (`flussi_gui`); Rust: SIOC parziale non si prepara, CAD senza B2 → `traces_required` | PASS (locale) | |
-| R1.7 | 05 | Parità JSONL GUI↔CLI per gli scenari di R1.4/R1.5, con i campi esclusi elencati | da fare | |
+| R1.7 | 05 | `state/cad_e2e/flussi.rs::gui_and_cli_exports_are_equivalent` (`#[ignore]`, `LINTRA_CLI_BIN`): 10 scenari sullo stesso input, ossia gli 8 LocalOnly di R1.4 (CAD A, B1, B2, C, D; SIOC 1, 2, 3) e il Full di CAD e di SIOC (R1.5). La GUI esporta via IPC reale (`report_about`, `export_prepare`, `export_execute`), la CLI con `validate` o con `history preview` (D-21) sullo stesso archivio. JSONL e CSV uguali byte per byte; riepiloghi uguali; XLSX uguale voce per voce dello ZIP. **Campi esclusi**: `started_at` ed `elapsed` del riepilogo, gli stessi valori nel foglio «Riepilogo», `docProps/core.xml` (data di creazione). `evidence/mf05/gate-parity.out` | PASS (locale) | |
 | R1.8 | 02 | `tests/fixtures/{CAD,SIOC}` (37 file, `generate.py`), expected a mano in `expected.json`; `fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics`. Data SIOC: N.A. (nessun campo data nel sottoinsieme operativo). Revisione 1 dell'expected motivata nel file stesso (1.3 e 2.3 referenziati da condizioni) | PASS (locale) | |
 | R1.9 | 02 | Full SIOC con 3.2 vuoto nel solo tracciato 3: `by_trace` = 1:0, 2:0, 3:1, `E_REQUIRED_FIELD`, nessun commit | PASS (locale) | |
 | R1.10 | 02 | `robustness_of_localonly_on_both_flows` (vuoto, CRLF/LF, SIOC come CAD → `E_RECORD_LENGTH`, UTF-8 accentato) | PASS (locale) | |
 | R1.11 | 02, 04 | `lintra_ui_references` sono immagini dei framework e della palette, senza questi controlli. **LACUNE MOCKUP**: «Aggiorna elenco»; riga «Archivio storico attivo» ed esito «Storico aggiornato» in Esecuzione; messaggio dei tracciati mancanti; azioni «Crea l'archivio del flusso», «Seleziona archivio storico», «Importa archivio storico» in Storico. Realizzati con i componenti e gli stili esistenti | LACUNA MOCKUP segnalata | |
 | R2.1 | 05 | ASSUNTO, `843e7f7` (D-02) | ASSUNTO | `843e7f7` |
-| R2.2 | 05 | P804-01…15 e P807-01…04 sul commit finale; quelli in VM o CI come da F0.4 | da fare | |
-| R2.3 | 05 | `calamine` fissato; build release `--locked` Linux, e Windows MSVC in CI | da fare | |
-| R2.4 | 05 | DLL dell'eseguibile Windows | da fare | |
-| R2.5 | 05 | `strings` sul `.exe` | da fare | |
-| R2.6 | 05 | Contenuto dell'installer contro il manifest atteso, con CAD e SIOC incorporati | da fare | |
-| R2.7 | 05 | Diff da `843e7f7`: RIVERIFICA MANUALE WIN 11 CONSIGLIATA, se tocca packaging, dialoghi o percorsi | da fare | |
-| R3.1–R3.10 | 05 | Export (D-04) | da fare | |
-| R3.11 | 05 | Nota sul limite di righe XLSX `[P2]` | da fare | |
+| R2.2 | 05 | Locale: P804-01…03 (`gate-npm-*.out`), 04…06 (`gate-desk-*.out`), 07 (build release con il remapping dei percorsi di `desktop.yml`), 08 `artifact_verified=true`, 09 `NATIVE_DESKTOP_SMOKE_PASS`, 10, 11 (`OK`), 12 e P807-01, P807-03: tutti exit 0 (`evidence/mf05/p80*.out`). P804-13 Windows, P804-14 e P807-02 richiedono la CI remota; P804-15 e P807-04 la VM | PASS (locale); resto NON VERIFICATO | |
+| R2.3 | 05 | `calamine = "=0.39.0"` in `Cargo.toml`, 0.39.0 in entrambi i `Cargo.lock` (`r23-calamine.out`); `cargo build --release --locked` Linux exit 0 (`r23-build-release.out`). Windows MSVC: CI remota | PASS (Linux); Windows NON VERIFICATO | |
+| R2.4 | 05 | DLL dell'eseguibile Windows: serve l'`.exe` della CI remota | NON VERIFICATO | |
+| R2.5 | 05 | `strings` sul `.exe`: serve l'`.exe` della CI remota. Sul binario Linux lo stesso controllo è P804-08 (nessun percorso dell'host) | NON VERIFICATO (Windows) | |
+| R2.6 | 05 | Contenuto dell'installer contro il manifest atteso: serve l'installer di `desktop-installer.yml` | NON VERIFICATO | |
+| R2.7 | 05 | `git diff 843e7f7..HEAD` tocca packaging e bundle incorporato (`bundles/embedded/*`, `Cargo.toml`, `package.json`, `tests/packaging_probe.py`, `xtask/src/bundle_data.rs`), percorsi dell'account (`account.rs`, `main.rs`) e dialoghi (`native_picker.rs`, `history/*`): elenco in `evidence/mf05/r27-files.out`. **RIVERIFICA MANUALE WIN 11 CONSIGLIATA** | Dichiarato | |
+| R3.1 | 05 | D-20. `tests/report_exports.rs::the_three_exports_agree_on_every_fixture_of_both_flows`: 37 fixture CAD e SIOC dalla CLI; CSV = proiezione del JSONL = foglio «Errori» letto con calamine, sulle 14 colonne di DET A.2 | PASS | |
+| R3.2 | 05 | Stesso test: righe di ogni export = `total_errors` = somma di `errors_by_code`, anche nel riepilogo su stdout; GUI: riepilogo uguale a quello della CLI (R1.7) | PASS | |
+| R3.3 | 05 | JSON Schema `docs/reports/errors-jsonl.v1.schema.json` (Draft 2020-12). `check_exports.py`: 73 righe JSONL valide da 41 run (fixture, Full di CAD e SIOC, SYNTHETIC con identità), 7/7 rami facoltativi riempiti, 7 righe malformate rifiutate. `raw_hex` (sempre null) ed `expected` null (solo riuso cross-run) dichiarati, coperti dalla riga valida scritta a mano. Lo stesso test Rust confronta le chiavi di ogni riga con lo schema. `evidence/mf05/check-exports.out` | PASS | |
+| R3.4 | 05 | `tests/csv_sink.rs::exact_rfc4180_bytes_quote_commas_quotes_and_both_newline_bytes` (virgola, virgolette, CR, LF, accenti); rilettura RFC 4180 in `quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format` | PASS | |
+| R3.5 | 05 | (a) calamine in ogni test di `report_exports.rs`; (b) `soffice --headless --convert-to csv`: 82 fogli convertiti, «Errori» = CSV di Lintra in 41 run; (c) `00123456`, `001.1000` testo con gli zeri; (d) nessuna formula (`=1+1` resta testo) | PASS | |
+| R3.6 | 05 | Valore grezzo = byte del record alle posizioni dichiarate, padding compreso, in ogni diagnostica con campo (`check_agreement`) | PASS | |
+| R3.7 | 05 | Full di CAD e SIOC: la colonna tracciato copre tutti i tracciati, nei tre formati (`gui_and_cli_exports_are_equivalent`, `history_preview_runs_the_full_of_cad_and_never_writes_the_archive`) | PASS | |
+| R3.8 | 05 | 0 diagnostiche: JSONL vuoto (D-04), CSV e «Errori» con la sola intestazione (fixture `valid`) | PASS | |
+| R3.9 | 05 | CLI: `an_unwritable_destination_leaves_no_report` (cartella che è un file; cartella 0o500), exit 1, nessun panic, nulla scritto. GUI: `exports::tests::a_read_only_destination_publishes_nothing_in_any_format`, `state` = `failed`, nessun ruolo pubblicato, cartella vuota | PASS (Linux) | |
+| R3.10 | 05 | Come R1.7, sui tre formati | PASS (locale) | |
+| R3.11 | 05 | `docs/REPORT_FORMATS.md`: al massimo 1.048.576 righe per foglio, intestazione compresa; si continua in «Errori (2)», «Errori (3)»… con la stessa intestazione (`tests/xlsx.rs`, `tests/xlsx_writer.rs`) | PASS (nota) | |
 | R4.1 | 04 | «Importa XLSX» in Analisi: anteprima di foglio, tracciati, campi, byte e chiavi, tipi mancanti scelti dall'operatore, «Verifica schema», «Salva schema». `flussi_gui` (React reale, `evidence/mf04/xlsx-preview.png`, `xlsx-invalid.png`); E2E IPC `structural_xlsx_publishes_only_after_confirmation_and_validates`. Salvato in `schemas/<flusso>/<data>.struttura.<n>/flow.json` della cartella esterna (D-14) | PASS (locale, Chromium) | `2de97fd` |
 | R4.2 | 04 | Una sola libreria: `StructuralWorkbook::read`, `prepare`, `StructuralPlan::publish`, `structural_import_error` (`src/schema/importer/{structural,publication}.rs`). GUI: `apps/lintra-desktop/src-tauri/src/configuration/structural.rs:79`, `:136`, `:157`; CLI: `src/cli/tooling.rs:170`, `:204`, `:228`. Nessun parsing nel renderer | PASS | `2de97fd` |
 | R4.3 | 04 | Nessuna normalizzazione. CLI = libreria (`tests/structural_import.rs::cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes`); GUI = stessa libreria (asserzione R4.3 nell'E2E IPC); confronto diretto del `flow.json` salvato dalla GUI con quello della CLI (`evidence/mf04/r43-parity.out`) | PASS (locale) | `2de97fd` |
@@ -97,9 +118,13 @@ il suo SHA-256 sul commit indicato.
 | R4.6 | 04 | `rejects_bad_layout_at_the_source_cell`: intestazione mancante, foglio senza tracciati, posizioni sovrapposte, buco, lunghezza non numerica, nome duplicato, chiave assente, file corrotto, `.xls`. Per ognuno: foglio, riga e colonna attese scritte a mano, CLI con exit 1 e lo stesso messaggio della GUI (`structural_import_error`), nessun file nella cartella degli schemi, nessun panic. Oltre 64 MiB: `rejects_workbooks_over_64_mib_before_parsing` | PASS | `2de97fd` |
 | R4.7 | 04 | D-19: l'import non sostituisce mai, aggiunge `<data>.struttura.<n>` col primo `n` libero. Flusso già presente: `xlsx_save` senza conferma → `IPC_INVALID_STATE`, file precedente identico byte per byte; con conferma → nuova versione, precedente invariato (E2E IPC); CLI senza `--confirm-existing` → exit 1 (test CLI); annullamento → riferimento scaduto, nulla scritto | PASS | `2de97fd` |
 | R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | `2de97fd` |
-| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 da fare | |
+| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 PASS (nessun file in `schemas/` o `bundles/`; lo schema SYNTHETIC con identità di `check_exports.py` vive solo nella cartella di output) | |
 | R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | PASS (locale) | |
-| T1–T5 | 05 (T5 anche 02 e 04) | Gate di qualità, nessun panic, CI Windows, conteggio dei test, guida utente. 04: README «Importare una specifica XLSX» (T5 parziale) | da fare | |
+| T1 | 05 | `cargo fmt --all -- --check`, clippy `--workspace --all-targets` default e `--all-features` con `-D warnings`, test default / all-features / no-default: 1115 / 1135 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt, clippy release, test 177 passati (9 ignorati); npm 272/272 (`evidence/mf05/gate-*.out`) | PASS (locale) | |
+| T2 | 05 | Nessun `panicked at` nei log dei gate e del test di parità (`grep -l` exit 1) | PASS (locale) | |
+| T3 | 05 | CI Windows sul commit finale: richiede il push | NON VERIFICATO | |
+| T4 | 05 | D6, da `integration` `f732739`: core all-features 1131 → 1135 passati (+4 di `report_exports.rs`); desktop 176 → 177 passati e 8 → 9 ignorati (+1 sola lettura, +1 parità `#[ignore]`) | PASS | |
+| T5 | 05 (anche 02 e 04) | README: `--csv`, CAD con `history preview` solo anteprima; `docs/REPORT_FORMATS.md` e `docs/HISTORICAL_CLI.md` aggiornati. 04: «Importare una specifica XLSX» | PASS | |
 | D-07/D-08/D-15 | 02 | E2E: SIOC gennaio vuoto (baseline iniziale), gennaio e febbraio committati da soli, marzo parziale non scritto, aprile con violazioni non scritto; CAD primo trimestre 501 committato, 502 solo rivalutazione (Unknown) non scritto; LocalOnly mai scritto; `validation_start` rifiuta Full storico. Il bootstrap SIOC resta solo il gennaio vuoto del core (nessun bootstrap a metà anno: l'import continua dall'ultimo periodo, marzo dopo l'import = revisione 4 senza `initial_baseline`) | PASS (locale) | |
 | D-09 | 02 | E2E: senza chiave `key_missing`; archivio mancante `archive_missing` (nessuna creazione implicita); «Crea l'archivio del flusso» una volta sola (`archive_exists`); stessa risoluzione in Analisi e Storico; chiave ricordata e ricaricata dopo il riavvio senza byte della chiave nel file | PASS (locale) | |
 | D-10/D-16 | 02 | E2E: archivio SIOC importato come CAD → `archive_other_flow`, nessuno staging rimasto; annullato → nulla scritto; confermato → riepilogo (organizzazione, revisioni, record) e attivo senza riavvio; reimport → precedente conservato `storico-sioc-sostituito-<data>` byte per byte | PASS (locale) | |

@@ -1030,6 +1030,34 @@ mod tests {
         unchanged();
     }
 
+    /// M-FLUSSI-05 R3.9: a read-only destination folder. Each format is
+    /// prepared, then fails in execute: nothing is published, no partial
+    /// file stays and the folder is still empty.
+    #[cfg(unix)]
+    #[test]
+    fn a_read_only_destination_publishes_nothing_in_any_format() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_inputs, intent, refs) = fixture();
+        let (mut jobs, run) = published(intent, refs);
+        let report_ref = about(&mut jobs, &run)["report_ref"].clone();
+        let out = tempfile::tempdir().unwrap();
+        let locked = out.path().join("sola lettura");
+        fs::create_dir(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).unwrap();
+        for format in ["jsonl", "csv", "xlsx"] {
+            let target = locked.join(format!("report.{format}"));
+            let dialogs = Dialogs::saving(Some(&target));
+            // Writability is not probed in prepare: execute fails cleanly.
+            let ready = prepare(&mut jobs, &report_ref, format, &dialogs, &[]).unwrap();
+            assert_eq!(ready["state"], "ready", "{format}");
+            let receipt = execute(&mut jobs, &ready["export_ref"], &[]);
+            assert_eq!(receipt["state"], "failed", "{format}: {receipt}");
+            assert_eq!(receipt["published_roles"], json!([]), "{format}");
+            assert_eq!(fs::read_dir(&locked).unwrap().count(), 0, "{format}");
+        }
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
     /// Handles are bound to the published report and plans are consumed:
     /// no export without a report, a replayed or replaced plan is stale, and
     /// a newer published run makes the old report handle stale.

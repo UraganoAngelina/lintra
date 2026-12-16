@@ -26,7 +26,9 @@ precedenti e rimuovendo le parti create dal run interrotto.
 
 `history init`, `history check` e `history preview` configurano e verificano
 l'archivio locale e producono la preview audit-only, con Key ID/file espliciti e
-conferma separata per il commit. Argomenti, esiti e limiti sono nel
+conferma separata per il commit. Per CAD `history preview` esegue il Full sul
+percorso snapshot della GUI, solo come anteprima: `--review` è rifiutato e la
+CLI non scrive mai lo storico CAD (M-FLUSSI-05, D-21). Argomenti, esiti e limiti sono nel
 [contratto CLI storico](docs/HISTORICAL_CLI.md); il
 [bundle Slint privato](docs/PORTABLE_KEY_BUNDLE.md), ritirato con Slint in
 T-MIG-P9-04, teneva la chiave fuori dall'artefatto generico; il contratto della
@@ -118,7 +120,9 @@ Windows. Preferire `--errors PATH` (alias `--output`) e `--summary PATH`:
 **non usare `>` per ottenere i report**. In PowerShell5.1 il reindirizzamento
 può produrre UTF16, e stdout della CLI è comunque un riepilogo testuale.
 L’XLSX mantiene i campi testuali come testo e le intestazioni; usarlo per la
-lettura in Excel. La CLI attuale espone JSONL/XLSX, senza un’opzione CSV fittizia.
+lettura in Excel. `--csv PATH` scrive il CSV RFC 4180 degli stessi errori,
+ricavato dal JSONL canonico come nell'export della GUI. Serve almeno una fra
+`--errors`, `--csv` e `--xlsx`.
 I percorsi degli output devono essere distinti da input e bundle dati.
 Il [contratto dei formati](docs/REPORT_FORMATS.md) distingue il CSV canonico
 dall'XLSX con celle testo e descrive l'importazione nei fogli di calcolo.

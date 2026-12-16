@@ -270,6 +270,14 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             cancellation,
         )
     }
+    /// D-21: whether [`Self::validate_text`] of `schema_key` runs the
+    /// snapshot workflow (a profile the audit-only path refuses, as CAD).
+    /// The CLI offers such a run as a preview only, never for approval.
+    pub fn text_runs_as_snapshot(&self, schema_key: &SchemaKey) -> bool {
+        let registry = &self.validation.schema_registry;
+        registry.resolve_historical_validation(schema_key).is_err()
+            && registry.resolve_historical_snapshot(schema_key).is_ok()
+    }
     /// Read-only preflight of archive, key, namespace and period for a
     /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
     /// `validate` runs before reading any input, through the same binding
@@ -340,26 +348,42 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         {
             return Err(E::InvalidRequest);
         }
-        let resolved = self
+        let resolved = match self
             .validation
             .schema_registry
             .resolve_historical_validation(&request.validation.schema_key)
-            .map_err(E::Resolution)?;
+        {
+            Ok(resolved) => resolved,
+            // M-FLUSSI-05, D-21: a textual request (the CLI) of a profile this
+            // audit-only path refuses but the snapshot workflow accepts (CAD)
+            // runs the snapshot workflow the desktop Full runs, with no origin
+            // and no omission consent: every trace is then required.
+            Err(error) => {
+                let (Some(text), Ok(snapshot)) = (
+                    &textual,
+                    self.validation
+                        .schema_registry
+                        .resolve_historical_snapshot(&request.validation.schema_key),
+                ) else {
+                    return Err(E::Resolution(error));
+                };
+                request.parameters = typed_parameters(snapshot.resolved().schema(), text)?;
+                return self.validate_snapshot(
+                    HistoricalSnapshotValidationRequest {
+                        validation: request,
+                        proceed_consent: None,
+                        origins: Vec::new(),
+                    },
+                    sink,
+                    audit_sink,
+                    progress,
+                    cancellation,
+                );
+            }
+        };
         let profile = resolved.profile();
         if let Some(text) = textual {
-            request.parameters = super::full::bind_parameters(resolved.resolved().schema(), &text)
-                .map_err(E::Validation)?
-                .into_iter()
-                .map(|(id, value)| {
-                    let value = match value {
-                        JoinParameterValue::Text(value) => NamespaceValue::String(value),
-                        JoinParameterValue::Integer(value) => NamespaceValue::Integer(
-                            value.to_string().parse().map_err(|_| E::InvalidRequest)?,
-                        ),
-                    };
-                    Ok((id, value))
-                })
-                .collect::<Result<_, E>>()?;
+            request.parameters = typed_parameters(resolved.resolved().schema(), &text)?;
         }
         let namespace = bind_audit_namespace(profile, &request.parameters, &request.submission_id)
             .map_err(E::Approval)?;
@@ -669,6 +693,28 @@ impl FlowRecordObserver for ProtectedCollector<'_> {
         }
         Ok(())
     }
+}
+
+/// The textual `--parameter` values bound and typed against the schema's
+/// declared run parameters, as every historical namespace expects them.
+fn typed_parameters(
+    schema: &CompiledFlowSchema,
+    text: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, NamespaceValue>, HistoricalValidationError> {
+    use HistoricalValidationError as E;
+    super::full::bind_parameters(schema, text)
+        .map_err(E::Validation)?
+        .into_iter()
+        .map(|(id, value)| {
+            let value = match value {
+                JoinParameterValue::Text(value) => NamespaceValue::String(value),
+                JoinParameterValue::Integer(value) => NamespaceValue::Integer(
+                    value.to_string().parse().map_err(|_| E::InvalidRequest)?,
+                ),
+            };
+            Ok((id, value))
+        })
+        .collect()
 }
 
 #[cfg(test)]
