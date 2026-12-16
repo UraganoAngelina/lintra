@@ -133,6 +133,24 @@ impl<'a> App<'a> {
         month: u8,
         rows: &BTreeMap<String, Vec<Vec<u8>>>,
     ) -> String {
+        let month = month.to_string();
+        let params = [
+            ("organisation_namespace", "integer", "1"),
+            ("reporting_year", "integer", "2026"),
+            ("reporting_month", "integer", month.as_str()),
+        ];
+        self.analysis_plan_with(name, trace, &params, rows, TRACES.len())
+    }
+    /// The same for any flow: `params` as (ID, kind, text), `traces` the
+    /// number of traces of the profile.
+    fn analysis_plan_with(
+        &mut self,
+        name: &str,
+        trace: Option<&str>,
+        params: &[(&str, &str, &str)],
+        rows: &BTreeMap<String, Vec<Vec<u8>>>,
+        trace_count: usize,
+    ) -> String {
         let (configuration, traces, parameters) = self.analysis_select();
         let plan = self.ok(
             "plan_create",
@@ -163,28 +181,28 @@ impl<'a> App<'a> {
             plan_ref = chosen["plan_ref"].as_str().unwrap().to_owned();
         }
         if trace.is_none() {
-            for (id, text) in [
-                ("organisation_namespace", "1".to_owned()),
-                ("reporting_year", "2026".to_owned()),
-                ("reporting_month", month.to_string()),
-            ] {
+            for (id, kind, text) in params {
                 let set = self.ok(
                     "plan_parameter_set",
-                    json!({"schemaVersion":1,"plan_ref":plan_ref,"parameter_ref":parameters[id],
-                        "value":{"schemaVersion":1,"kind":"integer","text":text}}),
+                    json!({"schemaVersion":1,"plan_ref":plan_ref,"parameter_ref":parameters[*id],
+                        "value":{"schemaVersion":1,"kind":kind,"text":text}}),
                 );
                 plan_ref = set["plan_ref"].as_str().unwrap().to_owned();
             }
         }
-        if rows.len() < TRACES.len() && trace.is_none() {
-            // A Full plan without every trace is never prepared (R1.6).
-            assert_eq!(
-                self.error(
-                    "plan_prepare",
-                    json!({"schemaVersion":1,"plan_ref":plan_ref})
-                ),
-                "IPC_INVALID_STATE"
-            );
+        if rows.len() < trace_count && trace.is_none() {
+            // A Full plan without every trace: the ordinary preflight may
+            // refuse it already (SIOC); otherwise the start must (R1.6).
+            let reply = self.frame("plan_prepare", json!({"schemaVersion":1,"plan_ref":plan_ref}));
+            if reply["kind"] == "result" {
+                let refused = self.ok(
+                    "analysis_history_start",
+                    json!({"schemaVersion":1,"plan_ref":plan_ref}),
+                );
+                assert_eq!(refused["rejection"], "traces_required", "{refused}");
+            } else {
+                assert_eq!(reply["error"]["code"], "IPC_INVALID_STATE", "{reply}");
+            }
             return plan_ref;
         }
         let ready = self.ok(
@@ -484,4 +502,52 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     );
     assert_eq!(other.sioc_revisions().len(), 3);
     other.finish();
+}
+
+/// CAD from Analisi (D-07): the first quarter of ULSS 501, complete and
+/// valid, is committed by itself as the namespace's first snapshot; a
+/// reevaluation-only file of ULSS 502 is Unknown (an event without origin),
+/// so nothing is written for it; a plan without B2 is never prepared.
+#[test]
+fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "CAD");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-cad", "{created}");
+    let params = |unit: &'static str| {
+        [
+            ("sending_ulss", "text", unit),
+            ("year", "integer", "2026"),
+            ("quarter", "integer", "1"),
+        ]
+    };
+    let mut without_b2 = cad83::rows("501", 1);
+    without_b2.remove("B2");
+    app.analysis_plan_with("cad-partial", None, &params("501"), &without_b2, 5);
+    let plan = app.analysis_plan_with("cad-501", None, &params("501"), &cad83::rows("501", 1), 5);
+    let (job, facts) = app.analysis_full(&plan);
+    assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+    assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
+    assert_eq!(committed(&files, "local", &facts), "1");
+    let plan = app.analysis_plan_with(
+        "cad-502",
+        None,
+        &params("502"),
+        &reevaluation_only("502", 1, "01032026"),
+        5,
+    );
+    let (_, facts) = app.analysis_full(&plan);
+    assert_eq!(facts["outcome"]["completeness"], "partial", "{facts}");
+    assert_eq!(facts["approval"], Value::Null, "{facts}");
+    let revisions = app.revisions("501");
+    assert_eq!(revisions.len(), 1, "{revisions:?}");
+    assert!(revisions[0].1.starts_with("analisi-cad-"), "{revisions:?}");
+    assert!(app.revisions("502").is_empty());
+    app.close();
 }
