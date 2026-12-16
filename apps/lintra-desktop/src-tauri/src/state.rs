@@ -206,10 +206,10 @@ impl AppState {
             }
             // The budget is read at start, whatever the renderer asks first
             // (M-FLUSSI-02: Analisi now rescans the catalog after it).
-            if matches!(command, crate::jobs::JobRequest::BudgetState) {
-                if let Err(code) = self.provision(&mut permit) {
-                    return ipc::error(Some(id), code);
-                }
+            if matches!(command, crate::jobs::JobRequest::BudgetState)
+                && let Err(code) = self.provision(&mut permit)
+            {
+                return ipc::error(Some(id), code);
             }
             return match permit.as_mut() {
                 Some(configuration) => configuration

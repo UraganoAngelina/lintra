@@ -1,0 +1,12 @@
+== cargo test --workspace
+exit=0
+== clippy all-features
+exit=101
+== test all-features
+exit=0
+== no-default
+exit=0
+== check_workspace
+exit=0
+== scripts tests
+exit=0

@@ -40,6 +40,23 @@ inviati a Rust uno alla volta. Tracciati richiesti e valori ammessi li decide
 Rust (`plan_parameter_set`, `plan_prepare`); il run parte nella modalità del
 piano.
 
+M-FLUSSI-02. L'elenco dei flussi viene da Rust: CAD e SIOC incorporati, più
+gli schemi della cartella esterna (quella configurata o, in mancanza, la
+cartella `schemas` dei dati dell'account); a parità di flusso e versione vince
+l'esterno. L'elenco si rilegge all'avvio, entrando in Analisi e con
+«Aggiorna elenco», senza riavvio. Per CAD e SIOC l'analisi Full è un solo
+percorso: controlli del record, fra record e tracciati e storici, sull'archivio
+del flusso (`storico/storico-<flusso>` nei dati dell'account, mostrato in
+Esecuzione); serve un file per ogni tracciato. Se il core lo ammette, la
+revisione si scrive da sola nello storico e i file dell'approvazione vanno in
+`storico/approvazioni`; una run con violazioni, parziale, Unknown o interrotta
+non scrive nulla, LocalOnly non scrive mai. La chiave dello storico si sceglie
+una volta in Storico e Lintra la ricorda per l'account (solo Key ID e posizione
+del file). In Storico, per il flusso scelto: «Crea l'archivio del flusso»,
+«Seleziona archivio storico» e «Importa archivio storico» (verifica completa,
+riepilogo con organizzazioni e revisioni, conferma; l'archivio sostituito resta
+conservato).
+
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm run lint

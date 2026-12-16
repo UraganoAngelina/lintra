@@ -1,0 +1,5 @@
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02)
+   Compiling xtask v0.1.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.05s
+     Running `/home/alberto/Desktop/LINTRA/lintra/target/debug/xtask bundle-data --input bundles/embedded --output-dir /home/alberto/Desktop/LINTRA/lintra/target/mf02-probe/bundle`
+bundle_archive=/home/alberto/Desktop/LINTRA/lintra/target/mf02-probe/bundle/schemas-operational-embedded-2026-12-15.1.zip

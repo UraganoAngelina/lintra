@@ -1,0 +1,1 @@
+release binary: target/x86_64-unknown-linux-gnu/release/lintra-desktop sha256 6a33764649cfb7f2dedb3089375a9efd08f6ddbe92e400d715eb71e13588459b (built at e173dc5 from this worktree, --features tauri/custom-protocol); captures by native_capture.scenario on Hyprland, grim, XDG dirs under ~/.cache

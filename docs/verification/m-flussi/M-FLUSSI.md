@@ -13,7 +13,7 @@ APPROVED su `d9dc355`.
 
 Stato della milestone: **in corso**. Blocco attivo: M-FLUSSI-02, branch
 `work/M-FLUSSI-02` da `work/M-FLUSSI` (`d9dc355`), in attesa dell'integrazione
-di M-FLUSSI-01.
+di M-FLUSSI-01. M-FLUSSI-02 è pronto per la review di Codex, non DONE.
 
 ## Scelte tecniche dello sviluppatore (reversibili, dentro le decisioni)
 
@@ -22,6 +22,9 @@ di M-FLUSSI-01.
 | S-01 | **Cartella esterna predefinita.** Se nessuno dei livelli 1–3 di DET A.1 (opzioni, variabili, accanto all'eseguibile) è configurato, la cartella esterna è quella dei dati dell'account: `%LOCALAPPDATA%\Lintra\schemas` e `reference-data`; su Linux la cartella dati XDG. Se è configurata, vince quella configurata, come oggi. | D-14 vuole gli import nella cartella esterna configurata e scrivibile. Un'installazione per macchina non ne ha una scrivibile (Program Files). È la cartella dei dati per account già usata dal prodotto. |
 | S-02 | **Chiave dello storico.** Rust ricorda per account il Key ID e il percorso del file della chiave scelto una volta, nella configurazione dell'account. Lo ricarica all'avvio con le stesse verifiche di oggi (`FilePersistenceKeyProvider::load`, ACL). Se qualcosa fallisce, l'errore è esplicito e l'app chiede di scegliere di nuovo. Il renderer non riceve mai il percorso. | D-09: niente chiave prima di ogni validazione, sicurezza della chiave invariata. Si salva il percorso, non la chiave. |
 | S-03 | **Import di un archivio** (D-10). Usa il formato del backup verificato già esistente (BACKUP-B, U-OPS-06) e la verifica integrale del ripristino isolato (U-OPS-08). Destinazione: `storico/storico-<flusso>`. | Riuso: nessun formato o verifica nuovi. |
+| S-05 | **File dell'approvazione automatica** (D-15). Il commit automatico pubblica report, riepilogo e audit in una cartella nuova di `storico/approvazioni/<ID di invio>` dell'account, con le verifiche di `prepare`; una destinazione non locale rifiuta il commit. | Il core apre la transazione solo dopo la pubblicazione dei quattro file; D-15 esclude dialoghi. La cartella dati dell'account è locale e privata. |
+| S-06 | **ID di invio generato** per il Full dall'Analisi: `analisi-<flusso>-<AAAAMMGG-hhmmss>-<8 hex>`. | Un ID nuovo per run non collide con una presentazione approvata; l'operatore non deve inventarlo. |
+| S-07 | **Rilettura senza cambiamenti** (D-11): se le fonti non cambiano, l'elenco tiene i riferimenti e la selezione in corso resta. | Trovato dalla prova GUI: entrare in Analisi rendeva scaduta una scelta appena fatta. |
 | S-04 | **Dati di riferimento CAD incorporati** (`icd9-membership.json`, 1,2 KB; `prestations-membership.json`, 0,5 KB), con gli SHA dichiarati dal profilo. | Sono ricavati dal tracciato regionale e già distribuiti con il bundle della 0.2.0. |
 
 ## Tracciabilità (una riga per criterio originale)
@@ -33,17 +36,17 @@ il suo SHA-256 sul commit indicato.
 | ID | Blocco | Prova prevista | Esito | Commit |
 | --- | --- | --- | --- | --- |
 | F0.1–F0.6 | 01 | Inventario | APPROVED (review) | `d9dc355` |
-| R1.1 | 02 | Test sul catalogo Rust esposto alla GUI, senza bundle esterno: esattamente CAD e SIOC; SYNTHETIC solo nei test. Cattura della GUI | da fare | |
-| R1.2 | 02 | Grep di `"SIOC"`/`"CAD"` nel frontend (fuori dai test). ZZTEST copiato nella cartella esterna compare dopo l'ingresso in Analisi o «Aggiorna elenco», si valida, poi si rimuove e scompare, senza ricompilare né riavviare (D-11) | da fare | |
-| R1.3 | 02 | Senza cartella esterna valgono gli incorporati. Uno schema esterno con la stessa versione e un campo cambiato produce un esito diverso (D-12) | da fare | |
-| R1.4 | 02 | LocalOnly dalla GUI per ognuno degli 8 tracciati; Risultati mostra l'esito; una cattura per flusso | da fare | |
-| R1.5 | 02 | Full dalla GUI per CAD e SIOC; ordine dei tracciati nel log uguale a quello dello schema, letto per fase (PASS1/PASS2, INVENTORY L6) | da fare | |
-| R1.6 | 02 | Full con un tracciato mancante: errore che lo nomina | da fare | |
+| R1.1 | 02 | `tests/flows_embedded.rs::production_catalog_lists_cad_and_sioc_with_declared_trace_order` e `production_catalog_has_no_synthetic_flow` (build senza `synthetic-bundle`); cattura del binario release: `evidence/mf02/r11-flussi-aperto-1366x768.png` (elenco: CAD, SIOC) | PASS (locale) | vedi handoff |
+| R1.2 | 02 | `state/cad_e2e/flussi.rs::a_flow_added_to_the_external_folder_appears_validates_and_disappears` (IPC reale) e `flussi_gui` (React reale, `evidence/mf02/zztest.png`); grep di `"SIOC"`/`"CAD"` in `apps/lintra-desktop/src` fuori dai test: nessuna lista di flussi | PASS (locale) | |
+| R1.3 | 02 | Stesso test E2E: CAD esterno della stessa versione con 1.10 = «2» cambia l'esito da valido a `completed_invalid`, SIOC resta incorporato; rimozione → torna l'incorporato; `tests/flows_embedded.rs::external_same_version_wins_and_removal_restores_the_embedded_profile` | PASS (locale) | |
+| R1.4 | 02 | `flussi_gui`: 8 run LocalOnly dalla GUI, esito in Esecuzione e Risultati (`risultati-cad.png`, `risultati-sioc.png`). Esiti: SIOC 1 «Nessuna violazione»; gli altri «Controlli incompleti» perché in LocalOnly i controlli fra record e tracciati sono saltati (D-07), mai «completi» | PASS (locale, Chromium) | |
+| R1.5 | 02 | Full dalla GUI per SIOC e CAD (`full-sioc.png`, `full-cad.png`, «Storico aggiornato: revisione 1»); ordine dei tracciati nel report = ordine dello schema (`results_overview.by_trace`, test `analysis_full_commits_by_itself…`) | PASS (locale) | |
+| R1.6 | 02 | GUI: «Mancano i file dei tracciati X» e avvio bloccato (`flussi_gui`); Rust: SIOC parziale non si prepara, CAD senza B2 → `traces_required` | PASS (locale) | |
 | R1.7 | 05 | Parità JSONL GUI↔CLI per gli scenari di R1.4/R1.5, con i campi esclusi elencati | da fare | |
-| R1.8 | 02 | Fixture per flusso e tracciato: valida e una per classe d'errore, con gli expected scritti a mano prima di eseguire (D4) | da fare | |
-| R1.9 | 02 | Full con un errore in un solo tracciato | da fare | |
-| R1.10 | 02 | File vuoto, CRLF/LF, un flusso validato come l'altro, lettere accentate: nessun panic o blocco | da fare | |
-| R1.11 | 02, 04 | Controlli nuovi confrontati con `lintra_ui_references`; elenco delle LACUNE MOCKUP | da fare | |
+| R1.8 | 02 | `tests/fixtures/{CAD,SIOC}` (37 file, `generate.py`), expected a mano in `expected.json`; `fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics`. Data SIOC: N.A. (nessun campo data nel sottoinsieme operativo). Revisione 1 dell'expected motivata nel file stesso (1.3 e 2.3 referenziati da condizioni) | PASS (locale) | |
+| R1.9 | 02 | Full SIOC con 3.2 vuoto nel solo tracciato 3: `by_trace` = 1:0, 2:0, 3:1, `E_REQUIRED_FIELD`, nessun commit | PASS (locale) | |
+| R1.10 | 02 | `robustness_of_localonly_on_both_flows` (vuoto, CRLF/LF, SIOC come CAD → `E_RECORD_LENGTH`, UTF-8 accentato) | PASS (locale) | |
+| R1.11 | 02, 04 | `lintra_ui_references` sono immagini dei framework e della palette, senza questi controlli. **LACUNE MOCKUP**: «Aggiorna elenco»; riga «Archivio storico attivo» ed esito «Storico aggiornato» in Esecuzione; messaggio dei tracciati mancanti; azioni «Crea l'archivio del flusso», «Seleziona archivio storico», «Importa archivio storico» in Storico. Realizzati con i componenti e gli stili esistenti | LACUNA MOCKUP segnalata | |
 | R2.1 | 05 | ASSUNTO, `843e7f7` (D-02) | ASSUNTO | `843e7f7` |
 | R2.2 | 05 | P804-01…15 e P807-01…04 sul commit finale; quelli in VM o CI come da F0.4 | da fare | |
 | R2.3 | 05 | `calamine` fissato; build release `--locked` Linux, e Windows MSVC in CI | da fare | |
@@ -54,9 +57,9 @@ il suo SHA-256 sul commit indicato.
 | R3.1–R3.10 | 05 | Export (D-04) | da fare | |
 | R3.11 | 05 | Nota sul limite di righe XLSX `[P2]` | da fare | |
 | R4.1–R4.8 | 04 | Import xlsx strutturale da GUI e CLI (D-05, D-13, D-14) | da fare | |
-| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile | da fare | |
+| R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04, 05 da fare | |
 | R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | da fare | |
 | T1–T5 | 05 (T5 anche 02 e 04) | Gate di qualità, nessun panic, CI Windows, conteggio dei test, guida utente | da fare | |
-| D-07/D-08 | 02 | CAD e SIOC dal motore storico: primo uso, bootstrap (CAD: primo snapshot e C1; SIOC: gennaio vuoto), approvazione, periodo successivo con i controlli storici; bootstrap rifiutato se c'è uno storico | da fare | |
-| D-09 | 02 | Archivio predefinito per flusso risolto in Analisi e Storico; «Seleziona archivio storico»; archivio attivo visibile; archivio mancante o non valido = errore esplicito | da fare | |
-| D-10 | 02 | «Importa archivio storico»: verifica, conferma di sostituzione, nessun bootstrap, nessun riavvio | da fare | |
+| D-07/D-08/D-15 | 02 | E2E: SIOC gennaio vuoto (baseline iniziale), gennaio e febbraio committati da soli, marzo parziale non scritto, aprile con violazioni non scritto; CAD primo trimestre 501 committato, 502 solo rivalutazione (Unknown) non scritto; LocalOnly mai scritto; `validation_start` rifiuta Full storico. Il bootstrap SIOC resta solo il gennaio vuoto del core (nessun bootstrap a metà anno: l'import continua dall'ultimo periodo, marzo dopo l'import = revisione 4 senza `initial_baseline`) | PASS (locale) | |
+| D-09 | 02 | E2E: senza chiave `key_missing`; archivio mancante `archive_missing` (nessuna creazione implicita); «Crea l'archivio del flusso» una volta sola (`archive_exists`); stessa risoluzione in Analisi e Storico; chiave ricordata e ricaricata dopo il riavvio senza byte della chiave nel file | PASS (locale) | |
+| D-10/D-16 | 02 | E2E: archivio SIOC importato come CAD → `archive_other_flow`, nessuno staging rimasto; annullato → nulla scritto; confermato → riepilogo (organizzazione, revisioni, record) e attivo senza riavvio; reimport → precedente conservato `storico-sioc-sostituito-<data>` byte per byte | PASS (locale) | |

@@ -1,0 +1,10 @@
+    Checking uuid v1.29.3
+    Checking serde v1.0.229
+   Compiling lintra v0.1.1-rc.3 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02)
+    Checking scroll v0.13.0
+    Checking plain v0.2.3
+    Checking goblin v0.10.7
+    Checking cfb v0.16.0
+    Checking calamine v0.39.0
+    Checking xtask v0.1.0 (/home/alberto/Desktop/LINTRA/lintra-m-flussi-02/xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.20s

@@ -1,0 +1,12 @@
+.......usage: python3 -m unittest [-h]
+                           --target {x86_64-pc-windows-msvc,x86_64-unknown-linux-gnu}
+                           --artifact ARTIFACT --clean-dir CLEAN_DIR
+                           --output OUTPUT
+python3 -m unittest: error: argument --target: invalid choice: 'x86_64-pc-windows-gnu' (choose from 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu')
+.EXTRACTED_SMOKE_FAIL zip digest differs from Actions
+EXTRACTED_SMOKE_SELF_TEST_PASS
+...........................................
+----------------------------------------------------------------------
+Ran 51 tests in 0.119s
+
+OK

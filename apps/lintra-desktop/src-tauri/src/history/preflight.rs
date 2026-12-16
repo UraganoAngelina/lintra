@@ -675,10 +675,10 @@ impl Preflight {
                 let mut answer =
                     self.dispatch_flow(request, &key.flow_id.0, historical, pickers)?;
                 // An import always says what it imported, `null` included.
-                if request == FlowArchive::Import {
-                    if let Some(object) = answer.as_object_mut() {
-                        object.entry("imported").or_insert(Value::Null);
-                    }
+                if request == FlowArchive::Import
+                    && let Some(object) = answer.as_object_mut()
+                {
+                    object.entry("imported").or_insert(Value::Null);
                 }
                 answer
             }

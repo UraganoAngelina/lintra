@@ -1,0 +1,36 @@
+{
+  "shell": "bash",
+  "native_platform": "posix",
+  "binary_sha256": "a5b04224600a10f83f2c202629e2424ecece3ffc178d13cfab8756a5b721db0f",
+  "readme_sha256": "ba7ad5367d9fd84b57070779a8acaff09f0d971409abb942aefe161ba95c13eb",
+  "quickstart_sha256": "cde6df851db09f3367f75e2b7e27fb15b4b818dbf7d26c778b9889143371cdf3",
+  "cases": [
+    {
+      "case": "literal-readme-shell-block",
+      "exit": 0,
+      "records": 1,
+      "errors": 0
+    },
+    {
+      "case": "invalid",
+      "exit": 2
+    },
+    {
+      "case": "bom",
+      "exit": 1
+    },
+    {
+      "case": "version-explicit-missing",
+      "exit": 1
+    },
+    {
+      "case": "incomplete-external",
+      "exit": 1
+    },
+    {
+      "case": "parse-error-is-technical",
+      "exit": 1
+    }
+  ],
+  "version": "lintra 0.1.1-rc.3 (commit e173dc59e04044f373efd17bbdd11011974c2f71)"
+}

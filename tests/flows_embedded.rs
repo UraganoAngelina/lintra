@@ -73,7 +73,7 @@ fn local_only(
 fn lines(records: &[Vec<u8>]) -> Vec<u8> {
     records
         .iter()
-        .flat_map(|r| r.iter().copied().chain([b'\n']))
+        .flat_map(|r| r.iter().copied().chain(*b"\n"))
         .collect()
 }
 
@@ -260,11 +260,13 @@ fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
     let mut checked = 0;
     for flow in ["CAD", "SIOC"] {
         let expected: serde_json::Value =
-            serde_json::from_slice(&fs::read(root.join(flow).join("expected.json")).unwrap()).unwrap();
+            serde_json::from_slice(&fs::read(root.join(flow).join("expected.json")).unwrap())
+                .unwrap();
         let version = expected["version"].as_str().unwrap();
         for (trace, cases) in expected["cases"].as_object().unwrap() {
             for (case, wanted) in cases.as_object().unwrap() {
-                let bytes = fs::read(root.join(flow).join(trace).join(format!("{case}.dat"))).unwrap();
+                let bytes =
+                    fs::read(root.join(flow).join(trace).join(format!("{case}.dat"))).unwrap();
                 let (summary, errors) = local_only(&catalog, key(flow, version), trace, &bytes);
                 let got: Vec<serde_json::Value> = errors
                     .iter()
@@ -275,7 +277,11 @@ fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
                             "end": e.field.as_ref().map(|f| f.end_one_based_inclusive)})
                     })
                     .collect();
-                assert_eq!(&serde_json::Value::Array(got), wanted, "{flow} {trace} {case}");
+                assert_eq!(
+                    &serde_json::Value::Array(got),
+                    wanted,
+                    "{flow} {trace} {case}"
+                );
                 assert_eq!(summary.records_processed, 1, "{flow} {trace} {case}");
                 checked += 1;
             }
@@ -317,5 +323,9 @@ fn robustness_of_localonly_on_both_flows() {
     let mut name = cad_a.clone();
     name[24..26].copy_from_slice("È".as_bytes()); // 1.4, optional free text
     let (summary, errors) = local_only(&catalog, key("CAD", CAD), "A", &name);
-    assert_eq!((summary.records_processed, errors.len()), (1, 0), "{errors:?}");
+    assert_eq!(
+        (summary.records_processed, errors.len()),
+        (1, 0),
+        "{errors:?}"
+    );
 }

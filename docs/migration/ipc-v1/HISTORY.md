@@ -861,6 +861,67 @@ Verifica: `state::cad_e2e::sioc` registra le frame reali in
 `apps/lintra-desktop/tests/sioc-e2e-transcript.json`, che
 `cad-e2e.test.mjs` decodifica con il client della GUI.
 
+## Archivio del flusso e Full da Analisi (M-FLUSSI-02)
+
+Decisioni dell'autore D-09 e D-10 (15/12/2026) e del 16/12/2026; scelte
+S-02 e S-05 nel dossier `docs/verification/m-flussi/M-FLUSSI.md`.
+
+Ogni flusso storico ha un archivio predefinito nella cartella dati
+dell'account, `storico/storico-<flusso>`; «Seleziona archivio storico» può
+indicarne un altro, ricordato per l'account. Analisi e Storico lo risolvono
+con la stessa funzione (`Preflight::resolve_active`). Un archivio mancante,
+non valido o non accessibile è un rifiuto esplicito, mai uno storico vuoto
+né un bootstrap: l'archivio si crea solo con «Crea l'archivio del flusso»
+o si sostituisce con «Importa archivio storico».
+
+Il Key ID e la posizione del file della chiave scelto una volta sono
+ricordati per l'account (`storico/impostazioni.json`, cartella privata; mai
+i byte della chiave) e ricaricati all'avvio con le stesse verifiche di una
+scelta; un ricaricamento fallito è `key_reload_failed` alla prima
+`history_archive_state`, e l'operatore sceglie di nuovo la chiave.
+
+| Operazione | Payload | Risposta |
+| --- | --- | --- |
+| `history_archive_default` | `schema_ref` | `{state, active}` |
+| `history_archive_create_default` | `schema_ref` | `{state, active}` |
+| `history_archive_select` | `schema_ref` (dialogo nativo sulla cartella `storico`) | `{state, active}` |
+| `history_archive_import` | `schema_ref` (dialogo nativo, poi conferma nativa) | `{state, active, imported}` |
+| `analysis_history_start` | `plan_ref` | come `history_run_start` |
+
+`state` è lo stato di `history_archive_state`; `active` è `{flow_id, name,
+default}` (nome della cartella, mai un percorso) oppure `null`. Rifiuti in
+`state.rejection`: quelli di archivio e ripristino, più `key_missing`,
+`account_unavailable`, `not_historical`, `archive_exists`,
+`settings_unsaved`, `archive_other_flow`, `import_declined`.
+
+L'import ripristina il backup scelto in una cartella di staging con il
+ripristino isolato di U-OPS-08 (integrità, formato, protezione, storia
+intera), rifiuta ogni revisione di un altro flusso, mostra nella conferma
+nativa organizzazioni (i valori di namespace), periodi, revisioni e record e
+segnala le organizzazioni diverse da quelle dell'archivio attuale (solo
+informazione, decisione del 16/12). Confermato, l'archivio attuale è
+rinominato `storico-<flusso>-sostituito-<data>` (mai cancellato) e lo staging
+diventa l'archivio del flusso, attivo senza riavvio; se il secondo rename
+fallisce il primo viene annullato. `imported` è `{lines:[{organization,
+revisions, records, periods}], organizations_differ, replaced}` o `null`.
+Nel core l'unica aggiunta è la lettura `verify_history_lines`.
+
+`analysis_history_start` avvia Full di un profilo storico (CAD, SIOC) sul
+piano preparato in Analisi: stesso producer, stessa run e stesso CAS di
+`history_run_start`, con l'archivio del flusso risolto, ogni tracciato del
+profilo obbligatorio (`traces_required`), ID di invio generato
+(`analisi-<flusso>-<data>-<8 hex>`) e la politica dei dati di riferimento
+dell'Analisi. Se il core produce una preview il worker la approva da solo
+(`approve_reviewed` sulla review che ha generato, nessun dialogo): i quattro
+file dell'approvazione vanno in una cartella nuova di
+`storico/approvazioni`, con le verifiche di `prepare`; una destinazione che
+chiederebbe un consenso (remota o indeterminata) rifiuta il commit
+(`destination_not_local`). Una run fallita, interrotta, parziale, Unknown o
+con violazioni non scrive nulla. LocalOnly non scrive mai.
+`validation_start` rifiuta Full di un profilo storico (`IPC_INVALID_STATE`);
+il renderer prova prima `analysis_history_start` e torna all'avvio
+ordinario solo se Rust risponde `not_historical`.
+
 ## Cosa non attraversa l'IPC
 
 Record, valori di correlazione delle origini C1, percorsi (anche del
@@ -913,3 +974,9 @@ lascia Rust.
   e la ricerca per chiave anche per profili cross-run nel core
   (`record_key_plans` del profilo compilato, letto solo dalla ricerca),
   client in `ipc.ts` e tabella del confronto in `History.tsx`.
+- Implementato (M-FLUSSI-02): `history/preflight/storico.rs` (archivio del
+  flusso, chiave ricordata, import), `approval::automatic`,
+  `run::commit_automatically`, `Configuration::start_analysis_history`;
+  nel core `SQLitePersistenceAdapter::verify_history_lines`; client in
+  `ipc.ts`, stato dell'archivio ed esito dello storico in `RunPanel.tsx`,
+  azioni del flusso in `History.tsx`.
