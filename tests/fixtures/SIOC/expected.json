@@ -1,0 +1,17 @@
+{
+  "_comment": "M-FLUSSI-02 R1.8, written by hand from schemas/operational/SIOC/2026-04-20.cross-run-monthly.1/flow.json before running the engine (D4). One record per case, LocalOnly. Positions 1-based, end inclusive. 'domain': the coded field Codice Azienda (1.17, 2.49, 3.35) admits only digits (regex ^[0-9]+$), so a letter is a value outside its domain (E_INVALID_DOMAIN). 'date': N.A., the operational subset declares no date field (dates fall in the uninterpreted EXCLUDED byte ranges, scope-ledger.json), so no date can be checked.",
+  "flow": "SIOC",
+  "version": "2026-04-20.cross-run-monthly.1",
+  "not_applicable": {"date": "no date field in the operational subset (EXCLUDED byte ranges, tests/golden/cross-trace/sioc-referential/v1/scope-ledger.json)"},
+  "cases": {
+    "1": {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+          "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "1.18", "start": 201, "end": 206}],
+          "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "1.17", "start": 195, "end": 200}]},
+    "2": {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+          "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "2.50", "start": 266, "end": 271}],
+          "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "2.49", "start": 260, "end": 265}]},
+    "3": {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+          "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "3.2", "start": 21, "end": 40}],
+          "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "3.35", "start": 124, "end": 129}]}
+  }
+}

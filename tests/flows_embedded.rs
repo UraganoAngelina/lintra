@@ -247,3 +247,40 @@ fn invalid_external_source_is_refused() {
         .is_err()
     );
 }
+
+/// R1.8: every trace of both flows, one valid record and one record per
+/// error class, through LocalOnly on the embedded bundle. Each file must
+/// produce exactly the diagnostics written by hand in
+/// `tests/fixtures/<flow>/expected.json` (code, line, field, start, end),
+/// and nothing else; a class the trace cannot express is N.A. there.
+#[test]
+fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
+    let catalog = AnalysisBundle::merge(None, None).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let mut checked = 0;
+    for flow in ["CAD", "SIOC"] {
+        let expected: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join(flow).join("expected.json")).unwrap()).unwrap();
+        let version = expected["version"].as_str().unwrap();
+        for (trace, cases) in expected["cases"].as_object().unwrap() {
+            for (case, wanted) in cases.as_object().unwrap() {
+                let bytes = fs::read(root.join(flow).join(trace).join(format!("{case}.dat"))).unwrap();
+                let (summary, errors) = local_only(&catalog, key(flow, version), trace, &bytes);
+                let got: Vec<serde_json::Value> = errors
+                    .iter()
+                    .map(|e| {
+                        serde_json::json!({"code": e.code.as_symbol().unwrap(), "line": e.line_number,
+                            "field": e.field.as_ref().map(|f| f.id.0.clone()),
+                            "start": e.field.as_ref().map(|f| f.start_one_based),
+                            "end": e.field.as_ref().map(|f| f.end_one_based_inclusive)})
+                    })
+                    .collect();
+                assert_eq!(&serde_json::Value::Array(got), wanted, "{flow} {trace} {case}");
+                assert_eq!(summary.records_processed, 1, "{flow} {trace} {case}");
+                checked += 1;
+            }
+        }
+    }
+    // 5 CAD traces x 5 cases, 3 SIOC traces x 4 cases (no SIOC date field).
+    assert_eq!(checked, 37);
+}

@@ -1,0 +1,27 @@
+{
+  "_comment": "M-FLUSSI-02 R1.8, written by hand from schemas/operational/CAD/2024-06.runtime-candidate.1/flow.json before running the engine (D4). Revision 1 (16/12/2026): the first domain cases used 1.3 and 2.3, which the profile references (1.8 and 1.9 are required_if 1.3 != 1), so one change produced more than one class; they now use coded fields no condition or rule references (1.10, 2.13). Each case is one record, LocalOnly on its trace. Positions are 1-based bytes, end inclusive. Codes: docs/VALIDATION_CODES.md (allowed_values -> E_INVALID_DOMAIN, date -> E_INVALID_DATE, required missing -> E_REQUIRED_FIELD, wrong record length -> E_RECORD_LENGTH).",
+  "flow": "CAD",
+  "version": "2024-06.runtime-candidate.1",
+  "cases": {
+    "A":  {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+           "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "1.2", "start": 4, "end": 23}],
+           "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "1.10", "start": 148, "end": 148}],
+           "date": [{"code": "E_INVALID_DATE", "line": 1, "field": "1.5", "start": 53, "end": 60}]},
+    "B1": {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+           "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "2.4", "start": 16, "end": 23}],
+           "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "2.13", "start": 58, "end": 58}],
+           "date": [{"code": "E_INVALID_DATE", "line": 1, "field": "2.4", "start": 16, "end": 23}]},
+    "B2": {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+           "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "3.2", "start": 13, "end": 20}],
+           "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "3.4", "start": 29, "end": 29}],
+           "date": [{"code": "E_INVALID_DATE", "line": 1, "field": "3.3", "start": 21, "end": 28}]},
+    "C":  {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+           "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "4.2", "start": 13, "end": 20}],
+           "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "4.4", "start": 22, "end": 22}],
+           "date": [{"code": "E_INVALID_DATE", "line": 1, "field": "4.2", "start": 13, "end": 20}]},
+    "D":  {"valid": [], "length": [{"code": "E_RECORD_LENGTH", "line": 1, "field": null, "start": null, "end": null}],
+           "required": [{"code": "E_REQUIRED_FIELD", "line": 1, "field": "5.2", "start": 13, "end": 20}],
+           "domain": [{"code": "E_INVALID_DOMAIN", "line": 1, "field": "5.3", "start": 21, "end": 21}],
+           "date": [{"code": "E_INVALID_DATE", "line": 1, "field": "5.2", "start": 13, "end": 20}]}
+  }
+}
