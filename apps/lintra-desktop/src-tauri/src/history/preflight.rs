@@ -46,6 +46,9 @@ use lintra::{
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
 
+mod storico;
+pub(crate) use storico::{FlowArchive, analysis_submission};
+
 /// Longest Key ID, submission ID or parameter ID accepted on the wire; the
 /// core applies its own rules (no surrounding space, no control character).
 const MAX_TEXT: usize = 128;
@@ -170,6 +173,11 @@ pub(crate) enum PreflightRequest {
         submission_id: String,
         values: BTreeMap<String, JoinParameterValue>,
     },
+    /// M-FLUSSI-02 (D-09, D-10): the flow's archive of the account.
+    Flow {
+        schema_ref: String,
+        request: FlowArchive,
+    },
 }
 impl PreflightRequest {
     pub(crate) fn decode(operation: &str, payload: &Map<String, Value>) -> Result<Self, ErrorCode> {
@@ -221,15 +229,30 @@ impl PreflightRequest {
                     values: values(&payload["values"])?,
                 })
             }
+            "history_archive_default"
+            | "history_archive_create_default"
+            | "history_archive_select"
+            | "history_archive_import" => {
+                fields(payload, &["schema_ref"])?;
+                Ok(Self::Flow {
+                    schema_ref: handle(payload, "schema_ref")?,
+                    request: match operation {
+                        "history_archive_default" => FlowArchive::Resolve,
+                        "history_archive_create_default" => FlowArchive::Create,
+                        "history_archive_select" => FlowArchive::Select,
+                        _ => FlowArchive::Import,
+                    },
+                })
+            }
             _ => Err(ErrorCode::UnknownOperation),
         }
     }
     /// The catalog schema a namespace request names, if any.
     pub(crate) fn schema_ref(&self) -> Option<&str> {
         match self {
-            Self::Parameters { schema_ref } | Self::Namespace { schema_ref, .. } => {
-                Some(schema_ref)
-            }
+            Self::Parameters { schema_ref }
+            | Self::Namespace { schema_ref, .. }
+            | Self::Flow { schema_ref, .. } => Some(schema_ref),
             _ => None,
         }
     }
@@ -239,6 +262,15 @@ impl PreflightRequest {
 pub(crate) trait Pickers {
     fn key_file(&self) -> Result<Option<PathBuf>, ErrorCode>;
     fn archive_folder(&self) -> Result<Option<PathBuf>, ErrorCode>;
+    /// The folder dialog opened on `start` (D-09: the account's `storico`).
+    fn archive_folder_in(&self, start: &std::path::Path) -> Result<Option<PathBuf>, ErrorCode> {
+        let _ = start;
+        self.archive_folder()
+    }
+    /// Native confirmation of an archive import (D-10).
+    fn confirm_import(&self, _title: &str, _message: &str) -> Result<bool, ErrorCode> {
+        Err(ErrorCode::TechnicalFailure)
+    }
 }
 
 struct Key {
@@ -373,6 +405,12 @@ pub(crate) struct Preflight {
     archives: Option<PathBuf>,
     /// `backups` of the per-account root, where backups go (U-OPS-06).
     backups: Option<PathBuf>,
+    /// `storico` of the per-account root (D-09, S-02).
+    storico: Option<PathBuf>,
+    /// The flow archive held now, when it was resolved for a flow.
+    active: Option<storico::Active>,
+    /// A rejection to show at the next state (the remembered key failed).
+    notice: Option<&'static str>,
 }
 
 fn key_reason(error: FileKeyError) -> Result<&'static str, ErrorCode> {
@@ -627,13 +665,22 @@ impl Preflight {
         inputs: &[PathBuf],
     ) -> Result<Vec<u8>, ErrorCode> {
         let payload = match request {
-            PreflightRequest::State => self.snapshot(None),
+            PreflightRequest::State => {
+                let notice = self.notice.take();
+                self.snapshot(notice)
+            }
+            PreflightRequest::Flow { request, .. } => {
+                let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
+                let historical = resolve(raw, &key)?.is_some();
+                self.dispatch_flow(request, &key.flow_id.0, historical, pickers)?
+            }
             PreflightRequest::ChooseKey { key_id } => {
                 let Some(path) = pickers.key_file()? else {
                     return ipc::response(request_id, self.snapshot(None));
                 };
                 // The archive was verified with the previous key only.
                 self.archive = None;
+                self.active = None;
                 self.key = None;
                 self.origins = Default::default();
                 // Before any read: a file whose bytes may already be in
@@ -652,12 +699,18 @@ impl Preflight {
                         if !self.secrets.contains(&file) {
                             self.secrets.push(file);
                         }
+                        // S-02: remembered for the account, reloaded at start.
+                        let saved = self.storico.is_none()
+                            || self.save_settings(|s| {
+                                s.key_id = Some(key_id.clone());
+                                s.key_file = Some(path.clone());
+                            });
                         self.key = Some(Key {
                             key_id,
                             path,
                             provider,
                         });
-                        self.snapshot(None)
+                        self.snapshot((!saved).then_some("settings_unsaved"))
                     }
                     Err(error) => self.snapshot(Some(key_reason(error)?)),
                 }
@@ -668,6 +721,7 @@ impl Preflight {
                     return ipc::response(request_id, self.snapshot(None));
                 };
                 self.archive = None;
+                self.active = None;
                 self.origins = Default::default();
                 let opened = (|| {
                     // As the CLI: the key file must not live inside the archive.
@@ -697,6 +751,7 @@ impl Preflight {
                 let archives = self.archives.as_ref().ok_or(ErrorCode::InvalidState)?;
                 self.archive = None;
                 self.origins = Default::default();
+                self.active = None;
                 let root = archives.join(&name);
                 // `create` refuses an existing archive (`archive_exists`) and a
                 // folder that is not private (`archive_unsafe`); it never
@@ -763,6 +818,7 @@ impl Preflight {
                 // As a choice of archive: whatever happens, the current one
                 // is dropped, and the restored one is held only once verified.
                 self.archive = None;
+                self.active = None;
                 self.origins = Default::default();
                 let name = dated_name(&backup, "-ripristino", std::time::SystemTime::now());
                 let root = archives.join(&name);

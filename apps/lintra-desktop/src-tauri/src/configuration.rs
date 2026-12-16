@@ -1854,6 +1854,18 @@ impl Configuration {
                 if intent.request.mode != mode {
                     return Err(ErrorCode::InvalidState);
                 }
+                // M-FLUSSI-02: Full of a historical profile runs only on the
+                // historical engine (`analysis_history_start`), never on the
+                // ordinary one, which would read no history.
+                if mode == ValidationMode::Full
+                    && crate::history::run::traces(
+                        (*intent.raw).clone(),
+                        &intent.request.schema_key,
+                    )?
+                    .is_some()
+                {
+                    return Err(ErrorCode::InvalidState);
+                }
                 // U-CAD-03: an input may have become an alias of the key
                 // after it was chosen; checked again right before the run.
                 if crate::jobs::scope_paths(&intent.request.scope)
@@ -2008,6 +2020,7 @@ impl Configuration {
                 | crate::history::preflight::PreflightRequest::CreateArchive { .. }
                 | crate::history::preflight::PreflightRequest::BackupArchive
                 | crate::history::preflight::PreflightRequest::RestoreArchive
+                | crate::history::preflight::PreflightRequest::Flow { .. }
         ) && self.history_run.as_ref().is_some_and(|r| r.active())
         {
             return Err(ErrorCode::Busy);
@@ -2113,6 +2126,9 @@ impl Configuration {
             Some(schema_ref) => Some(self.catalog_raw(schema_ref)?),
         };
         let payload = match request {
+            RunRequest::AnalysisStart { plan_ref } => {
+                return self.start_analysis_history(request_id, plan_ref);
+            }
             RunRequest::State => match &self.history_run {
                 // Every field of `RunState::dto`, null (contract HISTORY.md).
                 None => json!({"schemaVersion":1,"run":null,"archive_ref":null,"phase":null,
@@ -2161,6 +2177,21 @@ impl Configuration {
                 policy,
             } => {
                 let (key, raw, source) = schema.ok_or(ErrorCode::StaleContext)?;
+                let traces = run::traces(raw.clone(), &key)?.ok_or(ErrorCode::InvalidState)?;
+                let chosen = self.history_inputs.of(&schema_ref).clone();
+                let (mut inputs, mut trace_refs, mut absent) = (Vec::new(), Vec::new(), Vec::new());
+                for (index, id) in traces.iter().enumerate() {
+                    match chosen.get(&id.0) {
+                        Some((path, _)) => {
+                            inputs.push(TraceValidationInput {
+                                trace_id: id.clone(),
+                                source: InputSource::Path(path.clone()),
+                            });
+                            trace_refs.push(format!("{schema_ref}_trace_{index}"));
+                        }
+                        None => absent.push(id.clone()),
+                    }
+                }
                 return self.start_history_run(
                     request_id,
                     schema_ref,
@@ -2168,10 +2199,95 @@ impl Configuration {
                     (raw, source),
                     (archive_ref, submission_id, values),
                     policy,
+                    (inputs, trace_refs, absent),
+                    None,
                 );
             }
         };
         ipc::response(request_id, payload)
+    }
+
+    /// M-FLUSSI-02 (author, 16 December 2026): Full of a historical profile
+    /// (CAD, SIOC) from Analisi, one workflow with every check of the shared
+    /// engine. The flow's archive is resolved as Storico resolves it (D-09);
+    /// every trace of the profile has its file (R1.6, already required by
+    /// the plan's preparation); namespace and period are the plan's
+    /// parameters; the submission ID is generated; the reference-data policy
+    /// is Analisi's own. The run commits by itself only when the core offers
+    /// a preview (`history/run.rs`, `commit_automatically`); any other outcome
+    /// leaves the archive as it was. Answers as `history_run_start`.
+    fn start_analysis_history(
+        &mut self,
+        request_id: &str,
+        plan_ref: String,
+    ) -> Result<Vec<u8>, ErrorCode> {
+        let rejected = |reason: &str| {
+            ipc::response(
+                request_id,
+                json!({"schemaVersion":1,"run":null,"rejection":reason}),
+            )
+        };
+        let intent = self
+            .plan
+            .as_ref()
+            .filter(|p| p.reference == plan_ref)
+            .and_then(|p| p.prepared.clone())
+            .ok_or(ErrorCode::StaleContext)?;
+        let ValidationScope::Flow(flow) = &intent.request.scope else {
+            return Err(ErrorCode::InvalidState);
+        };
+        let key = intent.request.schema_key.clone();
+        let raw = (*intent.raw).clone();
+        let traces = crate::history::run::traces(raw.clone(), &key)?;
+        let Some(traces) = traces else {
+            return rejected("not_historical");
+        };
+        if traces.len() != flow.traces.len() {
+            return rejected("traces_required");
+        }
+        if self.history_run.as_ref().is_some_and(|r| r.active()) {
+            return Err(ErrorCode::Busy);
+        }
+        self.publish_history_run()?;
+        if let Err(reason) = self.history_preflight.resolve_active(&key.flow_id.0) {
+            return rejected(reason);
+        }
+        let archive_ref = self
+            .history_preflight
+            .current_archive()
+            .ok_or(ErrorCode::InvalidState)?
+            .to_owned();
+        let Some(storico) = self
+            .history_preflight
+            .storico()
+            .map(|s| s.join("approvazioni"))
+        else {
+            return rejected("account_unavailable");
+        };
+        if std::fs::create_dir_all(&storico).is_err() {
+            return rejected("destination_not_allowed");
+        }
+        let submission_id = crate::history::preflight::analysis_submission(
+            &key.flow_id.0,
+            std::time::SystemTime::now(),
+        )?;
+        let mut secrets = self.history_preflight.secrets().to_vec();
+        secrets.extend(self.history_preflight.evidence().iter().cloned());
+        let automatic = crate::history::run::Automatic {
+            folder: storico.join(&submission_id),
+            secrets,
+        };
+        let inputs = (flow.traces.clone(), intent.trace_refs.clone(), Vec::new());
+        self.start_history_run(
+            request_id,
+            plan_ref,
+            key,
+            (raw, intent.source.clone()),
+            (archive_ref, submission_id, intent.parameters.clone()),
+            DatasetPreparationPolicy::ContinueWithAvailableEvidence,
+            inputs,
+            Some(automatic),
+        )
     }
 
     /// D09: the budget is read at each start, ordinary or historical. An
@@ -2195,10 +2311,12 @@ impl Configuration {
     }
 
     /// Binds the run with the core preflight, then starts the worker on the
-    /// single validation slot. A CAD snapshot run asks PROCEED first when
+    /// single validation slot, for Storico (the operator approves) and for a
+    /// Full run of Analisi (`automatic`, M-FLUSSI-02). A CAD snapshot run asks PROCEED first when
     /// traces are absent (U-CAD-04); a SIOC cross-run run requires every
     /// trace of its profile and has no consent or origin (U-NORM-04,
     /// DEC-SIOC-SCOPE-01): an absent trace is `traces_required`.
+    #[allow(clippy::too_many_arguments)]
     fn start_history_run(
         &mut self,
         request_id: &str,
@@ -2211,6 +2329,8 @@ impl Configuration {
             BTreeMap<String, JoinParameterValue>,
         ),
         policy: DatasetPreparationPolicy,
+        (inputs, trace_refs, mut absent): (Vec<TraceValidationInput>, Vec<String>, Vec<TraceId>),
+        automatic: Option<crate::history::run::Automatic>,
     ) -> Result<Vec<u8>, ErrorCode> {
         use crate::history::run;
         if self.history_run.as_ref().is_some_and(|r| r.active()) {
@@ -2222,26 +2342,14 @@ impl Configuration {
                 json!({"schemaVersion":1,"run":null,"rejection":reason}),
             )
         };
-        let traces = run::traces(raw.clone(), &key)?.ok_or(ErrorCode::InvalidState)?;
-        let chosen = self.history_inputs.of(&schema_ref).clone();
-        let (mut inputs, mut trace_refs, mut absent) = (Vec::new(), Vec::new(), Vec::new());
-        for (index, id) in traces.iter().enumerate() {
-            match chosen.get(&id.0) {
-                Some((path, _)) => {
-                    inputs.push(TraceValidationInput {
-                        trace_id: id.clone(),
-                        source: InputSource::Path(path.clone()),
-                    });
-                    trace_refs.push(format!("{schema_ref}_trace_{index}"));
-                }
-                None => absent.push(id.clone()),
-            }
-        }
         if inputs.is_empty() {
             return Err(ErrorCode::InvalidState);
         }
         // U-CAD-03: checked again right before the run, as `job` does.
-        for (path, _) in chosen.values() {
+        for path in inputs.iter().map(|input| {
+            let InputSource::Path(path) = &input.source;
+            path
+        }) {
             if self.history_preflight.is_key(path) {
                 return Err(ErrorCode::InvalidState);
             }
@@ -2319,6 +2427,7 @@ impl Configuration {
             instance: self.instance.clone(),
             candidates: self.history.clone(),
             archive: bound.archive,
+            automatic,
         };
         let preflight = self.budget_preflight(true, &source)?;
         let (work, current) = launch.work(&archive_ref, scope, period, absent);
@@ -2368,6 +2477,8 @@ impl Configuration {
                 .set_archives(account.archives().to_owned());
             self.history_preflight
                 .set_backups(account.backups().to_owned());
+            self.history_preflight
+                .set_storico(account.storico().to_owned());
         }
         self
     }

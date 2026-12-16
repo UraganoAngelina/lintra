@@ -53,6 +53,7 @@ impl history::preflight::Pickers for WindowNative<'_> {
             self.window,
             "Seleziona il file della chiave",
             false,
+            None,
         )?)
     }
     fn archive_folder(&self) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
@@ -60,7 +61,22 @@ impl history::preflight::Pickers for WindowNative<'_> {
             self.window,
             "Seleziona la cartella dell'archivio storico",
             true,
+            None,
         )?)
+    }
+    fn archive_folder_in(
+        &self,
+        start: &std::path::Path,
+    ) -> Result<Option<std::path::PathBuf>, ipc::ErrorCode> {
+        self.live(native_picker::pick(
+            self.window,
+            "Seleziona la cartella dell'archivio storico",
+            true,
+            Some(start),
+        )?)
+    }
+    fn confirm_import(&self, title: &str, message: &str) -> Result<bool, ipc::ErrorCode> {
+        self.live(native_picker::confirm(self.window, title, message)?)
     }
 }
 impl history::origins::EvidenceDialogs for WindowNative<'_> {
@@ -69,6 +85,7 @@ impl history::origins::EvidenceDialogs for WindowNative<'_> {
             self.window,
             "Seleziona il documento che attesta l'origine",
             false,
+            None,
         )?)
     }
     fn confirm_origin(&self, title: &str, message: &str) -> Result<bool, ipc::ErrorCode> {

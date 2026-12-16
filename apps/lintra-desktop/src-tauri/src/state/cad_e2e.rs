@@ -25,6 +25,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod flussi;
 mod gui;
 mod perf;
 mod sioc;
@@ -58,11 +59,14 @@ enum Dialog {
     Save(PathBuf),
     /// Values of the record key, by field ID.
     Record(Vec<(&'static str, &'static str)>),
+    /// Native confirmation of an archive import (M-FLUSSI-02, D-10).
+    Import(bool),
 }
 
-/// The operator: answers each native dialog in the scripted order.
+/// The operator: answers each native dialog in the scripted order; the
+/// messages of import confirmations are kept for the test to read.
 #[derive(Default)]
-struct Operator(RefCell<VecDeque<Dialog>>);
+struct Operator(RefCell<VecDeque<Dialog>>, RefCell<Vec<String>>);
 impl Operator {
     fn expect(&self, dialogs: impl IntoIterator<Item = Dialog>) {
         assert!(self.0.borrow().is_empty(), "unanswered native dialogs");
@@ -100,6 +104,13 @@ impl crate::history::preflight::Pickers for Operator {
         match self.next("archive") {
             Dialog::Archive(path) => Ok(Some(path)),
             _ => panic!("archive picker out of order"),
+        }
+    }
+    fn confirm_import(&self, title: &str, message: &str) -> Result<bool, ErrorCode> {
+        self.1.borrow_mut().push(message.to_owned());
+        match self.next(title) {
+            Dialog::Import(answer) => Ok(answer),
+            _ => panic!("import confirmation out of order: {title}"),
         }
     }
 }

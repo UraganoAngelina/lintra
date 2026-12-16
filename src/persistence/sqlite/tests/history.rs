@@ -667,3 +667,44 @@ fn a_backup_with_a_hot_journal_is_refused_and_left_as_it_is() {
     drop(open(&backup));
     assert_eq!(fs::read(&db).unwrap(), saved);
 }
+
+/// M-FLUSSI-02 (D-10): the lines of a verified archive, one per namespace in
+/// namespace order, each with the verified source of every revision in
+/// revision order and its record count; the totals are `verify_history`'s.
+#[test]
+fn verified_lines_list_each_namespace_with_its_sources_in_revision_order() {
+    let dir = parent();
+    let (repo, published, _) = restorable(dir.path());
+    let (inventory, lines) = repo.verify_history_lines().unwrap();
+    assert_eq!(inventory, repo.verify_history().unwrap());
+    assert_eq!(lines.len(), 2);
+    let mut expected: Vec<(&PersistenceNamespace, Vec<&SourceSubmission>, u64)> = Vec::new();
+    for snapshot in &published {
+        match expected
+            .iter_mut()
+            .find(|(ns, _, _)| *ns == snapshot.namespace())
+        {
+            Some(line) => {
+                line.1.push(snapshot.source());
+                line.2 += snapshot.identities().len() as u64;
+            }
+            None => expected.push((
+                snapshot.namespace(),
+                vec![snapshot.source()],
+                snapshot.identities().len() as u64,
+            )),
+        }
+    }
+    for line in &lines {
+        let (_, sources, records) = expected
+            .iter()
+            .find(|(ns, _, _)| **ns == line.namespace)
+            .expect("every verified line is a published namespace");
+        assert_eq!(line.revisions.iter().collect::<Vec<_>>(), *sources);
+        assert_eq!(line.records, *records);
+    }
+    assert_eq!(
+        lines.iter().map(|l| l.records).sum::<u64>(),
+        inventory.records
+    );
+}

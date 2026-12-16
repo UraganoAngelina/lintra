@@ -314,6 +314,7 @@ impl AppState {
                 | "history_input_choose"
                 | "history_run_start"
                 | "history_run_state"
+                | "analysis_history_start"
         ) {
             let command =
                 match crate::history::run::RunRequest::decode(&request.operation, &request.payload)
@@ -365,6 +366,10 @@ impl AppState {
                 | "history_archive_create"
                 | "history_archive_backup"
                 | "history_archive_restore"
+                | "history_archive_default"
+                | "history_archive_create_default"
+                | "history_archive_select"
+                | "history_archive_import"
                 | "history_namespace_parameters"
                 | "history_namespace_check"
         ) {

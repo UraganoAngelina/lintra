@@ -280,6 +280,68 @@ pub(crate) fn prepare(
     })))
 }
 
+/// M-FLUSSI-02 (author, 16 December 2026): the plan of an automatic commit
+/// from Analisi, with no dialog. The four files go into `folder`, a new
+/// folder of the account's `storico/approvazioni` that this call creates
+/// (never an existing one, so nothing is overwritten), the report as the
+/// canonical JSONL. The checks are `prepare`'s: no protected file, nothing
+/// inside the archive or a spool. A destination that would need the
+/// operator's consent (remote or undetermined) refuses the commit: fail
+/// closed, nothing is written to the archive.
+pub(crate) fn automatic(
+    pending: &Pending,
+    folder: &Path,
+    secrets: &[ProtectedInput],
+) -> Result<Prepared, ErrorCode> {
+    let report = &*pending.report;
+    if fs::create_dir(folder).is_err() {
+        return Ok(Prepared::NotRequested("destination_not_allowed"));
+    }
+    let Ok(folder) = fs::canonicalize(folder) else {
+        return Ok(Prepared::NotRequested("destination_not_allowed"));
+    };
+    let format = ExportFormat::Jsonl;
+    let path = folder.join(format!("report.{}", format.extension()));
+    let protected: Vec<ProtectedInput> = report.inputs().iter().chain(secrets).cloned().collect();
+    let spool = report.spool();
+    let source = ExportSource {
+        jsonl: &spool,
+        private_root: report.private_root(),
+        protected_inputs: &protected,
+        audit: report.audit(),
+    };
+    let Ok(report_paths) = lintra::export_destinations(&source, &path, format) else {
+        return Ok(Prepared::NotRequested("destination_not_allowed"));
+    };
+    let audit_paths = audit_paths(&path);
+    let roots = roots(pending, report)?;
+    if !report_paths
+        .iter()
+        .chain(&audit_paths)
+        .all(|destination| allowed(destination, &roots, &protected) && !destination.exists())
+    {
+        return Ok(Prepared::NotRequested("destination_not_allowed"));
+    }
+    let inspect = |paths: &[PathBuf]| {
+        ReportDestinationAssessment::inspect(paths).map_err(|_| ErrorCode::TechnicalFailure)
+    };
+    let (report_check, audit_check) = (inspect(&report_paths)?, inspect(&audit_paths)?);
+    if report_check.requires_confirmation() || audit_check.requires_confirmation() {
+        return Ok(Prepared::NotRequested("destination_not_local"));
+    }
+    let local = |check: ReportDestinationAssessment| {
+        check.allow_local().map_err(|_| ErrorCode::TechnicalFailure)
+    };
+    Ok(Prepared::Ready(Box::new(Plan {
+        format,
+        path,
+        audit_paths,
+        overwrite: false,
+        report: local(report_check)?,
+        audit: local(audit_check)?,
+        protected,
+    })))
+}
 /// Files of an approval, by role, in publication order.
 pub(crate) const ROLES: [&str; 4] = ["report", "summary", "audit", "audit_summary"];
 

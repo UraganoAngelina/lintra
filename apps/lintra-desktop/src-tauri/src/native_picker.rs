@@ -6,16 +6,18 @@ use tauri::WebviewWindow;
 /// Input file of a validation plan.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn choose(window: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
-    pick(window, "Seleziona il file di input", false)
+    pick(window, "Seleziona il file di input", false, None)
 }
 
 /// One existing file, or one existing folder when `folder` (the historical
-/// archive, U-CAD-03). The selection never leaves Rust.
+/// archive, U-CAD-03), the dialog opened on `start` when given (D-09). The
+/// selection never leaves Rust.
 #[cfg(target_os = "linux")]
 pub(crate) fn pick(
     window: &WebviewWindow,
     title: &str,
     folder: bool,
+    start: Option<&std::path::Path>,
 ) -> Result<Option<PathBuf>, ErrorCode> {
     use gtk::prelude::*;
     if !gtk::is_initialized_main_thread() {
@@ -24,7 +26,7 @@ pub(crate) fn pick(
     let parent = window
         .gtk_window()
         .map_err(|_| ErrorCode::TechnicalFailure)?;
-    choose_gtk(parent.upcast_ref(), title, folder)
+    choose_gtk(parent.upcast_ref(), title, folder, start)
 }
 
 #[cfg(target_os = "linux")]
@@ -32,6 +34,7 @@ fn choose_gtk(
     parent: &gtk::Window,
     title: &str,
     folder: bool,
+    start: Option<&std::path::Path>,
 ) -> Result<Option<PathBuf>, ErrorCode> {
     use gtk::prelude::*;
     let dialog = gtk::FileChooserDialog::with_buttons(
@@ -55,6 +58,10 @@ fn choose_gtk(
     // An archive folder is chosen, never made here: a new folder would not
     // be private, and archive creation is explicit elsewhere.
     dialog.set_create_folders(false);
+    if let Some(start) = start {
+        // A start folder that cannot be shown leaves the dialog's default.
+        dialog.set_current_folder(start);
+    }
     let response = dialog.run();
     let path = if response == gtk::ResponseType::Accept {
         dialog
@@ -271,7 +278,7 @@ mod tests {
             }
             gtk::glib::ControlFlow::Continue
         });
-        let result = choose_gtk(&parent, "Seleziona il file di input", false);
+        let result = choose_gtk(&parent, "Seleziona il file di input", false, None);
         accept.remove();
         timeout.remove();
         parent.close();
@@ -288,7 +295,7 @@ mod tests {
             unsafe { closing.destroy() };
             gtk::glib::ControlFlow::Continue
         });
-        let cancelled = choose_gtk(&parent, "Seleziona il file di input", false);
+        let cancelled = choose_gtk(&parent, "Seleziona il file di input", false, None);
         close.remove();
         parent.close();
         assert_eq!(cancelled.unwrap(), None);
@@ -300,6 +307,7 @@ pub(crate) fn pick(
     window: &WebviewWindow,
     title: &str,
     folder: bool,
+    start: Option<&std::path::Path>,
 ) -> Result<Option<PathBuf>, ErrorCode> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
@@ -330,6 +338,15 @@ pub(crate) fn pick(
                     | FOS_DONTADDTORECENT,
             )?;
             dialog.SetTitle(&HSTRING::from(title))?;
+            if let Some(start) = start {
+                // A start folder that cannot be resolved leaves the default.
+                if let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(
+                    &HSTRING::from(start.as_os_str()),
+                    None::<&windows::Win32::System::Com::IBindCtx>,
+                ) {
+                    dialog.SetFolder(&item)?;
+                }
+            }
             if let Err(error) = dialog.Show(Some(owner)) {
                 if error.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
                     return Ok(None);
@@ -639,7 +656,12 @@ pub(crate) fn choose(_: &WebviewWindow) -> Result<Option<PathBuf>, ErrorCode> {
     Err(ErrorCode::TechnicalFailure)
 }
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-pub(crate) fn pick(_: &WebviewWindow, _: &str, _: bool) -> Result<Option<PathBuf>, ErrorCode> {
+pub(crate) fn pick(
+    _: &WebviewWindow,
+    _: &str,
+    _: bool,
+    _: Option<&std::path::Path>,
+) -> Result<Option<PathBuf>, ErrorCode> {
     Err(ErrorCode::TechnicalFailure)
 }
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]

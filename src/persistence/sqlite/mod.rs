@@ -516,6 +516,17 @@ impl SQLitePersistenceAdapter {
     /// operator can compare with what they expect; any failure is an error,
     /// never a smaller count.
     pub fn verify_history(&self) -> Result<HistoryInventory, PersistenceError> {
+        self.verify_history_lines().map(|(inventory, _)| inventory)
+    }
+    /// M-FLUSSI-02 (D-10): `verify_history`, plus what each verified line
+    /// holds, for the operator to see before an archive is imported: its
+    /// namespace (the organization), the verified source of every revision
+    /// in order (flow, version, period, date) and its record count. Nothing
+    /// is returned unless the whole history verified.
+    pub fn verify_history_lines(
+        &self,
+    ) -> Result<(HistoryInventory, Vec<HistoryLine>), PersistenceError> {
+        let mut lines = Vec::new();
         let c = self.lock()?;
         let p = &self.inner.protector;
         let orphan = c
@@ -535,6 +546,7 @@ impl SQLitePersistenceAdapter {
             .map_err(sql)?;
         let mut inventory = HistoryInventory::default();
         for (encoded, generation) in heads {
+            let mut line: Option<HistoryLine> = None;
             let revisions: Vec<i64> = c
                 .prepare("SELECT revision FROM snapshots WHERE ns=?1 ORDER BY revision")
                 .map_err(sql)?
@@ -588,6 +600,13 @@ impl SQLitePersistenceAdapter {
                 }
                 inventory.revisions += 1;
                 inventory.records += snapshot.identities().len() as u64;
+                let line = line.get_or_insert_with(|| HistoryLine {
+                    namespace: source.namespace().clone(),
+                    revisions: Vec::new(),
+                    records: 0,
+                });
+                line.records += snapshot.identities().len() as u64;
+                line.revisions.push(source);
                 inventory.facts += snapshot
                     .history_facts()
                     .iter()
@@ -595,6 +614,7 @@ impl SQLitePersistenceAdapter {
                     .sum::<u64>();
             }
             inventory.namespaces += 1;
+            lines.extend(line);
         }
         // `latest` is only ever upserted on commit: it must hold exactly each
         // identity's newest occurrence, no row missing, stale or extra. Foreign
@@ -605,7 +625,7 @@ impl SQLitePersistenceAdapter {
         if inconsistent {
             return Err(PersistenceError::CorruptStorage);
         }
-        Ok(inventory)
+        Ok((inventory, lines))
     }
     /// U-OPS-08: isolated restore of `backup`, an archive folder (normally one
     /// `backup` wrote), into `destination`, a new folder.
@@ -647,6 +667,15 @@ impl SQLitePersistenceAdapter {
     pub fn protector(&self) -> &IdentityProtector {
         &self.inner.protector
     }
+}
+/// One verified history line (`verify_history_lines`): the namespace, the
+/// source of each revision in revision order and the records stored over
+/// all of them. Sources carry flow, version and period; no record content.
+#[derive(Debug, Clone)]
+pub struct HistoryLine {
+    pub namespace: PersistenceNamespace,
+    pub revisions: Vec<SourceSubmission>,
+    pub records: u64,
 }
 /// What `SQLitePersistenceAdapter::verify_history` read and verified: counts
 /// only, no content.

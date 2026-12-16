@@ -10,6 +10,11 @@
 //! - `archives`: where the app creates new historical archives;
 //! - `backups`: where the app writes verified archive backups (U-OPS-06,
 //!   BACKUP-B), one new folder each;
+//! - `storico` (M-FLUSSI-02, D-09): the default historical archive of each
+//!   flow (`storico-<flusso>`), the archives an import replaced, the
+//!   approval files of the automatic commits (`approvazioni`) and the
+//!   account's remembered Key ID, key file location and chosen archives
+//!   (`impostazioni.json`, S-02): locations, never the key;
 //! - `schemas` and `reference-data`: the default external schema bundle
 //!   (M-FLUSSI-02, S-01), used when DET A.1 levels 1–3 select none. Plain
 //!   folders the operator may fill: they hold schemas, never personal data.
@@ -35,6 +40,7 @@ pub(crate) struct AccountData {
     spool: PrivateDirectory,
     archives: PrivateDirectory,
     backups: PrivateDirectory,
+    storico: PrivateDirectory,
     schemas: std::path::PathBuf,
     reference_data: std::path::PathBuf,
 }
@@ -58,6 +64,7 @@ impl AccountData {
             spool: private("spool")?,
             archives: private("archives")?,
             backups: private("backups")?,
+            storico: private("storico")?,
             schemas: plain("schemas")?,
             reference_data: plain("reference-data")?,
         })
@@ -70,6 +77,10 @@ impl AccountData {
     }
     pub(crate) fn backups(&self) -> &Path {
         self.backups.path()
+    }
+    /// Per-flow historical archives and their settings (D-09, S-02).
+    pub(crate) fn storico(&self) -> &Path {
+        self.storico.path()
     }
     /// Default external bundle pair (S-01).
     pub(crate) fn bundle(&self) -> (&Path, &Path) {
@@ -135,6 +146,7 @@ mod tests {
         assert_eq!(account.spool(), root.join("spool"));
         assert_eq!(account.archives(), root.join("archives"));
         assert_eq!(account.backups(), root.join("backups"));
+        assert_eq!(account.storico(), root.join("storico"));
         std::fs::write(root.join("spool").join("leftover"), b"synthetic").unwrap();
         drop(account);
         // Continuity: a second start finds the same directories and contents.

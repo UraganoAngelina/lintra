@@ -81,6 +81,11 @@ pub(crate) enum RunRequest {
         policy: DatasetPreparationPolicy,
     },
     State,
+    /// M-FLUSSI-02 (author, 16/12): Full of the prepared Analisi plan on a
+    /// historical profile, with the flow's archive and automatic commit.
+    AnalysisStart {
+        plan_ref: String,
+    },
 }
 impl RunRequest {
     /// Exact, versioned DTOs, decoded before any state access.
@@ -146,6 +151,12 @@ impl RunRequest {
                 fields(payload, &[])?;
                 Ok(Self::State)
             }
+            "analysis_history_start" => {
+                fields(payload, &["plan_ref"])?;
+                Ok(Self::AnalysisStart {
+                    plan_ref: handle(payload, "plan_ref")?,
+                })
+            }
             _ => Err(ErrorCode::UnknownOperation),
         }
     }
@@ -155,7 +166,7 @@ impl RunRequest {
             Self::Traces { schema_ref }
             | Self::ChooseInput { schema_ref, .. }
             | Self::Start { schema_ref, .. } => Some(schema_ref),
-            Self::State => None,
+            Self::State | Self::AnalysisStart { .. } => None,
         }
     }
 }
@@ -348,6 +359,19 @@ pub(crate) struct Launch {
     pub(crate) candidates: Arc<Mutex<Candidates>>,
     /// Canonical archive folder, never an approval destination.
     pub(crate) archive: PathBuf,
+    /// M-FLUSSI-02 (author, 16/12): a Full run started from Analisi commits
+    /// by itself when the core offers a preview; `None` for Storico, where
+    /// the operator decides.
+    pub(crate) automatic: Option<Automatic>,
+}
+
+/// Where an automatic commit publishes its approval files, and the files
+/// they may never replace.
+pub(crate) struct Automatic {
+    /// New folder in the account's `storico/approvazioni` (created by
+    /// `approval::automatic`, never an existing one).
+    pub(crate) folder: PathBuf,
+    pub(crate) secrets: Vec<ProtectedInput>,
 }
 impl Launch {
     /// The worker body and the state `history_run_state` reads.
@@ -619,6 +643,38 @@ fn approve(
     Ok(next)
 }
 
+/// The automatic commit of a preview (author, 16/12): the review the core
+/// produced is approved once, through the same `approve_reviewed`, report
+/// publication and CAS as an operator's approval, without a dialog. Nothing
+/// is retried; a commit that did not happen leaves the archive unchanged
+/// and its reason in `approval`. The validation itself stays published.
+fn commit_automatically(
+    preview: &mut HistoricalValidationPreview<'_>,
+    automatic: &Automatic,
+    facts: &Mutex<Facts>,
+    pending: &Arc<Pending>,
+    token: &CancellationToken,
+) -> Result<(), ErrorCode> {
+    let lock = || facts.lock().map_err(|_| ErrorCode::TechnicalFailure);
+    let ended = match approval::automatic(pending, &automatic.folder, &automatic.secrets)? {
+        approval::Prepared::Ready(plan) => match approve(preview, *plan, pending, facts, token)? {
+            Next::End("approved") => "approved",
+            Next::End("cancelled") => "cancelled",
+            _ => "not_approved",
+        },
+        approval::Prepared::NotRequested(reason) => {
+            lock()?.approval = Some(json!({"schemaVersion":1,"outcome":reason,
+                "revision":null,"resolution":null,"files":null}));
+            "not_approved"
+        }
+    };
+    if preview.state() == Some(SessionState::Validated) {
+        preview.cancel().map_err(|_| ErrorCode::TechnicalFailure)?;
+    }
+    lock()?.decision = Some(ended);
+    Ok(())
+}
+
 /// Publishes the candidate and follows the operator until the preview is
 /// closed: abandon, cancel, an approval outcome; a commit the core found not
 /// written publishes the candidate again for a new explicit decision.
@@ -795,7 +851,12 @@ fn execute(
                 audit: Arc::new(audit),
                 archive: launch.archive.clone(),
             });
-            review(&mut preview, launch, facts, &pending, token)?;
+            match &launch.automatic {
+                Some(automatic) => {
+                    commit_automatically(&mut preview, automatic, facts, &pending, token)?
+                }
+                None => review(&mut preview, launch, facts, &pending, token)?,
+            }
             preview.outcome().clone()
         }
     };

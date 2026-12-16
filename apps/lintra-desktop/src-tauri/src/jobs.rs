@@ -527,9 +527,16 @@ fn execute_in(
     accepted: Option<&AcceptedResourcePreflight>,
 ) -> WorkerResult {
     let registry = registry(&intent)?;
-    let expected = registry
-        .resolve_with_hash(&intent.request.schema_key)
-        .map_err(|_| ErrorCode::TechnicalFailure)?;
+    // M-FLUSSI-02 (D-07): LocalOnly resolves as the core's LocalOnly run
+    // does, so a historical profile (CAD, SIOC) compiles through its
+    // historical producer path; Full stays ordinary (a historical Full runs
+    // on the historical worker, never here).
+    let key = &intent.request.schema_key;
+    let expected = match intent.request.mode {
+        ValidationMode::LocalOnly => registry.resolve_local_only(key),
+        ValidationMode::Full => registry.resolve_with_hash(key),
+    }
+    .map_err(|_| ErrorCode::TechnicalFailure)?;
     let (references, captured_references) = capturing(references);
     let service = ValidationService::new(registry).with_reference_data(
         references,
