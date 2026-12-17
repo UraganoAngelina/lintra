@@ -1,0 +1,6 @@
+$ git rev-parse HEAD
+daafd59a5b86bb2581b8f7598fdb22d6fcf6d869
+$ cargo fmt --all -- --check
+exit=0
+$ cargo fmt --manifest-path apps/lintra-desktop/src-tauri/Cargo.toml -- --check
+exit=0

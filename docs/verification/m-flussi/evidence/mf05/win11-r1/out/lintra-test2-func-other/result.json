@@ -1,0 +1,77 @@
+﻿{
+    "account":  "lintra-test2",
+    "stage":  "other",
+    "started_utc":  "2026-12-17T11:59:15.9726972Z",
+    "typed_without_foreground":  0,
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "denied",
+    "external_bundle_env":  [
+
+                            ],
+    "exe_sha256":  "f4769ecd94e93947d5df6182467138a20490c2cf06e26e712be254de795df0dd",
+    "exe_file_version":  "0.2.0",
+    "app_pid":  9132,
+    "page_url":  "http://tauri.localhost/",
+    "flow":  {
+                 "stage":  "other",
+                 "steps":  [
+                               {
+                                   "at":  "2026-12-17T11:59:22.591Z",
+                                   "what":  "informazioni: 0.2.0"
+                               },
+                               {
+                                   "at":  "2026-12-17T11:59:22.593Z",
+                                   "what":  "other account catalog: CAD, SIOC (ESEMPIO only where it was imported)"
+                               }
+                           ],
+                 "done":  true,
+                 "ok":  true,
+                 "error":  null,
+                 "titles":  [
+                                [
+
+                                ]
+                            ]
+             },
+    "unanswered":  0,
+    "dialogs":  [
+
+                ],
+    "closed":  "exit 0",
+    "data":  [
+                 {
+                     "root":  "storico",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "schemas",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  {
+
+                               }
+                 }
+             ],
+    "passed":  true,
+    "finished_utc":  "2026-12-17T11:59:23.4190239Z"
+}

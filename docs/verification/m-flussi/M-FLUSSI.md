@@ -17,7 +17,9 @@ review Codex round 3 APPROVED su `3eef6cb` per M-FLUSSI-02, integrate il
 dall'autore, senza push. M-FLUSSI-04 **DONE**: review Codex round 1 APPROVED
 su `2de97fd`, nessun rilievo, integrata il 16/12/2026 con il fast-forward di
 `integration` a `2de97fd`, autorizzato dall'autore, senza push. Blocco
-attivo: M-FLUSSI-05.
+attivo: M-FLUSSI-05, review Codex round 1 CHANGES_REQUESTED su `ab9ab70`,
+correzioni in `daafd59` in attesa del round 2 (sezione «Review di
+M-FLUSSI-05»).
 
 M-FLUSSI-05: D-20 (campi di R3.1) e D-21 (Full di CAD dalla CLI) in
 [REQUISITI.md](REQUISITI.md). D-21 tocca il core: `validate_text`, usato
@@ -109,6 +111,166 @@ default, senza `embedded-bundle`, non vede le versioni incorporate e quindi
 non chiede `--confirm-existing` per SIOC e CAD; nessuna sostituzione e byte
 identici, comportamento descritto nel README).
 
+Round 1 della review di M-FLUSSI-05 (17/12/2026). Codex ha chiesto
+modifiche su `ab9ab70` (R1-01 BLOCKER, R1-02 e R1-03 MAJOR). Correzioni nel
+commit `daafd59`, prove Windows 11 sugli installer della CI di quello SHA.
+
+- **R1-02.** `write_csv` della CLI rifaceva il replay del JSONL con il token
+  di cancellazione ancora attivo. Il replay però parte dopo `RunCompleted`,
+  che fissa l'esito (T-P8-05), e un SIGINT arrivato in quel momento faceva
+  passare un run con violazioni da exit 2 a exit 1 («report export was
+  cancelled»). Ora il replay riceve un token che nessuno cancella, come già
+  il writer XLSX e il percorso storico. Gli errori veri di I/O e di
+  integrità del replay fanno ancora fallire il comando. Regressione
+  `report_exports::sigint_during_the_csv_keeps_the_completed_outcome`
+  (Linux): 100.000 record CAD/A con data non valida, SIGINT appena
+  `errors.csv.part` supera 8 KiB; attesi `run_completed`, nessun
+  `cancelled`, exit 2, CSV di 100.001 righe, `total_errors` 100.000, nessun
+  `.part`. Sul codice di `b5c128b` il test fallisce con «command failed:
+  report export was cancelled» (exit 101); con la correzione
+  `report_exports` passa 5/5 (`evidence/mf05/r1-02-regression.out`). In CI
+  il test è `ok` nel job Linux (`t3-linux-sigint-daafd59.out`).
+- **R1-03.** `gui_and_cli_exports_are_equivalent` non ha più `#[ignore]`
+  (D2). Se `LINTRA_CLI_BIN` manca, il test compila da sé la CLI `lintra`
+  con `embedded-bundle` dal workspace del repository, in una cartella target
+  propria che resta fra un run e l'altro. Gira quindi in ogni `cargo test`
+  del desktop e nella CI: `ok` nel job Windows di `desktop.yml` in entrambi i
+  tentativi (`ci-remote-daafd59.out`) e in locale (`gate-desk-test-r1.out`).
+- **CI su `daafd59`.** `ci.yml` 50027752731: 5 job verdi. `desktop.yml`
+  50027759441 con `installer: true`: al primo tentativo il job Windows ha
+  fallito il gate di riproducibilità. L'eseguibile distribuito
+  (`3f1b1535…`) differiva dalla ricompilazione pulita a partire da 0x80, cioè
+  nel Rich header PE, con la stessa lunghezza. Rilanciato il solo job
+  fallito, il secondo tentativo è verde su tutti e tre i job: l'eseguibile
+  è `3ff011ab…`, uguale byte per byte a quello di `ab9ab70`, come quello
+  Linux (`bc5d116a…`). La causa del primo tentativo non è determinata. Nelle
+  ultime 60 run di `desktop.yml` non compare un caso simile. Il delta di
+  `daafd59` non tocca il codice del desktop (CLI e due test). Gli artefatti
+  scaricati sono quelli del secondo tentativo.
+- Il delta di `daafd59` tocca `src/cli`, che appartiene al binario `lintra`
+  e non alla libreria usata dal desktop, e due test. Gli eseguibili desktop
+  della CI sono identici a quelli di `ab9ab70`. Per questo non ho ripetuto
+  P804-01…03 (npm, frontend invariato), P804-07…12, P807-01…03 né la P807-04
+  della VM. Ho invece rieseguito i gate del desktop P804-04…06
+  (`gate-desk-*-r1.out`) e la P804-15, sugli installer nuovi.
+
+Windows 11, round 1 (R1-01), 17/12/2026, banco in
+`evidence/mf05/win11-r1/`. Installer di `desktop.yml` 50027759441 (ricevuta
+in `win11-r1/installer-receipt.json`, `source_sha` `daafd59`):
+`Lintra_0.2.0_x64-setup.exe` `73a28b83…`, che installa `f4769ecd…`, e
+`Lintra_0.2.1-rc.1_x64-setup.exe` `48322d25…`, che installa `96ddcec8…`.
+Dallo snapshot `LINTRA-M-FLUSSI-05-PRETEST-20261216` lo script
+`admin/run-r1.sh` ha guidato tutta la sequenza, un passo dopo l'altro e
+senza interventi manuali.
+
+1. Preparazione: rete bloccata in uscita, due account standard, autologon e
+   task Interactive e Limited. In ogni fotografia `1.1.1.1:443` e
+   `8.8.8.8:443` restano irraggiungibili.
+2. Installazione pulita del candidato 0.2.0. HKLM 0.2.0, Program Files con
+   `lintra-desktop.exe` (`f4769ecd…` = ricevuta) e `uninstall.exe`, nessun
+   servizio (`state-s0.json`).
+3. `lintra-agent`, stage funzionale `first` nella sessione console, senza
+   `LINTRA_SCHEMA_DIR` né `LINTRA_REFERENCE_DATA_DIR`. `stage.ps1` avvia
+   l'app installata, `flows.js` la guida dalla pagina (porta DevTools di
+   WebView2 aperta solo per quel processo, su loopback) e i dialoghi nativi
+   ricevono risposta con messaggi Win32. Esiti, dalla pagina
+   (`out/lintra-agent-func-first/result.json`):
+   - «Informazioni» 0.2.0; catalogo senza bundle esterno: CAD, SIOC;
+   - LocalOnly dei tracciati CAD A, B1, B2, C, D e SIOC 1, 2, 3: SIOC 1
+     «Nessuna violazione nei controlli eseguiti», gli altri «Controlli
+     incompleti», come R1.4;
+   - chiave caricata dal dialogo; archivi `storico-sioc` e `storico-cad`
+     creati;
+   - Full di SIOC (gennaio 2026, organizzazione 1) e di CAD (ULSS 501, primo
+     trimestre 2026, cinque tracciati): «Nessuna violazione nei controlli
+     eseguiti / Storico aggiornato: revisione 1» per entrambi;
+   - «Importa XLSX» di `regionale.xlsx` come ESEMPIO
+     `2026-03.struttura.1`, subito nell'elenco. LocalOnly di `valid.txt`:
+     «Nessuna violazione»; `invalid.txt` (29/02/2023): «Violazioni
+     rilevate»;
+   - report salvati in XLSX e in CSV dal dialogo di sistema;
+   - Storico: revisione 1 di SIOC e di CAD con l'ID di invio della run
+     Full, record CAD 501/000000000001 nella revisione 1, backup verificato
+     e ripristino verificato dal prodotto («1 namespace, 1 revisioni, 10
+     record, 1 fatti. È l'archivio in uso»).
+   Dopo il ripristino il banco rilegge lo storico e trova la revisione 1. I
+   due archivi hanno lo stesso contenuto, quindi quella lettura non dice
+   quale dei due sia stato letto: la prova del ripristino è il messaggio di
+   verifica del prodotto.
+4. `lintra-test2`: stage `other`, cioè catalogo CAD e SIOC senza ESEMPIO
+   (lo schema importato resta nell'account che lo ha importato), listing dei
+   dati di `lintra-agent` negato. Poi P804-15 `install`.
+5. Aggiornamento al candidato 0.2.1-rc.1: HKLM 0.2.1-rc.1, eseguibile
+   `96ddcec8…` = ricevuta. `lintra-agent`, stage `reopen-update`:
+   - catalogo CAD, ESEMPIO, SIOC;
+   - LocalOnly ESEMPIO `valid.txt` «Nessuna violazione»;
+   - chiave ricordata;
+   - revisione 1 di SIOC e di CAD con gli stessi ID di invio;
+   - record trovato.
+   «Informazioni» mostra 0.2.0 perché legge `CARGO_PKG_VERSION`: l'installer
+   di prova cambia solo la versione NSIS e PE. `lintra-test2`: P804-15
+   `update`.
+6. Disinstallazione (eseguibile, cartella e HKLM rimossi), poi
+   reinstallazione del candidato 0.2.0 (`f4769ecd…`). `lintra-agent`, stage
+   `reopen-reinstall`, con gli stessi esiti del punto 5. `lintra-test2`:
+   P804-15 `reinstall`.
+7. Conservazione: snapshot `data-s0`…`s6`, fatti come SYSTEM. Comprendono
+   gli SHA-256 di ogni file in `%LOCALAPPDATA%\Lintra` dei due account
+   (esclusi profilo WebView2 e spool) e la cartella della chiave del banco.
+   `lintra-agent` ha 15 file: archivi `storico-cad` e `storico-sioc`,
+   approvazioni, `impostazioni.json`, schema ESEMPIO, backup, archivio
+   ripristinato e chiave. `lintra-test2` ha i 2 file della sonda. Sono
+   identici byte per byte da `s1` (dopo il primo uso) a `s6` (dopo la
+   reinstallazione), attraverso aggiornamento, disinstallazione e
+   reinstallazione.
+8. Tutti gli stage funzionali: sessione console 1, non elevata, 0 dialoghi
+   senza risposta, chiusura normale con exit 0. Tutti i P804-15 PASS:
+   finestra visibile, `LINTRA_DESKTOP_READY`, Program Files invariato e non
+   scrivibile.
+9. R2.4, R2.5 e R2.6 rifatti sull'eseguibile installato `f4769ecd…`,
+   copiato dalla VM (`r24-dlls-installed.out`, `r25-strings-installed.out`,
+   `r26-embedded-installed.out`).
+10. Fine: revert allo snapshot del 16/12, `restore-check` pulito, VM spenta.
+
+Note sul banco del round 1:
+
+- La sonda P804-15 scrive un `resource-budget.json` sintetico con
+  `Set-Content -Encoding utf8` di PowerShell 5.1, cioè con BOM UTF-8.
+  `BudgetConfig::load` (`apps/lintra-desktop/src-tauri/src/budget.rs`) passa
+  i byte a `ResourceBudget::parse` e quel file risulta non valido: l'app
+  rifiuta ogni validazione dell'account («Il file di configurazione dei
+  budget di risorse non è valido»). È stato osservato nella prova a secco.
+  Per questo gli stage funzionali girano in `lintra-agent`, dove la sonda
+  non scrive nulla, e P804-15 gira solo in `lintra-test2`, senza `-Other`.
+  Con `-Other` la sonda deve trovare sentinel e budget nell'altro account,
+  altrimenti ottiene «file non trovato» invece di «accesso negato»: è il
+  primo tentativo, fallito per questo e conservato in
+  `win11-r1/attempt1/`. L'isolamento fra account è provato dagli stage
+  funzionali (listing negato in entrambe le direzioni, ESEMPIO assente
+  nell'altro account) e, con la sonda completa in entrambe le direzioni,
+  dal round 0 su `ab9ab70`. **Rilievo fuori scope, non corretto qui**: il
+  BOM che PowerShell 5.1 scrive rende invalido il budget per il prodotto,
+  mentre la sonda di T-MIG-P8-04 lo considera un file valido.
+- Lo snapshot del 16/12 si riavvia da solo per un servicing di Windows circa
+  4 minuti dopo il boot. Nella prova a secco questo ha interrotto
+  un'installazione e lasciato `lintra-desktop.exe` di 0 byte. Lo script
+  aspetta quel riavvio, ne fa uno proprio e controlla i flag di riavvio in
+  sospeso e l'ora di boot prima e dopo l'installazione
+  (`00-boot-check-*.json`).
+- La prova a secco, su un'installazione `ab9ab70` della stessa VM, è servita
+  a mettere a punto `flows.js`. Lo stato attivo di una run non ha un titolo
+  `h3`, e dopo l'import XLSX la scelta dello schema in Storico deve
+  aspettare la rilettura dell'elenco. Le sue evidenze non sono conservate.
+- Corretto il `Substring(25)` del round 0: `program_files` ora stampa
+  `lintra-desktop.exe` e `uninstall.exe`.
+- **Rilievo fuori scope, non corretto qui**: l'eseguibile installato
+  dall'NSIS contiene 684 percorsi della macchina di build. Sono posizioni dei
+  panic: il registry cargo del runner `C:\Users\runneradmin\…` e il
+  workspace `D:\a\lintra\lintra\src`. `desktop-installer.yml` compila con
+  `npm run tauri -- build` senza il `--remap-path-prefix` di `desktop.yml`,
+  il cui artefatto ne ha 0. Il filtro di R2.5 (`/home/`, `/usr/`, `CachyOS`)
+  dà 0 su entrambi gli eseguibili.
+
 ## Scelte tecniche dello sviluppatore (reversibili, dentro le decisioni)
 
 | # | Scelta | Motivo |
@@ -132,6 +294,12 @@ identici, comportamento descritto nel README).
 | 2 | `4240634` | CHANGES_REQUESTED | R1-01, R1-02, R1-03 chiusi. **R2-01** (residuo di R1-04): durante una run attiva `reconcileSchemas` sostituiva già l'elenco e perdeva la chiave dello schema scelto; a run conclusa il riferimento scaduto restava. Ora durante la run lo stato non cambia, elenco compreso, e la lettura dell'elenco riparte alla fine della run o al rientro in Storico (`active` fra le dipendenze); regressione sull'intera sequenza attiva → elenco cambiato → conclusa → riconciliazione |
 | 3 | `3eef6cb` | **APPROVED** | R2-01 chiuso, nessun rilievo nuovo; Codex ha provato anche `useHistory` con hook e IPC simulati |
 
+## Review di M-FLUSSI-05
+
+| Round | SHA | Esito | Rilievi e risposta |
+| --- | --- | --- | --- |
+| 1 | `ab9ab70` | CHANGES_REQUESTED | **R1-01** (BLOCKER), manca la qualifica funzionale Windows 11 del candidato installato. Risposta: sequenza completa sugli installer di `daafd59` (paragrafo «Windows 11, round 1»), con R2.6 chiuso sull'eseguibile installato. **R1-02**: un SIGINT durante il CSV, dopo `RunCompleted`, dava exit 1. Corretto in `daafd59` con il test di regressione. **R1-03**: `#[ignore]` sul test di parità, contro D2. Tolto in `daafd59`: il test compila da sé la CLI |
+
 ## Tracciabilità (una riga per criterio originale)
 
 Esiti: PASS, FAIL, NON VERIFICATO, ASSUNTO, N.A., oppure «da fare» finché il
@@ -147,18 +315,18 @@ il suo SHA-256 sul commit indicato.
 | R1.4 | 02 | `flussi_gui`: 8 run LocalOnly dalla GUI, esito in Esecuzione e Risultati (`risultati-cad.png`, `risultati-sioc.png`). Esiti: SIOC 1 «Nessuna violazione»; gli altri «Controlli incompleti» perché in LocalOnly i controlli fra record e tracciati sono saltati (D-07), mai «completi» | PASS (locale, Chromium) | |
 | R1.5 | 02 | Full dalla GUI per SIOC e CAD (`full-sioc.png`, `full-cad.png`, «Storico aggiornato: revisione 1»); ordine dei tracciati nel report = ordine dello schema (`results_overview.by_trace`, test `analysis_full_commits_by_itself…`) | PASS (locale) | |
 | R1.6 | 02 | GUI: «Mancano i file dei tracciati X» e avvio bloccato (`flussi_gui`); Rust: SIOC parziale non si prepara, CAD senza B2 → `traces_required` | PASS (locale) | |
-| R1.7 | 05 | `state/cad_e2e/flussi.rs::gui_and_cli_exports_are_equivalent` (`#[ignore]`, `LINTRA_CLI_BIN`): 10 scenari sullo stesso input, ossia gli 8 LocalOnly di R1.4 (CAD A, B1, B2, C, D; SIOC 1, 2, 3) e il Full di CAD e di SIOC (R1.5). La GUI esporta via IPC reale (`report_about`, `export_prepare`, `export_execute`), la CLI con `validate` o con `history preview` (D-21) sullo stesso archivio. JSONL e CSV uguali byte per byte; riepiloghi uguali; XLSX uguale voce per voce dello ZIP. **Campi esclusi**: `started_at` ed `elapsed` del riepilogo, gli stessi valori nel foglio «Riepilogo», `docProps/core.xml` (data di creazione). `evidence/mf05/gate-parity.out` | PASS (locale) | |
+| R1.7 | 05 | `state/cad_e2e/flussi.rs::gui_and_cli_exports_are_equivalent`: 10 scenari sullo stesso input, cioè gli 8 LocalOnly di R1.4 (CAD A, B1, B2, C, D; SIOC 1, 2, 3) e il Full di CAD e di SIOC (R1.5). La GUI esporta via IPC reale (`report_about`, `export_prepare`, `export_execute`), la CLI con `validate` o con `history preview` (D-21) sullo stesso archivio. JSONL e CSV uguali byte per byte, riepiloghi uguali, XLSX uguale voce per voce dello ZIP. **Campi esclusi**: `started_at` ed `elapsed` del riepilogo, gli stessi valori nel foglio «Riepilogo», `docProps/core.xml` (data di creazione). `evidence/mf05/gate-parity.out`. Da `daafd59` (review R1-03) il test non è più `#[ignore]`: senza `LINTRA_CLI_BIN` compila da sé la CLI con `embedded-bundle`. `ok` nei test desktop locali (`gate-desk-test-r1.out`) e nel job Windows di `desktop.yml` 50027759441 (`ci-remote-daafd59.out`) | PASS (locale e CI) | `daafd59` |
 | R1.8 | 02 | `tests/fixtures/{CAD,SIOC}` (37 file, `generate.py`), expected a mano in `expected.json`; `fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics`. Data SIOC: N.A. (nessun campo data nel sottoinsieme operativo). Revisione 1 dell'expected motivata nel file stesso (1.3 e 2.3 referenziati da condizioni) | PASS (locale) | |
 | R1.9 | 02 | Full SIOC con 3.2 vuoto nel solo tracciato 3: `by_trace` = 1:0, 2:0, 3:1, `E_REQUIRED_FIELD`, nessun commit | PASS (locale) | |
 | R1.10 | 02 | `robustness_of_localonly_on_both_flows` (vuoto, CRLF/LF, SIOC come CAD → `E_RECORD_LENGTH`, UTF-8 accentato) | PASS (locale) | |
 | R1.11 | 02, 04 | `lintra_ui_references` sono immagini dei framework e della palette, senza questi controlli. **LACUNE MOCKUP**: «Aggiorna elenco»; riga «Archivio storico attivo» ed esito «Storico aggiornato» in Esecuzione; messaggio dei tracciati mancanti; azioni «Crea l'archivio del flusso», «Seleziona archivio storico», «Importa archivio storico» in Storico. Realizzati con i componenti e gli stili esistenti | LACUNA MOCKUP segnalata | |
 | R2.1 | 05 | ASSUNTO, `843e7f7` (D-02) | ASSUNTO | `843e7f7` |
-| R2.2 | 05 | Locale: P804-01…03 (`gate-npm-*.out`), 04…06 (`gate-desk-*.out`), 07 (build release con il remapping dei percorsi di `desktop.yml`), 08 `artifact_verified=true`, 09 `NATIVE_DESKTOP_SMOKE_PASS`, 10, 11 (`OK`), 12 e P807-01, P807-03: tutti exit 0 (`evidence/mf05/p80*.out`). CI `ab9ab70`: P804-13 `windows_account_data_stays_under_local_app_data_lintra ... ok` nel job MSVC (`p804-13.out`); P804-14 ricevuta di `desktop-installer.yml` (`win11/installer-receipt.json`). P807-02 in locale sullo zip Linux della CI, digest di Actions `b2ce3580…`: `EXTRACTED_SMOKE_PASS`, exit 0 (`p807-02.out`, `p807-02.json`). VM: P804-15 install 0.2.0 rilasciata → aggiornamento `ab9ab70` → disinstallazione → reinstallazione, due account, tutti PASS (`win11/out/*/result.json`, `data-s*.json`); P807-04 zip Windows della CI (digest `f3e3c25a…`): positivo exit 0, digest tutto zero rifiutato prima di estrarre (exit 1), `-InjectDialogFailure` exit 1 senza esito, 0 processi e 0 cartelle rimaste (`win11/out/lintra-agent-p807/`, `win11/admin/evidence/p807-*.json`) | PASS | `ab9ab70` |
+| R2.2 | 05 | Locale: P804-01…03 (`gate-npm-*.out`), 04…06 (`gate-desk-*.out`, rieseguiti su `daafd59`: `gate-desk-*-r1.out`), 07 (build release con il remapping dei percorsi di `desktop.yml`), 08 `artifact_verified=true`, 09 `NATIVE_DESKTOP_SMOKE_PASS`, 10, 11 (`OK`), 12 e P807-01, P807-03: tutti exit 0 (`evidence/mf05/p80*.out`). CI `ab9ab70`: P804-13 `windows_account_data_stays_under_local_app_data_lintra ... ok` nel job MSVC (`p804-13.out`); P804-14 ricevuta di `desktop-installer.yml` (`win11/installer-receipt.json`; per `daafd59` `win11-r1/installer-receipt.json`). P807-02 in locale sullo zip Linux della CI, digest di Actions `b2ce3580…`: `EXTRACTED_SMOKE_PASS`, exit 0 (`p807-02.out`, `p807-02.json`). VM, round 0: P804-15 con installazione della 0.2.0 rilasciata, aggiornamento a `ab9ab70`, disinstallazione e reinstallazione, due account con `-Other`, tutti PASS (`win11/out/*/result.json`, `data-s*.json`). P807-04 sullo zip Windows della CI (digest `f3e3c25a…`): positivo exit 0, digest tutto zero rifiutato prima di estrarre (exit 1), `-InjectDialogFailure` exit 1 senza esito, 0 processi e 0 cartelle rimaste (`win11/out/lintra-agent-p807/`, `win11/admin/evidence/p807-*.json`). VM, round 1 sugli installer di `daafd59`: P804-15 `install`, `update` (0.2.1-rc.1) e `reinstall` in `lintra-test2`, senza `-Other` per il limite annotato sopra, tutti PASS (`win11-r1/out/lintra-test2-*/result.json`). Gli eseguibili desktop della CI di `daafd59` sono identici byte per byte a quelli di `ab9ab70`, quindi P807-02 e P807-04 valgono anche per `daafd59` | PASS | `ab9ab70`, `daafd59` |
 | R2.3 | 05 | `calamine = "=0.39.0"` in `Cargo.toml`, 0.39.0 in entrambi i `Cargo.lock` (`r23-calamine.out`); `cargo build --release --locked` Linux exit 0 (`r23-build-release.out`). Windows MSVC: build `--locked` dei job Windows di `ci.yml` 50010614342 e `desktop.yml` 50010619112, verdi (`ci-remote-ab9ab70.out`) | PASS | `ab9ab70` |
-| R2.4 | 05 | `objdump -p` sull'`lintra-desktop.exe` della CI (`3ff011ab…`, `BUILD.json` `source_sha` = `ab9ab70`): solo DLL di Windows (kernel32, user32, advapi32, ole32, combase, UCRT `api-ms-win-crt-*`…), nessuna `libgcc_s`, `libwinpthread`, `vcruntime` o `WebView2Loader` (`r24-dlls.out`) | PASS | `ab9ab70` |
-| R2.5 | 05 | `strings -a` sullo stesso `.exe`, filtro `/home/`, `/usr/`, `CachyOS`, `runneradmin`, `<lettera>:\a\`, `alberto`: nessuna riga, grep exit 1 (`r25-strings.out`). Linux: P804-08 | PASS | `ab9ab70` |
-| R2.6 | 05 | Manifesto atteso: l'installer contiene esattamente un `lintra-desktop.exe` e un redistributable WebView2 firmato `Valid` da Microsoft (ricevuta di `windows_installer_receipt.ps1`, estrazione 7-Zip sul runner, `source_sha` `ab9ab70`); installato, Program Files contiene `lintra-desktop.exe` (`beb54690…` = ricevuta) e `uninstall.exe`, HKLM 0.2.0, nessun servizio (`win11/admin/evidence/state-s6-after-reinstall.json`). Schemi incorporati: `strings` sull'eseguibile di `desktop.yml` dello stesso commit trova i profili CAD `2024-06.runtime-candidate.1` e SIOC `2026-04-20.cross-run-monthly.1`, nessun SYNTHETIC (`r26-embedded.out`). **Limite**: l'eseguibile dentro l'installer (`beb54690…`) non è stato estratto sull'host (niente 7-Zip); è lo stesso sorgente con le stesse feature, ma il controllo degli schemi è fatto sull'eseguibile dell'artefatto (`3ff011ab…`) | PASS (con il limite) | `ab9ab70` |
-| R2.7 | 05 | `git diff 843e7f7..HEAD` tocca packaging e bundle incorporato (`bundles/embedded/*`, `Cargo.toml`, `package.json`, `tests/packaging_probe.py`, `xtask/src/bundle_data.rs`), percorsi dell'account (`account.rs`, `main.rs`) e dialoghi (`native_picker.rs`, `history/*`): elenco in `evidence/mf05/r27-files.out`. **RIVERIFICA MANUALE WIN 11 CONSIGLIATA** | Dichiarato | |
+| R2.4 | 05 | `objdump -p` sull'`lintra-desktop.exe` della CI (`3ff011ab…`, `BUILD.json` `source_sha` = `ab9ab70`; lo stesso file esce da `daafd59`): solo DLL di Windows (kernel32, user32, advapi32, ole32, combase, UCRT `api-ms-win-crt-*`…), nessuna `libgcc_s`, `libwinpthread`, `vcruntime` o `WebView2Loader` (`r24-dlls.out`). Round 1: stesso esito e stesso elenco di DLL sull'eseguibile installato dall'NSIS di `daafd59` (`f4769ecd…`, copiato dalla VM; `r24-dlls-installed.out`) | PASS | `ab9ab70`, `daafd59` |
+| R2.5 | 05 | `strings -a` sullo stesso `.exe`, filtro `/home/`, `/usr/`, `CachyOS`, `runneradmin`, `<lettera>:\a\`, `alberto`: nessuna riga, grep exit 1 (`r25-strings.out`). Linux: P804-08. Round 1, eseguibile installato `f4769ecd…`: il filtro di R2.5 (`/home/`, `/usr/`, `CachyOS`) dà 0 righe. Il filtro più stretto trova 684 posizioni di panic con percorsi del runner CI (registry cargo, `D:\a\lintra\lintra\src`): non sono risorse lette a runtime, ma `desktop-installer.yml` non applica il remapping di `desktop.yml` (rilievo fuori scope, `r25-strings-installed.out`) | PASS (con nota) | `ab9ab70`, `daafd59` |
+| R2.6 | 05 | Manifesto atteso: l'installer contiene esattamente un `lintra-desktop.exe` e un redistributable WebView2 firmato `Valid` da Microsoft (ricevuta di `windows_installer_receipt.ps1`, estrazione 7-Zip sul runner). Round 1, `source_sha` `daafd59`, `win11-r1/installer-receipt.json`: installato, Program Files contiene `lintra-desktop.exe` (`f4769ecd…` = ricevuta) e `uninstall.exe`, HKLM 0.2.0, nessun servizio (`win11-r1/admin/evidence/state-s0.json`). Schemi incorporati controllati con `strings` **sullo stesso eseguibile installato**, copiato dalla VM: profili CAD `2024-06.runtime-candidate.1` e SIOC `2026-04-20.cross-run-monthly.1` presenti, SYNTHETIC assente, bundle `operational-embedded-2026-12-15.1` (`r26-embedded-installed.out`). Funzionalmente, nella stessa installazione il catalogo senza bundle esterno elenca CAD e SIOC e i due flussi fanno LocalOnly e Full. Il limite del round 0 (controllo sull'eseguibile dell'artefatto `3ff011ab…`) è chiuso | PASS | `daafd59` |
+| R2.7 | 05 | `git diff 843e7f7..HEAD` tocca packaging e bundle incorporato (`bundles/embedded/*`, `Cargo.toml`, `package.json`, `tests/packaging_probe.py`, `xtask/src/bundle_data.rs`), percorsi dell'account (`account.rs`, `main.rs`) e dialoghi (`native_picker.rs`, `history/*`): elenco in `evidence/mf05/r27-files.out`. **RIVERIFICA MANUALE WIN 11 CONSIGLIATA**. La qualifica funzionale nella VM Windows 11 del round 1 è una prova automatica in VM. Non sostituisce la riverifica manuale del committente sui PC dei colleghi | Dichiarato | |
 | R3.1 | 05 | D-20. `tests/report_exports.rs::the_three_exports_agree_on_every_fixture_of_both_flows`: 37 fixture CAD e SIOC dalla CLI; CSV = proiezione del JSONL = foglio «Errori» letto con calamine, sulle 14 colonne di DET A.2 | PASS | |
 | R3.2 | 05 | Stesso test: righe di ogni export = `total_errors` = somma di `errors_by_code`, anche nel riepilogo su stdout; GUI: riepilogo uguale a quello della CLI (R1.7) | PASS | |
 | R3.3 | 05 | JSON Schema `docs/reports/errors-jsonl.v1.schema.json` (Draft 2020-12). `check_exports.py`: 73 righe JSONL valide da 41 run (fixture, Full di CAD e SIOC, SYNTHETIC con identità), 7/7 rami facoltativi riempiti, 7 righe malformate rifiutate. `raw_hex` (sempre null) ed `expected` null (solo riuso cross-run) dichiarati, coperti dalla riga valida scritta a mano. Lo stesso test Rust confronta le chiavi di ogni riga con lo schema. `evidence/mf05/check-exports.out` | PASS | |
@@ -180,10 +348,10 @@ il suo SHA-256 sul commit indicato.
 | R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | `2de97fd` |
 | R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 PASS (nessun file in `schemas/` o `bundles/`; lo schema SYNTHETIC con identità di `check_exports.py` vive solo nella cartella di output) | |
 | R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | PASS (locale) | |
-| T1 | 05 | `cargo fmt --all -- --check`, clippy `--workspace --all-targets` default e `--all-features` con `-D warnings`, test default / all-features / no-default: 1115 / 1135 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt, clippy release, test 177 passati (9 ignorati); npm 272/272 (`evidence/mf05/gate-*.out`). Su `ab9ab70` (delta: `.gitattributes` e un test): fmt exit 0, clippy `--workspace --all-targets --all-features --locked -D warnings` exit 0, test `--workspace --all-features --locked` 1135 passati, 0 falliti, 8 ignorati (`gate-*-ab9ab70.out`); CI remota completa sullo stesso SHA (T3) | PASS (locale) | `ab9ab70` |
+| T1 | 05 | `cargo fmt --all -- --check`, clippy `--workspace --all-targets` default e `--all-features` con `-D warnings`, test default / all-features / no-default: 1115 / 1135 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt, clippy release, test 177 passati (9 ignorati); npm 272/272 (`evidence/mf05/gate-*.out`). Su `ab9ab70`: fmt exit 0, clippy all-features exit 0, test all-features 1135 passati (`gate-*-ab9ab70.out`). Round 1, albero di `daafd59`: clippy default e all-features exit 0; test default / all-features / no-default 1115 / 1136 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt e clippy release exit 0, test 178 passati, 0 falliti, 8 ignorati (`gate-*-r1.out`). Quei gate sono partiti prima di `cargo fmt`, che ha cambiato solo la spaziatura del test nuovo in `tests/report_exports.rs` (`gate-fmt-r1-before-rustfmt.out`). Sul commit: fmt core e desktop exit 0 (`gate-fmt-daafd59.out`) e `report_exports` 5/5 (`r1-02-regression.out`). npm non rieseguito: frontend invariato | PASS (locale) | `daafd59` |
 | T2 | 05 | Nessun `panicked at` nei log dei gate e del test di parità (`grep -l` exit 1) | PASS (locale) | |
-| T3 | 05 | CI remota su `ab9ab70`: `ci.yml` 50010614342 (Linux, Windows MSVC, confronto JSONL, riapertura snapshot) e `desktop.yml` 50010619112 con `installer: true` (Linux, Windows, NSIS), tutti verdi. Nel job Windows MSVC: `robustness_of_localonly_on_both_flows` (R1.10), `an_unwritable_destination_leaves_no_report` (R3.9) e il test D-21 `ok`, 348 suite ok, 0 fallite, 0 `panicked at` (`t3-windows-tests.out`). Percorsi con spazi e accenti su Windows: `cli_history` (`private bundle é`) e l'estrazione di P807-04 in Windows 11 (`Lintra prova àè`). Prima: 49832606476/49832611823 su `b4e581b` e 50007790199 su `96a729b` rossi su Windows, cause e correzioni sopra (`ci-remote-*.out`) | PASS (CI remota) | `ab9ab70` |
-| T4 | 05 | D6, da `integration` `f732739`: core all-features 1131 → 1135 passati (+4 di `report_exports.rs`); desktop 176 → 177 passati e 8 → 9 ignorati (+1 sola lettura, +1 parità `#[ignore]`) | PASS | |
+| T3 | 05 | CI remota su `ab9ab70`: `ci.yml` 50010614342 (Linux, Windows MSVC, confronto JSONL, riapertura snapshot) e `desktop.yml` 50010619112 con `installer: true` (Linux, Windows, NSIS), tutti verdi (`ci-remote-ab9ab70.out`, `t3-windows-tests.out`). Su `daafd59`: `ci.yml` 50027752731, 5 job verdi; nel job Windows MSVC `robustness_of_localonly_on_both_flows` (R1.10), `an_unwritable_destination_leaves_no_report` (R3.9) e il test D-21 `ok`, 348 suite ok, 0 fallite, 0 `panicked at` (`t3-windows-tests-daafd59.out`); nel job Linux il test di R1-02 `ok` (`t3-linux-sigint-daafd59.out`). `desktop.yml` 50027759441 con `installer: true`: primo tentativo rosso al gate di riproducibilità del job Windows (Rich header, causa non determinata, vedi sopra), secondo tentativo verde sui tre job (`ci-remote-daafd59.out`). Percorsi con spazi e accenti su Windows: `cli_history` (`private bundle é`) e l'estrazione di P807-04 in Windows 11 (`Lintra prova àè`). In precedenza erano rossi su Windows 49832606476/49832611823 (`b4e581b`) e 50007790199 (`96a729b`): cause e correzioni sopra (`ci-remote-*.out`) | PASS (CI remota) | `daafd59` |
+| T4 | 05 | D6, da `integration` `f732739`: core all-features 1131 → 1136 passati (+5 in `report_exports.rs`, di cui 1 del round 1 per R1-02); desktop 176 → 178 passati, ignorati 8 → 8 (+1 sola lettura, +1 parità, che nel round 1 non è più ignorata) | PASS | `daafd59` |
 | T5 | 05 (anche 02 e 04) | README: `--csv`, CAD con `history preview` solo anteprima; `docs/REPORT_FORMATS.md` e `docs/HISTORICAL_CLI.md` aggiornati. 04: «Importare una specifica XLSX» | PASS | |
 | D-07/D-08/D-15 | 02 | E2E: SIOC gennaio vuoto (baseline iniziale), gennaio e febbraio committati da soli, marzo parziale non scritto, aprile con violazioni non scritto; CAD primo trimestre 501 committato, 502 solo rivalutazione (Unknown) non scritto; LocalOnly mai scritto; `validation_start` rifiuta Full storico. Il bootstrap SIOC resta solo il gennaio vuoto del core (nessun bootstrap a metà anno: l'import continua dall'ultimo periodo, marzo dopo l'import = revisione 4 senza `initial_baseline`) | PASS (locale) | |
 | D-09 | 02 | E2E: senza chiave `key_missing`; archivio mancante `archive_missing` (nessuna creazione implicita); «Crea l'archivio del flusso» una volta sola (`archive_exists`); stessa risoluzione in Analisi e Storico; chiave ricordata e ricaricata dopo il riavvio senza byte della chiave nel file | PASS (locale) | |

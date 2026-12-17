@@ -1,0 +1,123 @@
+﻿{
+    "label":  "s3",
+    "time_utc":  "2026-12-17T12:05:51.3205242Z",
+    "accounts":  [
+                     {
+                         "account":  "lintra-agent",
+                         "lintra_owner":  "DESKTOP-RLLAD2M\\lintra-agent",
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  null
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  null
+                                       }
+                                   ],
+                         "tree":  [
+                                      {
+                                          "path":  "Lintra\\archives\\storico-cad-20261217-115738-ripristino-20261217-115750\\lintra.db",
+                                          "bytes":  118784,
+                                          "sha256":  "ac241339e2c1cdfd4ea1ddbc6cca485ef79339fd0403a7ddcda40a4a4b05d401"
+                                      },
+                                      {
+                                          "path":  "Lintra\\backups\\storico-cad-20261217-115738\\lintra.db",
+                                          "bytes":  118784,
+                                          "sha256":  "1a4a030238ac1a3d1ddcbd321858e2092de1eea792113324e8dea593bc1251f8"
+                                      },
+                                      {
+                                          "path":  "Lintra\\schemas\\ESEMPIO\\2026-03.struttura.1\\flow.json",
+                                          "bytes":  1752,
+                                          "sha256":  "b539978673904b94a416051d7adb0d15a91fbfabe0cdf3d5a35e59d1f8aad291"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl",
+                                          "bytes":  0,
+                                          "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.audit.jsonl",
+                                          "bytes":  2128,
+                                          "sha256":  "124a46ed151890ffc5c7349256d1e3aee6873cf36585424787449acbf6730ced"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.audit-summary.json",
+                                          "bytes":  2590,
+                                          "sha256":  "2a48e7aacbf6f29ece94309eb28a11ca01e6566e1b7a636af66b9b40935c16b1"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.summary.json",
+                                          "bytes":  7475,
+                                          "sha256":  "200cbe383a5320711de271f338ea29e30ff5a2f706cb6b4bc0dc745854f443e4"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl",
+                                          "bytes":  0,
+                                          "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.audit.jsonl",
+                                          "bytes":  0,
+                                          "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.audit-summary.json",
+                                          "bytes":  2212,
+                                          "sha256":  "7a12bee03b0411ea4aefc55391f081acf6cded6a199966b06431dc7ee004fe54"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.summary.json",
+                                          "bytes":  3489,
+                                          "sha256":  "723e88f8d0f1d3c41a461a527b2c7ff19ab20797915723f3734b1c46d4974c65"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\impostazioni.json",
+                                          "bytes":  136,
+                                          "sha256":  "8e4f0fdb1c047d464cb4b002882d03d582dc648de901788d07711fad5eb9e465"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\storico-cad\\lintra.db",
+                                          "bytes":  118784,
+                                          "sha256":  "ef5947171d59071e40d8e70393906bbdce3cc632f238b9e1819a3efd00f99536"
+                                      },
+                                      {
+                                          "path":  "Lintra\\storico\\storico-sioc\\lintra.db",
+                                          "bytes":  49152,
+                                          "sha256":  "522640efe47b6137f8ce46f38453c63ebd8cf1d915a666d11a45aab1e4599d7f"
+                                      },
+                                      {
+                                          "path":  "LintraMF05Key\\hmac.key",
+                                          "bytes":  32,
+                                          "sha256":  "a41f622de2cf4330c3aa123213d2be68ff3a84a175a9759886aa3780a4954471"
+                                      }
+                                  ]
+                     },
+                     {
+                         "account":  "lintra-test2",
+                         "lintra_owner":  "DESKTOP-RLLAD2M\\lintra-test2",
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  "971555b9947c774cc40c510e8f2dbd0a2f4109c724ba3b08e04c96f8fa0fd1bb"
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  "8ba32cae5d130764faf3d50a374b9bd80f7d1e51475fbf2dc57596388a332966"
+                                       }
+                                   ],
+                         "tree":  [
+                                      {
+                                          "path":  "Lintra\\config\\resource-budget.json",
+                                          "bytes":  146,
+                                          "sha256":  "971555b9947c774cc40c510e8f2dbd0a2f4109c724ba3b08e04c96f8fa0fd1bb"
+                                      },
+                                      {
+                                          "path":  "Lintra\\qualification-sentinel.txt",
+                                          "bytes":  66,
+                                          "sha256":  "8ba32cae5d130764faf3d50a374b9bd80f7d1e51475fbf2dc57596388a332966"
+                                      }
+                                  ]
+                     }
+                 ]
+}

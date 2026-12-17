@@ -1,0 +1,40 @@
+﻿{
+    "label":  "s0",
+    "time_utc":  "2026-12-17T11:53:51.3576717Z",
+    "accounts":  [
+                     {
+                         "account":  "lintra-agent",
+                         "lintra_owner":  null,
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  null
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  null
+                                       }
+                                   ],
+                         "tree":  [
+
+                                  ]
+                     },
+                     {
+                         "account":  "lintra-test2",
+                         "lintra_owner":  null,
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  null
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  null
+                                       }
+                                   ],
+                         "tree":  [
+
+                                  ]
+                     }
+                 ]
+}

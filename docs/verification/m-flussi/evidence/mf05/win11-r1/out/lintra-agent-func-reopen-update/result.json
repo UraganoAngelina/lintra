@@ -1,0 +1,194 @@
+﻿{
+    "account":  "lintra-agent",
+    "stage":  "reopen-update",
+    "started_utc":  "2026-12-17T12:02:46.2214468Z",
+    "typed_without_foreground":  0,
+    "console_session":  1,
+    "process_session":  1,
+    "elevated":  false,
+    "other_account_listing":  "denied",
+    "external_bundle_env":  [
+
+                            ],
+    "exe_sha256":  "96ddcec85e2484dbf6e9c9391245ef4411137c2272ea9557cae19a29923da86a",
+    "exe_file_version":  "0.2.1-rc.1",
+    "app_pid":  4868,
+    "page_url":  "http://tauri.localhost/",
+    "flow":  {
+                 "stage":  "reopen-update",
+                 "steps":  [
+                               {
+                                   "at":  "2026-12-17T12:03:10.508Z",
+                                   "what":  "informazioni: 0.2.0"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:10.511Z",
+                                   "what":  "catalog after reinstall: CAD,ESEMPIO,SIOC"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:17.730Z",
+                                   "what":  "LocalOnly ESEMPIO 1: Nessuna violazione nei controlli eseguiti"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:17.738Z",
+                                   "what":  "key remembered across the reinstall"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:20.881Z",
+                                   "what":  "SIOC history: 1 analisi-sioc-20261217-115656-fc4e36ad"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:24.007Z",
+                                   "what":  "CAD history: 1 analisi-cad-20261217-115709-67491e98"
+                               },
+                               {
+                                   "at":  "2026-12-17T12:03:25.767Z",
+                                   "what":  "CAD record 501/000000000001 found in revision 1"
+                               }
+                           ],
+                 "done":  true,
+                 "ok":  true,
+                 "error":  null,
+                 "titles":  [
+                                [
+
+                                ],
+                                [
+                                    "ACTIVE"
+                                ],
+                                [
+                                    "Nessuna violazione nei controlli eseguiti"
+                                ],
+                                [
+
+                                ]
+                            ]
+             },
+    "unanswered":  0,
+    "dialogs":  [
+                    {
+                        "title":  "Seleziona il file di input",
+                        "kind":  "open",
+                        "answer":  "valid.txt"
+                    },
+                    {
+                        "title":  "Cerca un record del tracciato A (valori come nel file)",
+                        "kind":  "record",
+                        "answer":  "501/000000000001"
+                    }
+                ],
+    "closed":  "exit 0",
+    "data":  [
+                 {
+                     "root":  "storico",
+                     "files":  [
+                                   {
+                                       "path":  "\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl",
+                                       "bytes":  0,
+                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.audit.jsonl",
+                                       "bytes":  2128,
+                                       "sha256":  "124a46ed151890ffc5c7349256d1e3aee6873cf36585424787449acbf6730ced"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.audit-summary.json",
+                                       "bytes":  2590,
+                                       "sha256":  "2a48e7aacbf6f29ece94309eb28a11ca01e6566e1b7a636af66b9b40935c16b1"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-cad-20261217-115709-67491e98\\report.jsonl.summary.json",
+                                       "bytes":  7475,
+                                       "sha256":  "200cbe383a5320711de271f338ea29e30ff5a2f706cb6b4bc0dc745854f443e4"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl",
+                                       "bytes":  0,
+                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.audit.jsonl",
+                                       "bytes":  0,
+                                       "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.audit-summary.json",
+                                       "bytes":  2212,
+                                       "sha256":  "7a12bee03b0411ea4aefc55391f081acf6cded6a199966b06431dc7ee004fe54"
+                                   },
+                                   {
+                                       "path":  "\\approvazioni\\analisi-sioc-20261217-115656-fc4e36ad\\report.jsonl.summary.json",
+                                       "bytes":  3489,
+                                       "sha256":  "723e88f8d0f1d3c41a461a527b2c7ff19ab20797915723f3734b1c46d4974c65"
+                                   },
+                                   {
+                                       "path":  "\\impostazioni.json",
+                                       "bytes":  136,
+                                       "sha256":  "8e4f0fdb1c047d464cb4b002882d03d582dc648de901788d07711fad5eb9e465"
+                                   },
+                                   {
+                                       "path":  "\\storico-cad\\lintra.db",
+                                       "bytes":  118784,
+                                       "sha256":  "ef5947171d59071e40d8e70393906bbdce3cc632f238b9e1819a3efd00f99536"
+                                   },
+                                   {
+                                       "path":  "\\storico-sioc\\lintra.db",
+                                       "bytes":  49152,
+                                       "sha256":  "522640efe47b6137f8ce46f38453c63ebd8cf1d915a666d11a45aab1e4599d7f"
+                                   }
+                               ]
+                 },
+                 {
+                     "root":  "backups",
+                     "files":  {
+                                   "path":  "\\storico-cad-20261217-115738\\lintra.db",
+                                   "bytes":  118784,
+                                   "sha256":  "1a4a030238ac1a3d1ddcbd321858e2092de1eea792113324e8dea593bc1251f8"
+                               }
+                 },
+                 {
+                     "root":  "schemas",
+                     "files":  {
+                                   "path":  "\\ESEMPIO\\2026-03.struttura.1\\flow.json",
+                                   "bytes":  1752,
+                                   "sha256":  "b539978673904b94a416051d7adb0d15a91fbfabe0cdf3d5a35e59d1f8aad291"
+                               }
+                 },
+                 {
+                     "root":  "key",
+                     "files":  {
+                                   "path":  "\\hmac.key",
+                                   "bytes":  32,
+                                   "sha256":  "a41f622de2cf4330c3aa123213d2be68ff3a84a175a9759886aa3780a4954471"
+                               }
+                 },
+                 {
+                     "root":  "reports",
+                     "files":  [
+                                   {
+                                       "path":  "\\esempio.csv",
+                                       "bytes":  416,
+                                       "sha256":  "0d2f4307338b179844c000e089adc44882bf4bf63b58c5ae102404d2a74b7651"
+                                   },
+                                   {
+                                       "path":  "\\esempio.csv.summary.json",
+                                       "bytes":  816,
+                                       "sha256":  "3ff662d4b11e110c3f9886944c443e1edbc97df5b4b78acbc6aa82793e69e9cd"
+                                   },
+                                   {
+                                       "path":  "\\esempio.xlsx",
+                                       "bytes":  7049,
+                                       "sha256":  "7196210059b945a217c49bfa951b521d55793d13af7d047224ec35a9a3ff58cd"
+                                   },
+                                   {
+                                       "path":  "\\esempio.xlsx.summary.json",
+                                       "bytes":  816,
+                                       "sha256":  "3ff662d4b11e110c3f9886944c443e1edbc97df5b4b78acbc6aa82793e69e9cd"
+                                   }
+                               ]
+                 }
+             ],
+    "passed":  true,
+    "finished_utc":  "2026-12-17T12:03:27.0297600Z"
+}

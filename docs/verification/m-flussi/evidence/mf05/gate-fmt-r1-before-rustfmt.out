@@ -1,0 +1,36 @@
+Diff in /home/alberto/Desktop/LINTRA/lintra-m-flussi-05/tests/report_exports.rs:391:
+ fn sigint_during_the_csv_keeps_the_completed_outcome() {
+     use std::{process::Stdio, thread, time::Duration};
+     let dir = tempfile::tempdir().unwrap();
+[31m-    let record = fs::read(
+[m[31m-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD/A/date.dat"),
+[m[31m-    )
+[m[31m-    .unwrap();
+[m[32m+    let record =
+[m[32m+        fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD/A/date.dat"))
+[m[32m+            .unwrap();
+[m     let input = dir.path().join("input.dat");
+     // One invalid date per record: 100 000 CSV rows, long enough to signal.
+     fs::write(&input, record.repeat(100_000)).unwrap();
+Diff in /home/alberto/Desktop/LINTRA/lintra-m-flussi-05/tests/report_exports.rs:401:
+[31m-    let (csv, summary) = (dir.path().join("errors.csv"), dir.path().join("summary.json"));
+[m[32m+    let (csv, summary) = (
+[m[32m+        dir.path().join("errors.csv"),
+[m[32m+        dir.path().join("summary.json"),
+[m[32m+    );
+[m     fs::write(&csv, b"old csv").unwrap();
+     fs::write(&summary, b"old summary").unwrap();
+     let mut child = Command::new(env!("CARGO_BIN_EXE_lintra"))
+Diff in /home/alberto/Desktop/LINTRA/lintra-m-flussi-05/tests/report_exports.rs:405:
+         .args(["validate", "--encoding", "utf8", "--flow", "CAD"])
+[31m-        .args(["--schema-version", "2024-06.runtime-candidate.1", "--trace", "A", "--input"])
+[m[32m+        .args([
+[m[32m+            "--schema-version",
+[m[32m+            "2024-06.runtime-candidate.1",
+[m[32m+            "--trace",
+[m[32m+            "A",
+[m[32m+            "--input",
+[m[32m+        ])
+[m         .arg(&input)
+         .arg("--csv")
+         .arg(&csv)

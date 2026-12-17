@@ -1,0 +1,9 @@
+# R2.6 (review R1-01): embedded operational profiles in the INSTALLED lintra-desktop.exe
+# copied by scp from C:\Program Files\Lintra\ of the Windows 11 VM after the silent install of
+# Lintra_0.2.0_x64-setup.exe 73a28b83... (desktop.yml 50027759441, source daafd59), strings -a
+installed_exe_sha256 f4769ecd94e93947d5df6182467138a20490c2cf06e26e712be254de795df0dd (receipt installed_exe f4769ecd94e93947d5df6182467138a20490c2cf06e26e712be254de795df0dd)
+schemas/CAD/2024-06.runtime-candidate.1/flow.json: 2
+schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json: 2
+schemas/SYNTHETIC/: 0
+# operational-embedded bundle version strings:
+      1 operational-embedded-2026-12-15.1

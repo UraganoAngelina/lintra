@@ -1,0 +1,38 @@
+# Remote CI on daafd59 (review round 1), read with gh on 2026-12-17T10:56:29Z
+
+## ci.yml run 50027752731
+conclusion=success head=daafd59a5b86bb2581b8f7598fdb22d6fcf6d869
+  Verify (x86_64-pc-windows-msvc): success
+  Verify (x86_64-unknown-linux-gnu): success
+  Reopen counterpart snapshot (x86_64-pc-windows-msvc): success
+  Reopen counterpart snapshot (x86_64-unknown-linux-gnu): success
+  Compare Linux and Windows JSONL bytes: success
+
+## desktop.yml run 50027759441 (installer=true)
+attempt 1:
+  Windows desktop build (not Windows 11 qualification): failure (job 154217312445)
+  Linux desktop build and X11 smoke (not CachyOS qualification): success (job 154217313287)
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success (job 154217313876)
+attempt 2:
+  Windows desktop build (not Windows 11 qualification): success (job 154232895571)
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success (job 154232898165)
+  Linux desktop build and X11 smoke (not CachyOS qualification): success (job 154232993610)
+
+attempt 1, Windows desktop build, excerpts:
+  test state::cad_e2e::flussi::gui_and_cli_exports_are_equivalent ... ok
+  test result: ok. 174 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 63.12s
+  {"binary_sha256": "3f1b15353351ad940d6edcccd64c114e77edd033909c838a0dc5c1823127537f", "exit_code": 0, "stdout": "LINTRA_DESKTOP_READY\n", "stderr": "[1217/101400.616:ERROR:ui\\gfx\\win\\window_impl.
+  RuntimeError: clean desktop rebuild differs; reproducibility gate failed: lengths 22149632/22149632, first difference at 0x80
+
+attempt 2 (rerun of the failed job only):
+  test state::cad_e2e::flussi::gui_and_cli_exports_are_equivalent ... ok
+  test result: ok. 174 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 52.00s
+  {"binary_sha256": "3ff011abf42eee7fccf9a65d7ecccf2ab881ab55f4d624208ffdec359cff9496", "exit_code": 0, "stdout": "LINTRA_DESKTOP_READY\n", "stderr": "[1217/103808.890:ERROR:ui\\gfx\\win\\window_impl.
+  frontend_reproducible=true dist_sha256=8177da1db4078f59ef4c7a6ae5592a57f48dcc52c5967f3c56e21115b2cdf42f
+  reproducible=true target=x86_64-pc-windows-msvc binary_sha256=3ff011abf42eee7fccf9a65d7ecccf2ab881ab55f4d624208ffdec359cff9496
+
+## artifacts of run 50027759441 (sha256)
+73a28b8316795d3fcaabb694f30b9cf41f590fbfd9d3a2b9c7d60e2cc817bbe0  ./lintra-desktop-installer-daafd59a5b86bb2581b8f7598fdb22d6fcf6d869/Lintra_0.2.0_x64-setup.exe
+48322d252b600283725ecb9dfebe2a04c85660bec4b05de79cb508863712a14c  ./lintra-desktop-installer-daafd59a5b86bb2581b8f7598fdb22d6fcf6d869/Lintra_0.2.1-rc.1_x64-setup.exe
+bc5d116a11e8fa384b11cae6ed8c395c271b7f453c7a1c16deda5be7b51f1f52  ./lintra-desktop-linux-daafd59a5b86bb2581b8f7598fdb22d6fcf6d869/lintra-desktop
+3ff011abf42eee7fccf9a65d7ecccf2ab881ab55f4d624208ffdec359cff9496  ./lintra-desktop-windows-daafd59a5b86bb2581b8f7598fdb22d6fcf6d869/lintra-desktop.exe

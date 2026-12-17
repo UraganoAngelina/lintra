@@ -1,0 +1,21 @@
+# R1-02: the new test against the code before the fix (b5c128b's src/cli) and after (daafd59)
+$ git checkout b5c128b -- src/cli/command.rs src/cli/historical.rs   # temporary
+ src/cli/command.rs    | 10 +++-------
+ src/cli/historical.rs |  8 +++++++-
+ 2 files changed, 10 insertions(+), 8 deletions(-)
+$ cargo test --locked --all-features --test report_exports sigint_during_the_csv_keeps_the_completed_outcome
+test sigint_during_the_csv_keeps_the_completed_outcome ... FAILED
+thread 'sigint_during_the_csv_keeps_the_completed_outcome' (218922) panicked at tests/report_exports.rs:444:5:
+command failed: report export was cancelled
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 4.69s
+error: test failed, to rerun pass `--test report_exports`
+exit=101
+$ git checkout daafd59 -- src/cli/command.rs src/cli/historical.rs   # restore
+$ cargo test --locked --all-features --test report_exports
+test quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format ... ok
+test an_unwritable_destination_leaves_no_report ... ok
+test history_preview_runs_the_full_of_cad_and_never_writes_the_archive ... ok
+test the_three_exports_agree_on_every_fixture_of_both_flows ... ok
+test sigint_during_the_csv_keeps_the_completed_outcome ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.60s
+exit=0

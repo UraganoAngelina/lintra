@@ -1,0 +1,23 @@
+# R2.5 (review R1-01) on the INSTALLED lintra-desktop.exe f4769ecd94e93947d5df6182467138a20490c2cf06e26e712be254de795df0dd
+# (C:\Program Files\Lintra\ of the VM, from Lintra_0.2.0_x64-setup.exe 73a28b83..., desktop-installer.yml in desktop.yml 50027759441)
+
+## REQUISITI R2.5 filter: strings -a | grep -cE '/home/|/usr/|CachyOS'
+installed: 0
+artifact 3ff011ab (desktop.yml Windows build): 0
+
+## stricter round-0 filter (CI runner paths): grep -cE 'runneradmin|[A-Z]:\a\'
+installed: 684
+artifact 3ff011ab: 0
+
+## what the installed hits are (prefixes, counted)
+    627 C:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f
+     58 D:\a\lintra\lintra\src
+
+## sample (first 3 lines)
+JoinHandle polled after completionC:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.54.1\src\runtime\task\core.rs
+C:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.12.5\src\ipc\command.rs
+C:\Users\runneradmin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.12.5\src\ipc\mod.rs
+
+Reading: panic-location strings of the Rust sources and crates (file paths compiled in by rustc),
+not files read at runtime. desktop.yml maps them out (--remap-path-prefix) for the artifact it
+builds; desktop-installer.yml runs 'npm run tauri -- build --bundles nsis' without that mapping.

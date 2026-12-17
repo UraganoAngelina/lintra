@@ -1,0 +1,5 @@
+# T3/R1-02: ci.yml 50027752731, job Verify (x86_64-unknown-linux-gnu) 154217304760, daafd59
+test sigint_during_the_csv_keeps_the_completed_outcome ... ok
+suites ok: 347
+suites FAILED: 0
+panicked at: 0
