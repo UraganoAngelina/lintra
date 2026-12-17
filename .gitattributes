@@ -6,6 +6,8 @@ tests/golden/synthetic/**/input.txt -whitespace
 docs/schema-authoring/examples/** -text
 # Embedded synthetic assets and manifest hashes must survive checkout unchanged.
 bundles/embedded/** -text
+# Test-only synthetic bundle (moved out of embedded/ by M-FLUSSI-02): its MANIFEST hashes these exact bytes.
+bundles/synthetic/** -text
 # Preserve approved SIOC provenance and new derived artifacts byte-for-byte.
 schemas/sioc/2026-04-20.structural-minimal.1/flow_schema.json -text
 schemas/sioc/2026-04-20.structural-minimal.1/scope-ledger.json -text
