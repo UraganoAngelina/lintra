@@ -1,0 +1,4 @@
+$ npm run lint
+npm notice run lintra-desktop@0.2.0 lint
+npm notice run tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch
+exit=0

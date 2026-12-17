@@ -1,0 +1,35 @@
+# R2-01 regression (final test) on daafd59 src/History.tsx and src/historical.ts, before the fix: expected FAIL
+$ node --import ./tests/a11y-setup.mjs --test --test-isolation=none --test-name-pattern='after a restore' --test-reporter=tap tests/flussi.test.mjs
+TAP version 13
+# Subtest: after a restore Storico names and reads the same archive, and so after every other archive change
+not ok 1 - after a restore Storico names and reads the same archive, and so after every other archive change
+  ---
+  duration_ms: 56.451014
+  type: 'test'
+  location: '/home/alberto/Desktop/LINTRA/lintra-m-flussi-05/apps/lintra-desktop/tests/flussi.test.mjs:267:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Archivio storico in uso: «storico-cad-ripristino-20261217-101500» \(da «Chiave e archivio»\)/. Input:
+    
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/alberto/Desktop/LINTRA/lintra-m-flussi-05/apps/lintra-desktop/tests/flussi.test.mjs:311:10)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 283.598573
+exit=1
+# Label shown in the failing render:
+Archivio storico attivo: storico-cad (predefinito del flusso), chiave «synthetic-key».

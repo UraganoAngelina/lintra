@@ -1,0 +1,64 @@
+[14:59:45] MemAvailable MemAvailable:    7882344 kB
+Snapshot del dominio LINTRA-M-FLUSSI-05-PRETEST-20261216 ripristinato
+
+[00-boot-check-1] exit=0
+[00-reboot] exit=0
+[00-boot-check-2] exit=0
+[00-prepare] exit=0
+[02-offline] exit=0
+[01-acl] exit=0
+[00-boot-check-3] exit=0
+[15:11:22] clean install of the candidate 0.2.0
+[install-020-a0c7705] exit=0
+a794f658869ee14a3f6e0e1468e03141e06807b78a112e1ed2f690ab93560842  /home/alberto/Desktop/LINTRA/m-flussi-evidence/mf05-win11/installed-r2/lintra-desktop-0.2.0-a0c7705.exe
+[00-boot-check-4] exit=0
+[state-s0] exit=0
+[15:13:16] agent: functional first
+[logon-agent-first] exit=0
+[func-agent-first] exit=0
+[15:18:08] test2: other-account catalog, then P804-15 install
+[logon-test2-install] exit=0
+[func-test2-other] exit=0
+[p804-test2-install] exit=0
+[state-s1] exit=0
+[15:21:05] update to the candidate 0.2.1-rc.1
+[install-021rc1-a0c7705] exit=0
+[state-s2] exit=0
+[logon-agent-reopen-update] exit=0
+[func-agent-reopen-update] exit=0
+[logon-test2-update] exit=0
+[p804-test2-update] exit=0
+[state-s3] exit=0
+[15:27:01] uninstall, reinstall the candidate 0.2.0
+[uninstall-021] exit=0
+[state-s4] exit=0
+[install-020-a0c7705-reinstall] exit=0
+[state-s5] exit=0
+[logon-agent-reopen-reinstall] exit=0
+[func-agent-reopen-reinstall] exit=0
+[logon-test2-reinstall] exit=0
+[p804-test2-reinstall] exit=0
+[state-s6] exit=0
+[15:33:16] collect the VM outputs
+data-s0.json
+data-s1.json
+data-s2.json
+data-s3.json
+data-s4.json
+data-s5.json
+data-s6.json
+lintra-agent-func-first
+lintra-agent-func-first.log
+lintra-agent-func-reopen-reinstall
+lintra-agent-func-reopen-reinstall.log
+lintra-agent-func-reopen-update
+lintra-agent-func-reopen-update.log
+lintra-test2-func-other
+lintra-test2-func-other.log
+lintra-test2-install
+lintra-test2-install.log
+lintra-test2-reinstall
+lintra-test2-reinstall.log
+lintra-test2-update
+lintra-test2-update.log
+[15:33:18] DONE

@@ -1,0 +1,7 @@
+# R2.6 (review round 2, R2-01): embedded operational profiles in the INSTALLED lintra-desktop.exe (scp from the VM, install of Lintra_0.2.0_x64-setup.exe 32872b86..., desktop.yml 50064060421, source a0c7705), strings -a
+installed_exe_sha256 a794f658869ee14a3f6e0e1468e03141e06807b78a112e1ed2f690ab93560842 (receipt installed_exe a794f658869ee14a3f6e0e1468e03141e06807b78a112e1ed2f690ab93560842)
+schemas/CAD/2024-06.runtime-candidate.1/flow.json: 2
+schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json: 2
+schemas/SYNTHETIC/: 0
+# operational-embedded bundle version strings:
+      1 operational-embedded-2026-12-15.1

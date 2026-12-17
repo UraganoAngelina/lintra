@@ -1,0 +1,31 @@
+# R2.4 (review round 2, R2-01): objdump -p | grep 'DLL Name' on the INSTALLED lintra-desktop.exe a794f658869ee14a3f6e0e1468e03141e06807b78a112e1ed2f690ab93560842 (VM install of a0c7705 0.2.0)
+	DLL Name: bcryptprimitives.dll
+	DLL Name: advapi32.dll
+	DLL Name: ntdll.dll
+	DLL Name: kernel32.dll
+	DLL Name: user32.dll
+	DLL Name: ole32.dll
+	DLL Name: gdi32.dll
+	DLL Name: api-ms-win-core-synch-l1-2-0.dll
+	DLL Name: shlwapi.dll
+	DLL Name: comctl32.dll
+	DLL Name: dwmapi.dll
+	DLL Name: shell32.dll
+	DLL Name: combase.dll
+	DLL Name: imm32.dll
+	DLL Name: oleaut32.dll
+	DLL Name: api-ms-win-core-winrt-error-l1-1-0.dll
+	DLL Name: ADVAPI32.dll
+	DLL Name: KERNEL32.dll
+	DLL Name: api-ms-win-crt-math-l1-1-0.dll
+	DLL Name: api-ms-win-crt-string-l1-1-0.dll
+	DLL Name: api-ms-win-crt-convert-l1-1-0.dll
+	DLL Name: api-ms-win-crt-heap-l1-1-0.dll
+	DLL Name: api-ms-win-crt-utility-l1-1-0.dll
+	DLL Name: api-ms-win-crt-time-l1-1-0.dll
+	DLL Name: api-ms-win-crt-runtime-l1-1-0.dll
+	DLL Name: api-ms-win-crt-stdio-l1-1-0.dll
+	DLL Name: api-ms-win-crt-locale-l1-1-0.dll
+objdump_exit=0
+forbidden (libgcc_s|libwinpthread|vcruntime|WebView2Loader): 0
+same DLL list as round 1 (r24-dlls-installed.out, DLL lines only): yes

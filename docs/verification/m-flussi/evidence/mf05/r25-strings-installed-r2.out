@@ -1,0 +1,12 @@
+# R2.5 (review round 2, R2-01) on the INSTALLED lintra-desktop.exe a794f658869ee14a3f6e0e1468e03141e06807b78a112e1ed2f690ab93560842
+# (C:\Program Files\Lintra\ of the VM, from Lintra_0.2.0_x64-setup.exe 32872b86..., desktop-installer.yml in desktop.yml 50064060421)
+
+## REQUISITI R2.5 filter: strings -a | grep -cE '/home/|/usr/|CachyOS'
+installed: 0
+artifact 334baa32 (desktop.yml Windows build): 0
+
+## stricter round-0 filter (CI runner paths): grep -cE 'runneradmin|[A-Z]:\a\'
+installed: 684
+artifact 334baa32: 0
+
+Same reading as round 1 (r25-strings-installed.out): panic locations compiled in without --remap-path-prefix by desktop-installer.yml; out-of-scope finding.

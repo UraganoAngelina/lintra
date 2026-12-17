@@ -1,0 +1,63 @@
+# Remote CI on a0c7705cf6f16099900fc9827fd690776aeca55e (M-FLUSSI-05 review round 2, R2-01), 17/12/2026
+# gh run view <id> --attempt <n> --json jobs; per-attempt job logs via gh api repos/UraganoAngelina/lintra/actions/jobs/<job>/logs
+
+## ci.yml 50064053050 (workflow_dispatch, attempt 1)
+headSha a0c7705cf6f16099900fc9827fd690776aeca55e conclusion success
+  Verify (x86_64-pc-windows-msvc): success
+  Verify (x86_64-unknown-linux-gnu): success
+  Compare Linux and Windows JSONL bytes: success
+  Reopen counterpart snapshot (x86_64-pc-windows-msvc): success
+  Reopen counterpart snapshot (x86_64-unknown-linux-gnu): success
+
+## desktop.yml 50064060421 attempt 1 (workflow_dispatch, installer=true)
+headSha a0c7705cf6f16099900fc9827fd690776aeca55e conclusion failure
+  Windows desktop build (not Windows 11 qualification): failure
+  Linux desktop build and X11 smoke (not CachyOS qualification): failure
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success
+
+## desktop.yml 50064060421 attempt 2 (workflow_dispatch, installer=true)
+headSha a0c7705cf6f16099900fc9827fd690776aeca55e conclusion failure
+  Linux desktop build and X11 smoke (not CachyOS qualification): success
+  Windows desktop build (not Windows 11 qualification): failure
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success
+
+## desktop.yml 50064060421 attempt 3 (workflow_dispatch, installer=true)
+headSha a0c7705cf6f16099900fc9827fd690776aeca55e conclusion success
+  Windows desktop build (not Windows 11 qualification): success
+  Linux desktop build and X11 smoke (not CachyOS qualification): success
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success
+
+## Windows desktop job, reproducibility gate per attempt (Rust target cache restored or not; runner provisioner 20261207.648 in every job)
+  run 50010619112 attempt 1: cache_restored=0 | reproducible=true target=x86_64-pc-windows-msvc binary_sha256=3ff011abf42eee7fccf9a65d7ecccf2ab881ab55f4d624208ffdec359cff9496
+  run 50027759441 attempt 1: cache_restored=1 | first difference at 0x80
+  run 50027759441 attempt 2: cache_restored=1 | reproducible=true target=x86_64-pc-windows-msvc binary_sha256=3ff011abf42eee7fccf9a65d7ecccf2ab881ab55f4d624208ffdec359cff9496
+  run 50064060421 attempt 1: cache_restored=1 | first difference at 0x80
+  run 50064060421 attempt 2: cache_restored=1 | first difference at 0x80
+  run 50064060421 attempt 3: cache_restored=0 | reproducible=true target=x86_64-pc-windows-msvc binary_sha256=334baa32daa4510695206029556f2ab55169cb82414cd9fd40cf131dc00b11c0
+  Before attempt 3 the branch cache 12286513680 (Windows-desktop-rust1991-msvc-crtstatic-repro-45c8273f…, refs/heads/work/M-FLUSSI-05) was deleted with the author's approval (gh cache delete); attempt 3 started without cache.
+
+## Attempt 2, Linux job: the attempt-1 failure did not recur
+  selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... ok
+  gui_and_cli_exports_are_equivalent ... ok
+  test result: ok. 178 passed; 0 failed; 8 ignored
+  attempt 1 (ci-desktop-a0c7705-attempt1-failed.log): results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query panicked at src/results/detail.rs:1970:9, left Some(StaleContext) right Some(InvalidState); 177 passed, 1 failed, 8 ignored
+
+## Attempt 3, Windows job
+  frontend_reproducible=true dist_sha256=2d250381172329245e242e77aefeda9939282eaccf8f53494106997e95d4193e
+  gui_and_cli_exports_are_equivalent ... ok
+  ℹ fail 0
+  ℹ pass 273
+  ℹ tests 273
+  reproducible=true target=x86_64-pc-windows-msvc binary_sha256=334baa32daa4510695206029556f2ab55169cb82414cd9fd40cf131dc00b11c0
+  test result: ok. 174 passed; 0 failed; 7 ignored
+
+## Artifacts (gh run download 50064060421)
+  lintra-desktop-windows-a0c7705…/SHA256SUMS:
+    6349cb49153f47fa8db996113efea851ff71110f51985737f216ccbcf7fb58e2  BUILD.json
+    334baa32daa4510695206029556f2ab55169cb82414cd9fd40cf131dc00b11c0  lintra-desktop.exe
+  lintra-desktop-linux-a0c7705…/SHA256SUMS:
+    88abc941aee673e9e646329e725fe3308ef339759a268ba762ca2bbe5b2d85d5  BUILD.json
+    1887ba7ad8b3e6fe1b0d0d6aec0250c601531aad8a059bf08532fd04b59939d9  lintra-desktop
+  lintra-desktop-installer-a0c7705… (artifact digest sha256:33804b08e136a8491e9f327aa6d07d9dfa12c03e353011bf7baaf3efa97cfa2b), sha256sum:
+    32872b86531abe394aad5fc070e77b48342da7345fb74dff6d59b0effd4f53ba  Lintra_0.2.0_x64-setup.exe
+    4c6b6b92c02e6ecc13d5087f9abe5f0e71a6eb40db7b71488a9fd3c357b78d66  Lintra_0.2.1-rc.1_x64-setup.exe

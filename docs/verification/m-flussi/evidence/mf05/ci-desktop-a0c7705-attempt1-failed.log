@@ -1,0 +1,594 @@
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	﻿2026-12-17T13:34:55.5132068Z ##[group]Run python scripts/desktop_reproducible.py --target x86_64-pc-windows-msvc --artifact apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe --clean-dir (Join-Path $env:RUNNER_TEMP 'desktop-clean') --output (Join-Path $env:RUNNER_TEMP 'desktop-windows')
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5133673Z ^[[36;1mpython scripts/desktop_reproducible.py --target x86_64-pc-windows-msvc --artifact apps/lintra-desktop/src-tauri/target/x86_64-pc-windows-msvc/release/lintra-desktop.exe --clean-dir (Join-Path $env:RUNNER_TEMP 'desktop-clean') --output (Join-Path $env:RUNNER_TEMP 'desktop-windows')^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5134456Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw 'Desktop reproducibility gate failed' }^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5201029Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5201319Z env:
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5202041Z   RUSTFLAGS: --remap-path-prefix=D:\a\lintra\lintra=/lintra --remap-path-prefix=C:\Users\runneradmin\.cargo=/cargo --remap-path-prefix=C:\Users\runneradmin\.rustup=/rustup --remap-path-prefix=D:\a\lintra\lintra\apps\lintra-desktop\src-tauri\target=/lintra-build -C target-feature=+crt-static -C link-arg=/Brepro
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:55.5202881Z ##[endgroup]
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:57.7330663Z + C:\hostedtoolcache\windows\node\26.13.0\x64\npm.CMD run build
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:57.9175344Z 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:57.9175947Z > lintra-desktop@0.2.0 build
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:57.9176253Z > npm run typecheck && vite build
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:57.9176377Z 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.0875435Z 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.0876091Z > lintra-desktop@0.2.0 typecheck
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.0876375Z > tsc --noEmit
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.0876469Z 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.9614020Z ^[[36mvite v8.3.8 ^[[32mbuilding client environment for production...^[[36m^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:58.9681854Z transforming...
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.2210331Z ✓ 2270 modules transformed.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.2650926Z rendering chunks...
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3312544Z computing gzip size...
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3380018Z dist/index.html                   0.40 kB │ gzip:   0.27 kB
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3380443Z dist/assets/index-ByqslOFp.css   40.63 kB │ gzip:   8.58 kB
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3380748Z dist/assets/index-qfSLRaRC.js   664.47 kB │ gzip: 174.32 kB
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3380899Z 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3384755Z ^[[33m[plugin builtin:vite-reporter] 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3385190Z (!) Some chunks are larger than 500 kB after minification. Consider:
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3385638Z - Using dynamic import() to code-split the application
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3386369Z - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3386976Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3388267Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/@tanstack/react-table/dist/Subscribe.js" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3389429Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/@tanstack/react-table/dist/Subscribe.js:1:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3389949Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3390197Z  ^[[38;5;246m1 │^[[0m 'use client';
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3390400Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3390832Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3391183Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3391718Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3392228Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3392465Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3393323Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/@tanstack/react-table/dist/useTable.js" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3394358Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/@tanstack/react-table/dist/useTable.js:1:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3397102Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3397289Z  ^[[38;5;246m1 │^[[0m 'use client';
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3397491Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3397775Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3398006Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3398354Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3398688Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3398830Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3399537Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/@tanstack/react-table/dist/createTableHook.js" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3400514Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/@tanstack/react-table/dist/createTableHook.js:1:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3400856Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3401036Z  ^[[38;5;246m1 │^[[0m 'use client';
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3401228Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3401491Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3401759Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3402175Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3402608Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3402745Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3403318Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/@tanstack/react-table/dist/createTableHookContexts.js" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3404027Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/@tanstack/react-table/dist/createTableHookContexts.js:1:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3404669Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3404919Z  ^[[38;5;246m1 │^[[0m 'use client';
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3405191Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3405552Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3405887Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3406404Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3406886Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3407095Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3407929Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3409239Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/lucide-react/dist/esm/context.mjs:2:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3409722Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3409966Z  ^[[38;5;246m2 │^[[0m "use client";
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3410256Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3410871Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3411213Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3411755Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3412250Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3412483Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3413308Z ^[[33m^[[33m[MODULE_LEVEL_DIRECTIVE] ^[[0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3414564Z    ^[[38;5;246m╭^[[0m^[[38;5;246m─^[[0m^[[38;5;246m[^[[0m node_modules/lucide-react/dist/esm/Icon.mjs:2:1 ^[[38;5;246m]^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3415759Z    ^[[38;5;246m│^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3415992Z  ^[[38;5;246m2 │^[[0m "use client";
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3416417Z  ^[[38;5;240m  │^[[0m ──────┬──────  
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3418127Z  ^[[38;5;240m  │^[[0m       ╰──────── module level directive may not be preserved
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3418397Z  ^[[38;5;240m  │^[[0m 
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3418773Z  ^[[38;5;240m  │^[[0m ^[[38;5;115mHelp^[[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3419118Z ^[[38;5;246m───╯^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3419263Z ^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3419457Z ^[[32m✓ built in 377ms^[[39m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3935430Z frontend_reproducible=true dist_sha256=2d250381172329245e242e77aefeda9939282eaccf8f53494106997e95d4193e
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.3938898Z + cargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-pc-windows-msvc --features tauri/custom-protocol
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.9278745Z    Compiling proc-macro2 v1.0.107
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.9279281Z    Compiling unicode-ident v1.0.27
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.9279631Z    Compiling quote v1.0.47
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:34:59.9279907Z    Compiling serde_core v1.0.229
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.0111854Z    Compiling windows-link v0.2.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.1892476Z    Compiling siphasher v1.0.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.3333165Z    Compiling phf_shared v0.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.5249969Z    Compiling cfg-if v1.0.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.5657941Z    Compiling icu_properties_data v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:00.9658372Z    Compiling syn v3.0.10
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:01.0686795Z    Compiling syn v2.0.119
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.3777041Z    Compiling icu_normalizer_data v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.5474741Z    Compiling fastrand v2.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.6772958Z    Compiling phf_generator v0.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.8319312Z    Compiling stable_deref_trait v1.2.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.8402398Z    Compiling zmij v1.0.23
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:02.9237193Z    Compiling thiserror v2.0.21
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.0921375Z    Compiling smallvec v1.16.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.2429188Z    Compiling getrandom v0.4.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.2511530Z    Compiling parking_lot_core v0.9.12
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.4383292Z    Compiling serde v1.0.229
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.4795865Z    Compiling memchr v2.8.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:03.7262417Z    Compiling typeid v1.0.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.0130263Z    Compiling num-conv v0.2.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.1679508Z    Compiling time-core v0.1.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.3264303Z    Compiling synstructure v0.14.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.4006166Z    Compiling phf_codegen v0.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.4915004Z    Compiling windows-sys v0.61.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.8202810Z    Compiling shlex v2.0.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:04.9582118Z    Compiling itoa v1.0.19
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:05.0808350Z    Compiling strsim v0.11.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:05.3280180Z    Compiling writeable v0.6.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:05.7875352Z    Compiling phf_macros v0.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:05.9074457Z    Compiling zerofrom-derive v0.1.8
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:06.4825994Z    Compiling yoke-derive v0.8.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:06.9069591Z    Compiling zerovec-derive v0.11.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:07.2073956Z    Compiling serde_derive v1.0.229
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:07.4631177Z    Compiling displaydoc v0.2.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:08.0560734Z    Compiling zerofrom v0.1.8
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:08.0692032Z    Compiling thiserror-impl v2.0.21
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:08.1375232Z    Compiling yoke v0.8.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:08.2857397Z    Compiling zerovec v0.11.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.1946318Z    Compiling tinystr v0.8.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.3380571Z    Compiling autocfg v1.5.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.3500096Z    Compiling litemap v0.8.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.5283769Z    Compiling find-msvc-tools v0.1.15
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.6635606Z    Compiling utf_types v1.0.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.6739269Z    Compiling ident_case v1.0.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.7429909Z    Compiling erased-serde v0.4.11
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:09.8679232Z    Compiling utf8_iter v1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:10.0067590Z    Compiling cc v1.11.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:10.0372971Z    Compiling darling_core v0.24.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:10.7500019Z    Compiling icu_locale_core v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:10.9328798Z    Compiling potential_utf v0.1.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:11.0862812Z    Compiling zerotrie v0.2.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:11.6264169Z    Compiling icu_provider v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:11.7926916Z    Compiling icu_collections v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.2672229Z    Compiling scopeguard v1.2.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.3246431Z    Compiling version_check v0.9.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.4788171Z    Compiling anyhow v1.0.104
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.5601453Z    Compiling new_debug_unreachable v1.0.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.5989605Z    Compiling libc v0.2.191
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:12.7296425Z    Compiling lock_api v0.4.14
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.0425457Z    Compiling phf v0.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.0636041Z    Compiling darling_macro v0.24.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.1829421Z    Compiling string_cache_codegen v0.6.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.2310826Z    Compiling crc32fast v1.5.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.3858865Z    Compiling darling v0.24.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.4477917Z    Compiling serde_json v1.0.157
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.4484377Z    Compiling precomputed-hash v0.1.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.4955445Z    Compiling serde_with_macros v3.24.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.5561456Z    Compiling web_atoms v0.2.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:13.9112355Z    Compiling parking_lot v0.12.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:14.1829979Z    Compiling icu_properties v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:14.1913827Z    Compiling icu_normalizer v2.4.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:14.5118694Z    Compiling semver v1.0.28
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:14.6608377Z    Compiling winnow v1.0.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:14.9740928Z    Compiling toml_parser v1.1.5+spec-1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.3511628Z    Compiling idna_adapter v1.2.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.4572966Z    Compiling string_cache v0.9.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.6025192Z    Compiling serde_spanned v1.1.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.6715466Z    Compiling toml_datetime v1.1.3+spec-1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.6904157Z    Compiling foldhash v0.2.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.8793529Z    Compiling percent-encoding v2.3.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:15.9043843Z    Compiling bitflags v2.13.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.0464090Z    Compiling log v0.4.35
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.1793788Z    Compiling dtoa v1.0.11
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.2406472Z    Compiling toml_writer v1.2.0+spec-1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.2898891Z    Compiling dtoa-short v0.3.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.3982119Z    Compiling toml v1.2.1+spec-1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.5633035Z    Compiling form_urlencoded v1.2.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:16.6382173Z    Compiling hashbrown v0.17.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:17.3355535Z    Compiling idna v1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:17.5804213Z    Compiling uuid v1.29.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:17.7649396Z    Compiling tendril v0.5.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:17.9792082Z    Compiling indexmap v1.9.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:18.0394317Z    Compiling cssparser-macros v0.7.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:18.1497804Z    Compiling derive_more-impl v2.1.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:18.4044730Z    Compiling windows-implement v0.60.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:18.4961713Z    Compiling windows-interface v0.59.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.0523269Z    Compiling selectors v0.38.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.1527044Z    Compiling aho-corasick v1.1.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.1671853Z    Compiling windows-strings v0.5.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.3947952Z    Compiling windows-result v0.4.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.7573804Z    Compiling alloc-no-stdlib v3.0.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.8009201Z    Compiling regex-syntax v0.8.11
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:19.8307268Z    Compiling camino v1.2.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:20.1038536Z    Compiling alloc-stdlib v0.3.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:20.1733595Z    Compiling windows-core v0.62.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:20.5111811Z    Compiling derive_more v2.1.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:20.5863430Z    Compiling cssparser v0.37.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:21.2779095Z    Compiling markup5ever v0.39.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:21.4566674Z    Compiling url v2.5.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:21.5352800Z    Compiling winapi-util v0.1.11
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:21.7053324Z    Compiling regex-automata v0.4.18
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:21.9991603Z    Compiling vswhom-sys v0.1.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.2115190Z    Compiling serde_derive_internals v0.29.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.2315676Z    Compiling servo_arc v0.4.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.3590203Z    Compiling powerfmt v0.2.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.4087899Z    Compiling bit-vec v0.8.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.5923249Z    Compiling deranged v0.5.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.7171536Z    Compiling schemars v0.8.22
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.9248832Z    Compiling web-time v1.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:22.9706219Z    Compiling fnv v1.0.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.0252708Z    Compiling equivalent v1.0.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.0797098Z    Compiling rustc-hash v2.1.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.1716471Z    Compiling hashbrown v0.12.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.6087579Z    Compiling indexmap v2.14.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.7803436Z    Compiling time v0.3.55
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:23.9973091Z    Compiling regex v1.13.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:24.3774225Z    Compiling schemars_derive v0.8.22
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:24.9421464Z    Compiling cfb v0.14.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:25.2028914Z    Compiling bit-set v0.8.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:25.6972602Z    Compiling same-file v1.0.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:25.7837733Z    Compiling html5ever v0.39.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:25.8896839Z    Compiling brotli-decompressor v6.3.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:26.1714511Z    Compiling jsonptr v0.7.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:26.5563020Z    Compiling cargo-platform v0.1.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:26.6131235Z    Compiling quick-xml v0.42.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:26.8441228Z    Compiling dyn-clone v1.0.20
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:26.9160931Z    Compiling bytes v1.12.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.1608321Z    Compiling tauri-utils v2.10.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.4021618Z    Compiling dunce v1.0.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.4857482Z    Compiling base64 v0.23.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.5116861Z    Compiling http v1.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.5272056Z    Compiling dom_query v0.28.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:27.8488030Z    Compiling plist v1.10.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:28.7108998Z    Compiling brotli v9.1.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:28.7439715Z    Compiling cargo_metadata v0.19.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:29.2824344Z    Compiling json-patch v4.2.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:29.6539115Z    Compiling serde-untagged v0.1.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:29.7229709Z    Compiling walkdir v2.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:29.9944633Z    Compiling infer v0.22.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:30.4588536Z    Compiling urlpattern v0.6.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:31.2148282Z    Compiling serde_with v3.24.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:31.3036419Z    Compiling generic-array v0.14.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:31.5034376Z    Compiling encoding_rs v0.8.35
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:32.0454217Z    Compiling windows-threading v0.2.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:32.1474670Z    Compiling glob v0.3.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:32.4537161Z    Compiling simd-adler32 v0.3.10
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:32.6698148Z    Compiling ctor v1.0.13
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:32.7079754Z    Compiling windows-future v0.3.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:33.4944657Z    Compiling vswhom v0.1.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:33.5723034Z    Compiling windows-collections v0.3.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:34.3392582Z    Compiling windows-numerics v0.3.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:34.7331559Z    Compiling winreg v0.56.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:35.0034067Z    Compiling rustc_version v0.4.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:37.9952111Z    Compiling time-macros v0.2.32
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:38.1254620Z    Compiling adler2 v2.0.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:39.3922431Z    Compiling option-ext v0.2.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:40.9646402Z    Compiling typenum v1.20.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:46.1588053Z    Compiling dirs-sys v0.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:46.3406679Z    Compiling embed-resource v3.0.12
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:46.6824110Z    Compiling windows v0.62.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:51.4486678Z    Compiling webview2-com-sys v0.39.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:51.8632811Z    Compiling crossbeam-utils v0.8.23
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:52.0983710Z    Compiling raw-window-handle v0.6.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:53.0363596Z    Compiling heck v0.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:53.4461377Z    Compiling hybrid-array v0.4.15
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:53.9672878Z    Compiling tauri-winres v0.3.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:54.2360383Z    Compiling dirs v7.0.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:56.0949076Z    Compiling miniz_oxide v0.9.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:56.7237287Z    Compiling cargo_toml v1.0.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:57.0862121Z    Compiling cookie v0.18.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:57.3920821Z    Compiling dpi v0.1.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:58.8271556Z    Compiling static_vcruntime v3.0.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:35:59.0291264Z    Compiling tauri-build v2.7.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:01.5672320Z    Compiling flate2 v1.1.11
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:02.6035704Z    Compiling block-buffer v0.10.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:02.7505863Z    Compiling crypto-common v0.1.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:02.8655626Z    Compiling miniz_oxide v0.8.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:05.5817736Z    Compiling fdeflate v0.3.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:06.0920587Z    Compiling webview2-com-macros v0.8.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:06.7740822Z    Compiling windows-version v0.1.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:06.8649497Z    Compiling rustversion v1.0.23
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:07.1636603Z    Compiling zeroize v1.9.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:07.8547775Z    Compiling cmov v0.5.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:08.0562537Z    Compiling pin-project-lite v0.2.17
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:08.1583342Z    Compiling bumpalo v3.20.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:08.4099799Z    Compiling pkg-config v0.3.34
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:08.8095390Z    Compiling zlib-rs v0.6.8
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:08.8925557Z    Compiling vcpkg v0.2.15
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:09.5555326Z    Compiling once_cell v1.21.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:09.7958952Z    Compiling libsqlite3-sys v0.39.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:09.9394185Z    Compiling zopfli v0.8.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:10.0833904Z    Compiling ctutils v0.4.6
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:12.7495000Z    Compiling block-buffer v0.12.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:13.4874791Z    Compiling png v0.18.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:16.8749264Z    Compiling digest v0.10.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:17.0276835Z    Compiling crossbeam-channel v0.5.17
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:20.9905060Z    Compiling crypto-common v0.2.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:22.8226260Z    Compiling num-traits v0.2.19
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:23.0328929Z    Compiling tracing-core v0.1.36
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:23.8271220Z    Compiling byteorder v1.5.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:24.6235467Z    Compiling typed-path v0.13.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:24.9927551Z    Compiling cpufeatures v0.2.17
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:25.1817954Z    Compiling tauri-runtime v2.12.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:25.5660939Z    Compiling wry v0.57.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:27.0720155Z    Compiling webview2-com v0.39.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:28.2278588Z    Compiling zip v9.1.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:30.1652649Z    Compiling sha2 v0.10.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:30.5159052Z    Compiling ico v0.6.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:31.0273388Z    Compiling tracing v0.1.44
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:31.5268662Z    Compiling digest v0.11.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:35.1764283Z    Compiling tauri v2.12.5
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:35.5254695Z    Compiling debug_unsafe v0.1.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:37.1354922Z    Compiling clap_lex v1.1.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:37.2997730Z    Compiling muda v0.20.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:38.1715944Z    Compiling unicode-segmentation v1.13.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:39.1375352Z    Compiling tauri-runtime-wry v2.12.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:39.5971688Z    Compiling getrandom v0.3.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:40.1846046Z    Compiling anstyle v1.0.14
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:40.9221931Z    Compiling clap_builder v4.6.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:41.0751015Z    Compiling tao v0.37.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:50.5247404Z    Compiling tempfile v3.27.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:51.7700348Z    Compiling atoi_simd v0.18.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:53.4086921Z    Compiling softbuffer v0.4.8
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:55.3411560Z    Compiling tauri-codegen v2.7.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:36:57.8793087Z    Compiling keyboard-types v0.8.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:01.1549422Z    Compiling codepage v0.1.3
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:01.2785649Z    Compiling cfb v0.16.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:01.8882167Z    Compiling hashlink v0.12.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:02.2306828Z    Compiling serialize-to-javascript-impl v0.1.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:02.6055529Z    Compiling fast-float2 v0.2.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:02.8360045Z    Compiling fallible-iterator v0.3.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:02.9725083Z    Compiling cpufeatures v0.3.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:03.0437206Z    Compiling lintra v0.1.1-rc.3 (D:\a\lintra\lintra)
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:03.1642953Z    Compiling fallible-streaming-iterator v0.1.9
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:03.1857934Z    Compiling sha2 v0.11.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:03.2852018Z    Compiling rusqlite v0.41.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:03.5125221Z    Compiling calamine v0.39.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:05.4639755Z    Compiling serialize-to-javascript v0.1.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:08.9115459Z    Compiling tauri-macros v2.7.4
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:10.5262601Z    Compiling chrono v0.4.45
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:12.4711409Z    Compiling rust_xlsxwriter v0.100.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:13.0226529Z    Compiling clap v4.6.7
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:13.1868700Z    Compiling hmac v0.13.0
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:13.3256052Z    Compiling tokio v1.54.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:13.7989270Z    Compiling window-vibrancy v0.8.1
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:14.0178415Z    Compiling lintra-desktop v0.2.0 (D:\a\lintra\lintra\apps\lintra-desktop\src-tauri)
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:14.9822665Z    Compiling ctrlc v3.5.2
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:15.1564543Z    Compiling serde_repr v0.1.21
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:37:15.6282526Z    Compiling mime v0.3.18
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7106668Z     Finished `release` profile [optimized] target(s) in 4m 12s
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7577218Z Traceback (most recent call last):
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7577873Z   File "D:\a\lintra\lintra\scripts\desktop_reproducible.py", line 170, in <module>
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7580410Z     main()
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7659524Z   File "D:\a\lintra\lintra\scripts\desktop_reproducible.py", line 141, in main
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7661257Z     raise RuntimeError("clean desktop rebuild differs; reproducibility gate failed: "
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.7661830Z RuntimeError: clean desktop rebuild differs; reproducibility gate failed: lengths 22149632/22149632, first difference at 0x80
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9372461Z ^[[31;1mException: ^[[0mD:\a\_temp\d4011ba1-9a46-4539-a71c-edbc684555ab.ps1:3^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9372952Z ^[[31;1m^[[0m^[[36;1mLine |^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9373465Z ^[[31;1m^[[0m^[[36;1m^[[36;1m   3 | ^[[0m … ($LASTEXITCODE -ne 0) { ^[[36;1mthrow 'Desktop reproducibility gate failed'^[[0m }^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9373987Z ^[[31;1m^[[0m^[[36;1m^[[36;1m^[[0m^[[36;1m^[[0m^[[36;1m     | ^[[31;1m                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9374436Z ^[[31;1m^[[0m^[[36;1m^[[36;1m^[[0m^[[36;1m^[[0m^[[36;1m^[[31;1m^[[31;1m^[[36;1m     | ^[[31;1mDesktop reproducibility gate failed^[[0m
+Windows desktop build (not Windows 11 qualification)	Rebuild cleanly, compare bytes and record provenance	2026-12-17T13:39:11.9558232Z ##[error]Process completed with exit code 1.
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	﻿2026-12-17T13:29:54.7626318Z ##[group]Run cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7626918Z ^[[36;1mcargo fmt --manifest-path src-tauri/Cargo.toml -- --check^[[0m
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7627683Z ^[[36;1mcargo test --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2^[[0m
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7628818Z ^[[36;1mcargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2 -- -D warnings^[[0m
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7630486Z ^[[36;1mcargo build --manifest-path src-tauri/Cargo.toml --locked --release --target x86_64-unknown-linux-gnu --features tauri/custom-protocol -j 2^[[0m
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7671629Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7672011Z env:
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7673047Z   RUSTFLAGS: --remap-path-prefix=/home/runner/work/lintra/lintra=/lintra --remap-path-prefix=/home/runner/.cargo=/cargo --remap-path-prefix=/home/runner/.rustup=/rustup --remap-path-prefix=/home/runner/work/lintra/lintra/apps/lintra-desktop/src-tauri/target=/lintra-build
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.7674176Z ##[endgroup]
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.8158238Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.9224554Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:29:54.9225901Z info: downloading 6 components
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:30:05.4219394Z warn: the missing active toolchain `1.99.1-x86_64-unknown-linux-gnu` has been auto-installed
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:30:05.4220472Z warn: this might cause rustup commands to take longer time to finish than expected
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:30:05.4221566Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:30:06.1583202Z    Compiling lintra v0.1.1-rc.3 (/home/runner/work/lintra/lintra)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:30:06.1587629Z    Compiling lintra-desktop v0.2.0 (/home/runner/work/lintra/lintra/apps/lintra-desktop/src-tauri)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.2981051Z     Finished `release` profile [optimized] target(s) in 1m 36s
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3204623Z      Running unittests src/main.rs (src-tauri/target/x86_64-unknown-linux-gnu/release/deps/lintra_desktop-396a4733d870cacf)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3603947Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3604576Z running 186 tests
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3612006Z test account::tests::a_root_that_cannot_be_made_is_unavailable ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3614579Z test account_directory_tests::windows_account_data_stays_under_local_app_data_lintra ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3616633Z test budget::tests::the_handle_is_published_only_while_a_decision_is_pending ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3626063Z test account::tests::the_account_root_is_provisioned_private_and_reopened_as_is ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3641457Z test budget::tests::absent_valid_and_invalid_files_are_three_distinct_states ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3642925Z test account::tests::a_widened_directory_is_refused_and_left_as_found ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3745479Z test configuration::tests::cancellation_bom_failure_and_forged_fields_do_not_replace_the_plan ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3753642Z test configuration::tests::budget_file_is_read_at_each_start_and_invalid_never_skips_the_gate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3844307Z test configuration::tests::failed_selection_overflow_and_foreign_handles_preserve_current_configuration ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3869338Z test configuration::tests::full_preparation_uses_all_required_inputs_and_never_downgrades_to_local_only ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3872728Z test configuration::tests::malformed_dtos_and_forged_path_or_owner_never_reach_acquisition ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.3965139Z test configuration::tests::native_choice_returns_only_probe_counters_and_rejects_old_plan_before_picker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4040431Z test configuration::tests::catalog_is_paged_by_flow_with_per_entry_provenance_and_no_paths ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4074770Z test configuration::tests::native_non_utf8_input_path_is_retained_without_a_lossy_wire_conversion ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4150999Z test configuration::tests::prepared_intent_is_frozen_and_new_selection_cannot_change_its_schema_or_request ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4181047Z test configuration::tests::full_bridge_runs_prepared_flow_once_and_matches_direct_service_outcome ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4230572Z test configuration::tests::selected_snapshot_hash_and_descriptors_survive_external_change_but_old_refs_expire ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4233123Z test configuration::tests::history_namespace_preflight_resolves_the_catalog_schema_as_history ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4331208Z test configuration::tests::typed_parameter_domains_reuse_core_validation_and_keep_large_integers_exact ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4360933Z test disclosure::tests::nothing_is_certified_and_sioc_declares_its_scope ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4390875Z test disclosure::tests::the_disclosure_fits_the_decoder_bounds_and_keeps_every_function_once ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4394399Z test disclosure::tests::the_internal_release_discloses_every_function_it_offers ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4396019Z test disclosure::tests::the_wire_form_is_the_one_the_client_decodes ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4397843Z test configuration::tests::worker_accepts_only_prepared_local_plan_and_keeps_capture_when_form_changes ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4430901Z test configuration::tests::refresh_rescans_sources_atomically_and_never_leaves_an_orphan_selection ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4436767Z test exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4529943Z test exports::tests::a_read_only_destination_publishes_nothing_in_any_format ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4630759Z test exports::tests::export_handles_are_bound_to_the_published_report_and_consumed_once ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4680078Z test configuration::tests::the_key_file_is_never_an_ordinary_input ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4717452Z test exports::tests::full_inputs_are_protected_and_overwrite_is_a_separate_native_choice ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4758746Z test exports::tests::inputs_behind_unreachable_aliases_are_never_overwritten ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4769015Z test history::approval::tests::a_destination_is_never_protected_data ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4785160Z test history::approval::tests::audit_files_sit_beside_the_named_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4786319Z test history::approval::tests::the_audit_spool_is_sealed_only_with_its_summary ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.4884417Z test history::origins::tests::a_non_regular_document_is_refused_without_blocking ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5030036Z test history::origins::tests::an_origin_is_attested_only_for_the_listed_event_after_native_checks ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5064188Z test exports::tests::local_only_and_full_reports_export_canonical_files_through_the_bridge ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5136500Z test history::origins::tests::consent_names_exactly_the_absent_traces_and_proceed_stays_partial ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5146349Z test history::origins::tests::decode_accepts_only_exact_versioned_dtos ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5208804Z test history::origins::tests::controls_in_the_event_are_escaped_in_the_native_confirmation ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5445643Z test history::preflight::tests::a_backup_is_restored_only_into_a_new_archive_of_the_account ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5481399Z test history::preflight::tests::a_backup_of_the_verified_archive_goes_only_to_the_account_backups ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5483887Z test history::preflight::tests::an_archive_name_is_one_plain_folder_name_on_both_oses ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5485466Z test history::preflight::tests::backup_names_are_plain_and_dated_in_utc ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5486901Z test history::preflight::tests::decode_accepts_only_exact_versioned_dtos ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5594263Z test exports::golden_parity::full_sioc_referential_goldens_match_through_worker_results_detail_and_export ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5597410Z test history::read::tests::decode_accepts_only_exact_versioned_dtos ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5599050Z test history::preflight::tests::an_archive_is_created_only_in_the_account_folder_and_never_over_another ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.5710920Z test history::preflight::tests::key_and_archive_are_verified_by_the_core_and_no_path_crosses ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.6422497Z test history::run::tests::a_concurrent_commit_is_a_generation_conflict_and_the_archive_keeps_it ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.6471341Z test history::run::tests::a_cancel_before_the_historical_body_ends_the_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.6707714Z test history::run::tests::a_commit_between_binding_and_listing_stays_out_of_the_page ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.6832955Z test history::run::tests::a_historical_input_is_never_loaded_as_key ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.6861136Z test history::run::tests::a_failed_publication_opens_no_transaction ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7111481Z test history::run::tests::a_missing_origin_is_listed_by_the_run_and_never_approvable ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7414278Z test history::run::tests::absent_traces_ask_proceed_first_and_the_consented_run_stays_partial ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7724336Z test history::run::tests::a_record_is_found_by_its_typed_key_in_its_line_only ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7734894Z test exports::golden_parity::local_only_goldens_match_through_worker_results_detail_and_export ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7844532Z test history::run::tests::a_file_read_by_a_run_is_never_a_diff_destination_after_a_rename ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.7891852Z test history::run::tests::an_admissible_candidate_is_shown_exactly_and_abandon_writes_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8140934Z test history::run::tests::an_approval_needs_both_native_choices_and_an_allowed_destination ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8282378Z test history::run::tests::an_ordinary_schema_has_no_historical_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8283772Z test history::run::tests::an_uncertain_or_failed_approval_ends_the_job_technically ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8285441Z test history::run::tests::decode_accepts_only_exact_versioned_dtos ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8326667Z test history::run::tests::an_approval_publishes_the_four_files_then_commits_the_reviewed_candidate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8327845Z test history::run::tests::settle_reports_cas_outcomes_without_retry_or_invented_rollback ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8429032Z test history::run::tests::an_attested_document_is_never_an_approval_destination ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8520582Z test history::run::tests::start_binds_like_the_preflight_and_refuses_other_archives ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.8916171Z test history::run::tests::an_approval_without_its_native_plan_and_app_close_write_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9064810Z test history::run::tests::the_protection_follows_the_read_document_not_its_later_path ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9074818Z test history::run::tests::reads_need_the_verified_archive_and_exactly_the_namespace ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9311072Z test history::run::tests::traces_and_inputs_come_from_the_profile_and_the_native_picker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9314105Z test history::tests::a_closed_channel_with_a_live_owner_is_withdrawn_on_send ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9315835Z test history::tests::a_late_drop_of_an_older_worker_never_withdraws_a_newer_candidate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9317281Z test history::tests::a_worker_that_is_gone_makes_the_candidate_stale ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9318412Z test history::tests::abandon_is_a_decision_of_the_same_candidate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9319918Z test history::tests::decision_reaches_the_worker_once_and_only_for_the_shown_candidate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9321250Z test history::tests::decode_accepts_only_exact_versioned_dtos ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9322532Z test history::tests::empty_slot_resynchronizes_and_rejects_every_reference ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9323679Z test history::tests::publication_rules_keep_one_candidate_and_fresh_references ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9324864Z test history::tests::replay_shows_the_existing_revision_and_accepts_no_decision ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9326110Z test history::tests::snapshot_without_base_and_with_u64_revision_stays_text ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9327687Z test ipc::tests::all_error_codes_keep_protocol_and_technical_categories_separate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9328994Z test ipc::tests::depth_is_checked_before_deserialization_and_ignores_quoted_delimiters ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9330415Z test ipc::tests::invalid_json_scalars_and_duplicates_never_enter_a_handler ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9376545Z test history::run::tests::the_committed_history_is_listed_diffed_and_exported_without_bulk_data ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9379542Z test ipc::tests::versions_types_and_unknown_fields_are_explicit ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9468661Z test ipc::tests::raw_boundaries_apply_to_entire_request_and_response ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9689161Z test jobs::budget_lifecycle::a_second_start_while_warned_is_busy_and_does_not_replace_the_pending_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:42.9850943Z test jobs::budget_lifecycle::annulla_cancels_the_pending_run_before_any_output ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0116483Z test history::run::tests::the_soft_budget_gates_the_historical_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0406966Z test jobs::budget_lifecycle::cancel_while_warned_declines_and_a_later_decision_is_stale ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0484704Z test history::run::tests::the_reference_policy_is_the_operators_choice ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0485975Z test jobs::budget_lifecycle::ipc_payloads_are_exact ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0588639Z test jobs::budget_lifecycle::hard_failures_are_technical_and_no_decision_can_bypass_them ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0681777Z test jobs::budget_lifecycle::closing_the_app_while_warned_joins_the_worker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0683724Z test jobs::budget_lifecycle::within_budget_proceeds_without_a_question_and_reports_real_counters ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0770893Z test jobs::full_lifecycle::cancel_of_a_newer_run_keeps_the_previous_report_and_publishes_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.0780445Z test jobs::budget_lifecycle::without_configuration_the_run_starts_unchanged_and_says_so ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1189172Z test jobs::full_lifecycle::full_cancel_through_ipc_in_each_pass_publishes_nothing_and_leaves_nothing ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1325249Z test jobs::full_lifecycle::superseded_closed_and_failed_full_runs_release_every_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1326819Z test jobs::tests::a_production_spool_needs_the_account_folder ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1366133Z test jobs::tests::actual_local_worker_retains_terminal_report_identity_and_matches_core_jsonl ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1418676Z test jobs::tests::cancel_is_idempotent_and_service_completion_is_not_terminal ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1453740Z test jobs::tests::cancellation_after_final_checkpoint_preserves_completed_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1489242Z test jobs::tests::failed_progress_does_not_replace_reliable_terminal_and_drop_joins_owned_worker ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1570933Z test jobs::tests::full_cancel_in_each_pass_and_input_failure_never_publish_or_complete ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1635102Z test jobs::budget_lifecycle::over_budget_waits_for_the_operator_then_proceed_runs_the_whole_input_once ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1717239Z test jobs::tests::native_report_owns_shared_lazy_index_for_valid_and_invalid_output ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1757603Z test jobs::tests::run_spool_is_owner_only_in_the_system_and_in_a_given_temporary_root ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1791415Z test jobs::tests::full_worker_matches_direct_service_outcome_summary_and_canonical_jsonl ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1794346Z test jobs::tests::strict_run_dtos_reject_paths_versions_and_noncanonical_or_overflow_ids ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1829357Z test jobs::tests::truncated_full_bundle_is_partial_without_published_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1861389Z test jobs::tests::terminal_survives_poisoned_progress_and_cancelled_service_never_publishes ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1863605Z test native_picker::tests::real_gtk_picker_preserves_the_native_selected_path ... ignored, Requires an owned native GTK display; run selectively in foreground
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1865567Z test progress::tests::handles_that_do_not_match_the_scope_seal_only_progress ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1867100Z test jobs::tests::truncated_service_output_is_partial_and_has_no_published_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1868327Z test progress::tests::inconsistent_events_and_sequence_overflow_fail_only_progress ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1873915Z test progress::tests::slow_consumer_keeps_one_latest_immutable_sample_and_exact_u64 ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1874939Z test results::detail::tests::detail_dtos_are_exact_and_reject_noncanonical_values ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.1962146Z test results::detail::tests::field_guides_and_positions_of_the_synthetic_schema_are_pinned ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2000555Z test results::detail::tests::provider_pages_violating_the_native_contract_are_technical_failures ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2002062Z test results::detail::tests::domains_page_declarations_and_the_verified_reference_snapshot ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2125461Z test results::detail::tests::selected_detail_matches_the_canonical_diagnostic_and_captured_schema ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2196850Z test jobs::full_lifecycle::full_progress_is_one_bounded_sample_per_trace_and_pass ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2231494Z test results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... FAILED
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2258628Z test results::detail::tests::unverified_reference_evidence_is_never_an_empty_valid_domain ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2303222Z test results::detail::tests::whole_record_values_unknown_context_and_texts_stay_bounded ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2383704Z test results::detail::tests::sources_are_paged_without_a_count_limit_and_carry_native_guards ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2385027Z test results::tests::dto_decoding_is_exact_and_rejects_noncanonical_values ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2410854Z test results::tests::candidates_publish_atomically_and_failures_never_replace_the_current_query ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2430789Z test results::tests::a_new_published_report_invalidates_queries_of_the_previous_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2431859Z test results::tests::overview_counts_come_from_the_verified_report_and_its_scope ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2470754Z test results::tests::page_registry_is_bounded_and_rows_reject_a_changed_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2788311Z test results::tests::previews_are_utf8_bounded_and_a_full_page_fits_the_message_limit ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2824142Z test results::tests::queries_are_bound_to_the_published_run ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.2859975Z test results::tests::rows_carry_the_reason_as_bounded_previews ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.3028265Z test results::tests::unfiltered_query_reuses_publication_index_and_pages_are_bounded_and_ordered ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.3030172Z test security::tests::connection_header_keeps_only_internal_endpoints ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.3031548Z test security::tests::only_exact_asset_and_ipc_origins_are_allowed ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.3033062Z test results::tests::filtered_queries_are_exact_and_combinable_and_built_off_the_main_thread ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.6684407Z test state::cad_e2e::a_complete_resubmission_after_proceed_for_b2_is_not_bound_to_that_consent ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.7555755Z test jobs::budget_lifecycle::a_configured_run_is_never_reported_unconfigured_before_its_worker_runs ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.8581774Z test state::cad_e2e::flussi::an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_failure ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:43.9687547Z test state::cad_e2e::flussi::a_flow_added_to_the_external_folder_appears_validates_and_disappears ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:44.2311292Z test state::cad_e2e::flussi::analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:44.2904539Z test state::cad_e2e::flussi::analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:44.5731364Z test state::cad_e2e::flussi::structural_xlsx_publishes_only_after_confirmation_and_validates ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:44.5761384Z test state::cad_e2e::flussi_gui::flussi_gui_cad_and_sioc_driven_by_the_real_react_app ... ignored, needs LINTRA_CAD_GUI_BROWSER and `npm run build:flussi-gui`
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:44.5763994Z test state::cad_e2e::gui::cad_gui_t1_t2_t3_driven_by_the_real_react_app ... ignored, needs LINTRA_CAD_GUI_BROWSER and `npm run build:cad-gui`
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:45.5341514Z test state::cad_e2e::cad83_t1_t2_t3_two_namespaces_through_the_real_ipc ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:45.5361099Z test state::cad_e2e::perf::perf_cad83 ... ignored, explicit U-PERF-02 measurement: LINTRA_PERF_SCENARIO=cad83-[canonical-]<t1|t2>-<direct|bridge>
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:45.5363682Z test state::cad_e2e::perf::perf_write_cad83_inputs ... ignored, explicit U-PERF-02 input writer: LINTRA_PERF_INPUTS_DIR=<dir>
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:46.2321588Z test state::cad_e2e::sioc::sioc_monthly_traces_1_to_3_through_the_real_ipc ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:46.2350883Z test state::cad_e2e::the_leak_check_finds_a_windows_path_in_a_decoded_frame ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:48.0251308Z test state::cad_e2e::perf::cad83_shape_generator_matches_the_counts_and_the_profile_accepts_it ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:48.1551513Z test state::fuzz::malformed_envelopes_and_raw_bytes_are_typed_errors_without_a_request_id ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:48.1581155Z test state::fuzz::the_reply_oracle_refuses_frames_outside_the_contract ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:49.2052268Z test state::fuzz::every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:49.6996473Z test results::tests::one_million_diagnostics_stay_in_rust_and_pages_stay_bounded ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:51.5661267Z test state::lifecycle::concurrent_starts_reserve_one_run_and_every_other_start_is_refused ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:51.5708946Z test state::lifecycle::lifecycle_measurement_through_the_dispatcher ... ignored, explicit T-MIG-P7-05 measurement: LINTRA_LIFECYCLE_OUT=<file>
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:56.9291529Z test state::lifecycle::requests_of_a_previous_run_are_stale_and_never_reach_the_current_one ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.3561478Z test state::lifecycle::cancel_against_completion_has_one_real_terminal_and_keeps_the_previous_report ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.3586520Z test state::perf::perf_end_to_end_through_the_dispatcher ... ignored, explicit T-MIG-P7-04 measurement: LINTRA_PERF_SCENARIO=<scenario>
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.3588372Z test state::perf::perf_write_inputs_for_the_direct_call ... ignored, explicit T-MIG-P7-04 input writer: LINTRA_PERF_INPUTS_DIR=<dir>
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.3751490Z test state::tests::app_info_reports_the_per_account_root ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4032794Z test state::tests::archives_are_created_in_the_account_folder_only ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4133371Z test state::tests::catalog_boundary_checks_dtos_before_acquisition_and_preserves_native_selection ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4255874Z test state::perf::cad_shape_inputs_have_the_observed_counts_widths_and_defect_oracle ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4432127Z test state::tests::history_candidate_operations_are_gated_and_cannot_forge_a_candidate ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4578930Z test state::tests::history_preflight_operations_are_gated_and_take_no_path ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4630886Z test state::tests::invalid_calls_and_forged_intentions_never_advance_state ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4690929Z test state::tests::owner_close_and_bounded_ingress_are_backend_checks ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4751136Z test state::tests::concurrent_prepare_and_schema_selection_cannot_publish_a_mixed_request ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4811149Z test state::tests::shared_wire_vectors_match_the_real_dispatcher ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4840995Z test state::tests::startup_handshake_has_no_validator_and_commits_after_valid_frames ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4842464Z test window_fit::tests::a_fitting_window_placed_outside_the_area_is_moved_back ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4871098Z test window_fit::tests::a_window_larger_than_the_work_area_shrinks_and_lowers_the_minimum ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4893366Z test window_fit::tests::a_window_that_already_fits_is_left_alone ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4921971Z test window_fit::tests::extreme_coordinates_do_not_overflow ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4930669Z test window_fit::tests::sizes_never_grow_and_unusable_areas_are_ignored ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4960929Z test window_fit::tests::work_area_offset_by_a_left_or_top_panel_is_respected ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:57.4971211Z test state::tests::the_budget_read_first_creates_the_configuration ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:31:59.5905008Z test state::lifecycle::close_against_running_work_refuses_new_requests_and_shutdown_cleans_every_spool ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6061939Z test state::cad_e2e::flussi::gui_and_cli_exports_are_equivalent ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6062442Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6062582Z failures:
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6062746Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6063328Z ---- results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query stdout ----
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6063891Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6064731Z thread 'results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query' (6011) panicked at src/results/detail.rs:1970:9:
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6065688Z assertion `left == right` failed
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6066070Z   left: Some(StaleContext)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6066414Z  right: Some(InvalidState)
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6066629Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6066637Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6066758Z failures:
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6067326Z     results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6067832Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6068356Z test result: FAILED. 177 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 47.25s
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6068874Z 
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6184272Z error: test failed, to rerun pass `--bin lintra-desktop`
+Linux desktop build and X11 smoke (not CachyOS qualification)	Check and build isolated native adapter	2026-12-17T13:32:29.6288393Z ##[error]Process completed with exit code 101.
