@@ -218,9 +218,9 @@ SHA.
   nuovi (paragrafo «Windows 11, round 2») e R2.4, R2.5, R2.6 sull'eseguibile
   installato. Non ho ripetuto P804-07…12, P807-01…04: il round non tocca
   packaging, estrazione o build release.
-- **Evidenze del round 1 completate.** `win11-r1/SHA256SUMS` elencava 17
+- **Evidenze del round 1 completate.** `win11-r1/SHA256SUMS` elencava 19
   file che `.gitignore` (`*.log`, `*.txt`) aveva lasciato fuori dal commit:
-  i 7 log degli stage e le uscite `*-stdout.txt`/`*-stderr.txt` della sonda.
+  i 7 log degli stage e le 12 uscite `*-stdout.txt`/`*-stderr.txt` della sonda.
   Il manifest passava solo nel worktree dello sviluppatore. Ora quei file
   sono aggiunti con `git add -f`, come gli altri log di
   `docs/verification`, e da un checkout dell'indice `win11-r1` e
