@@ -391,13 +391,14 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD");
     let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("target")).unwrap();
     let key = dir.path().join("key/k.key");
-    fs::create_dir(dir.path().join("key")).unwrap();
+    // The key file must sit in an owner-only folder on each OS (0700, or a
+    // protected DACL on Windows), as the CLI checks before reading it.
+    drop(lintra::PrivateDirectory::provision(&dir.path().join("key")).unwrap());
     fs::write(&key, [0xaa; 32]).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
-        fs::set_permissions(dir.path().join("key"), fs::Permissions::from_mode(0o700)).unwrap();
     }
     let archive = dir.path().join("archive");
     let lintra = || Command::new(env!("CARGO_BIN_EXE_lintra"));
