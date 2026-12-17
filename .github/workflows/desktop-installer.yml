@@ -37,17 +37,36 @@ jobs:
           node-version: '26.13.0'
           cache: npm
           cache-dependency-path: apps/lintra-desktop/package-lock.json
+      # M-FLUSSI-07: the cached objects come from the runner image's MSVC. A
+      # cache built on another image (20261213.340 restored on 20261207.335)
+      # made the clean rebuild differ at the Rich header (0x80), so the key
+      # and its fallback carry the image version.
+      - name: Name the runner image for the Rust cache
+        id: image
+        run: |
+          if (-not $env:ImageVersion) { throw 'Runner image version unavailable' }
+          "version=$($env:ImageOS)-$($env:ImageVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      # The flags of desktop.yml (set below), hence its cache.
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
-          key: Windows-desktop-rust1991-msvc-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Windows-desktop-rust1991-msvc-
+          key: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ steps.image.outputs.version }}-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ steps.image.outputs.version }}-
       - name: Install the locked frontend
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw 'Locked frontend installation failed' }
+      # M-FLUSSI-07: as desktop.yml, no build-host path (684 were left in the
+      # installed executable) and no link time. RUSTFLAGS replaces the MSVC
+      # rustflags of .cargo/config.toml, so the static CRT is restated.
+      - name: Map build-host paths and the link time out of the installed executable
+        run: |
+          $cargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+          $rustup = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $HOME '.rustup' }
+          $target = Join-Path $env:GITHUB_WORKSPACE 'apps\lintra-desktop\src-tauri\target'
+          "RUSTFLAGS=--remap-path-prefix=$($env:GITHUB_WORKSPACE)=/lintra --remap-path-prefix=$cargo=/cargo --remap-path-prefix=$rustup=/rustup --remap-path-prefix=$target=/lintra-build -C target-feature=+crt-static -C link-arg=/Brepro" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build the installer and the update-test installer
         run: |
           $nsis = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'

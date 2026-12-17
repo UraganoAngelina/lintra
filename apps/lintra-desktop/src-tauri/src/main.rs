@@ -170,6 +170,8 @@ fn main() {
             std::env::args().skip(1).any(|arg| arg == "--smoke-test"),
         ))
         .setup(move |app| {
+            // The version the build's configuration declares (M-FLUSSI-07).
+            let _ = state::APP_VERSION.set(app.package_info().version.to_string());
             // D09: per-user configuration directory for resource-budget.json.
             // Linux: not resolvable means no budget can be configured
             // (documented). Windows: without %LOCALAPPDATA% the WebView2

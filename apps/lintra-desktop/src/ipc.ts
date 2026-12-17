@@ -1159,8 +1159,9 @@ export type HistoryArchiveBackup =
   | { schemaVersion: 1; backup: { schemaVersion: 1; name: string; storage_format: string }; rejection: null }
   | { schemaVersion: 1; backup: null; rejection: HistoryBackupRejection };
 export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
+/** `name`: the archive folder's name when it is plain (letters, digits, `-`, `_`), else null; never a path (M-FLUSSI-07). */
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
-  archive: { schemaVersion: 1; archive_ref: string; storage_format: string } | null; rejection: HistoryArchiveRejection | null };
+  archive: { schemaVersion: 1; archive_ref: string; storage_format: string; name: string | null } | null; rejection: HistoryArchiveRejection | null };
 /** `namespace`: the parameter names the history line (U-CAD-07); the others are a run's period. */
 export type NamespaceParameter = { schemaVersion: 1; parameter_id: string; value_kind: "text" | "integer"; namespace: boolean };
 /** How the schema runs historically: CAD snapshot or SIOC cross-run (U-NORM-04). */
@@ -1191,8 +1192,12 @@ function readArchiveState(value: unknown, rejections: readonly HistoryArchiveRej
     return { schemaVersion: 1 as const, key_id: boundedText(key.key_id as string) };
   });
   const archive = nullable(dto.archive, item => {
-    const archive = versioned(item, ["schemaVersion", "archive_ref", "storage_format"]);
-    return { schemaVersion: 1 as const, archive_ref: hex32(archive.archive_ref), storage_format: unsigned(archive.storage_format) };
+    const archive = versioned(item, ["schemaVersion", "archive_ref", "storage_format", "name"]);
+    const name = nullable(archive.name, text => {
+      if (typeof text !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(text)) invalid();
+      return text;
+    });
+    return { schemaVersion: 1 as const, archive_ref: hex32(archive.archive_ref), storage_format: unsigned(archive.storage_format), name };
   });
   const rejection = nullable(dto.rejection, item => oneOf(item, rejections));
   // An archive exists only with the key that verified it.

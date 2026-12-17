@@ -143,8 +143,14 @@ personali.
 Stato, a forma fissa:
 
 ```json
-{"schemaVersion":1,"key":{"schemaVersion":1,"key_id":"…"},"archive":{"schemaVersion":1,"archive_ref":"<32 hex>","storage_format":"3"},"rejection":null}
+{"schemaVersion":1,"key":{"schemaVersion":1,"key_id":"…"},"archive":{"schemaVersion":1,"archive_ref":"<32 hex>","storage_format":"3","name":"storico-cad"},"rejection":null}
 ```
+
+- `name` (M-FLUSSI-07) è il nome della cartella dell'archivio, perché Storico
+  dica quale archivio legge anche quando è stato scelto nel dialogo: solo
+  lettere e cifre ASCII, `-` e `_`, iniziale lettera o cifra, al massimo 128
+  byte. Un nome diverso (spazi, accenti, possibili dati personali) arriva
+  `null`; il percorso non lascia mai Rust.
 
 - Un archivio esiste solo insieme alla chiave che lo ha verificato. Una nuova
   scelta della chiave lo lascia cadere; una chiave rifiutata lascia `key` e

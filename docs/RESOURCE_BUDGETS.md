@@ -19,6 +19,9 @@ Sostituire `null` con budget interi positivi motivati dalle proprie misure.
 Il progetto non imposta soglie di prodotto arbitrarie: questa struttura senza
 valori numerici non è una promessa di capienza o uno SLA. Una fonte vuota,
 una versione diversa, soglie zero e proprietà sconosciute vengono rifiutate.
+Il file è JSON in UTF-8; un solo BOM iniziale è ammesso (M-FLUSSI-07), perché
+Windows PowerShell 5.1 (`Set-Content -Encoding utf8`) e il Blocco note meno
+recente lo scrivono. CLI e app usano lo stesso parser.
 I limiti operativi vanno conservati insieme alle misure che li motivano; la
 presenza del solo campo measurement_source non certifica quelle misure.
 

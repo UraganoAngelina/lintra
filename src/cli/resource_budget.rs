@@ -16,7 +16,8 @@ pub(super) fn prepare(
     let Some(path) = &args.resource_budget else {
         return Ok(None);
     };
-    let budget: ResourceBudget = serde_json::from_slice(&fs::read(path)?)?;
+    // The desktop app's parser, so one file serves both (docs/RESOURCE_BUDGETS.md).
+    let budget = ResourceBudget::parse(&fs::read(path)?)?;
     // The same source the run's preparer reads: the snapshot that answered the
     // key, otherwise the external reference root.
     let references = match &selected.embedded {

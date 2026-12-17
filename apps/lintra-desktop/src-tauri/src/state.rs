@@ -76,6 +76,19 @@ impl<F: Fn() -> Result<Option<std::path::PathBuf>, ErrorCode>> Native for F {
     }
 }
 
+/// The application version Tauri's context carries, set once at setup:
+/// tauri.conf.json `version`, or a build's `--config` override, as in the
+/// 0.2.1-rc.1 update-test installer, whose Cargo version stays 0.2.0
+/// (M-FLUSSI-07). Unit tests run without setup and read Cargo's version.
+pub(crate) static APP_VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The version shown in Informazioni and written in a report's provenance.
+pub(crate) fn app_version() -> &'static str {
+    APP_VERSION
+        .get()
+        .map_or(env!("CARGO_PKG_VERSION"), String::as_str)
+}
+
 pub(crate) struct AppState {
     gate: Mutex<Option<Configuration>>,
     // Per-user configuration directory resolved by Tauri at setup (D09).
@@ -469,7 +482,7 @@ impl AppState {
             // `capabilities`: the fixed disclosure Informazioni shows (U-CAD-09).
             "app_info" => json!({
                 "schemaVersion":1,
-                "app_version":env!("CARGO_PKG_VERSION"),
+                "app_version":app_version(),
                 "validation_available":false,
                 "capabilities":crate::disclosure::payload(),
                 "account_data":self.account_data(),

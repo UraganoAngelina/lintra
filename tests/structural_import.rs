@@ -291,6 +291,55 @@ fn cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes
     assert_eq!(fs::read(first).unwrap(), expected);
 }
 
+/// M-FLUSSI-07 (minor finding of M-FLUSSI-04): a flow of the built-in
+/// catalog exists for the import in every build, also without
+/// `embedded-bundle`: saving asks for --confirm-existing, as the GUI does.
+#[test]
+fn a_builtin_flow_exists_for_the_import_in_every_build() {
+    let root = tempfile::tempdir().unwrap();
+    let schemas = root.path().join("schemas");
+    let refs = root.path().join("reference-data");
+    fs::create_dir(&schemas).unwrap();
+    fs::create_dir(&refs).unwrap();
+    let run = |extra: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+            .args([
+                "schema",
+                "import-structure",
+                "--flow",
+                "CAD",
+                "--date",
+                "2026-03",
+            ])
+            .arg("--input")
+            .arg("tests/fixtures/structural/regionale.xlsx")
+            .arg("--schema-dir")
+            .arg(&schemas)
+            .arg("--reference-data-dir")
+            .arg(&refs)
+            .args(["--field-type", "4=N"])
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let preview = run(&[]);
+    assert!(preview.status.success(), "{preview:?}");
+    let summary: serde_json::Value = serde_json::from_slice(&preview.stdout).unwrap();
+    assert!(
+        summary["existing"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("2024-06.runtime-candidate.1")),
+        "{summary}"
+    );
+    let refused = run(&["--save"]);
+    assert_eq!(refused.status.code(), Some(1), "{refused:?}");
+    assert!(!schemas.join("CAD").exists());
+    let saved = run(&["--save", "--confirm-existing"]);
+    assert!(saved.status.success(), "{saved:?}");
+    assert!(schemas.join("CAD/2026-03.struttura.1/flow.json").is_file());
+}
+
 #[test]
 fn an_unwritable_destination_leaves_the_catalog_intact() {
     let dir = tempfile::tempdir().unwrap();

@@ -41,6 +41,15 @@ jobs:
           node-version: '26.13.0'
           cache: npm
           cache-dependency-path: apps/lintra-desktop/package-lock.json
+      # M-FLUSSI-07: the cached objects come from the runner image's MSVC. A
+      # cache built on another image (20261213.340 restored on 20261207.335)
+      # made the clean rebuild differ at the Rich header (0x80), so the key
+      # and its fallback carry the image version.
+      - name: Name the runner image for the Rust cache
+        id: image
+        run: |
+          if (-not $env:ImageVersion) { throw 'Runner image version unavailable' }
+          "version=$($env:ImageOS)-$($env:ImageVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       # Official GitHub action; reviewed action.yml/README at this immutable ref.
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
@@ -48,8 +57,8 @@ jobs:
             ~/.cargo/registry
             apps/lintra-desktop/src-tauri/target
           # crtstatic-repro: built with the flags below; older caches are not reused.
-          key: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
-          restore-keys: Windows-desktop-rust1991-msvc-crtstatic-repro-
+          key: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ steps.image.outputs.version }}-${{ hashFiles('apps/lintra-desktop/src-tauri/Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: Windows-desktop-rust1991-msvc-crtstatic-repro-${{ steps.image.outputs.version }}-
       - name: Install locked frontend, lint, test and build
         run: |
           npm ci --ignore-scripts --no-audit --no-fund

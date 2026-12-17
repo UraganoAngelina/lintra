@@ -86,6 +86,26 @@ fn plain_name(name: &str) -> bool {
     plain && !device
 }
 
+/// Longest folder name shown to the renderer: a restored archive adds
+/// `-ripristino-AAAAMMGG-hhmmss` to a name of up to `MAX_ARCHIVE_NAME`.
+const MAX_SHOWN_NAME: usize = 128;
+
+/// The archive folder's name, so Storico can say which archive it reads
+/// (M-FLUSSI-07, after Codex R2-01 of M-FLUSSI-05): only ASCII letters,
+/// digits, `-` and `_`, starting with a letter or digit, at most
+/// `MAX_SHOWN_NAME` bytes. Any other name (spaces, accents, possibly personal
+/// data, chosen in the dialog) is `None`: the renderer then names the choice,
+/// not the folder.
+fn shown_name(root: &std::path::Path) -> Option<&str> {
+    root.file_name()?.to_str().filter(|name| {
+        name.len() <= MAX_SHOWN_NAME
+            && name.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    })
+}
+
 /// Folder name of a backup (U-OPS-06) or restore (U-OPS-08, `tag`
 /// `-ripristino`) made at `now`: the source folder's name when it is a plain
 /// one (`archivio` otherwise: a folder chosen in the dialog may carry spaces
@@ -653,11 +673,14 @@ impl Preflight {
         answer
     }
 
+    /// The key and the archive held, as the renderer sees them: the archive
+    /// by reference, format and folder name (`shown_name`), never a path.
     fn snapshot(&self, rejection: Option<&str>) -> Value {
         json!({"schemaVersion":1,
             "key":self.key.as_ref().map(|k| json!({"schemaVersion":1,"key_id":k.key_id})),
             "archive":self.archive.as_ref().map(|a| json!({"schemaVersion":1,
-                "archive_ref":a.reference,"storage_format":a.storage_format.to_string()})),
+                "archive_ref":a.reference,"storage_format":a.storage_format.to_string(),
+                "name":shown_name(&a.root)})),
             "rejection":rejection})
     }
 
@@ -1316,6 +1339,7 @@ mod tests {
         let created = create(&mut slot, "cad").unwrap();
         assert_eq!(created["rejection"], Value::Null);
         assert_eq!(created["key"]["key_id"], KEY_ID);
+        assert_eq!(created["archive"]["name"], "cad");
         let archive_ref = created["archive"]["archive_ref"]
             .as_str()
             .unwrap()
@@ -1334,6 +1358,7 @@ mod tests {
         // Continuity: the same folder opens with the same key.
         let reopened = archive(&mut slot, Some(root.clone())).unwrap();
         assert_eq!(reopened["rejection"], Value::Null);
+        assert_eq!(reopened["archive"]["name"], "cad");
         assert_eq!(
             reopened["archive"]["storage_format"],
             created["archive"]["storage_format"]
@@ -1479,10 +1504,37 @@ mod tests {
         // The backup is an archive the same key opens from «Scegli l'archivio».
         let chosen = archive(&mut slot, Some(folder.join(name))).unwrap();
         assert_eq!(chosen["rejection"], Value::Null);
+        assert_eq!(chosen["archive"]["name"], name);
         assert_eq!(
             chosen["archive"]["storage_format"],
             verified["archive"]["storage_format"]
         );
+    }
+
+    /// M-FLUSSI-07: the renderer gets the archive's folder name only when it
+    /// is plain; a name with spaces, accents or other characters, or longer
+    /// than 128 bytes, is withheld, and a path never leaves.
+    #[test]
+    fn only_a_plain_folder_name_is_shown() {
+        let base = std::path::Path::new("account").join("archives");
+        let long = "a".repeat(MAX_SHOWN_NAME);
+        for (name, shown) in [
+            ("cad", Some("cad")),
+            (
+                "storico-cad-20261217-141742-ripristino-20261217-141750",
+                Some("storico-cad-20261217-141742-ripristino-20261217-141750"),
+            ),
+            ("Archivio_2026", Some("Archivio_2026")),
+            (long.as_str(), Some(long.as_str())),
+            (&format!("{long}a"), None),
+            ("archivio con spazi", None),
+            ("àrchivio", None),
+            ("-cad", None),
+            ("Mario.Rossi", None),
+        ] {
+            assert_eq!(shown_name(&base.join(name)), shown, "{name}");
+        }
+        assert_eq!(shown_name(std::path::Path::new("/")), None);
     }
 
     /// U-OPS-08: a backup chosen in the dialog is restored into a new folder
@@ -1570,6 +1622,8 @@ mod tests {
             "{name}"
         );
         assert!(name.starts_with(chosen.file_name().unwrap().to_str().unwrap()));
+        // The held archive is named as the restored folder (M-FLUSSI-07).
+        assert_eq!(restored["state"]["archive"]["name"], name);
         assert_eq!(restored["restored"]["schemaVersion"], 1);
         for count in ["namespaces", "revisions", "records", "facts"] {
             assert_eq!(restored["restored"][count], "0", "{count}");

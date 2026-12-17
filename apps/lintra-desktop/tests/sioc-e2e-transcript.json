@@ -272,6 +272,7 @@
       "payload": {
         "archive": {
           "archive_ref": "00000000000000000000000000000002",
+          "name": "archive",
           "schemaVersion": 1,
           "storage_format": "3"
         },

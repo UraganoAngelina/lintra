@@ -272,6 +272,7 @@
       "payload": {
         "archive": {
           "archive_ref": "00000000000000000000000000000002",
+          "name": "archive",
           "schemaVersion": 1,
           "storage_format": "3"
         },
@@ -5022,6 +5023,7 @@
       "payload": {
         "archive": {
           "archive_ref": "0000000000000000000000000000000f",
+          "name": "archive",
           "schemaVersion": 1,
           "storage_format": "3"
         },
@@ -5147,6 +5149,7 @@
       "payload": {
         "archive": {
           "archive_ref": "00000000000000000000000000000010",
+          "name": "archive",
           "schemaVersion": 1,
           "storage_format": "3"
         },

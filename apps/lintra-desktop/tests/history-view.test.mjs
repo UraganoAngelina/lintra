@@ -25,7 +25,7 @@ const technical = { schemaVersion: 1, kind: "technical_failure", error: { schema
 const parameters = [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text", namespace: true }, { schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }];
 const preview = { schemaVersion: 1, file_size: "8", sampled_bytes: "8", lf: "1", crlf: "0", lone_cr: "0", reached_eof: true };
 const base = {
-  archive: { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null },
+  archive: { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "storico-cad" }, rejection: null },
   keyId: "synthetic-key", archiveName: "", schemas: [{ schemaVersion: 1, schema_ref: "i_schema_0", flow_id: "CAD", schema_version: "1", trace_count: "5" }],
   schemaRef: "i_schema_0", parameters, kind: "snapshot", traces: [{ schemaVersion: 1, trace_id: "A", input: preview }, { schemaVersion: 1, trace_id: "B1", input: null }],
   notHistorical: false, values: { sending_ulss: "501", year: "2026" }, submissionId: "T1", preflight: null, policy: null, startRejection: null,

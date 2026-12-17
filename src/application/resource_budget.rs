@@ -32,7 +32,11 @@ impl ResourceBudget {
     /// source, positive thresholds, no unknown field). Used by native
     /// adapters that load the budget before any preflight (T-MIG-P5-05), so an
     /// invalid file is reported as such instead of being silently skipped.
+    /// One leading UTF-8 byte order mark is accepted (M-FLUSSI-07): Windows
+    /// PowerShell 5.1 `Set-Content -Encoding utf8` and older Notepad write
+    /// it, and JSON parsers reject it; a second mark is still invalid.
     pub fn parse(bytes: &[u8]) -> Result<Self, ResourcePreflightError> {
+        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
         let budget: Self = serde_json::from_slice(bytes)
             .map_err(|_| ResourcePreflightError::InvalidConfiguration)?;
         budget.check()?;

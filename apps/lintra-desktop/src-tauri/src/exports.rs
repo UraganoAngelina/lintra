@@ -336,7 +336,7 @@ impl Exports {
         let bytes = ipc::response(
             id,
             json!({"schemaVersion":1,"report_ref":report_ref,"run":current.dto(),
-                "app_version":env!("CARGO_PKG_VERSION"),
+                "app_version":crate::state::app_version(),
                 "validator_version":preview(&summary.validator_version),
                 "flow_id":preview(&summary.schema_key.flow_id.0),
                 "schema_version":preview(&summary.schema_key.version.0),

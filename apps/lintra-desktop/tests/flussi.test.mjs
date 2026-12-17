@@ -17,7 +17,7 @@ afterEach(clearMocks);
 const archiveRef = "c".repeat(32);
 const run = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "7" };
 const key = { schemaVersion: 1, key_id: "synthetic-key" };
-const held = { schemaVersion: 1, key, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" }, rejection: null };
+const held = { schemaVersion: 1, key, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "storico-cad" }, rejection: null };
 const active = { schemaVersion: 1, flow_id: "SIOC", name: "storico-sioc", default: true };
 function mock(response, observe = () => {}) {
   mockIPC((command, bytes) => {
@@ -270,14 +270,17 @@ test("after a restore Storico names and reads the same archive, and so after eve
   const { loadWithHooks } = await import("./tsx.mjs");
   const { useHistory, HistoryView, INITIAL_HISTORY } = await loadWithHooks("History", hooks);
   const flowRef = "c".repeat(32), restoredRef = "d".repeat(32), chosenRef = "e".repeat(32), createdRef = "f".repeat(32);
-  const holding = ref => ({ ...held, archive: { schemaVersion: 1, archive_ref: ref, storage_format: "3" } });
+  // Rust names each held archive by its folder (M-FLUSSI-07), or null.
+  const holding = (ref, name) => ({ ...held, archive: { schemaVersion: 1, archive_ref: ref, storage_format: "3", name } });
   const restoredName = "storico-cad-ripristino-20261217-101500";
+  const unnamedRef = "a".repeat(32);
+  const chosen = [holding(chosenRef, "cad-dal-dialogo"), holding(unnamedRef, null)];
   const replies = {
-    history_archive_restore: { schemaVersion: 1, state: holding(restoredRef), restored: { schemaVersion: 1, name: restoredName,
+    history_archive_restore: { schemaVersion: 1, state: holding(restoredRef, restoredName), restored: { schemaVersion: 1, name: restoredName,
       namespaces: "1", revisions: "2", records: "10", facts: "3" } },
     history_read_snapshots: { schemaVersion: 1, generation: null, snapshots: [], next: null, rejection: null },
-    history_archive_choose: holding(chosenRef),
-    history_archive_create: holding(createdRef),
+    get history_archive_choose() { return chosen.shift(); },
+    history_archive_create: holding(createdRef, "nuovo-cad"),
     history_key_choose: { schemaVersion: 1, key, archive: null, rejection: null },
   };
   const reads = [];
@@ -288,8 +291,8 @@ test("after a restore Storico names and reads the same archive, and so after eve
     assert.notEqual(payload, undefined, request.operation);
     return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload })).buffer;
   });
-  const render = mount(() => useHistory(false, () => {}, false), { ...INITIAL_HISTORY, archive: holding(flowRef),
-    flowArchive: { schemaVersion: 1, state: holding(flowRef), active: { ...active, flow_id: "CAD", name: "storico-cad" }, imported: null },
+  const render = mount(() => useHistory(false, () => {}, false), { ...INITIAL_HISTORY, archive: holding(flowRef, "storico-cad"),
+    flowArchive: { schemaVersion: 1, state: holding(flowRef, "storico-cad"), active: { ...active, flow_id: "CAD", name: "storico-cad" }, imported: null },
     schemaRef: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text", namespace: true }],
     values: { sending_ulss: "501" } });
   const settle = async () => {
@@ -311,11 +314,18 @@ test("after a restore Storico names and reads the same archive, and so after eve
   assert.match(html, new RegExp(`Archivio storico in uso: «${restoredName}» \\(da «Chiave e archivio»\\)`));
   assert.doesNotMatch(html, /storico-cad \(predefinito del flusso\)/);
 
+  // An archive picked in the dialog is named by its folder.
   actions.chooseArchive();
   [model, actions, html] = await settle();
   assert.equal(model.archive.archive.archive_ref, chosenRef);
-  assert.match(html, /Archivio storico in uso: quello scelto in «Chiave e archivio»/);
+  assert.match(html, /Archivio storico in uso: «cad-dal-dialogo» \(da «Chiave e archivio»\)/);
   assert.doesNotMatch(html, new RegExp(`${restoredName}|predefinito del flusso`));
+  // A folder name Rust withholds leaves the generic wording.
+  actions.chooseArchive();
+  [model, actions, html] = await settle();
+  assert.equal(model.archive.archive.archive_ref, unnamedRef);
+  assert.match(html, /Archivio storico in uso: quello scelto in «Chiave e archivio»/);
+  assert.doesNotMatch(html, /cad-dal-dialogo|predefinito del flusso/);
 
   actions.setArchiveName("nuovo-cad");
   [model, actions] = render();

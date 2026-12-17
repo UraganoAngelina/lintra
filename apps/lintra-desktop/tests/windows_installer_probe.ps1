@@ -76,6 +76,8 @@ public static class LintraInstallerProbe {
         if ((Test-Path -LiteralPath $budget) -or (Test-Path -LiteralPath $sentinel)) { throw 'Synthetic data already present before the first stage' }
         New-Item -ItemType Directory -Path $config -Force | Out-Null
         $source = "Qualifica sintetica T-MIG-P8-04, account $env:USERNAME"
+        # Under Windows PowerShell 5.1 this writes a UTF-8 byte order mark, as an
+        # operator's own copy would: Lintra accepts one since M-FLUSSI-07.
         Set-Content -LiteralPath $budget -Encoding utf8 -Value ('{ "version": 1, "measurement_source": "' + $source + '", "input_bytes": null, "reference_bytes": null }')
         Set-Content -LiteralPath $sentinel -Encoding ascii -Value "synthetic sentinel of $env:USERNAME, written at the install stage"
     } elseif (-not (Test-Path -LiteralPath $budget) -or -not (Test-Path -LiteralPath $sentinel)) {

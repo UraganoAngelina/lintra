@@ -143,7 +143,7 @@ test("Rust errors on a candidate keep their technical codes", async () => {
 // U-CAD-03: archive, key and namespace preflight.
 const archiveRef = "c".repeat(32);
 const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: null, rejection: null };
-const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" } };
+const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "cad" } };
 const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
 const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
 // U-NORM-04: a SIOC cross-run profile binds a reporting month, never a quarter.
@@ -159,6 +159,11 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock({ ...nothing, rejection: "key_is_input" }); assert.equal((await historyKeyChoose("synthetic-key")).rejection, "key_is_input");
   mock(verified, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
   assert.deepEqual(await historyArchiveChoose(), verified);
+  // M-FLUSSI-07: a folder name that is not plain arrives as null.
+  const unnamed = { ...verified, archive: { ...verified.archive, name: null } };
+  mock(unnamed); assert.deepEqual(await historyArchiveChoose(), unnamed);
+  const longest = { ...verified, archive: { ...verified.archive, name: "a".repeat(128) } };
+  mock(longest); assert.deepEqual(await historyArchiveChoose(), longest);
   mock({ ...keyState, rejection: "key_mismatch" }); assert.equal((await historyArchiveChoose()).rejection, "key_mismatch");
   const declared = { schemaVersion: 1, schema_ref: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "year", value_kind: "integer", namespace: false }], rejection: null };
   mock(declared, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }));
@@ -185,6 +190,15 @@ test("preflight replies outside the contract are protocol errors", async () => {
     { ...verified, archive: { ...verified.archive, path: "/x" } },
     { ...verified, archive: { ...verified.archive, archive_ref: "C".repeat(32) } },
     { ...verified, archive: { ...verified.archive, storage_format: 3 } },
+    // M-FLUSSI-07: the name is a plain folder name or null, never a path.
+    { ...verified, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3" } },
+    { ...verified, archive: { ...verified.archive, name: "/home/x/cad" } },
+    { ...verified, archive: { ...verified.archive, name: "C:\\cad" } },
+    { ...verified, archive: { ...verified.archive, name: "archivio con spazi" } },
+    { ...verified, archive: { ...verified.archive, name: "-cad" } },
+    { ...verified, archive: { ...verified.archive, name: "" } },
+    { ...verified, archive: { ...verified.archive, name: "a".repeat(129) } },
+    { ...verified, archive: { ...verified.archive, name: 3 } },
     { ...nothing, path: "/x" },
   ]) { mock(bad); await rejects(historyArchiveState()); }
   for (const bad of [{ ...keyState, rejection: "key_length" }, { ...nothing, rejection: "archive_corrupt" }]) {

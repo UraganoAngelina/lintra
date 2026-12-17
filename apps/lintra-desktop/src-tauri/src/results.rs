@@ -891,7 +891,7 @@ pub(super) mod tests {
         names
     }
     /// A candidate whose worker waits for the test, making build races explicit.
-    fn held(
+    pub(super) fn held(
         results: &mut Results,
         published: &(RunRef, Arc<Report>),
         filter: ReportFilter,

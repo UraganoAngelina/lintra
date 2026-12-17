@@ -208,6 +208,9 @@ fn invalid_configurations_are_rejected_without_silent_defaults() {
         br#"{"version":1,"measurement_source":"test","input_bytes":-1,"reference_bytes":null}"#,
         b"not json",
         b"",
+        // M-FLUSSI-07: one byte order mark is accepted, not two or a lone one.
+        b"\xEF\xBB\xBF\xEF\xBB\xBF{\"version\":1,\"measurement_source\":\"test\",\"input_bytes\":1,\"reference_bytes\":null}",
+        b"\xEF\xBB\xBF",
     ] {
         assert!(matches!(
             ResourceBudget::parse(bytes),
@@ -220,6 +223,13 @@ fn invalid_configurations_are_rejected_without_silent_defaults() {
     .unwrap();
     assert_eq!(parsed.input_bytes, NonZeroU64::new(10));
     assert_eq!(parsed.reference_bytes, None);
+    // As Windows PowerShell 5.1 `Set-Content -Encoding utf8` writes it.
+    let marked = ResourceBudget::parse(
+        b"\xEF\xBB\xBF{ \"version\": 1, \"measurement_source\": \"misura\", \"input_bytes\": null, \"reference_bytes\": 7 }\r\n",
+    )
+    .unwrap();
+    assert_eq!(marked.input_bytes, None);
+    assert_eq!(marked.reference_bytes, NonZeroU64::new(7));
     assert!(
         serde_json::from_value::<ResourceBudget>(
             json!({"version":1,"measurement_source":"test","input_bytes":0})

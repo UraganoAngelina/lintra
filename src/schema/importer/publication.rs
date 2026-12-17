@@ -26,7 +26,34 @@ fn versions(schemas: &Path, references: &Path, flow: &str) -> Result<Vec<String>
     if external_bundle_manifest_path(None, schemas, references)?.is_some() {
         return Err("Il catalogo è vincolato a un manifest e non accetta import diretti.".into());
     }
-    Ok(AnalysisBundle::merge(Some((schemas, references)), None)?.versions(flow))
+    #[cfg_attr(feature = "embedded-bundle", allow(unused_mut))]
+    let mut found = AnalysisBundle::merge(Some((schemas, references)), None)?.versions(flow);
+    #[cfg(not(feature = "embedded-bundle"))]
+    for version in builtin_versions(flow)? {
+        if !found.contains(&version) {
+            found.push(version);
+        }
+    }
+    Ok(found)
+}
+
+/// Versions of `flow` in the built-in catalog, read from its manifest alone.
+/// A build without `embedded-bundle` cannot open them, but the desktop app and
+/// the released CLI do, so the import counts them as existing and asks for
+/// the same confirmation (M-FLUSSI-07, minor finding of M-FLUSSI-04).
+#[cfg(not(feature = "embedded-bundle"))]
+fn builtin_versions(flow: &str) -> Result<Vec<String>, Failure> {
+    let manifest =
+        crate::BundleManifest::parse(include_bytes!("../../../bundles/embedded/MANIFEST.json"))?;
+    Ok(manifest
+        .files()
+        .keys()
+        .filter_map(|path| {
+            let rest = path.strip_prefix("schemas/")?.strip_suffix("/flow.json")?;
+            let (id, version) = rest.split_once('/')?;
+            (id == flow && !version.contains('/')).then(|| version.to_owned())
+        })
+        .collect())
 }
 
 impl StructuralWorkbook {

@@ -965,7 +965,7 @@ pub(super) fn domain_state(
 mod tests {
     use super::super::{
         Results, ResultsRequest,
-        tests::{base, page, query, report, rows, settle},
+        tests::{base, held, page, query, report, rows, settle},
     };
     use super::*;
     use crate::{
@@ -1961,26 +1961,30 @@ mod tests {
             Err(ErrorCode::StaleContext)
         );
         // A filtered candidate still building keeps the current query and pin.
+        // Its worker waits for the test (`held`), so the select always meets it
+        // building: a real scan could finish first and answer StaleContext.
+        let filter = ReportFilter {
+            code: "E_RECORD_LENGTH".into(),
+            ..Default::default()
+        };
+        let (pending, _sender) = held(&mut results, &published, filter);
+        assert_eq!(
+            detail(
+                &mut results,
+                "results_select",
+                json!({"schemaVersion":1,"query_ref":pending,"diagnostic_ref":"d_x"})
+            )
+            .err(),
+            Some(ErrorCode::InvalidState)
+        );
+        assert_eq!(read(&mut results).unwrap()["text"], "E_RECORD_LENGTH");
+        // A new query cancels and joins the held candidate, then publishes.
         let building = query(
             &mut results,
             &published,
             json!({"schemaVersion":1,"line":"1"}),
         )
         .unwrap();
-        assert_eq!(
-            detail(
-                &mut results,
-                "results_select",
-                json!({"schemaVersion":1,
-                "query_ref":building["query_ref"],"diagnostic_ref":"d_x"})
-            )
-            .err(),
-            if building["state"] == "building" {
-                Some(ErrorCode::InvalidState)
-            } else {
-                Some(ErrorCode::StaleContext)
-            }
-        );
         settle(&mut results, &building["query_ref"]);
         // Publishing the new query drops the selection with all its handles.
         assert_eq!(read(&mut results), Err(ErrorCode::StaleContext));
