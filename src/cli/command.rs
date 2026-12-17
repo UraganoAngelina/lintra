@@ -305,7 +305,7 @@ fn validate_with_token(
             XlsxReportWriter::new().write(reader, &outcome.summary, workbook.writer_send())?;
         }
         if let Some(csv) = csv.as_mut() {
-            write_csv(&mut errors, &outcome.summary, csv, cancellation)?;
+            write_csv(&mut errors, &outcome.summary, csv)?;
         }
         Ok(outcome)
     })();
@@ -364,11 +364,15 @@ fn validate_with_token(
 /// The GUI's CSV export path (`report::export`): the canonical JSONL replayed
 /// into `CsvSink`, so both write the same bytes for the same run. Skipped for a
 /// cancelled or truncated run, as XLSX: the guard is then never published.
+///
+/// Runs only after `RunCompleted`, which fixes the outcome (T-P8-05): a signal
+/// arriving now must not turn a finished run into a technical failure, so the
+/// replay gets a token nobody cancels, as the XLSX writer has none. Real I/O
+/// and integrity errors of the replay still fail the command.
 pub(super) fn write_csv(
     errors: &mut ErrorSpool,
     summary: &ValidationSummary,
     output: &mut AtomicReportFile,
-    cancellation: &CancellationToken,
 ) -> Result<(), Failure> {
     if summary.run_status == RunStatus::Cancelled || summary.truncated {
         return Ok(());
@@ -378,7 +382,7 @@ pub(super) fn write_csv(
         BufReader::new(errors.reader()?),
         summary,
         &mut sink,
-        cancellation,
+        &CancellationToken::default(),
     )?;
     sink.finish()?;
     Ok(())

@@ -381,6 +381,76 @@ fn an_unwritable_destination_leaves_no_report() {
     }
 }
 
+/// Review R1-02: SIGINT while the CSV is being replayed, i.e. after
+/// `RunCompleted`, does not rewrite the outcome (T-P8-05). The run with
+/// violations still exits 2 and publishes its reports; before the fix it
+/// exited 1 with "report export was cancelled". Cancelling before or during
+/// the validation keeps 130 (`cli_validate::sigint_returns_130_…`).
+#[cfg(target_os = "linux")]
+#[test]
+fn sigint_during_the_csv_keeps_the_completed_outcome() {
+    use std::{process::Stdio, thread, time::Duration};
+    let dir = tempfile::tempdir().unwrap();
+    let record =
+        fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD/A/date.dat"))
+            .unwrap();
+    let input = dir.path().join("input.dat");
+    // One invalid date per record: 100 000 CSV rows, long enough to signal.
+    fs::write(&input, record.repeat(100_000)).unwrap();
+    let (csv, summary) = (
+        dir.path().join("errors.csv"),
+        dir.path().join("summary.json"),
+    );
+    fs::write(&csv, b"old csv").unwrap();
+    fs::write(&summary, b"old summary").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lintra"))
+        .args(["validate", "--encoding", "utf8", "--flow", "CAD"])
+        .args([
+            "--schema-version",
+            "2024-06.runtime-candidate.1",
+            "--trace",
+            "A",
+            "--input",
+        ])
+        .arg(&input)
+        .arg("--csv")
+        .arg(&csv)
+        .arg("--summary")
+        .arg(&summary)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let part = dir.path().join("errors.csv.part");
+    let mut signalled = false;
+    for _ in 0..24_000 {
+        if child.try_wait().unwrap().is_some() {
+            break;
+        }
+        if fs::metadata(&part).is_ok_and(|m| m.len() > 8192) {
+            let kill = Command::new("kill")
+                .args(["-INT", &child.id().to_string()])
+                .status()
+                .unwrap();
+            signalled = kill.success();
+            break;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    let out = child.wait_with_output().unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(signalled, "the CSV phase ended before the signal: {stderr}");
+    assert!(stderr.contains("run_completed"), "{stderr}");
+    assert!(!stderr.contains("cancelled"), "{stderr}");
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    let rows = csv_rows(&fs::read(&csv).unwrap());
+    assert_eq!(rows.len(), 100_001, "header and one row per record");
+    let summary: Value = serde_json::from_slice(&fs::read(&summary).unwrap()).unwrap();
+    assert_eq!(summary["total_errors"], 100_000);
+    assert!(!part.exists());
+    assert!(!dir.path().join("summary.json.part").exists());
+}
+
 /// D-21: `history preview` runs the Full of CAD on the snapshot workflow the
 /// desktop Full runs. Every R1.8 case of every trace in one file per trace:
 /// the reports name all five traces, the preview writes nothing into the

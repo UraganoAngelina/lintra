@@ -1004,6 +1004,49 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
     assert!(catalog(&mut open("other")).is_empty());
 }
 
+/// The `lintra` CLI the parity test compares with: `LINTRA_CLI_BIN` when set,
+/// otherwise built here with `embedded-bundle` (the production catalog of CAD
+/// and SIOC) from the repository's own workspace and lock file. Review R1-03:
+/// the test runs in every ordinary `cargo test`, never skipped. The separate
+/// target folder avoids the lock of the build running this test and is kept,
+/// so only the first run pays the build.
+fn lintra_cli() -> PathBuf {
+    if let Some(path) = std::env::var_os("LINTRA_CLI_BIN") {
+        return PathBuf::from(path);
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
+        .join("parity-cli");
+    let build = std::process::Command::new(env!("CARGO"))
+        .arg("build")
+        .arg("--locked")
+        .arg("--manifest-path")
+        .arg(root.join("Cargo.toml"))
+        .args([
+            "--package",
+            "lintra",
+            "--bin",
+            "lintra",
+            "--features",
+            "embedded-bundle",
+        ])
+        .arg("--target-dir")
+        .arg(&target)
+        .env_remove("CARGO_BUILD_TARGET")
+        .output()
+        .unwrap();
+    assert!(
+        build.status.success(),
+        "building the lintra CLI failed: {}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+    target
+        .join("debug")
+        .join(format!("lintra{}", std::env::consts::EXE_SUFFIX))
+}
+
 /// R1.7, R3.7, R3.10: for each scenario of R1.4 (LocalOnly, every trace of
 /// both flows) and R1.5 (Full of both flows) the GUI's exports through the
 /// real IPC (`report_about`, `export_prepare`, `export_execute`) equal the
@@ -1013,9 +1056,8 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
 /// and `elapsed` of the summary, the same two rows of the «Riepilogo» sheet
 /// and the workbook's `docProps/core.xml` (creation time).
 #[test]
-#[ignore = "needs LINTRA_CLI_BIN, a lintra CLI built with embedded-bundle"]
 fn gui_and_cli_exports_are_equivalent() {
-    let cli = PathBuf::from(std::env::var_os("LINTRA_CLI_BIN").expect("LINTRA_CLI_BIN"));
+    let cli = lintra_cli();
     let files = files();
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures");
     let out = files.dir.path().join("parity");

@@ -489,13 +489,7 @@ fn write_derived_reports(
         return Ok(());
     }
     if let Some(csv) = reports.csv.as_mut() {
-        // Cancellation is checked by the caller around this synchronous write.
-        command::write_csv(
-            &mut reports.errors,
-            summary,
-            csv,
-            &CancellationToken::default(),
-        )?;
+        command::write_csv(&mut reports.errors, summary, csv)?;
     }
     if let Some(workbook) = reports.xlsx.as_mut() {
         XlsxReportWriter::new().write(
