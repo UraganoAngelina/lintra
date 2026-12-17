@@ -1,0 +1,4 @@
+# R2.6: embedded operational profiles in lintra-desktop.exe (strings -a)
+schemas/CAD/2024-06.runtime-candidate.1/flow.json: 2
+schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json: 2
+schemas/SYNTHETIC/: 0

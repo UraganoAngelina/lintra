@@ -1,0 +1,8 @@
+## 49832606476 (b4e581b) and 49832611823: Windows failures
+    103 called `Result::unwrap()` on an `Err` value: Integrity("schemas/SYNTHETIC/v1/flow.json")
+      1 called `Result::unwrap()` on an `Err` value: Provider(InvalidManifest("reference declaration path/digest differs from manifest"))
+      1 test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+      1 test result: FAILED. 67 passed; 106 failed; 8 ignored; 0 measured; 0 filtered out; finished in 2.68s
+## 50007790199 (96a729b): Windows, Test all features
+      1 assertion `left == right` failed: Output { status: ExitStatus(ExitStatus(1)), stdout: "", stderr: "command failed: persistence key file access boundary is unsafe\n" }
+      1 test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.31s

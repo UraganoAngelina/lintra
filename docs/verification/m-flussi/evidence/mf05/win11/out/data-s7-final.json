@@ -1,0 +1,34 @@
+﻿{
+    "label":  "s7-final",
+    "time_utc":  "2026-12-17T09:09:34.5184835Z",
+    "accounts":  [
+                     {
+                         "account":  "lintra-agent",
+                         "lintra_owner":  "DESKTOP-RLLAD2M\\lintra-agent",
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  "f93800cdf5d6bffdab8620e9f6307ed6febf2720ae4c626ba5ad44d08ac9a39b"
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  "05132be60905a196b7488286c4ab2b7e084c52f3219546e1f608fd0557962918"
+                                       }
+                                   ]
+                     },
+                     {
+                         "account":  "lintra-test2",
+                         "lintra_owner":  "DESKTOP-RLLAD2M\\lintra-test2",
+                         "files":  [
+                                       {
+                                           "path":  "config\\resource-budget.json",
+                                           "sha256":  "971555b9947c774cc40c510e8f2dbd0a2f4109c724ba3b08e04c96f8fa0fd1bb"
+                                       },
+                                       {
+                                           "path":  "qualification-sentinel.txt",
+                                           "sha256":  "8ba32cae5d130764faf3d50a374b9bd80f7d1e51475fbf2dc57596388a332966"
+                                       }
+                                   ]
+                     }
+                 ]
+}

@@ -1,0 +1,45 @@
+## gh run view 50010614342
+
+✓ work/M-FLUSSI-05 CI · 50010614342
+Triggered via workflow_dispatch about 58 minutes ago
+
+JOBS
+✓ Verify (x86_64-unknown-linux-gnu) in 14m49s (ID 154159076859)
+✓ Verify (x86_64-pc-windows-msvc) in 24m27s (ID 154159077116)
+✓ Compare Linux and Windows JSONL bytes in 10s (ID 154172991516)
+✓ Reopen counterpart snapshot (x86_64-pc-windows-msvc) in 2m6s (ID 154172991614)
+✓ Reopen counterpart snapshot (x86_64-unknown-linux-gnu) in 1m13s (ID 154172991667)
+
+ARTIFACTS
+snapshot-import-x86_64-pc-windows-msvc
+readme-smoke-x86_64-unknown-linux-gnu
+snapshot-import-x86_64-unknown-linux-gnu
+readme-smoke-x86_64-pc-windows-msvc
+jsonl-x86_64-unknown-linux-gnu
+persistence-profiles-x86_64-unknown-linux-gnu
+persistence-profiles-x86_64-pc-windows-msvc
+snapshot-portability-x86_64-pc-windows-msvc
+snapshot-portability-x86_64-unknown-linux-gnu
+jsonl-x86_64-pc-windows-msvc
+
+exit=0
+## gh run view 50010619112
+
+✓ work/M-FLUSSI-05 Desktop adapter · 50010619112
+Triggered via workflow_dispatch about 58 minutes ago
+
+JOBS
+✓ Windows desktop build (not Windows 11 qualification) in 20m49s (ID 154159138919)
+✓ Linux desktop build and X11 smoke (not CachyOS qualification) in 8m40s (ID 154159139678)
+✓ Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification) in 12m40s (ID 154159139722)
+
+ARTIFACTS
+lintra-desktop-installer-ab9ab70a8272e2373c213da3a61d27c26997b38d
+lintra-desktop-windows-ab9ab70a8272e2373c213da3a61d27c26997b38d
+lintra-desktop-linux-ab9ab70a8272e2373c213da3a61d27c26997b38d
+
+exit=0
+## artifacts of 50010619112 (id, name, bytes, Actions digest)
+17096880939	lintra-desktop-installer-ab9ab70a8272e2373c213da3a61d27c26997b38d	610554468	sha256:ccdc6ca62cfb0cd501313dc24ddc52a6cd2cfefcd50be298e9fdcbefd493dcaa
+17096412868	lintra-desktop-windows-ab9ab70a8272e2373c213da3a61d27c26997b38d	8285987	sha256:f3e3c25adfdd12738b30d74eb2ec5760e5bc4111a52ad011d51ae9c9cf9fc342
+17095122981	lintra-desktop-linux-ab9ab70a8272e2373c213da3a61d27c26997b38d	8061746	sha256:b2ce35804b84b792e9e21d05aa7a27494d4c8be905ca543ab3e3cdd092a77e14

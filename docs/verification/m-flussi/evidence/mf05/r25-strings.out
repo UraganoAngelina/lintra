@@ -1,0 +1,2 @@
+# R2.5: strings lintra-desktop.exe | grep -E '/home/|/usr/|CachyOS|runneradmin|[A-Z]:\a\|alberto' (no output expected)
+grep_exit=1 (1 = no match)

@@ -31,6 +31,66 @@ audit-only non cambia (`tests/sioc_persistence.rs` invariato e verde). Il
 rilievo minore del blocco 04 (CLI senza `embedded-bundle` e
 `--confirm-existing`) resta aperto: tocca l'importer, fuori dallo scope di 05.
 
+CI remota di M-FLUSSI-05 (17/12/2026). La prima CI su `b4e581b` era rossa su
+Windows, in due punti, entrambi corretti sul branch. La CI su `ab9ab70` è
+verde: `ci.yml` 50010614342, `desktop.yml` con installer 50010619112
+(`evidence/mf05/ci-remote-ab9ab70.out`, `ci-remote-failures-before-fix.out`).
+
+- `96a729b`: M-FLUSSI-02 (`0f43014`) ha spostato gli asset sintetici di test da
+  `bundles/embedded/` (`-text`) a `bundles/synthetic/`, che è ricaduta in
+  `text=auto`. Al checkout Windows `core.autocrlf` porta i JSON a CRLF, gli
+  SHA del `MANIFEST.json` non coincidono più e 108 test falliscono con
+  `Integrity` (2 core in `bundle_cli`, 106 dell'adapter). Correzione:
+  `bundles/synthetic/** -text` in `.gitattributes`, cioè lo stesso attributo
+  che quei file avevano prima dello spostamento. Riproduzione con
+  `core.autocrlf=true` in `evidence/mf05/crlf-synthetic-bundle.out`: prima
+  `5e44ee4e…` con 8 righe CR, dopo `bffd9fce…` uguale al blob di Git. È un
+  difetto di 02 che la CI Windows ha mostrato solo ora, perché 01, 02 e 04 non
+  avevano avuto una CI remota.
+- `ab9ab70`: il test nuovo `history_preview_runs_the_full_of_cad_and_never_writes_the_archive`
+  creava la cartella della chiave con `fs::create_dir` e la restringeva solo
+  su Unix. Su Windows la CLI rifiutava la chiave (`persistence key file access
+  boundary is unsafe`). Ora la cartella nasce con
+  `PrivateDirectory::provision`, il confine riservato al proprietario che il
+  core verifica su entrambi gli OS. Il codice di prodotto non cambia.
+
+Windows 11 (VM `Windows11-Lintra-Test`, 17/12/2026), banco in
+`evidence/mf05/win11/`. Gli script sono quelli di U-REL-02 (`vmrun.py`,
+autologon Sysinternals firmato, task Interactive e Limited, regola offline),
+con i probe canonici `windows_installer_probe.ps1` (P804-15) ed
+`extracted_smoke.ps1` (P807-04).
+
+- La VM è ripartita dallo snapshot `LINTRA-M-FLUSSI-05-PRETEST-20261216`,
+  creato a VM spenta. Lo stato successivo non otteneva rete (nessun lease
+  DHCP, nessuna risposta ARP) ed è conservato nello snapshot
+  `LINTRA-M-FLUSSI-05-PRETEST-20261217`, non usato per le prove.
+- Alla fine la VM è stata riportata allo snapshot del 16/12 e spenta.
+  `restore-check` è pulito: niente Lintra, banco, regola, task, autologon,
+  `lintra-test2` né dati.
+- Un primo `restore-check`, partito per errore prima del revert, è stato
+  sovrascritto dall'esecuzione valida.
+
+Percorso provato da P804-15: si installa la 0.2.0 rilasciata (`1cb9f407…`,
+eseguibile `54e922c1…`, quella data agli operatori), si aggiorna al build di
+`ab9ab70` (`250c70b2…`, eseguibile `beb54690…` = ricevuta, stessa versione
+0.2.0), poi si disinstalla e si reinstalla il build di `ab9ab70`.
+
+- Ogni passo dei due account è PASS al primo tentativo: sessione console
+  non elevata, finestra visibile chiusa con exit 0, `LINTRA_DESKTOP_READY`,
+  profilo WebView2 in `%LOCALAPPDATA%\Lintra\webview`, Program Files
+  invariato e non scrivibile, dati dell'altro account negati 3/3.
+- I dati dei due account sono identici da `s2` a `s7`.
+- Nota sul banco: in `state-*.json`, `program_files` mostra `intra-desktop.exe`
+  e `ninstall.exe`. È un `Substring(25)` ereditato dal template di U-REL-02,
+  mentre il prefisso `C:\Program Files\Lintra\` è lungo 24 caratteri. I file
+  sono `lintra-desktop.exe` e `uninstall.exe`; l'hash dell'eseguibile è
+  stampato a parte.
+- Nelle catture `*-desktop.png` la console PowerShell del task copre in
+  parte la finestra di Lintra. Windows non concede il primo piano a un
+  processo in background. Dietro si leggono «Lintra / Analisi» e
+  «v0.2.0 · ambiente locale». La prova è la finestra visibile più lo smoke,
+  non la cattura.
+
 M-FLUSSI-04: il 16/12/2026, per una finestra autorizzata dall'autore, Codex
 ha scritto la prima implementazione (importer strutturale, CLI, IPC, GUI,
 test e prove su SIOC e CAD) senza committarla. Claude l'ha riportata sul
@@ -93,11 +153,11 @@ il suo SHA-256 sul commit indicato.
 | R1.10 | 02 | `robustness_of_localonly_on_both_flows` (vuoto, CRLF/LF, SIOC come CAD → `E_RECORD_LENGTH`, UTF-8 accentato) | PASS (locale) | |
 | R1.11 | 02, 04 | `lintra_ui_references` sono immagini dei framework e della palette, senza questi controlli. **LACUNE MOCKUP**: «Aggiorna elenco»; riga «Archivio storico attivo» ed esito «Storico aggiornato» in Esecuzione; messaggio dei tracciati mancanti; azioni «Crea l'archivio del flusso», «Seleziona archivio storico», «Importa archivio storico» in Storico. Realizzati con i componenti e gli stili esistenti | LACUNA MOCKUP segnalata | |
 | R2.1 | 05 | ASSUNTO, `843e7f7` (D-02) | ASSUNTO | `843e7f7` |
-| R2.2 | 05 | Locale: P804-01…03 (`gate-npm-*.out`), 04…06 (`gate-desk-*.out`), 07 (build release con il remapping dei percorsi di `desktop.yml`), 08 `artifact_verified=true`, 09 `NATIVE_DESKTOP_SMOKE_PASS`, 10, 11 (`OK`), 12 e P807-01, P807-03: tutti exit 0 (`evidence/mf05/p80*.out`). P804-13 Windows, P804-14 e P807-02 richiedono la CI remota; P804-15 e P807-04 la VM | PASS (locale); resto NON VERIFICATO | |
-| R2.3 | 05 | `calamine = "=0.39.0"` in `Cargo.toml`, 0.39.0 in entrambi i `Cargo.lock` (`r23-calamine.out`); `cargo build --release --locked` Linux exit 0 (`r23-build-release.out`). Windows MSVC: CI remota | PASS (Linux); Windows NON VERIFICATO | |
-| R2.4 | 05 | DLL dell'eseguibile Windows: serve l'`.exe` della CI remota | NON VERIFICATO | |
-| R2.5 | 05 | `strings` sul `.exe`: serve l'`.exe` della CI remota. Sul binario Linux lo stesso controllo è P804-08 (nessun percorso dell'host) | NON VERIFICATO (Windows) | |
-| R2.6 | 05 | Contenuto dell'installer contro il manifest atteso: serve l'installer di `desktop-installer.yml` | NON VERIFICATO | |
+| R2.2 | 05 | Locale: P804-01…03 (`gate-npm-*.out`), 04…06 (`gate-desk-*.out`), 07 (build release con il remapping dei percorsi di `desktop.yml`), 08 `artifact_verified=true`, 09 `NATIVE_DESKTOP_SMOKE_PASS`, 10, 11 (`OK`), 12 e P807-01, P807-03: tutti exit 0 (`evidence/mf05/p80*.out`). CI `ab9ab70`: P804-13 `windows_account_data_stays_under_local_app_data_lintra ... ok` nel job MSVC (`p804-13.out`); P804-14 ricevuta di `desktop-installer.yml` (`win11/installer-receipt.json`). P807-02 in locale sullo zip Linux della CI, digest di Actions `b2ce3580…`: `EXTRACTED_SMOKE_PASS`, exit 0 (`p807-02.out`, `p807-02.json`). VM: P804-15 install 0.2.0 rilasciata → aggiornamento `ab9ab70` → disinstallazione → reinstallazione, due account, tutti PASS (`win11/out/*/result.json`, `data-s*.json`); P807-04 zip Windows della CI (digest `f3e3c25a…`): positivo exit 0, digest tutto zero rifiutato prima di estrarre (exit 1), `-InjectDialogFailure` exit 1 senza esito, 0 processi e 0 cartelle rimaste (`win11/out/lintra-agent-p807/`, `win11/admin/evidence/p807-*.json`) | PASS | `ab9ab70` |
+| R2.3 | 05 | `calamine = "=0.39.0"` in `Cargo.toml`, 0.39.0 in entrambi i `Cargo.lock` (`r23-calamine.out`); `cargo build --release --locked` Linux exit 0 (`r23-build-release.out`). Windows MSVC: build `--locked` dei job Windows di `ci.yml` 50010614342 e `desktop.yml` 50010619112, verdi (`ci-remote-ab9ab70.out`) | PASS | `ab9ab70` |
+| R2.4 | 05 | `objdump -p` sull'`lintra-desktop.exe` della CI (`3ff011ab…`, `BUILD.json` `source_sha` = `ab9ab70`): solo DLL di Windows (kernel32, user32, advapi32, ole32, combase, UCRT `api-ms-win-crt-*`…), nessuna `libgcc_s`, `libwinpthread`, `vcruntime` o `WebView2Loader` (`r24-dlls.out`) | PASS | `ab9ab70` |
+| R2.5 | 05 | `strings -a` sullo stesso `.exe`, filtro `/home/`, `/usr/`, `CachyOS`, `runneradmin`, `<lettera>:\a\`, `alberto`: nessuna riga, grep exit 1 (`r25-strings.out`). Linux: P804-08 | PASS | `ab9ab70` |
+| R2.6 | 05 | Manifesto atteso: l'installer contiene esattamente un `lintra-desktop.exe` e un redistributable WebView2 firmato `Valid` da Microsoft (ricevuta di `windows_installer_receipt.ps1`, estrazione 7-Zip sul runner, `source_sha` `ab9ab70`); installato, Program Files contiene `lintra-desktop.exe` (`beb54690…` = ricevuta) e `uninstall.exe`, HKLM 0.2.0, nessun servizio (`win11/admin/evidence/state-s6-after-reinstall.json`). Schemi incorporati: `strings` sull'eseguibile di `desktop.yml` dello stesso commit trova i profili CAD `2024-06.runtime-candidate.1` e SIOC `2026-04-20.cross-run-monthly.1`, nessun SYNTHETIC (`r26-embedded.out`). **Limite**: l'eseguibile dentro l'installer (`beb54690…`) non è stato estratto sull'host (niente 7-Zip); è lo stesso sorgente con le stesse feature, ma il controllo degli schemi è fatto sull'eseguibile dell'artefatto (`3ff011ab…`) | PASS (con il limite) | `ab9ab70` |
 | R2.7 | 05 | `git diff 843e7f7..HEAD` tocca packaging e bundle incorporato (`bundles/embedded/*`, `Cargo.toml`, `package.json`, `tests/packaging_probe.py`, `xtask/src/bundle_data.rs`), percorsi dell'account (`account.rs`, `main.rs`) e dialoghi (`native_picker.rs`, `history/*`): elenco in `evidence/mf05/r27-files.out`. **RIVERIFICA MANUALE WIN 11 CONSIGLIATA** | Dichiarato | |
 | R3.1 | 05 | D-20. `tests/report_exports.rs::the_three_exports_agree_on_every_fixture_of_both_flows`: 37 fixture CAD e SIOC dalla CLI; CSV = proiezione del JSONL = foglio «Errori» letto con calamine, sulle 14 colonne di DET A.2 | PASS | |
 | R3.2 | 05 | Stesso test: righe di ogni export = `total_errors` = somma di `errors_by_code`, anche nel riepilogo su stdout; GUI: riepilogo uguale a quello della CLI (R1.7) | PASS | |
@@ -120,9 +180,9 @@ il suo SHA-256 sul commit indicato.
 | R4.8 | 04 | Lettura, compilazione e scrittura sul thread `xlsx-import` (`configuration/structural.rs`, `Import::start`); il renderer interroga con `xlsx_state`. Solo il dialogo nativo resta sul thread GUI | PASS (riferimento al codice) | `2de97fd` |
 | R5.1 | 02, 04, 05 | Nessuno schema SIAR, SDO/HOSPICE o COT creato o dichiarato disponibile (02: `bundles/embedded` contiene solo CAD e SIOC) | 02 PASS; 04 PASS (nessuno schema aggiunto: il workbook SDO è letto solo dal test `repeated_shifted_headers_and_integer_ids`, nulla pubblicato); 05 PASS (nessun file in `schemas/` o `bundles/`; lo schema SYNTHETIC con identità di `check_exports.py` vive solo nella cartella di output) | |
 | R5.2 | 02, 04 | Coperto da R1.2 e R4.5 | PASS (locale) | |
-| T1 | 05 | `cargo fmt --all -- --check`, clippy `--workspace --all-targets` default e `--all-features` con `-D warnings`, test default / all-features / no-default: 1115 / 1135 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt, clippy release, test 177 passati (9 ignorati); npm 272/272 (`evidence/mf05/gate-*.out`) | PASS (locale) | |
+| T1 | 05 | `cargo fmt --all -- --check`, clippy `--workspace --all-targets` default e `--all-features` con `-D warnings`, test default / all-features / no-default: 1115 / 1135 / 1115 passati, 0 falliti, 8 ignorati; desktop fmt, clippy release, test 177 passati (9 ignorati); npm 272/272 (`evidence/mf05/gate-*.out`). Su `ab9ab70` (delta: `.gitattributes` e un test): fmt exit 0, clippy `--workspace --all-targets --all-features --locked -D warnings` exit 0, test `--workspace --all-features --locked` 1135 passati, 0 falliti, 8 ignorati (`gate-*-ab9ab70.out`); CI remota completa sullo stesso SHA (T3) | PASS (locale) | `ab9ab70` |
 | T2 | 05 | Nessun `panicked at` nei log dei gate e del test di parità (`grep -l` exit 1) | PASS (locale) | |
-| T3 | 05 | CI Windows sul commit finale: richiede il push | NON VERIFICATO | |
+| T3 | 05 | CI remota su `ab9ab70`: `ci.yml` 50010614342 (Linux, Windows MSVC, confronto JSONL, riapertura snapshot) e `desktop.yml` 50010619112 con `installer: true` (Linux, Windows, NSIS), tutti verdi. Nel job Windows MSVC: `robustness_of_localonly_on_both_flows` (R1.10), `an_unwritable_destination_leaves_no_report` (R3.9) e il test D-21 `ok`, 348 suite ok, 0 fallite, 0 `panicked at` (`t3-windows-tests.out`). Percorsi con spazi e accenti su Windows: `cli_history` (`private bundle é`) e l'estrazione di P807-04 in Windows 11 (`Lintra prova àè`). Prima: 49832606476/49832611823 su `b4e581b` e 50007790199 su `96a729b` rossi su Windows, cause e correzioni sopra (`ci-remote-*.out`) | PASS (CI remota) | `ab9ab70` |
 | T4 | 05 | D6, da `integration` `f732739`: core all-features 1131 → 1135 passati (+4 di `report_exports.rs`); desktop 176 → 177 passati e 8 → 9 ignorati (+1 sola lettura, +1 parità `#[ignore]`) | PASS | |
 | T5 | 05 (anche 02 e 04) | README: `--csv`, CAD con `history preview` solo anteprima; `docs/REPORT_FORMATS.md` e `docs/HISTORICAL_CLI.md` aggiornati. 04: «Importare una specifica XLSX» | PASS | |
 | D-07/D-08/D-15 | 02 | E2E: SIOC gennaio vuoto (baseline iniziale), gennaio e febbraio committati da soli, marzo parziale non scritto, aprile con violazioni non scritto; CAD primo trimestre 501 committato, 502 solo rivalutazione (Unknown) non scritto; LocalOnly mai scritto; `validation_start` rifiuta Full storico. Il bootstrap SIOC resta solo il gennaio vuoto del core (nessun bootstrap a metà anno: l'import continua dall'ultimo periodo, marzo dopo l'import = revisione 4 senza `initial_baseline`) | PASS (locale) | |

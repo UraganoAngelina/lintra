@@ -1,0 +1,4 @@
+# Windows checkout simulation (core.autocrlf=true), .gitattributes extracted first
+git blob of bundles/synthetic/schemas/SYNTHETIC/v1/flow.json: bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3
+b4e581b: checked-out sha256 5e44ee4ebecb2a45cf58b18e7a573c850698080e7c28dafcffd6fa5017915799, CR lines in MANIFEST.json 8
+96a729b: checked-out sha256 bffd9fceae426addd5b36c782d3fb25de1c9463240b861d8917ce5d51f2db8c3, CR lines in MANIFEST.json 0

@@ -1,0 +1,10 @@
+# T3: ci.yml 50010614342, job Verify (x86_64-pc-windows-msvc), ab9ab70
+Running tests\cli_history.rs (target\x86_64-pc-windows-msvc\debug\deps\cli_history-58678d6deb7a611c.exe)
+Running tests\cli_history.rs (target\x86_64-pc-windows-msvc\debug\deps\cli_history-63c9830773891904.exe)
+test robustness_of_localonly_on_both_flows ... ok
+test an_unwritable_destination_leaves_no_report ... ok
+test history_preview_runs_the_full_of_cad_and_never_writes_the_archive ... ok
+Running tests\cli_history.rs (target\x86_64-pc-windows-msvc\debug\deps\cli_history-2a2f3699f682424f.exe)
+suites ok: 348
+suites FAILED: 0
+panicked at: 0

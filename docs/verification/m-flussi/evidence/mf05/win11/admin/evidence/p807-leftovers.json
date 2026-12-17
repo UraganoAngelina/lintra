@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-17T09:06:09.990297+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# P807-04: no extraction folder left in lintra-agent's TEMP, no Lintra process.\n$ErrorActionPreference = 'Stop'\n[ordered]@{\n  extraction_folders = @(Get-ChildItem 'C:\\Users\\lintra-agent\\AppData\\Local\\Temp' -Directory -Filter 'Lintra prova*' -Force | Select-Object -ExpandProperty Name)\n  lintra_processes = @(Get-Process -Name 'lintra-desktop' -ErrorAction SilentlyContinue).Count\n} | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"extraction_folders\":  [\n\n                           ],\n    \"lintra_processes\":  0\n}\n",
+  "stderr": ""
+}

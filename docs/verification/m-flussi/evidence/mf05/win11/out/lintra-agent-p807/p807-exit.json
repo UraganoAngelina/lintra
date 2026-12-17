@@ -1,0 +1,6 @@
+﻿{
+    "positive":  0,
+    "wrong_digest":  1,
+    "inject_dialog_failure":  1,
+    "lintra_processes_after":  0
+}

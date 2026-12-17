@@ -27,3 +27,4 @@ tests/bundle_cli.rs
 tests/packaging_probe.py
 tests/report_exports.rs
 xtask/src/bundle_data.rs
+# delta b4e581b..ab9ab70 (git diff --name-only): .gitattributes tests/report_exports.rs 

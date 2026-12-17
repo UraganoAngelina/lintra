@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-17T09:09:48.330030+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Final bench files as deployed in the VM (after the fixes of the attempts).\n$ErrorActionPreference = 'Stop'\nGet-ChildItem C:\\LintraMF05 -File -Recurse | Where-Object { $_.FullName -notlike 'C:\\LintraMF05\\out\\*' } | Sort-Object FullName | ForEach-Object { \"$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.FullName.Substring(14))\" }\n",
+  "exit_code": 0,
+  "stdout": "5ce3d8ec7693f559d469df02ea44f8835c88fd89af6025d2c2f36119a47f7509  data.ps1\n0799e5b9195e4817ec98c91c80b87725fe4fc354dd3b52c376d49f70af72f5a5  extracted_smoke.ps1\n1cb9f407f6e0688eae3762a08f25bae7e428a7fae09362a96304e32aae72e1b6  installers\\Lintra_0.2.0_x64-setup.exe\n250c70b2b7a8936504df370e2f851b211b65ff8bdec8225ca755a5dc311dbcf6  installers\\Lintra_0.2.0_x64-setup-mf05.exe\nf3e3c25adfdd12738b30d74eb2ec5760e5bc4111a52ad011d51ae9c9cf9fc342  installers\\lintra-desktop-windows-ab9ab70a8272e2373c213da3a61d27c26997b38d.zip\n38823d4b143e5d179b0a72a700516d23f91ec50c14d35de8c2a955551fa78183  run-p807.ps1\n272249e051138853c636662f9772cd6175cdc546ad545b512134390eacebfc89  run-stage.ps1\ncc59f009f2da8cca82c1ec147509055a58f4316a84987cf45c6377e538b3eeb1  windows_installer_probe.ps1\n",
+  "stderr": ""
+}

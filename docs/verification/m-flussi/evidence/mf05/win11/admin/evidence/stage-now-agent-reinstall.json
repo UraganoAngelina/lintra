@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-17T09:07:20.693381+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Runs stage reinstall in the console session lintra-agent is already logged on to\n# (Interactive, Limited) by changing and starting its AtLogOn task.\n$ErrorActionPreference = 'Stop'\n$task = Get-ScheduledTask -TaskName 'Lintra-MF05-lintra-agent'\n$task.Actions[0].Arguments = '-NoProfile -ExecutionPolicy Bypass -File C:\\LintraMF05\\run-stage.ps1 -Stage reinstall -Other lintra-test2'\nSet-ScheduledTask -TaskName $task.TaskName -Action $task.Actions[0] | Out-Null\nStart-ScheduledTask -TaskName $task.TaskName\n[ordered]@{ arguments = (Get-ScheduledTask -TaskName $task.TaskName).Actions[0].Arguments; state = \"$((Get-ScheduledTask -TaskName $task.TaskName).State)\" } | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"arguments\":  \"-NoProfile -ExecutionPolicy Bypass -File C:\\\\LintraMF05\\\\run-stage.ps1 -Stage reinstall -Other lintra-test2\",\n    \"state\":  \"Running\"\n}\n",
+  "stderr": ""
+}
