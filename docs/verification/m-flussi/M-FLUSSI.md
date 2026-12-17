@@ -428,6 +428,41 @@ lettura. Esiti, tutti con exit 0 e senza interventi manuali
 | 2 | `daafd59` | CHANGES_REQUESTED | R1-01, R1-02, R1-03 chiusi. **R2-01** (MAJOR): dopo un ripristino Storico leggeva l'archivio ripristinato ma indicava ancora come attivo l'archivio predefinito del flusso (D-09). Corretto in `a0c7705`: l'etichetta nomina l'archivio del flusso solo se Rust tiene quell'archivio, altrimenti quello ripristinato, creato o scelto in «Chiave e archivio»; regressione sul vero `useHistory` (ripristino → lettura → scelta → creazione → nuova chiave). Qualifica Windows 11 ripetuta sugli installer di `a0c7705` con il controllo dell'etichetta dopo ripristino e lettura (paragrafo «Windows 11, round 2») |
 | 3 | `a0c7705` | **APPROVED** | R2-01 chiuso, nessun rilievo nuovo. Codex ha rieseguito npm lint, test e build, un proprio probe ripristino → lettura sul vero `useHistory`, il controllo del banco Windows, degli hash dell'artefatto e dei manifest delle evidenze; ha riusato per Rust le sue esecuzioni del round 2. Limiti dichiarati: CI stabile solo senza cache al tentativo finale, budget con BOM della sonda, percorsi del runner nel binario NSIS, nome assente per l'archivio scelto dal dialogo |
 
+## M-FLUSSI-07: rilievi aperti dopo la chiusura
+
+Seguito chiesto dall'autore il 17/12/2026, su `work/M-FLUSSI-07` da
+`integration` `5bca6ac`: i sette rilievi lasciati aperti dai blocchi 04 e 05.
+Nessuna regola normativa, nessuna versione o release. Evidenze in
+[evidence/mf07/](evidence/mf07/).
+
+| # | Rilievo | Correzione | Prova |
+| --- | --- | --- | --- |
+| 1 | La sonda dell'installer scrive `resource-budget.json` con il BOM (PowerShell 5.1, `Set-Content -Encoding utf8`); l'app lo rifiutava come non valido | `ResourceBudget::parse` accetta un solo BOM UTF-8 iniziale; la CLI usa lo stesso parser invece di `serde_json` diretto, come promette `docs/RESOURCE_BUDGETS.md`. La sonda resta com'è: scrive ciò che scriverebbe un operatore | `tests/resource_budget.rs`: con un BOM e CRLF il file vale; due BOM o un BOM solo restano rifiutati |
+| 2 | La build NSIS lasciava 684 percorsi del runner nell'eseguibile installato | `desktop-installer.yml` imposta gli stessi `RUSTFLAGS` di `desktop.yml` (`--remap-path-prefix` per checkout, cargo, rustup e target, `+crt-static`, `/Brepro`) | Solo CI remota e installer: vedi «Verifiche» |
+| 3 | Il controllo di riproducibilità Windows falliva (0x80, Rich header) quando la cache Rust veniva ripristinata | La chiave della cache, e il suo fallback, includono `ImageOS-ImageVersion`: i log per tentativo mostrano che fallisce solo una cache creata su `20261213.340` ripristinata su `20261207.335`; con cache dello stesso image o senza cache passa | Solo CI remota |
+| 4 | Gara nel test Linux `selection_is_pinned_across_eviction_and_dropped_by_a_new_query`: se il worker finiva prima della `results_select` arrivava `StaleContext` | Il candidato in costruzione è quello trattenuto da `held` (già usato in `results.rs`), quindi la select lo trova sempre in costruzione: `InvalidState` senza alternativa, e in più la selezione fissata resta leggibile; poi la nuova query cancella e attende il candidato | Il test non accetta più due esiti |
+| 5 | L'etichetta di Storico non aveva un nome per l'archivio scelto nel dialogo | Lo stato dell'archivio (IPC `history_archive_state` e risposte di scelta, creazione, ripristino) porta `name`, il nome della cartella solo se è semplice (ASCII, cifre, `-`, `_`, al massimo 128 byte), altrimenti `null`; mai un percorso. Il frontend usa quel nome e perde lo stato `archiveLabel` introdotto per R2-01. Contratto in `docs/migration/ipc-v1/HISTORY.md` | `only_a_plain_folder_name_is_shown`, nomi in creazione, riapertura, backup scelto e ripristino; decoder che rifiuta percorsi, spazi, 129 byte e campo assente; regressione `flussi.test.mjs` estesa alla scelta dal dialogo con nome e senza; trascrizioni e2e CAD e SIOC rigenerate, solo `"name": "archive"` in più |
+| 6 | «Informazioni» mostrava `CARGO_PKG_VERSION` (0.2.0) anche nell'installer di prova 0.2.1-rc.1 | La versione viene da `package_info()` di Tauri, letta una volta al setup: `tauri.conf.json` con l'override `--config` della build (tauri-codegen 2.7.4, `context.rs:255`). Vale per `app_info` e per la provenienza del report | Solo installer di prova su Windows: vedi «Verifiche» |
+| 7 | Minore del blocco 04: la CLI di default, senza `embedded-bundle`, non vedeva le versioni incorporate e non chiedeva `--confirm-existing` per CAD e SIOC | In quella build l'importer legge le versioni incorporate dal solo `MANIFEST.json` del catalogo (600 byte), quindi chiede la conferma come la GUI e la CLI rilasciata (che ha `embedded-bundle`). I flussi nuovi non cambiano | `a_builtin_flow_exists_for_the_import_in_every_build`, che fallisce senza la correzione (`structural_import.rs:321`) |
+
+Verifiche locali (Linux, 17/12/2026), output in `evidence/mf07/`:
+
+| Gate | Comando | Esito |
+| --- | --- | --- |
+| fmt core e desktop | `cargo fmt --all -- --check`; `cargo fmt --manifest-path apps/lintra-desktop/src-tauri/Cargo.toml -- --check` | PASS, exit 0 |
+| clippy core | `cargo clippy --workspace --all-targets [--all-features] --target x86_64-unknown-linux-gnu --locked -- -D warnings` | PASS, exit 0 in entrambe |
+| test core | `cargo test --workspace [--all-features]`, `cargo test -p lintra --no-default-features` | PASS: 1116, 1137 e 1116 passati, 0 falliti, 8 ignorati preesistenti (CI li esegue a parte con `--ignored`) |
+| clippy e test desktop | `cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings`; `cargo test --manifest-path src-tauri/Cargo.toml --locked` | PASS: 179 passati (178 nel round 2 di 05, +1), 0 falliti |
+| test della gara | il test del rilievo 4 ripetuto 30 volte | PASS, 30/30 |
+| frontend | `npm run lint`, `npm test`, `npm run build` | PASS: 273/273 |
+| script | `python3 -m unittest discover -s scripts/tests` | PASS: 51 |
+
+Non eseguiti senza l'autorizzazione dell'autore a push e CI per questa task:
+CI remota (`ci.yml`, `desktop.yml` con `installer: true`) per i rilievi 2,
+3 e 6, il conteggio dei percorsi del runner nell'eseguibile installato, e la
+prova su Windows 11 del budget con BOM e della versione in «Informazioni»
+con l'installer 0.2.1-rc.1: **NOT_RUN**.
+
 ## Tracciabilità (una riga per criterio originale)
 
 Esiti: PASS, FAIL, NON VERIFICATO, ASSUNTO, N.A., oppure «da fare» finché il

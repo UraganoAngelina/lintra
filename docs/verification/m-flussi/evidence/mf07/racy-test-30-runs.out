@@ -1,0 +1,2 @@
+$ for i in 1..30: cargo test --manifest-path src-tauri/Cargo.toml --locked -- results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query --exact
+passed 30/30
