@@ -65,7 +65,8 @@ con i probe canonici `windows_installer_probe.ps1` (P804-15) ed
 - La VM è ripartita dallo snapshot `LINTRA-M-FLUSSI-05-PRETEST-20261216`,
   creato a VM spenta. Lo stato successivo non otteneva rete (nessun lease
   DHCP, nessuna risposta ARP) ed è conservato nello snapshot
-  `LINTRA-M-FLUSSI-05-PRETEST-20261217`, non usato per le prove.
+  `LINTRA-M-FLUSSI-05-PRETEST-20261217`, non usato per le prove e poi
+  cancellato il 17/12 su richiesta dell'autore.
 - Alla fine la VM è stata riportata allo snapshot del 16/12 e spenta.
   `restore-check` è pulito: niente Lintra, banco, regola, task, autologon,
   `lintra-test2` né dati.
