@@ -260,3 +260,77 @@ test("structural preview accepts only the current reference and versioned summar
     await rejects(xlsx("xlsx_state", input));
   }
 });
+
+// Codex R2-01 (M-FLUSSI-05): the archive Storico names is the one its reads
+// use. A restore, a choice or a new archive from «Chiave e archivio» makes
+// Rust drop the flow's active archive; the real hook must stop naming it.
+test("after a restore Storico names and reads the same archive, and so after every other archive change", async () => {
+  const hooks = new URL("./hooks.mjs", import.meta.url).href;
+  const { mount } = await import(hooks);
+  const { loadWithHooks } = await import("./tsx.mjs");
+  const { useHistory, HistoryView, INITIAL_HISTORY } = await loadWithHooks("History", hooks);
+  const flowRef = "c".repeat(32), restoredRef = "d".repeat(32), chosenRef = "e".repeat(32), createdRef = "f".repeat(32);
+  const holding = ref => ({ ...held, archive: { schemaVersion: 1, archive_ref: ref, storage_format: "3" } });
+  const restoredName = "storico-cad-ripristino-20261217-101500";
+  const replies = {
+    history_archive_restore: { schemaVersion: 1, state: holding(restoredRef), restored: { schemaVersion: 1, name: restoredName,
+      namespaces: "1", revisions: "2", records: "10", facts: "3" } },
+    history_read_snapshots: { schemaVersion: 1, generation: null, snapshots: [], next: null, rejection: null },
+    history_archive_choose: holding(chosenRef),
+    history_archive_create: holding(createdRef),
+    history_key_choose: { schemaVersion: 1, key, archive: null, rejection: null },
+  };
+  const reads = [];
+  mockIPC((_, bytes) => {
+    const request = JSON.parse(new TextDecoder().decode(bytes));
+    if (request.operation === "history_read_snapshots") reads.push(request.payload.archive_ref);
+    const payload = replies[request.operation];
+    assert.notEqual(payload, undefined, request.operation);
+    return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload })).buffer;
+  });
+  const render = mount(() => useHistory(false, () => {}, false), { ...INITIAL_HISTORY, archive: holding(flowRef),
+    flowArchive: { schemaVersion: 1, state: holding(flowRef), active: { ...active, flow_id: "CAD", name: "storico-cad" }, imported: null },
+    schemaRef: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text", namespace: true }],
+    values: { sending_ulss: "501" } });
+  const settle = async () => {
+    for (let turn = 0; turn < 50 && render()[0].pending; turn += 1) await new Promise(resolve => setTimeout(resolve, 0));
+    const [model, actions] = render();
+    assert.equal(model.pending, false);
+    return [model, actions, renderToStaticMarkup(createElement(HistoryView, { model, actions: new Proxy({}, { get: () => () => {} }) }))];
+  };
+  let [model, actions, html] = await settle();
+  assert.match(html, /Archivio storico attivo: storico-cad \(predefinito del flusso\)/);
+
+  actions.restoreArchive();
+  [model, actions, html] = await settle();
+  actions.readHistory();
+  [model, actions, html] = await settle();
+  assert.deepEqual(reads, [restoredRef]);
+  assert.equal(model.archive.archive.archive_ref, restoredRef);
+  assert.equal(model.message, null);
+  assert.match(html, new RegExp(`Archivio storico in uso: «${restoredName}» \\(da «Chiave e archivio»\\)`));
+  assert.doesNotMatch(html, /storico-cad \(predefinito del flusso\)/);
+
+  actions.chooseArchive();
+  [model, actions, html] = await settle();
+  assert.equal(model.archive.archive.archive_ref, chosenRef);
+  assert.match(html, /Archivio storico in uso: quello scelto in «Chiave e archivio»/);
+  assert.doesNotMatch(html, new RegExp(`${restoredName}|predefinito del flusso`));
+
+  actions.setArchiveName("nuovo-cad");
+  [model, actions] = render();
+  actions.createArchive();
+  [model, actions, html] = await settle();
+  assert.equal(model.archive.archive.archive_ref, createdRef);
+  assert.match(html, /Archivio storico in uso: «nuovo-cad» \(da «Chiave e archivio»\)/);
+
+  actions.setKeyId("synthetic-key");
+  [model, actions] = render();
+  actions.chooseKey();
+  [model, actions, html] = await settle();
+  assert.equal(model.message, null);
+  assert.equal(model.archive.archive, null);
+  assert.match(html, /Nessun archivio storico in uso/);
+  // «nuovo-cad» stays only as the typed value of the «Nuovo archivio» field.
+  assert.doesNotMatch(html, /Archivio storico in uso: «nuovo-cad»|predefinito del flusso/);
+});

@@ -24,7 +24,7 @@ import {
   type ReferencePolicy, type RunRef, type SchemaDescriptor, type FlowArchiveOperation, type FlowArchiveState,
 } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
-import { activeArchiveText, APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
+import { activeArchiveText, archiveInUseText, type ArchiveLabel, APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
   identifierProblem, recordText, rejectionText, runActive, terminalText, unknownReasonText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
@@ -46,6 +46,9 @@ export type HistoryModel = {
   notHistorical: boolean;
   /** The flow's archive of the account (M-FLUSSI-02, D-09), as Rust resolved it. */
   flowArchive: FlowArchiveState | null;
+  /** Folder name of the archive restored or created in «Chiave e archivio»,
+   * with the reference Rust gave it: shown only while that archive is held. */
+  archiveLabel: ArchiveLabel | null;
   values: Record<string, string>;
   submissionId: string;
   preflight: NamespacePreflight | null;
@@ -130,7 +133,7 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
 
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
-  archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false, flowArchive: null,
+  archive: null, keyId: "", archiveName: "", archiveLabel: null, schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false, flowArchive: null,
   values: {}, submissionId: "", preflight: null, policy: null, startRejection: null, run: null, gate: null, candidate: null,
   origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null, message: null, pending: false,
 };
@@ -298,7 +301,12 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     const shown = after !== null && current.current.history?.lineKey === lineKey ? current.current.history.snapshots : [];
     return { history: { lineKey, generation: read.generation, snapshots: [...shown, ...read.snapshots], next: read.next } };
   };
-  const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, preflight: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null,
+  /** A new archive state from Rust. A change made in «Chiave e archivio»
+   * makes Rust drop the flow's active archive, so it is no longer named
+   * (Codex R2-01 of M-FLUSSI-05); `name` is the new folder, when known. */
+  const archiveAnswer = (archive: HistoryArchiveState, name: string | null = null) => ({ archive, flowArchive: null,
+    archiveLabel: name !== null && archive.archive !== null ? { archiveRef: archive.archive.archive_ref, name } : null,
+    preflight: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null,
     message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
   /** The flow's archive becomes the section's archive; a missing or refused
    * one is said in the operator's words (D-09), and an import lists what it
@@ -317,13 +325,16 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     chooseKey: () => request(async () => archiveAnswer(await historyKeyChoose(current.current.keyId))),
     chooseArchive: () => request(async () => archiveAnswer(await historyArchiveChoose())),
     setArchiveName: archiveName => patch({ archiveName }),
-    createArchive: () => request(async () => archiveAnswer(await historyArchiveCreate(current.current.archiveName))),
+    createArchive: () => request(async () => {
+      const name = current.current.archiveName;
+      return archiveAnswer(await historyArchiveCreate(name), name);
+    }),
     restoreArchive: () => request(async () => {
       const answer = await historyArchiveRestore();
       const { restored } = answer;
       if (restored === null) return answer.state.rejection === null && answer.state.archive?.archive_ref === archiveRef()
         ? {} : archiveAnswer(answer.state);
-      return { ...archiveAnswer(answer.state), message: { alert: false, text: `Backup ripristinato in «${restored.name}» e verificato: `
+      return { ...archiveAnswer(answer.state, restored.name), message: { alert: false, text: `Backup ripristinato in «${restored.name}» e verificato: `
         + `${restored.namespaces} namespace, ${restored.revisions} revisioni, ${restored.records} record, ${restored.facts} fatti. È l’archivio in uso.` } };
     }),
     backupArchive: () => request(async () => {
@@ -629,7 +640,7 @@ export function HistoryView({ model, actions }: { model: HistoryModel; actions: 
         </div>
         {model.notHistorical && <p className="selection-status" role="alert">{rejectionText("not_historical")}</p>}
         {model.kind !== null && <>
-          <p className="selection-status" role="status">{model.archive?.key ? activeArchiveText(model.flowArchive ?? null)
+          <p className="selection-status" role="status">{model.archive?.key ? archiveInUseText(model.archive, model.flowArchive ?? null, model.archiveLabel ?? null)
             : "Carica la chiave per usare l’archivio storico del flusso."}</p>
           <div className="history-actions">
             <Button aria-disabled={locked || !model.archive?.key} aria-describedby="history-flow-note"

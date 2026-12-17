@@ -3,7 +3,7 @@
 // `approvable` is the core's verdict (only a Preview is a candidate); the
 // reasons listed next to a non-approvable outcome only restate facts Rust
 // reported, so the operator sees why without React inventing a rule.
-import type { FlowArchiveState, HistoryApproval, HistoryApprovalDisposition, HistoryDecision, HistoryDiffExport, HistoryOutcome, HistoryRecordLookup, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
+import type { FlowArchiveState, HistoryApproval, HistoryArchiveState, HistoryApprovalDisposition, HistoryDecision, HistoryDiffExport, HistoryOutcome, HistoryRecordLookup, HistoryRunState, ReferencePolicy, RunOutcome } from "./ipc";
 
 /** Rejections of key, archive, namespace, start, run and attestation, in Italian. */
 const REJECTIONS: Record<string, string> = {
@@ -75,6 +75,22 @@ export function activeArchiveText(state: FlowArchiveState | null): string {
     return "Il flusso non ha ancora un archivio storico: crealo o importalo in Storico. Lintra non avvia mai uno storico vuoto da solo.";
   }
   return rejectionText(state.state.rejection ?? "archive_unavailable");
+}
+
+/** An archive's folder name, tied to the reference Rust gave it. */
+export type ArchiveLabel = { archiveRef: string; name: string };
+
+/** The archive Storico reads, as the operator sees it (D-09, Codex R2-01 of
+ * M-FLUSSI-05): the flow's archive only while Rust holds that very archive,
+ * otherwise the one chosen in «Chiave e archivio», by name when known. */
+export function archiveInUseText(archive: HistoryArchiveState | null, flow: FlowArchiveState | null, label: ArchiveLabel | null): string {
+  const held = archive?.archive ?? null;
+  if (flow !== null && (flow.state.archive?.archive_ref ?? null) === (held?.archive_ref ?? null)) return activeArchiveText(flow);
+  if (held === null) return "Nessun archivio storico in uso: crea, seleziona o importa l’archivio del flusso.";
+  const key = archive?.key?.key_id;
+  return label !== null && label.archiveRef === held.archive_ref
+    ? `Archivio storico in uso: «${label.name}» (da «Chiave e archivio»), chiave «${key}». Per l’archivio del flusso, selezionalo qui sotto.`
+    : `Archivio storico in uso: quello scelto in «Chiave e archivio», chiave «${key}». Per l’archivio del flusso, selezionalo qui sotto.`;
 }
 
 /** What happened to the history after a Full run from Analisi (author,
