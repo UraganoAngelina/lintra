@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-18T08:30:34.614479+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\nRestart-Computer -Force\n",
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": ""
+}

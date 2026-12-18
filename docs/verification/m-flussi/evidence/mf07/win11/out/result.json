@@ -1,0 +1,23 @@
+﻿{
+    "user":  "lintra-agent",
+    "powershell":  "5.1.26100.10248",
+    "expected_version":  "0.2.1-rc.1",
+    "budget_first_bytes":  "ef bb bf",
+    "budget_bom":  true,
+    "exe_sha256":  "83c4a80b1149581f0f0513766ee0e4a0a461f8422ae22d65d6013dcb57c7c669",
+    "exe_product_version":  "0.2.1-rc.1",
+    "sidebar_text":  "v0.2.1-rc.1 · ambiente locale",
+    "informazioni_text":  "0.2.1-rc.1",
+    "budget_reply":  "{\"kind\":\"result\",\"payload\":{\"input_bytes\":null,\"reference_bytes\":\"1048576\",\"schemaVersion\":1,\"state\":\"configured\"},\"request_id\":\"mf07_budget\",\"schemaVersion\":1}",
+    "closed":  "exit 0",
+    "budget_state":  "configured",
+    "budget_reference_bytes":  "1048576",
+    "checks":  {
+                   "budget_written_with_bom":  true,
+                   "budget_read_as_configured":  true,
+                   "sidebar_shows_installer_version":  true,
+                   "informazioni_shows_installer_version":  true
+               },
+    "passed":  true,
+    "finished_utc":  "2026-12-18T08:39:30.6024298Z"
+}

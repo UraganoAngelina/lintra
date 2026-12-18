@@ -1,0 +1,11 @@
+[17:13:50] MemAvailable MemAvailable:    6756912 kB
+Snapshot del dominio LINTRA-M-FLUSSI-05-PRETEST-20261216 ripristinato
+
+[00-boot-check-1] exit=0
+[00-reboot] exit=0
+[00-boot-check-2] exit=0
+[00-prepare] exit=0
+[02-offline] exit=0
+[01-acl] exit=0
+[00-boot-check-3] exit=0
+[17:25:15] clean install of the candidate 0.2.1-rc.1

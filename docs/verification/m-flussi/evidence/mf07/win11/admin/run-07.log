@@ -1,0 +1,31 @@
+[09:23:35] MemAvailable MemAvailable:    7890240 kB
+Snapshot del dominio LINTRA-M-FLUSSI-05-PRETEST-20261216 ripristinato
+
+[00-boot-check-1] exit=0
+[00-reboot] exit=0
+[00-boot-check-2] exit=0
+[00-prepare] exit=0
+[02-offline] exit=0
+[01-acl] exit=0
+[00-boot-check-3] exit=0
+[09:35:27] clean install of the candidate 0.2.1-rc.1
+[install-rc1] exit=0
+83c4a80b1149581f0f0513766ee0e4a0a461f8422ae22d65d6013dcb57c7c669  /home/alberto/Desktop/LINTRA/m-flussi-evidence/mf07-win11/installed/lintra-desktop-0.2.1-rc.1.exe
+[09:37:02] lintra-agent: check07
+[logon-agent] exit=0
+[check07-agent] exit=0
+[09:39:34] collect the VM outputs
+/home/alberto/Desktop/LINTRA/m-flussi-evidence/mf07-win11/out:
+lintra-agent-check07
+lintra-agent-check07.log
+
+/home/alberto/Desktop/LINTRA/m-flussi-evidence/mf07-win11/out/lintra-agent-check07:
+page.png
+result.json
+[09:39:36] revert and power off
+Snapshot del dominio LINTRA-M-FLUSSI-05-PRETEST-20261216 ripristinato
+
+[restore-check] exit=0
+terminato
+
+[09:48:40] DONE status=0

@@ -1,0 +1,8 @@
+{
+  "time_utc": "2026-12-18T08:35:23.878940+00:00",
+  "alias": "lintra-win-admin",
+  "script": "$ProgressPreference = 'SilentlyContinue'\n# Boot time and pending-servicing flags: a servicing reboot in the middle of an\n# install leaves a truncated executable (seen in the dry run, 17/12).\n[ordered]@{\n    last_boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('o')\n    cbs_reboot_pending = Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'\n    wu_reboot_required = Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired'\n    pending_file_renames = [bool](Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager' -Name PendingFileRenameOperations -ErrorAction SilentlyContinue)\n    trustedinstaller = (Get-Service TrustedInstaller).Status.ToString()\n} | ConvertTo-Json\n",
+  "exit_code": 0,
+  "stdout": "{\n    \"last_boot\":  \"2026-12-18T09:30:58.5000000+01:00\",\n    \"cbs_reboot_pending\":  false,\n    \"wu_reboot_required\":  false,\n    \"pending_file_renames\":  false,\n    \"trustedinstaller\":  \"Running\"\n}\n",
+  "stderr": ""
+}

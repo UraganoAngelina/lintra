@@ -1,0 +1,46 @@
+# Remote CI on 741248dce424e6b09fe16f0d4ade3105a1594f00 (M-FLUSSI-07; d53dcfe + docs), 17/12/2026
+# gh run view <id> --json jobs; per-attempt job logs via gh api repos/UraganoAngelina/lintra/actions/jobs/<job>/logs
+
+## ci.yml 50092284603 (workflow_dispatch, attempt 1)
+headSha 741248dce424e6b09fe16f0d4ade3105a1594f00 conclusion success
+  Verify (x86_64-pc-windows-msvc): success
+  Verify (x86_64-unknown-linux-gnu): success
+  Compare Linux and Windows JSONL bytes: success
+  Reopen counterpart snapshot (x86_64-unknown-linux-gnu): success
+  Reopen counterpart snapshot (x86_64-pc-windows-msvc): success
+
+## desktop.yml 50092293365 attempt 1 (workflow_dispatch, installer=true)
+  Linux desktop build and X11 smoke (not CachyOS qualification): success (job 154441448572)
+  Windows desktop build (not Windows 11 qualification): success (job 154441449321)
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success (job 154441450577)
+
+## desktop.yml 50092293365 attempt 2 (workflow_dispatch, installer=true)
+  Windows desktop build (not Windows 11 qualification): success (job 154462408485)
+  Linux desktop build and X11 smoke (not CachyOS qualification): success (job 154462412156)
+  Windows NSIS installer / Windows NSIS installer (not Windows 11 qualification): success (job 154462412695)
+
+## Finding 3: Rust cache key carries ImageOS-ImageVersion (Windows jobs)
+### NSIS installer job, attempt 1
+2026-12-17T15:45:21.2785598Z Cache not found for input keys: Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-45c8273fcec08374b4ff0fbd96db1c85f2547d35e01eb9b0cab4fc19ef26a7b5, Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-
+2026-12-17T15:57:22.8840540Z Cache saved with key: Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-45c8273fcec08374b4ff0fbd96db1c85f2547d35e01eb9b0cab4fc19ef26a7b5
+### Windows desktop job, attempt 1 (no cache)
+2026-12-17T15:45:02.9558064Z Version: 20261213.340.1
+2026-12-17T15:45:27.8636127Z Cache not found for input keys: Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-45c8273fcec08374b4ff0fbd96db1c85f2547d35e01eb9b0cab4fc19ef26a7b5, Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-
+### Windows desktop job, attempt 2 (rerun, cache saved by the installer job restored)
+2026-12-17T16:15:34.5816749Z Cache restored from key: Windows-desktop-rust1991-msvc-crtstatic-repro-win25-vs2026-20261213.340.1-45c8273fcec08374b4ff0fbd96db1c85f2547d35e01eb9b0cab4fc19ef26a7b5
+2026-12-17T16:31:38.4820085Z reproducible=true target=x86_64-pc-windows-msvc binary_sha256=4ecb48696cdbb03c2291a8507f0ed33397fb0494ff6c89641278bbe889cd73c2
+=> same image 20261213.340.1, cold and cache-restored builds give the same binary_sha256 4ecb4869...
+
+## M-FLUSSI-07 tests in the remote jobs
+Windows desktop build (not Windows 11 qualification) test history::preflight::tests::only_a_plain_folder_name_is_shown ... ok
+Windows desktop build (not Windows 11 qualification) test results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) test history::preflight::tests::only_a_plain_folder_name_is_shown ... ok
+Linux desktop build and X11 smoke (not CachyOS qualification) test results::detail::tests::selection_is_pinned_across_eviction_and_dropped_by_a_new_query ... ok
+      3 Verify (x86_64-pc-windows-msvc) test a_builtin_flow_exists_for_the_import_in_every_build ... ok
+      3 Verify (x86_64-unknown-linux-gnu) test a_builtin_flow_exists_for_the_import_in_every_build ... ok
+      3 Verify (x86_64-pc-windows-msvc) test invalid_configurations_are_rejected_without_silent_defaults ... ok
+      3 Verify (x86_64-unknown-linux-gnu) test invalid_configurations_are_rejected_without_silent_defaults ... ok
+
+## failures and panics in the remote logs
+test result: FAILED lines: 0
+"panicked at" lines in ci.yml and desktop.yml logs: 0

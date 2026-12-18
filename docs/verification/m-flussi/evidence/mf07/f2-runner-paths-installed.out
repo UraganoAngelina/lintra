@@ -1,0 +1,21 @@
+# Finding 2 (M-FLUSSI-07) on the INSTALLED lintra-desktop.exe 83c4a80b1149581f0f0513766ee0e4a0a461f8422ae22d65d6013dcb57c7c669
+# (C:\Program Files\Lintra\ of the Win11 VM, from Lintra_0.2.1-rc.1_x64-setup.exe 80833c34..., desktop-installer.yml in desktop.yml 50092293365, source 741248d)
+# installer-receipt.json installed_exe sha256 for rc.1: 83c4a80b1149581f0f0513766ee0e4a0a461f8422ae22d65d6013dcb57c7c669
+
+## REQUISITI R2.5 filter: strings -a | grep -cE '/home/|/usr/|CachyOS'
+installed 741248d: 0
+
+## runner filter of M-FLUSSI-05: strings -a | grep -cE 'runneradmin|[A-Z]:\a\'
+installed 741248d: 0
+installed a0c7705 (before the fix, mf05 round 2): 684
+desktop.yml artifact 741248d 4ecb4869...: 0
+
+## positive control: remapped prefixes of RUSTFLAGS present (strings -a | grep -cF)
+/cargo\registry installed 741248d: 627  artifact: 627
+/lintra\src installed 741248d: 58  artifact: 58
+/rustup\ installed 741248d: 0  artifact: 0
+
+## first remapped locations
+JoinHandle polled after completion/cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.54.1\src\runtime\task\core.rs
+/cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.12.5\src\ipc\command.rs
+/cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.12.5\src\ipc\mod.rs
