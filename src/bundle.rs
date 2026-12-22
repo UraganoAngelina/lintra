@@ -139,7 +139,7 @@ impl EmbeddedBundle {
             files: std::sync::Arc::new(inventory),
         })
     }
-    /// Production snapshot: the operational CAD and SIOC profiles with the CAD
+    /// Production snapshot: the operational CAD, SIAR and SIOC profiles with the CAD
     /// reference data (M-FLUSSI-02). Files listed in `bundles/embedded/MANIFEST.json`.
     pub fn builtin() -> Result<Self, BundleError> {
         static FILES: &[EmbeddedFile] = &[
@@ -150,9 +150,33 @@ impl EmbeddedBundle {
                 ),
             },
             EmbeddedFile {
+                path: "schemas/CAD/2024-06.runtime-candidate.2/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/CAD/2024-06.runtime-candidate.2/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
                 path: "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json",
                 bytes: include_bytes!(
                     "../bundles/embedded/schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd10-categories-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd10-categories-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd10-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd10-membership.json"
                 ),
             },
             EmbeddedFile {

@@ -166,38 +166,45 @@ impl Checks<'_> {
                 Err((code, message)) => self.error(code, trace, Some(&binding.field), message),
             }
         }
-        if record.record_key.fields.is_empty() {
+        if !record.unique_keys.is_empty() && self.raw.schema_format_version != 3 {
             self.error(
-                Code::InvalidRecordKey,
+                Code::InvalidSchemaValue,
                 trace,
                 None,
-                "record_key must contain at least one field",
+                "unique_keys requires format 3",
             );
         }
-        let mut keys = HashSet::new();
-        for id in &record.record_key.fields {
-            if !keys.insert(id) {
+        for (label, key) in std::iter::once(("record_key", &record.record_key))
+            .chain(record.unique_keys.iter().map(|key| ("unique_keys", key)))
+        {
+            if key.fields.is_empty() {
                 self.error(
                     Code::InvalidRecordKey,
                     trace,
-                    Some(id),
-                    "duplicate record_key field",
+                    None,
+                    format!("{label} must contain at least one field"),
                 );
             }
-            self.reference(record, id);
-        }
-        if record
-            .record_key
-            .error_code
-            .parse::<ValidationCode>()
-            .is_err()
-        {
-            self.error(
-                Code::InvalidDiagnosticCode,
-                trace,
-                None,
-                "invalid record_key diagnostic symbol",
-            );
+            let mut fields = HashSet::new();
+            for id in &key.fields {
+                if !fields.insert(id) {
+                    self.error(
+                        Code::InvalidRecordKey,
+                        trace,
+                        Some(id),
+                        format!("duplicate {label} field"),
+                    );
+                }
+                self.reference(record, id);
+            }
+            if key.error_code.parse::<ValidationCode>().is_err() {
+                self.error(
+                    Code::InvalidDiagnosticCode,
+                    trace,
+                    None,
+                    format!("invalid {label} diagnostic symbol"),
+                );
+            }
         }
         let mut deferred_ids = HashSet::new();
         for rule in &record.documented_non_executable_rules {
@@ -1280,6 +1287,21 @@ fn identity_target(raw: &RawIdentitySpec) -> Result<IdentityTarget, (Code, Strin
         )),
     }
 }
+fn compile_key(raw: &RawRecordSchema, key: &RawRecordKey) -> Result<RecordKeyPlan, (Code, String)> {
+    Ok(RecordKeyPlan {
+        field_indexes: key
+            .fields
+            .iter()
+            .map(|id| index(raw, id))
+            .collect::<Result<_, _>>()?,
+        error_code: key.error_code.parse().map_err(|_| {
+            (
+                Code::InvalidDiagnosticCode,
+                "invalid key diagnostic symbol".to_owned(),
+            )
+        })?,
+    })
+}
 struct RecordLowering<'a> {
     trace_index: usize,
     joins: &'a [CompiledJoinSpec],
@@ -1299,11 +1321,11 @@ fn compile_record(
         .map(|field| compile_field(field, regexes, raw, dependencies))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|code| (code, "field construction failed after preflight".to_owned()))?;
-    let key = raw
-        .record_key
-        .fields
+    let key = compile_key(raw, &raw.record_key)?;
+    let unique_keys = raw
+        .unique_keys
         .iter()
-        .map(|id| index(raw, id))
+        .map(|key| compile_key(raw, key))
         .collect::<Result<Vec<_>, _>>()?;
     let derived_values = lowering.derived;
     for field in &fields {
@@ -1326,19 +1348,9 @@ fn compile_record(
         lowering.trace_index,
         lowering.joins,
         &derived_values,
-        &key,
+        &key.field_indexes,
         &lowering.additional_fields,
     )?;
-    let error_code = raw
-        .record_key
-        .error_code
-        .parse::<ValidationCode>()
-        .map_err(|_| {
-            (
-                Code::InvalidDiagnosticCode,
-                "invalid record_key diagnostic symbol".to_owned(),
-            )
-        })?;
     let deferred = raw
         .documented_non_executable_rules
         .iter()
@@ -1382,10 +1394,8 @@ fn compile_record(
                 .collect::<Result<Vec<_>, (Code, String)>>()?,
         },
         projection_plan,
-        record_key: RecordKeyPlan {
-            field_indexes: key,
-            error_code,
-        },
+        record_key: key,
+        unique_keys,
         repeated_groups: vec![],
         documented_non_executable_rules: deferred,
     })

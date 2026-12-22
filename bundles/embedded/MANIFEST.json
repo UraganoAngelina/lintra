@@ -1,10 +1,14 @@
 {
-  "bundle_version": "operational-embedded-2026-12-15.1",
+  "bundle_version": "operational-embedded-2026-12-22.1",
   "schema_format_version": 3,
   "files": {
+    "reference-data/data/icd10-categories-membership.json": "119013f1ee61aa50690b7500532cb55418b6a305210b0fe60fa5d561fe6fa20a",
+    "reference-data/data/icd10-membership.json": "f4e514f62e8de82e3c475ce0a9281a02c8dfb97c4e7ba2a9181c12ef5eaec90e",
     "reference-data/data/icd9-membership.json": "645ebe2d375842055ff579fcddac44343ca3843cf474697cb23448d87d14bff6",
     "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
     "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "7159edc14cbc1198362271a48206f301d22d530a8c8d16b41da598ca0e23ba51",
+    "schemas/CAD/2024-06.runtime-candidate.2/flow.json": "1dab6c287319de327f2547f4658f6c847271d4348dee22b0f16b377cf55c4faa",
+    "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "60c1cc9bd2a6e3e210764bec2fd0a4410ac27fc736e67046b0e6e5232ee55b2b",
     "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
   }
 }

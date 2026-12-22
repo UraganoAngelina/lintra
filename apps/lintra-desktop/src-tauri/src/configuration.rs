@@ -284,7 +284,7 @@ mod tests {
         (directory, Configuration::new(bundle).unwrap())
     }
 
-    /// The merged catalog (D-12): embedded CAD and SIOC, then the external
+    /// The merged catalog (D-12): embedded CAD (default first), SIAR and SIOC, then the external
     /// SYNTHETIC versions and the embedded SYNTHETIC/v1 of the test build,
     /// each row with its own source; no path crosses the IPC.
     #[test]
@@ -296,12 +296,17 @@ mod tests {
         assert_eq!(rows[0]["flow_id"], "CAD");
         assert_eq!(rows[0]["default"], true);
         assert_eq!(rows[0]["provenance"]["bundle_source"], "embedded");
-        assert_eq!(rows[1]["flow_id"], "SIOC");
-        assert_eq!(rows[2]["schema_version"], "v000");
+        assert_eq!(rows[0]["schema_version"], "2024-06.runtime-candidate.2");
+        assert_eq!(rows[1]["schema_version"], "2024-06.runtime-candidate.1");
+        assert_eq!(rows[1]["default"], false);
+        assert_eq!(rows[2]["flow_id"], "SIAR");
+        assert_eq!(rows[2]["default"], true);
+        assert_eq!(rows[3]["flow_id"], "SIOC");
+        assert_eq!(rows[4]["schema_version"], "v000");
         // Out-of-convention versions are never the default (D-13).
-        assert_eq!(rows[2]["default"], false);
+        assert_eq!(rows[4]["default"], false);
         assert_eq!(
-            rows[2]["provenance"],
+            rows[4]["provenance"],
             json!({"schemaVersion":1,"bundle_source":"external","bundle_version":null,"bundle_manifest_status":"absent"})
         );
         assert_eq!(page["payload"]["next_offset"], "64");
@@ -312,17 +317,17 @@ mod tests {
         );
         let page = call(&mut state, ConfigurationRequest::Catalog { offset: 64 });
         let rows = page["payload"]["entries"].as_array().unwrap();
-        assert_eq!(rows.len(), 9);
-        assert_eq!(rows[8]["schema_version"], "v1");
-        assert_eq!(rows[8]["provenance"]["bundle_source"], "embedded");
+        assert_eq!(rows.len(), 11);
+        assert_eq!(rows[10]["schema_version"], "v1");
+        assert_eq!(rows[10]["provenance"]["bundle_source"], "embedded");
         assert_eq!(page["payload"]["next_offset"], Value::Null);
         assert_eq!(
-            call(&mut state, ConfigurationRequest::Catalog { offset: 73 })["payload"]["entries"],
+            call(&mut state, ConfigurationRequest::Catalog { offset: 75 })["payload"]["entries"],
             json!([])
         );
         assert_eq!(
             state.dispatch(
-                ConfigurationRequest::Catalog { offset: 74 },
+                ConfigurationRequest::Catalog { offset: 76 },
                 "test_1",
                 &no_picker
             ),

@@ -469,6 +469,7 @@ impl StructuralWorkbook {
                     uniqueness_scope: RawRecordKeyUniquenessScope::Trace,
                     error_code: "E_DUPLICATE_RECORD_KEY".into(),
                 },
+                unique_keys: vec![],
                 joins: vec![],
                 identity: vec![],
                 named_conditions: BTreeMap::new(),

@@ -596,6 +596,27 @@ normativo di83campi, né una nuova revisione approvata del candidato ricevuto.
 La definizione di PK/ULSS/sessioni e il lowering del candidato sono verificati
 nelle task del profilo, separatamente dalla disponibilità di questo accesso.
 
+## Formato 3 — chiavi univoche aggiuntive, 22 dicembre 2026
+
+Un tracciato può dichiarare `unique_keys`, facoltativo, accanto a `record_key`.
+Ogni voce ha la stessa forma della chiave:
+
+```json
+"unique_keys": [{
+  "fields": ["2.39"], "uniqueness_scope": "trace",
+  "error_code": "E_SIAR_DUPLICATE_PROGRESSIVE"
+}]
+```
+
+- Vale dentro un solo file, in LocalOnly e in Full. L'errore è sulla riga
+  successiva alla prima e ne indica il numero.
+- Un record senza uno dei valori della chiave non viene confrontato. Se il valore
+  è necessario, il campo va dichiarato obbligatorio.
+- Un record con lunghezza errata o di un'altra azienda non viene confrontato.
+- Non cambia identità, join e storico, che usano ancora `record_key`.
+- La memoria cresce con il numero di record solo se la proprietà è dichiarata.
+- I formati 1 e 2 la rifiutano. Gli schemi che non la usano restano identici.
+
 ## Formato 3 — namespace binding, ratifica 5 novembre 2026
 
 Estensione CNF-CAD-NAMESPACE-BINDING-01 A estesa, consegna T-CAD-02. Grammatica:

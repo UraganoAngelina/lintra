@@ -589,6 +589,65 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     app.close();
 }
 
+/// SIAR from Analisi, the same cycle as CAD: complete and valid quarters are
+/// committed one after the other on the flow's own archive; a plan without
+/// one trace is never prepared and an invalid quarter writes nothing.
+#[test]
+fn analysis_full_of_siar_commits_each_valid_quarter() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIAR");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-siar", "{created}");
+    let params = |quarter: &'static str| {
+        [
+            ("sending_ulss", "text", "503"),
+            ("year", "integer", "2027"),
+            ("quarter", "integer", quarter),
+        ]
+    };
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIAR");
+    let rows = |case: &str| -> BTreeMap<String, Vec<Vec<u8>>> {
+        ["A", "B", "C"]
+            .map(|trace| {
+                let bytes = fs::read(fixtures.join(trace).join(format!("{case}.dat"))).unwrap();
+                (
+                    trace.to_owned(),
+                    vec![bytes.strip_suffix(b"\n").unwrap().to_vec()],
+                )
+            })
+            .into()
+    };
+    let mut without_c = rows("valid");
+    without_c.remove("C");
+    app.analysis_plan_with("siar-partial", None, &params("1"), &without_c, 3);
+    for quarter in ["1", "2"] {
+        let name = format!("siar-{quarter}");
+        let plan = app.analysis_plan_with(&name, None, &params(quarter), &rows("valid"), 3);
+        let (job, facts) = app.analysis_full(&plan);
+        assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+        assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
+        assert_eq!(committed(&files, "local", &facts), quarter);
+    }
+    let plan = app.analysis_plan_with("siar-bad", None, &params("3"), &rows("length"), 3);
+    let (job, facts) = app.analysis_full(&plan);
+    assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+    assert_eq!(facts["approval"], Value::Null, "{facts}");
+    let revisions = app.revisions("503");
+    assert_eq!(revisions.len(), 2, "{revisions:?}");
+    assert!(
+        revisions
+            .iter()
+            .all(|(_, s)| s.starts_with("analisi-siar-"))
+    );
+    app.close();
+}
+
 /// An app on the production catalog (`Configuration::resolve`): the
 /// account's default external folder (S-01) merged with the embedded one.
 pub(super) fn production_state(files: &Files, local: &str) -> AppState {
@@ -629,11 +688,11 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     );
     let account = files.dir.path().join("local/Lintra");
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../schemas/operational/CAD/2024-06.runtime-candidate.1");
+        .join("../../../schemas/operational/CAD/2024-06.runtime-candidate.2");
     let mut zztest: Value =
         serde_json::from_slice(&fs::read(source.join("flow.json")).unwrap()).unwrap();
     zztest["flow_id"] = json!("ZZTEST");
-    let folder = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    let folder = account.join("schemas/ZZTEST/2024-06.runtime-candidate.2");
     fs::create_dir_all(&folder).unwrap();
     fs::write(
         folder.join("flow.json"),
@@ -723,7 +782,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         .find(|f| f["id"] == "1.10")
         .unwrap();
     field["constraints"][0]["values"] = json!(["2"]);
-    let cad = account.join("schemas/CAD/2024-06.runtime-candidate.1");
+    let cad = account.join("schemas/CAD/2024-06.runtime-candidate.2");
     fs::create_dir_all(&cad).unwrap();
     fs::write(cad.join("flow.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     app.ok("catalog_refresh", json!({"schemaVersion":1}));
@@ -784,7 +843,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         "completed_valid"
     );
     // An invalid external schema is refused; the previous listing stays.
-    let broken = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    let broken = account.join("schemas/ZZTEST/2024-06.runtime-candidate.2");
     fs::create_dir_all(&broken).unwrap();
     fs::write(broken.join("flow.json"), b"{ broken").unwrap();
     assert_eq!(
@@ -1084,14 +1143,24 @@ fn gui_and_cli_exports_are_equivalent() {
         &'a [&'a str],
         [(&'a str, &'a str, &'a str); 3],
     );
-    let flows: [Flow; 2] = [
+    let flows: [Flow; 3] = [
         (
             "CAD",
-            "2024-06.runtime-candidate.1",
+            "2024-06.runtime-candidate.2",
             &["A", "B1", "B2", "C", "D"],
             [
                 ("sending_ulss", "text", "501"),
                 ("year", "integer", "2026"),
+                ("quarter", "integer", "1"),
+            ],
+        ),
+        (
+            "SIAR",
+            "2026-11-03.runtime-candidate.1",
+            &["A", "B", "C"],
+            [
+                ("sending_ulss", "text", "503"),
+                ("year", "integer", "2027"),
                 ("quarter", "integer", "1"),
             ],
         ),

@@ -2036,6 +2036,13 @@
         "record_key": {
           "$ref": "#/$defs/record_key"
         },
+        "unique_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record_key"
+          },
+          "minItems": 1
+        },
         "joins": {
           "type": "array",
           "items": {

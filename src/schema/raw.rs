@@ -801,6 +801,9 @@ pub struct RawRecordSchema {
     pub record_length: u32,
     pub fields: Vec<RawFieldSpec>,
     pub record_key: RawRecordKey,
+    /// Format 3: further keys, each unique among the records of one input.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unique_keys: Vec<RawRecordKey>,
     pub joins: Vec<RawJoinSpec>,
     pub identity: Vec<RawIdentitySpec>,
     #[serde(deserialize_with = "unique_map")]

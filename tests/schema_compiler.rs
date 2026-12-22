@@ -482,3 +482,56 @@ fn local_expression_model_errors_remain_typed_with_presence_execution_available(
     let result = error(value);
     assert!(has(&result, Code::SelfReferentialRule));
 }
+
+#[test]
+fn unique_keys_are_format_three_only_and_checked_like_the_record_key() {
+    let with = |format: u32, keys: Value| {
+        let mut value = sample();
+        value["schema_format_version"] = json!(format);
+        value["traces"][0]["unique_keys"] = keys;
+        value
+    };
+    let key = |fields: Value, code: &str| json!([{"fields":fields,"uniqueness_scope":"trace","error_code":code}]);
+    for format in [1, 2] {
+        let error = error(with(format, key(json!(["A"]), "E_REPEATED")));
+        assert!(has(&error, Code::InvalidSchemaValue));
+    }
+    for (keys, code) in [
+        (key(json!([]), "E_REPEATED"), Code::InvalidRecordKey),
+        (key(json!(["A", "A"]), "E_REPEATED"), Code::InvalidRecordKey),
+        (key(json!(["X"]), "E_REPEATED"), Code::MissingFieldReference),
+        (key(json!(["A"]), "repeated"), Code::InvalidDiagnosticCode),
+    ] {
+        assert!(has(&error(with(3, keys)), code));
+    }
+
+    // Rows 1 and 2 repeat A under different record keys. Rows 3 and 4 have no A.
+    let schema = SchemaCompiler
+        .compile(bound(with(3, key(json!(["A"]), "E_REPEATED"))))
+        .unwrap();
+    let trace = TraceId("T".into());
+    let scope = lintra::ScopeSummary::Trace {
+        trace_id: trace.clone(),
+    };
+    let mut summary = lintra::ValidationSummaryBuilder::new(schema.key().clone(), scope);
+    let mut sink = lintra::VecSink::default();
+    lintra::validate_reader(
+        &b"AAA12XYZ\nBBB12XYZ\nCCC00XYZ\nDDD00XYZ"[..],
+        &schema,
+        &trace,
+        lintra::NewlinePolicy::AutoLfOrCrlf,
+        &mut sink,
+        &mut summary,
+        &mut lintra::TraceControl {
+            is_cancelled: &|| false,
+            on_event: &mut |_| {},
+        },
+    )
+    .unwrap();
+    let found: Vec<_> = sink
+        .errors()
+        .iter()
+        .map(|e| (e.code.as_symbol().unwrap(), e.line_number))
+        .collect();
+    assert_eq!(found, [("E_REPEATED", 2)]);
+}

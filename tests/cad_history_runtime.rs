@@ -1013,3 +1013,40 @@ fn a_typed_record_key_finds_its_last_occurrence_only_in_its_line() {
         Err(HistoricalProjectionError::NotDeclared)
     ));
 }
+
+/// Author decision 2026-12-22. Candidate 1 stays byte-identical because approved
+/// archives are bound to its hash, so the new companies live in candidate 2.
+#[test]
+fn hospital_companies_are_the_only_change_in_candidate_2() {
+    const NEXT: &str = "2024-06.runtime-candidate.2";
+    let codes = |v: &Value| v.as_array().unwrap().clone();
+    let mut expected = declaration();
+    expected["schema_version"] = NEXT.into();
+    let field = expected["traces"][0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|f| f["id"] == "1.1")
+        .unwrap();
+    let mut all = codes(&expected["parameters"][0]["allowed_values"]);
+    all.extend(["901", "912", "952"].map(Value::from));
+    expected["parameters"][0]["allowed_values"] = all.clone().into();
+    expected["traces"][0]["fields"][field]["constraints"][0]["values"] = all.into();
+    let path = profile_root().with_file_name(NEXT).join("flow.json");
+    let actual: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(actual, expected);
+
+    let f = Fixture::new();
+    for unit in ["501", "901", "912", "952", "999"] {
+        let (_dir, repo) = archive();
+        let old = execute(&f, &repo, f.request("T1", unit, 1, &rows(unit, 1)));
+        assert_eq!(old.is_ok(), unit == "501", "candidate 1, {unit}");
+        let mut request = f.request("T1", unit, 1, &rows(unit, 1));
+        request.validation.validation.schema_key.version = SchemaVersion(NEXT.into());
+        let new = execute(&f, &repo, request);
+        assert_eq!(new.is_ok(), unit != "999", "candidate 2, {unit}");
+        if let Ok((_, sink)) = new {
+            assert_eq!(sink.errors(), [], "candidate 2, {unit}");
+        }
+    }
+}

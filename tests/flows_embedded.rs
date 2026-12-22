@@ -9,6 +9,9 @@ use lintra::*;
 use std::{fs, path::Path, sync::Arc};
 
 const CAD: &str = "2024-06.runtime-candidate.1";
+/// Default since 2026-12-22: candidate 1 plus the hospital companies.
+const CAD_DEFAULT: &str = "2024-06.runtime-candidate.2";
+const SIAR: &str = "2026-11-03.runtime-candidate.1";
 const SIOC: &str = "2026-04-20.cross-run-monthly.1";
 
 fn key(flow: &str, version: &str) -> SchemaKey {
@@ -78,23 +81,30 @@ fn lines(records: &[Vec<u8>]) -> Vec<u8> {
 }
 
 #[test]
-fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
+fn production_catalog_lists_cad_siar_and_sioc_with_declared_trace_order() {
     let catalog = AnalysisBundle::builtin().unwrap();
     assert_eq!(
         catalog.traces(&key("CAD", CAD)),
         ["A", "B1", "B2", "C", "D"]
     );
     assert_eq!(catalog.traces(&key("SIOC", SIOC)), ["1", "2", "3"]);
-    for flow in ["CAD", "SIOC"] {
-        let source = catalog.source(&key(flow, if flow == "CAD" { CAD } else { SIOC }));
+    assert_eq!(catalog.traces(&key("SIAR", SIAR)), ["A", "B", "C"]);
+    for (flow, version) in [
+        ("CAD", CAD),
+        ("CAD", CAD_DEFAULT),
+        ("SIAR", SIAR),
+        ("SIOC", SIOC),
+    ] {
+        let source = catalog.source(&key(flow, version));
         let audit = source.unwrap().audit();
         assert_eq!(audit.source(), "embedded");
         assert_eq!(
             audit.bundle_version(),
-            Some("operational-embedded-2026-12-15.1")
+            Some("operational-embedded-2026-12-22.1")
         );
     }
-    assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD));
+    assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD_DEFAULT));
+    assert_eq!(catalog.default_version("SIAR").as_deref(), Some(SIAR));
     assert_eq!(catalog.default_version("SIOC").as_deref(), Some(SIOC));
 }
 
@@ -103,7 +113,7 @@ fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
 #[test]
 fn production_catalog_has_no_synthetic_flow() {
     let catalog = AnalysisBundle::builtin().unwrap();
-    assert_eq!(catalog.flows(), ["CAD", "SIOC"]);
+    assert_eq!(catalog.flows(), ["CAD", "SIAR", "SIOC"]);
 }
 
 /// Each conforming synthetic record is valid in LocalOnly; history is not

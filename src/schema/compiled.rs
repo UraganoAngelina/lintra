@@ -63,6 +63,7 @@ pub struct CompiledRecordSchema {
     identity_plan: IdentityExtractionPlan,
     projection_plan: ContextProjectionPlan,
     record_key: RecordKeyPlan,
+    unique_keys: Vec<RecordKeyPlan>,
     repeated_groups: Vec<RepeatedGroupPlan>,
     documented_non_executable_rules: Vec<DocumentedNonExecutableRule>,
 }
@@ -78,6 +79,7 @@ struct RecordParts {
     identity_plan: IdentityExtractionPlan,
     projection_plan: ContextProjectionPlan,
     record_key: RecordKeyPlan,
+    unique_keys: Vec<RecordKeyPlan>,
     repeated_groups: Vec<RepeatedGroupPlan>,
     documented_non_executable_rules: Vec<DocumentedNonExecutableRule>,
 }
@@ -101,7 +103,7 @@ impl CompiledRecordSchema {
         id: TraceId, name: str, fields: [CompiledFieldSpec],
         local_rules: [CompiledRule], derived_values: [DerivedValuePlan],
         identity_plan: IdentityExtractionPlan, projection_plan: ContextProjectionPlan,
-        record_key: RecordKeyPlan, repeated_groups: [RepeatedGroupPlan],
+        record_key: RecordKeyPlan, unique_keys: [RecordKeyPlan], repeated_groups: [RepeatedGroupPlan],
         documented_non_executable_rules: [DocumentedNonExecutableRule],
     }
     pub fn record_length(&self) -> usize {
@@ -136,13 +138,17 @@ impl CompiledRecordSchema {
         if expected_start != parts.record_length {
             return Err(ModelInvariantError::RecordLengthMismatch);
         }
-        if parts.record_key.field_indexes.is_empty() {
+        if std::iter::once(&parts.record_key)
+            .chain(&parts.unique_keys)
+            .any(|key| key.field_indexes.is_empty())
+        {
             return Err(ModelInvariantError::EmptyRecordKey);
         }
         for index in parts
             .record_key
             .field_indexes
             .iter()
+            .chain(parts.unique_keys.iter().flat_map(|key| &key.field_indexes))
             .chain(parts.projection_plan.field_indexes.iter())
             .chain(parts.identity_plan.bindings.iter().map(|b| &b.field_index))
         {
@@ -209,6 +215,7 @@ impl CompiledRecordSchema {
             identity_plan: parts.identity_plan,
             projection_plan: parts.projection_plan,
             record_key: parts.record_key,
+            unique_keys: parts.unique_keys,
             repeated_groups: parts.repeated_groups,
             documented_non_executable_rules: parts.documented_non_executable_rules,
         })

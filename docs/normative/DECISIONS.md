@@ -299,3 +299,16 @@ Audit interno e test richiesti dalla ratifica A qualificati. CI42530063288 succe
 sullo SHA a644145b52200df33c104573559a6c044fd6d5d7, sette job richiesti positivi
 ricontrollati via API. [Chiusura ed evidenze](../verification/CNF-DIAGNOSTIC-ORDER-01.md).
 Ordine/runtime invariati; nessuna chiusura implicita CAD12/P18-04/M9.
+
+
+## Aziende ospedaliere in CAD e SIAR, 2026-12-22
+
+L'autore aggiunge alle ULSS 501-509 i codici 901 (Azienda Ospedaliera di Padova,
+AOPD), 912 (Azienda Ospedaliera di Verona, AOUIVR) e 952 (Istituto Oncologico
+Veneto, IOV). CAD: nuovo profilo `2024-06.runtime-candidate.2`, campo A 1.1 e
+parametro `sending_ulss`; il candidato 1 resta invariato perché lo storico
+approvato è legato al suo hash. SIAR: decisione D-17 in
+[siar/decisions.md](siar/decisions.md). Le fonti e i componenti CAD ricevuti non
+sono modificati. Entrambi i profili CAD sono nel bundle; il candidato 2 è predefinito, perché
+nessun invio è stato ancora approvato. Anche SIAR è nel bundle, con lo stesso
+ciclo storico e di approvazione di CAD (decisione SIAR D-15).
