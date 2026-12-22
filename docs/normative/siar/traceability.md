@@ -1,7 +1,7 @@
 # SIAR: matrice di tracciabilità
 
 Generata da `docs/verification/generate_siar_schema.py`. Fonte: `SIAR_Tracciato_Regionale_ICD10_202611.pdf`, pagina e posizione iniziale.
-Stati: CONFERMATA, DERIVATA, DA CHIARIRE, GAP DSL. I riferimenti D-nn e G-nn sono in [decisions.md](decisions.md).
+Stati: CONFERMATA, DERIVATA, LIMITE ACCETTATO, GAP DSL. I riferimenti D-nn e G-nn sono in [decisions.md](decisions.md).
 Posizioni come inizio/lunghezza; «→ schema» indica lo spostamento deciso in D-04.
 I test sono casi di `tests/fixtures/SIAR/cases.json` o funzioni di `tests/siar_schema.rs`.
 
@@ -23,8 +23,8 @@ Univoco nel tracciato: 1.68, `E_SIAR_DUPLICATE_EVENT`. Primitiva `unique_keys`. 
 | 1.8 | p. 1, pos. 33/3, N | Percentuale a carico del SSN | FAC → `optional` | CONFERMATA | `numeric_range` | CONFERMATA |  | a_percentuale_limiti_0, a_percentuale_limiti_100, a_percentuale_101, ogni_campo_numerico_o_data |
 | 1.9 | p. 1, pos. 36/1, N | Pianificazione condivisa delle cure in cartella/fascicolo | FAC → `optional` | CONFERMATA | `allowed_values` | CONFERMATA |  | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 1.10 | p. 1, pos. 37/8, D | Data valutazione iniziale | OBB → `required` | CONFERMATA | `date` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
-| 1.11 | p. 1, pos. 45/6, N | Patologia principale | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2027_con_icd9 |
-| 1.12 | p. 1, pos. 51/6, N | Patologia concomitante | FAC → `optional` + `forbidden_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-09 | a_pic_2027_con_icd9 |
+| 1.11 | p. 1, pos. 45/6, N | Patologia principale | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `regex` | CONFERMATA | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2027_con_icd9 |
+| 1.12 | p. 1, pos. 51/6, N | Patologia concomitante | FAC → `optional` + `forbidden_if` | CONFERMATA | `regex` | CONFERMATA | D-06, D-09 | a_pic_2027_con_icd9 |
 | 1.13 | p. 1, pos. 57/1, N | Presenza di un caregiver | FAC → `optional` | CONFERMATA | `allowed_values` | CONFERMATA |  | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 1.14 | p. 1, pos. 58/1, N | Utilizzo di dispositivi/protesi/ ortesi | FAC → `optional` | CONFERMATA | `allowed_values` | CONFERMATA |  | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 1.15 | p. 1, pos. 59/2, AN | Ambito di intervento previsto dal PRI - 1 | OBB → `required` | CONFERMATA | `regex` | DERIVATA | D-10 | ogni_campo_obbligatorio_vuoto |
@@ -82,14 +82,14 @@ Univoco nel tracciato: 1.68, `E_SIAR_DUPLICATE_EVENT`. Primitiva `unique_keys`. 
 | 1.67 | p. 8, pos. 180/30 → schema 181/30, AN | Professionista coinvolto - Altri professionisti sanitari | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | a_valido |
 | 1.68 | p. 8, pos. 210/12 → schema 211/12, N | Identificativo dell'evento | OBB → `required` | CONFERMATA | `numeric` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 1.69 | p. 8, pos. 222/2 → schema 223/2, AN | Contesto di provenienza | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso |
-| 1.70 | p. 8, pos. 224/8 → schema 225/8, D | Data richiesta accoglimento | NBB → `optional` | DA CHIARIRE | `date` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 1.71 | p. 8, pos. 232/2 → schema 233/2, N | Area funzionale (ADL) | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 1.72 | p. 8, pos. 234/2 → schema 235/2, N | Area mobilità | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 1.73 | p. 8, pos. 236/2 → schema 237/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 1.74 | p. 8, pos. 238/2 → schema 239/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `allowed_values` | CONFERMATA | D-11 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 1.75 | p. 8, pos. 240/3 → schema 241/3, AN | Azienda ULSS pagante | NBB → `optional` | DA CHIARIRE | `regex` | CONFERMATA | D-10, D-11 | a_valido |
-| 1.76 | p. 9, pos. 243/7 → schema 244/7, N | Patologia principale ICD-10 | OBB → `optional` + `required_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2026_senza_icd9, a_pic_2027_senza_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
-| 1.77 | p. 9, pos. 250/7 → schema 251/7, N | Patologia concomitante ICD-10 | FAC → `optional` | CONFERMATA | `regex` | DA CHIARIRE | D-09 | a_icd10_con_spazio_interno, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
+| 1.70 | p. 8, pos. 224/8 → schema 225/8, D | Data richiesta accoglimento | NBB → `optional` | LIMITE ACCETTATO | `date` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
+| 1.71 | p. 8, pos. 232/2 → schema 233/2, N | Area funzionale (ADL) | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
+| 1.72 | p. 8, pos. 234/2 → schema 235/2, N | Area mobilità | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
+| 1.73 | p. 8, pos. 236/2 → schema 237/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
+| 1.74 | p. 8, pos. 238/2 → schema 239/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `allowed_values` | CONFERMATA | D-11 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 1.75 | p. 8, pos. 240/3 → schema 241/3, AN | Azienda ULSS pagante | NBB → `optional` | LIMITE ACCETTATO | `regex` | CONFERMATA | D-10, D-11 | a_valido |
+| 1.76 | p. 9, pos. 243/7 → schema 244/7, N | Patologia principale ICD-10 | OBB → `optional` + `required_if` | CONFERMATA | `regex` | CONFERMATA | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2026_senza_icd9, a_pic_2027_senza_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
+| 1.77 | p. 9, pos. 250/7 → schema 251/7, N | Patologia concomitante ICD-10 | FAC → `optional` | CONFERMATA | `regex` | CONFERMATA | D-09 | a_icd10_con_spazio_interno, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
 
 | Regola | Fonte | Primitive | Stato | Rif. | Test |
 |---|---|---|---|---|---|
@@ -106,10 +106,10 @@ Univoco nel tracciato: 1.68, `E_SIAR_DUPLICATE_EVENT`. Primitiva `unique_keys`. 
 
 | Requisito non eseguito | Campi | Motivo | Stato |
 |---|---|---|---|
-| SIAR-A-REOPENING-LINK | 1.44 | PIC riaperta e PIC precedente chiusa con 96: nessun campo le collega. | DA CHIARIRE, D-14 |
-| SIAR-A-EVENT-PATIENT | 1.68, 1.35 | Evento già approvato che passa a un altro assistito: non distinguibile da una correzione dell'identificativo. | DA CHIARIRE, D-18 |
-| SIAR-A-CONDITIONAL-WITHOUT-CONDITION | 1.70, 1.71, 1.72, 1.73, 1.74, 1.75 | NBB senza un campo che renda valutabile la condizione. | DA CHIARIRE, D-11 |
-| SIAR-A-CODE-TABLES | 1.1, 1.2, 1.3, 1.4, 1.6, 1.11, 1.12, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.39, 1.75 | Solo controllo sintattico, per decisione dell'autore. | DA CHIARIRE, D-10 |
+| SIAR-A-REOPENING-LINK | 1.44 | PIC riaperta e PIC precedente chiusa con 96: nessun campo le collega. | LIMITE ACCETTATO, D-14 |
+| SIAR-A-EVENT-PATIENT | 1.68, 1.35 | Evento già approvato che passa a un altro assistito: non distinguibile da una correzione dell'identificativo. | LIMITE ACCETTATO, D-18 |
+| SIAR-A-CONDITIONAL-WITHOUT-CONDITION | 1.70, 1.75 | NBB senza un campo che renda valutabile la condizione. | LIMITE ACCETTATO, D-11 |
+| SIAR-A-CODE-TABLES | 1.1, 1.2, 1.3, 1.4, 1.6, 1.11, 1.12, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.39, 1.75 | Solo controllo sintattico, per decisione dell'autore. | LIMITE ACCETTATO, D-10 |
 
 ## Tracciato B: 46 campi, 189 byte
 
@@ -130,21 +130,21 @@ Univoco nel tracciato: 2.39, `E_SIAR_DUPLICATE_PROGRESSIVE`. Primitiva `unique_k
 | 2.9 | p. 10, pos. 44/1, N | Eventuali trattamenti socio-riabilitativi | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | b_supporto_senza_trattamenti, b_nessun_supporto_senza_trattamenti, ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 2.10 | p. 10, pos. 45/8, D | Data rivalutazione / valutazione finale | OBB → `required` | CONFERMATA | `date` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 2.11 | p. 10, pos. 53/1, N | Motivo della valutazione | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.12 | p. 10, pos. 54/1, N | Conferma valutazione precedente | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | b_conferma_senza_rivalutazione, b_conferma_con_rivalutazione, b_conferma_con_icd10, ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.13 | p. 10, pos. 55/6, N | Patologia principale | NBB → `optional` + `forbidden_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-07, D-09 | b_pic_2027_con_icd9 |
-| 2.14 | p. 10, pos. 61/6, N | Patologia concomitante | NBB → `optional` + `forbidden_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-07, D-09 | b_pic_2027_con_icd9 |
-| 2.15 | p. 11, pos. 67/1, N | Livello di Autonomia | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_non_conferma_senza_autonomia, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.16 | p. 11, pos. 68/1, N | Grado mobilità | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.17 | p. 11, pos. 69/1, N | Disturbi cognitivi | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.18 | p. 11, pos. 70/1, N | Disturbi comportamentali | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.19 | p. 11, pos. 71/1, N | Comunicazione | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.20 | p. 11, pos. 72/1, N | Area sensoriale | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.21 | p. 11, pos. 73/1, N | Bisogni internistico- assistenziali | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.22 | p. 12, pos. 74/1, N | Stabilità clinica | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.23 | p. 12, pos. 75/1, N | Presenza di un caregiver | FAC → `optional` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.24 | p. 12, pos. 76/1, N | Supporto sociale | OBB → `optional` + `required_if` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_nessun_supporto_senza_trattamenti, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.25 | p. 12, pos. 77/1, N | Utilizzo di dispositivi/protesi/ ortesi | FAC → `optional` + `forbidden_if` | DERIVATA | `allowed_values` | CONFERMATA | D-07 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.26 | p. 12, pos. 78/5, AN | Esito rilevazione della disabilità in uscita - 1 | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | b_valido |
+| 2.12 | p. 10, pos. 54/1, N | Conferma valutazione precedente | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | b_conferma_senza_rivalutazione, b_conferma_con_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.13 | p. 10, pos. 55/6, N | Patologia principale | NBB → `optional` + `forbidden_if` | CONFERMATA | `regex` | CONFERMATA | D-06, D-07, D-09 | b_pic_2027_con_icd9 |
+| 2.14 | p. 10, pos. 61/6, N | Patologia concomitante | NBB → `optional` + `forbidden_if` | CONFERMATA | `regex` | CONFERMATA | D-06, D-07, D-09 | b_pic_2027_con_icd9 |
+| 2.15 | p. 11, pos. 67/1, N | Livello di Autonomia | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_non_conferma_senza_autonomia, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.16 | p. 11, pos. 68/1, N | Grado mobilità | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.17 | p. 11, pos. 69/1, N | Disturbi cognitivi | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.18 | p. 11, pos. 70/1, N | Disturbi comportamentali | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.19 | p. 11, pos. 71/1, N | Comunicazione | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.20 | p. 11, pos. 72/1, N | Area sensoriale | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.21 | p. 11, pos. 73/1, N | Bisogni internistico- assistenziali | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.22 | p. 12, pos. 74/1, N | Stabilità clinica | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.23 | p. 12, pos. 75/1, N | Presenza di un caregiver | FAC → `optional` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.24 | p. 12, pos. 76/1, N | Supporto sociale | OBB → `optional` + `required_if` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | b_conferma_senza_rivalutazione, b_conferma_con_icd10, b_nessun_supporto_senza_trattamenti, b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.25 | p. 12, pos. 77/1, N | Utilizzo di dispositivi/protesi/ ortesi | FAC → `optional` + `forbidden_if` | CONFERMATA | `allowed_values` | CONFERMATA | D-07 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.26 | p. 12, pos. 78/5, AN | Esito rilevazione della disabilità in uscita - 1 | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | b_conferma_con_esiti_e_svama |
 | 2.27 | p. 12, pos. 83/5, AN | Esito rilevazione della disabilità in uscita - 2 | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | b_valido |
 | 2.28 | p. 12, pos. 88/5, AN | Esito rilevazione della disabilità in uscita - 3 | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | b_valido |
 | 2.29 | p. 12, pos. 93/5, AN | Esito rilevazione della disabilità in uscita - 4 | FAC → `optional` | CONFERMATA | `alphanumeric` | CONFERMATA |  | full_uscita_4_senza_scala, full_uscita_4_con_scala |
@@ -153,18 +153,18 @@ Univoco nel tracciato: 2.39, `E_SIAR_DUPLICATE_PROGRESSIVE`. Primitiva `unique_k
 | 2.32 | p. 12, pos. 108/8, D | Data di inizio sospensione | OBB → `required` | CONFERMATA | `date` | CONFERMATA |  | b_senza_sospensione, ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 2.33 | p. 12, pos. 116/8, D | Data di fine sospensione | OBB → `required` | CONFERMATA | `date` | CONFERMATA |  | b_senza_sospensione, ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 2.34 | p. 13, pos. 124/1, N | Motivazione della sospensione | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | b_senza_sospensione, ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.35 | p. 13, pos. 125/8, D | Data riunione finale di equipe | OBB → `optional` | DA CHIARIRE | `date` | CONFERMATA | D-08 | b_riunione_dato_mancante, b_riunione_vuota, ogni_campo_numerico_o_data |
+| 2.35 | p. 13, pos. 125/8, D | Data riunione finale di equipe | OBB → `optional` | CONFERMATA | `date` | CONFERMATA | D-08 | b_riunione_dato_mancante, b_riunione_vuota, ogni_campo_numerico_o_data |
 | 2.36 | p. 13, pos. 133/8, D | Data di conclusione | OBB → `required` | CONFERMATA | `date` | CONFERMATA |  | b_chiusura_96_al_31122026, ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 2.37 | p. 13, pos. 141/2, N | Modalità di conclusione | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA |  | b_chiusura_96_al_31122026, b_chiusura_96_altra_data, ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 2.38 | p. 13, pos. 143/12, N | Identificativo dell'evento | OBB → `required` | CONFERMATA | `numeric` | CONFERMATA |  | full_evento_assente, ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
 | 2.39 | p. 13, pos. 155/12, N | Chiave progressivo record | OBB → `required` | CONFERMATA | `numeric` | CONFERMATA |  | ogni_campo_obbligatorio_vuoto, ogni_campo_numerico_o_data |
-| 2.40 | p. 13, pos. 167/2, N | Area funzionale (ADL) | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 2.41 | p. 13, pos. 169/2, N | Area mobilità | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 2.42 | p. 14, pos. 171/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
-| 2.43 | p. 14, pos. 173/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `allowed_values` | CONFERMATA | D-11 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
+| 2.40 | p. 13, pos. 167/2, N | Area funzionale (ADL) | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | b_conferma_con_esiti_e_svama, ogni_campo_numerico_o_data |
+| 2.41 | p. 13, pos. 169/2, N | Area mobilità | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | b_conferma_con_esiti_e_svama, ogni_campo_numerico_o_data |
+| 2.42 | p. 14, pos. 171/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `numeric` | CONFERMATA | D-11 | b_conferma_con_esiti_e_svama, ogni_campo_numerico_o_data |
+| 2.43 | p. 14, pos. 173/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | CONFERMATA | `allowed_values` | CONFERMATA | D-11 | b_conferma_con_esiti_e_svama, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 2.44 | p. 14, pos. 175/1, N | Esiti funzionali al congedo "Ef" | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA | D-03 | ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.45 | p. 14, pos. 176/7, N | Patologia principale ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
-| 2.46 | p. 14, pos. 183/7, N | Patologia concomitante ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
+| 2.45 | p. 14, pos. 176/7, N | Patologia principale ICD-10 | NBB → `optional` + `forbidden_if` | CONFERMATA | `regex`, `reference_data` | CONFERMATA | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
+| 2.46 | p. 14, pos. 183/7, N | Patologia concomitante ICD-10 | NBB → `optional` + `forbidden_if` | CONFERMATA | `regex`, `reference_data` | CONFERMATA | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
 
 | Regola | Fonte | Primitive | Stato | Rif. | Test |
 |---|---|---|---|---|---|
@@ -178,10 +178,8 @@ Univoco nel tracciato: 2.39, `E_SIAR_DUPLICATE_PROGRESSIVE`. Primitiva `unique_k
 
 | Requisito non eseguito | Campi | Motivo | Stato |
 |---|---|---|---|
-| SIAR-B-RENUMBERED-RECORD | 2.39 | Stesso record rinviato con un altro progressivo: non distinguibile da un record nuovo. | DA CHIARIRE, D-18 |
-| SIAR-B-CONFIRMED-EXIT-RESULTS | 2.26, 2.27, 2.28, 2.29, 2.30, 2.31, 2.40, 2.41, 2.42, 2.43 | Non è chiaro se rientrano nei campi da non inviare con conferma = 1. | DA CHIARIRE, D-07 |
-| SIAR-B-CONDITIONAL-WITHOUT-CONDITION | 2.40, 2.41, 2.42, 2.43 | NBB in presenza di SVAMA: nessun campo la dichiara. | DA CHIARIRE, D-11 |
-| SIAR-B-CODE-TABLES | 2.1, 2.3, 2.13, 2.14 | Solo controllo sintattico, per decisione dell'autore. | DA CHIARIRE, D-10 |
+| SIAR-B-RENUMBERED-RECORD | 2.39 | Stesso record rinviato con un altro progressivo: non distinguibile da un record nuovo. | LIMITE ACCETTATO, D-18 |
+| SIAR-B-CODE-TABLES | 2.1, 2.3, 2.13, 2.14 | Solo controllo sintattico, per decisione dell'autore. | LIMITE ACCETTATO, D-10 |
 
 ## Tracciato C: 17 campi, 94 byte
 
@@ -209,4 +207,4 @@ Chiave: 3.1, 3.2, 3.3, 3.4. Primitiva `record_key`. Stato CONFERMATA. Test: `chi
 
 | Requisito non eseguito | Campi | Motivo | Stato |
 |---|---|---|---|
-| SIAR-C-CODE-TABLES | 3.2, 3.4 | Solo controllo sintattico, per decisione dell'autore. | DA CHIARIRE, D-10 |
+| SIAR-C-CODE-TABLES | 3.2, 3.4 | Solo controllo sintattico, per decisione dell'autore. | LIMITE ACCETTATO, D-10 |

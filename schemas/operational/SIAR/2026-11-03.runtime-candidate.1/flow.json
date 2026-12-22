@@ -4905,10 +4905,6 @@
      "id": "SIAR-A-CONDITIONAL-WITHOUT-CONDITION",
      "fields": [
       "1.70",
-      "1.71",
-      "1.72",
-      "1.73",
-      "1.74",
       "1.75"
      ],
      "policy": "not_enforced_in_this_version",
@@ -7841,36 +7837,6 @@
      "policy": "not_enforced_in_this_version",
      "reason": "Stesso record rinviato con un altro progressivo: non distinguibile da un record nuovo.",
      "decision_reference": "D-18"
-    },
-    {
-     "id": "SIAR-B-CONFIRMED-EXIT-RESULTS",
-     "fields": [
-      "2.26",
-      "2.27",
-      "2.28",
-      "2.29",
-      "2.30",
-      "2.31",
-      "2.40",
-      "2.41",
-      "2.42",
-      "2.43"
-     ],
-     "policy": "not_enforced_in_this_version",
-     "reason": "Non è chiaro se rientrano nei campi da non inviare con conferma = 1.",
-     "decision_reference": "D-07"
-    },
-    {
-     "id": "SIAR-B-CONDITIONAL-WITHOUT-CONDITION",
-     "fields": [
-      "2.40",
-      "2.41",
-      "2.42",
-      "2.43"
-     ],
-     "policy": "not_enforced_in_this_version",
-     "reason": "NBB in presenza di SVAMA: nessun campo la dichiara.",
-     "decision_reference": "D-11"
     },
     {
      "id": "SIAR-B-CODE-TABLES",

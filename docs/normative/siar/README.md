@@ -1,6 +1,7 @@
 # SIAR: formalizzazione del tracciato regionale
 
-Stato: candidato operativo, incluso nel bundle. Non è frozen.
+Stato: formalizzazione chiusa il 22 dicembre 2026, nessuna decisione aperta. Profilo
+operativo incluso nel bundle, provato solo con dati sintetici.
 
 Fonte: `SIAR_Tracciato_Regionale_ICD10_202611.pdf`, 16 pagine, ultimo
 aggiornamento 3 novembre 2026, SHA-256
@@ -53,7 +54,7 @@ in LocalOnly non viene eseguito.
 ## Completezza
 
 - Campi censiti: 140 su 140.
-- Regole eseguibili oltre ai controlli di campo: 6 in A, 7 in B.
+- Regole eseguibili oltre ai controlli di campo: 10 in A, 7 in B.
 - Primitive nuove: `unique_keys`, generica e facoltativa, approvata dall'autore (D-18).
 - LocalOnly controlla un solo tracciato. Full passa sempre dal servizio storico,
   con archivio, trimestre e approvazione, come in CAD (D-15).

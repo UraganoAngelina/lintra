@@ -8,7 +8,7 @@
     "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
     "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "7159edc14cbc1198362271a48206f301d22d530a8c8d16b41da598ca0e23ba51",
     "schemas/CAD/2024-06.runtime-candidate.2/flow.json": "adb91f3f36bcfdbdefe23a41c6eefdcf71dc3b00ea02211afa49d942dc864652",
-    "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "5be7941124a2f07de67ad2e5bde824986e03285b35e6847487b8eb1a5bc07244",
+    "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "db219e4939731369f2e2cf5567fd135ff291147ef650f56e6fa437e9a1157e1a",
     "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
   }
 }

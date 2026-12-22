@@ -10,8 +10,8 @@ A, pos. 157, p. 6: il campo è lungo 1 ma ammette il valore 10. L'autore ha
 deciso di portarlo a 2 caratteri e di spostare di 1 tutti i campi successivi.
 Vale l'allineamento dei numerici: da `00` a `09`, poi `10`. Il record A passa da
 256 a 257 byte, quindi un file prodotto con il layout del PDF viene rifiutato
-con `E_RECORD_LENGTH`. Quando la Regione corregge la fonte va verificato che
-abbia scelto la stessa soluzione.
+con `E_RECORD_LENGTH`. L'autore ha confermato che il tracciato è stato adattato a
+257 byte.
 
 Con il valore 10 rappresentabile lo schema controlla anche che la PIC sia aperta
 dal 01/01/2027 e che la modalità di conclusione 96 abbia data 31/12/2026.
@@ -37,7 +37,9 @@ trattamento o per il progressivo sono duplicati. L'unicità del progressivo è i
 Sospensione (pos. 108, 116, 124), conclusione (133, 141) ed esiti al congedo
 (175) sono OBB nella fonte. L'autore ha deciso di applicarli sempre, alla
 lettera. Di conseguenza un record B senza sospensione o senza conclusione è
-rifiutato con `E_REQUIRED_FIELD`, anche se la presa in carico è ancora in corso.
+rifiutato con `E_REQUIRED_FIELD`, anche se la presa in carico è ancora in corso:
+in quel caso le date normalmente mancano e l'autore ha confermato il rifiuto. Vale
+anche per un assistito dimesso che non ha mai avuto sospensioni.
 Per gli esiti la descrizione dice "da compilare solo al congedo" (p. 14).
 
 ### D-05, evento di B assente da A (22 dicembre 2026)
@@ -139,9 +141,7 @@ Limiti accettati:
   bloccarlo impedirebbe di correggere un identificativo provvisorio.
 - L'unicità vale nell'archivio di una azienda, non fra aziende.
 
-## Interpretazioni adottate, da confermare
-
-### D-06, passaggio da ICD-9 a ICD-10
+### D-06, passaggio da ICD-9 a ICD-10 (confermata il 22 dicembre 2026)
 
 "Dal 2027" è riferito alla data di apertura della PIC. La fonte chiude al
 31/12/2026 le PIC in corso e le riapre nel 2027, quindi una PIC aperta nel 2026
@@ -149,24 +149,36 @@ non prosegue nel 2027. In A, ICD-9 è obbligatorio fino al 2026 e vietato dal
 2027; ICD-10 principale è obbligatorio dal 2027. La presenza di ICD-10 in PIC
 precedenti non è segnalata, perché la fonte non la regola.
 
-### D-07, conferma della valutazione precedente
+### D-07, conferma della valutazione precedente (confermata il 22 dicembre 2026)
 
 Con conferma 1 "i campi successivi relativi all'evento Rivalutazione non devono
 essere inviati" (B, pos. 54). Lo schema include le pos. 55-77, 176 e 183, che
 descrivono la rivalutazione, anche se alcune sono OBB. Restano fuori gli esiti in
-uscita (78-103) e i punteggi SVAMA (167-173): il testo non dice se rientrano.
+uscita (78-103) e i punteggi SVAMA (167-173), che si possono inviare. L'autore ha
+confermato entrambe le parti.
+
+### D-11, punteggi SVAMA (22 dicembre 2026)
+
+A, pos. 232-238; B, pos. 167-173: "NBB in presenza di SVAMA". Se valorizzati, sono
+i punteggi presi da una scheda SVAMA. La valutazione riguarda le persone anziane e
+può non essere fatta, quindi i campi sono facoltativi.
+
+## Interpretazioni e limiti accettati
+
+L'autore ha chiuso i punti aperti il 22 dicembre 2026. Ogni modifica successiva a
+un invio approvato richiede una nuova versione dello schema.
 
 ### D-08, data della riunione finale
 
 Il dato mancante è scritto con dieci 9, ma il campo ha 8 caratteri (B, pos. 125).
-Lo schema accetta `99999999` e rifiuta gli spazi.
+Per decisione dell'autore si accetta `99999999` e si rifiutano gli spazi.
 
 ### D-09, forma dei codici ICD
 
 La fonte dice "ICD9-CM (5 digit)" su 6 caratteri e "ICD10-CM (7 digit)", mentre
-le note citano ICD-10-IM. Non dice se il punto va scritto. Lo schema accetta
-lettere maiuscole, cifre e punto, senza spazi interni. Per ICD-10 vale anche il
-lookup descritto sopra.
+le note citano ICD-10-IM. Per ICD-10 vale il lookup descritto sopra. Per ICD-9 la
+fonte non dice se il punto va scritto: lo schema accetta lettere maiuscole, cifre e
+punto, senza spazi interni.
 
 ### D-10, tabelle di codifica e coerenze ricavate
 
@@ -178,19 +190,18 @@ presente l'esito n, in ingresso e in uscita.
 
 ### D-11, NBB senza condizione verificabile
 
-Data richiesta accoglimento (A, 224), azienda pagante (A, 240) e punteggi SVAMA
-(A, 232-238; B, 167-173) sono condizionati, ma nessun campo dice se la
-condizione vale. Sono facoltativi.
+Data richiesta accoglimento (A, 224) e azienda pagante (A, 240) sono condizionate,
+ma nessun campo dice se la condizione vale. Restano facoltative.
 
 ### D-12, identificativo dell'assistito
 
-È obbligatorio anche con tipologia 9, "non disponibile" (A, pos. 120 e 140). La
-fonte non dice che cosa scrivere. Si verifica solo il formato esplicito, 11 cifre
+È sempre obbligatorio, anche con tipologia 9, "non disponibile" (A, pos. 120 e
+140), per decisione dell'autore. La fonte non dice che cosa scrivere. Si verifica solo il formato esplicito, 11 cifre
 con tipologia 4.
 
 ### D-13, durata media giornaliera
 
-Valori da `00,5` a `24,0` a passi di mezz'ora, con la virgola della fonte. Lo
+Per decisione dell'autore, da `00,5` a `24,0` a passi di mezz'ora, con la virgola. Lo
 zero iniziale segue l'allineamento dei numerici. È un elenco di 48 valori: il
 tipo decimale del motore richiede il punto e due decimali.
 
@@ -198,7 +209,7 @@ tipo decimale del motore richiede il punto e due decimali.
 
 La fonte lo richiede (B, pos. 141), ma nessun campo della nuova PIC indica la
 precedente. L'autore ha confermato che l'identificativo dell'evento cambia, quindi
-nemmeno quello le collega. La regola è documentata e non eseguita.
+nemmeno quello le collega. La regola non è eseguita: limite accettato.
 
 ### D-16, osservazioni sulla fonte
 
@@ -207,7 +218,7 @@ nemmeno quello le collega. La regola è documentata e non eseguita.
 - C conta le ore dei tecnici della riabilitazione psichiatrica, che non
   compaiono fra i professionisti di A.
 - Nessuna relazione d'ordine fra le date è scritta nella fonte, quindi non è
-  controllata.
+  controllata. L'autore accetta il limite.
 
 ## Gap della DSL
 

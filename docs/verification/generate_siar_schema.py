@@ -68,7 +68,7 @@ def cond(name):
     return {"condition": name}
 
 
-C, D, Q = "CONFERMATA", "DERIVATA", "DA CHIARIRE"
+C, D, L = "CONFERMATA", "DERIVATA", "LIMITE ACCETTATO"
 YES_NO, YES_NO_9 = digits(2, 1), digits(2, 1, 9)
 CODE3 = regex("[0-9A-Za-z]{3}")
 # Author decision D-17, 2026-12-22: the nine ULSS plus AOPD, AOUIVR and IOV.
@@ -86,7 +86,7 @@ DOMAIN = {
     ("A", 7): (regex("[0-9]{6}|999[A-Z]{3}"), C, "D-10"),
     ("A", 13): (CODE3, C, "D-10"), ("A", 16): (PROVIDERS, C, "D-17"),
     ("A", 33): (between(0, 100), C, ""), ("A", 36): (YES_NO, C, ""),
-    ("A", 45): (ICD, Q, "D-09"), ("A", 51): (ICD, Q, "D-09"),
+    ("A", 45): (ICD, C, "D-09"), ("A", 51): (ICD, C, "D-09"),
     ("A", 57): (YES_NO, C, ""), ("A", 58): (YES_NO, C, ""),
     **{("A", p): (ICF, D, "D-10") for p in range(59, 70, 2)},
     **{("A", p): (SCALE, C, "") for p in range(71, 107, 7)},
@@ -102,18 +102,18 @@ DOMAIN = {
     **{("A", p): (YES_NO_9, C, "") for p in range(168, 180)},
     ("A", 222): (digits(13, 2), C, ""), ("A", 238): (digits(3, 2), C, "D-11"),
     ("A", 240): (CODE3, C, "D-10, D-11"),
-    ("A", 243): (ICD, Q, "D-09"), ("A", 250): (ICD, Q, "D-09"),
+    ("A", 243): (ICD, C, "D-09"), ("A", 250): (ICD, C, "D-09"),
     ("B", 1): (CODE3, C, "D-10"), ("B", 4): (PROVIDERS, C, "D-17"),
     ("B", 37): (between(1, 999), C, ""), ("B", 40): (HALF_HOURS, D, "D-13"),
     ("B", 44): (YES_NO_9, C, ""), ("B", 53): (YES_NO, C, ""), ("B", 54): (YES_NO, C, ""),
-    ("B", 55): (ICD, Q, "D-09"), ("B", 61): (ICD, Q, "D-09"),
+    ("B", 55): (ICD, C, "D-09"), ("B", 61): (ICD, C, "D-09"),
     ("B", 67): (digits(3, 1, 9), C, ""), ("B", 68): (digits(5, 1, 9), C, ""),
     **{("B", p): (digits(3, 1, 9), C, "") for p in (69, 70, 71, 72, 76)},
     ("B", 73): (digits(9, 1), C, ""), ("B", 74): (digits(6, 1, 9), C, ""),
     ("B", 75): (YES_NO, C, ""), ("B", 77): (YES_NO, C, ""), ("B", 124): (digits(3, 1), C, ""),
     ("B", 141): (digits(11, 2, 96, 97, 98), C, ""), ("B", 173): (digits(3, 2), C, "D-11"),
     ("B", 175): (digits(4, 1), C, "D-03"),
-    ("B", 176): (ICD, Q, "D-09"), ("B", 183): (ICD, Q, "D-09"),
+    ("B", 176): (ICD, C, "D-09"), ("B", 183): (ICD, C, "D-09"),
     ("C", 5): (CODE3, C, "D-10"), ("C", 8): (PROVIDERS, C, "D-17"),
     **{("C", p): (HOURS, C, "") for p in range(17, 90, 6)},
 }
@@ -129,21 +129,19 @@ PHYSICAL = {
 
 # (trace, start): (required_if, forbidden_if, status, references); base optional.
 PRESENCE = {
-    ("A", 45): ([cond("pic_before_2027")], [cond("pic_from_2027")], D, "D-06"),
-    ("A", 51): ([], [cond("pic_from_2027")], D, "D-06"),
-    ("A", 243): ([cond("pic_from_2027")], [], D, "D-06"),
+    ("A", 45): ([cond("pic_before_2027")], [cond("pic_from_2027")], C, "D-06"),
+    ("A", 51): ([], [cond("pic_from_2027")], C, "D-06"),
+    ("A", 243): ([cond("pic_from_2027")], [], C, "D-06"),
     **{("A", p): ([{"is_present": {"ref": ref("A", p + 2)}}], [], D, "D-10") for p in (92, 99, 106)},
-    ("B", 55): ([], [cond("pic_from_2027"), cond("confirmed")], D, "D-06, D-07"),
-    ("B", 61): ([], [cond("pic_from_2027"), cond("confirmed")], D, "D-06, D-07"),
-    **{("B", p): ([cond("not_confirmed")], [cond("confirmed")], D, "D-07") for p in (67, 68, 69, 70, 71, 72, 73, 74, 76)},
-    **{("B", p): ([], [cond("confirmed")], D, "D-07") for p in (75, 77, 176, 183)},
+    ("B", 55): ([], [cond("pic_from_2027"), cond("confirmed")], C, "D-06, D-07"),
+    ("B", 61): ([], [cond("pic_from_2027"), cond("confirmed")], C, "D-06, D-07"),
+    **{("B", p): ([cond("not_confirmed")], [cond("confirmed")], C, "D-07") for p in (67, 68, 69, 70, 71, 72, 73, 74, 76)},
+    **{("B", p): ([], [cond("confirmed")], C, "D-07") for p in (75, 77, 176, 183)},
     # 99999999 is a declared "dato mancante": absent but accepted; blanks are not.
-    ("B", 125): ([], [], Q, "D-08"),
+    ("B", 125): ([], [], C, "D-08"),
+    **{(t, p): ([], [], C, "D-11") for t, starts in (("A", (232, 234, 236, 238)), ("B", (167, 169, 171, 173))) for p in starts},
 }
-UNRESOLVED_PRESENCE = {
-    **{("A", p): "D-11" for p in (224, 232, 234, 236, 238, 240)},
-    **{("B", p): "D-11" for p in (167, 169, 171, 173)},
-}
+UNRESOLVED_PRESENCE = {("A", p): "D-11" for p in (224, 240)}
 
 MARKED = {"A": [13, 16, 19, 25], "B": [1, 4, 7, 13, 21, 29, 45, 108, 133], "C": [1, 5, 8, 11]}
 # Author decision D-02, 2026-12-22: the event joins the marked key in A and B;
@@ -272,13 +270,11 @@ DEFERRED = {
     "A": [
         deferred("SIAR-A-REOPENING-LINK", "A", [157], "PIC riaperta e PIC precedente chiusa con 96: nessun campo le collega.", "D-14"),
         deferred("SIAR-A-EVENT-PATIENT", "A", [210, 120], "Evento già approvato che passa a un altro assistito: non distinguibile da una correzione dell'identificativo.", "D-18"),
-        deferred("SIAR-A-CONDITIONAL-WITHOUT-CONDITION", "A", [224, 232, 234, 236, 238, 240], "NBB senza un campo che renda valutabile la condizione.", "D-11"),
+        deferred("SIAR-A-CONDITIONAL-WITHOUT-CONDITION", "A", [224, 240], "NBB senza un campo che renda valutabile la condizione.", "D-11"),
         deferred("SIAR-A-CODE-TABLES", "A", [1, 4, 7, 13, 19, 45, 51, 59, 61, 63, 65, 67, 69, 150, 240], "Solo controllo sintattico, per decisione dell'autore.", "D-10"),
     ],
     "B": [
         deferred("SIAR-B-RENUMBERED-RECORD", "B", [155], "Stesso record rinviato con un altro progressivo: non distinguibile da un record nuovo.", "D-18"),
-        deferred("SIAR-B-CONFIRMED-EXIT-RESULTS", "B", [78, 83, 88, 93, 98, 103, 167, 169, 171, 173], "Non è chiaro se rientrano nei campi da non inviare con conferma = 1.", "D-07"),
-        deferred("SIAR-B-CONDITIONAL-WITHOUT-CONDITION", "B", [167, 169, 171, 173], "NBB in presenza di SVAMA: nessun campo la dichiara.", "D-11"),
         deferred("SIAR-B-CODE-TABLES", "B", [1, 7, 55, 61], "Solo controllo sintattico, per decisione dell'autore.", "D-10"),
     ],
     "C": [deferred("SIAR-C-CODE-TABLES", "C", [5, 11], "Solo controllo sintattico, per decisione dell'autore.", "D-10")],
@@ -416,7 +412,7 @@ def matrix(schema):
     cases = json.loads(CASES.read_text())["cases"]
     out = ["# SIAR: matrice di tracciabilità", "",
            f"Generata da `docs/verification/generate_siar_schema.py`. Fonte: `{PDF}`, pagina e posizione iniziale.",
-           "Stati: CONFERMATA, DERIVATA, DA CHIARIRE, GAP DSL. I riferimenti D-nn e G-nn sono in [decisions.md](decisions.md).",
+           "Stati: CONFERMATA, DERIVATA, LIMITE ACCETTATO, GAP DSL. I riferimenti D-nn e G-nn sono in [decisions.md](decisions.md).",
            "Posizioni come inizio/lunghezza; «→ schema» indica lo spostamento deciso in D-04.",
            "I test sono casi di `tests/fixtures/SIAR/cases.json` o funzioni di `tests/siar_schema.rs`.", ""]
     for t in schema["traces"]:
@@ -432,7 +428,7 @@ def matrix(schema):
             shown = {"required": "`required`", "optional": "`optional`"}[pr["base"]]
             shown += "".join(f" + `{k}`" for k in ("required_if", "forbidden_if") if pr[k])
             pres = PRESENCE.get(key)
-            pstat = pres[2] if pres else (Q if key in UNRESOLVED_PRESENCE else C)
+            pstat = pres[2] if pres else (L if key in UNRESOLVED_PRESENCE else C)
             kinds = ", ".join(f"`{c['kind']}`" for c in f["constraints"]) or f"`{p['type']}`"
             dstat, drefs = DOMAIN.get(key, (None, C, ""))[1:]
             if key == ("A", 141): dstat = D
@@ -454,7 +450,7 @@ def matrix(schema):
                 out.append(f"| {r['id']} | {m['source']} | {kinds} | {m['status']} | {m['decision']} | {', '.join(tests)} |")
         out += ["", "| Requisito non eseguito | Campi | Motivo | Stato |", "|---|---|---|---|"]
         for r in t["documented_non_executable_rules"]:
-            stat = "GAP DSL" if r["decision_reference"].startswith("G") else Q
+            stat = "GAP DSL" if r["decision_reference"].startswith("G") else L
             out.append(f"| {r['id']} | {', '.join(r['fields'])} | {r['reason']} | {stat}, {r['decision_reference']} |")
         out.append("")
     return "\n".join(out)
