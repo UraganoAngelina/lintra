@@ -65,7 +65,7 @@
    "dataset_id": "icd-10-im",
    "version": "2025-delta1.0.1",
    "path": "data/icd10-membership.json",
-   "sha256": "f4e514f62e8de82e3c475ce0a9281a02c8dfb97c4e7ba2a9181c12ef5eaec90e",
+   "sha256": "cde15169faf69d623677f053fd1eb9f74bb7bce8a4e1584d17d9bbef0db07c2d",
    "metadata_attributes": []
   },
   {
@@ -73,7 +73,7 @@
    "dataset_id": "icd-10-im-categories",
    "version": "2025-delta1.0.1",
    "path": "data/icd10-categories-membership.json",
-   "sha256": "119013f1ee61aa50690b7500532cb55418b6a305210b0fe60fa5d561fe6fa20a",
+   "sha256": "f492468d1b66a856558cf749d95a57d99f79c9618374c3e6eab3084a1735ae9f",
    "metadata_attributes": []
   }
  ],
@@ -4713,7 +4713,7 @@
       }
      ],
      "error_code": "E_REFERENCE_DATA",
-     "message_template": "Codice assente dalla tabella ICD-10-IM al massimo dettaglio.",
+     "message_template": "Codice assente dalla tabella ICD-10-IM: serve il massimo dettaglio, scritto con il punto.",
      "regulatory_metadata": {
       "status": "CONFERMATA",
       "source": "A pos. 243, Informazioni di dominio e Note di compilazione, p. 9",
@@ -4766,7 +4766,7 @@
       }
      ],
      "error_code": "E_REFERENCE_DATA",
-     "message_template": "Codice assente dalla tabella ICD-10-IM, anche come categoria.",
+     "message_template": "Codice assente dalla tabella ICD-10-IM, anche come categoria. Va scritto con il punto.",
      "regulatory_metadata": {
       "status": "DERIVATA",
       "source": "A pos. 243, Informazioni di dominio e Note di compilazione, p. 9",
@@ -4820,7 +4820,7 @@
       }
      ],
      "error_code": "E_REFERENCE_DATA",
-     "message_template": "Codice assente dalla tabella ICD-10-IM al massimo dettaglio.",
+     "message_template": "Codice assente dalla tabella ICD-10-IM: serve il massimo dettaglio, scritto con il punto.",
      "regulatory_metadata": {
       "status": "CONFERMATA",
       "source": "A pos. 250, Informazioni di dominio e Note di compilazione, p. 9",
@@ -4873,7 +4873,7 @@
       }
      ],
      "error_code": "E_REFERENCE_DATA",
-     "message_template": "Codice assente dalla tabella ICD-10-IM, anche come categoria.",
+     "message_template": "Codice assente dalla tabella ICD-10-IM, anche come categoria. Va scritto con il punto.",
      "regulatory_metadata": {
       "status": "DERIVATA",
       "source": "A pos. 250, Informazioni di dominio e Note di compilazione, p. 9",

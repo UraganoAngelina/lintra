@@ -43,8 +43,8 @@ def dotted(code):
 
 
 def write(name, dataset, plain):
-    # The source does not say whether the dot is written: both spellings are keys.
-    keys = sorted({c.encode().hex() for code in plain for c in (code, dotted(code))})
+    # D-09: codes are written with the dot.
+    keys = sorted(dotted(code).encode().hex() for code in plain)
     data = json.dumps({"dataset_format_version": 1, "dataset_id": dataset, "version": "2025-delta1.0.1", "keys_hex": keys}, indent=0) + "\n"
     for folder in OUT:
         folder.mkdir(parents=True, exist_ok=True)

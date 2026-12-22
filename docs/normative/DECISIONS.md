@@ -312,3 +312,9 @@ approvato è legato al suo hash. SIAR: decisione D-17 in
 sono modificati. Entrambi i profili CAD sono nel bundle; il candidato 2 è predefinito, perché
 nessun invio è stato ancora approvato. Anche SIAR è nel bundle, con lo stesso
 ciclo storico e di approvazione di CAD (decisione SIAR D-15).
+
+Sempre nel candidato 2, il progressivo record di C (4.11) e D (5.7) è univoco nel
+file, con `unique_keys`. Prima la ripetizione nello stesso evento, con un'altra data
+di accesso, bloccava l'invio con un errore tecnico senza riga. Più accessi dello
+stesso evento restano validi, ognuno con il proprio progressivo. In B1 e B2 basta
+la chiave, composta da evento e progressivo.

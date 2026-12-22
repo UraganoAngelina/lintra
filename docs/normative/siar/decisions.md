@@ -100,8 +100,9 @@ L'autore ha fornito tre tabelle, lette da `docs/verification/build_icd10_members
 
 - I simboli `†` e `*` (481 codici) indicano il ruolo del codice e non ne fanno
   parte: sono tolti.
-- Il PDF non dice se il punto va scritto, e con il punto il codice più lungo occupa
-  proprio 7 caratteri. Sono accettate entrambe le forme.
+- I codici si scrivono con il punto (`I69.351`), per decisione dell'autore: il PDF
+  non lo dice. Il codice più lungo occupa così proprio 7 caratteri. Senza il punto
+  il codice risulta assente dalla tabella.
 - La tabella contiene i codici al massimo dettaglio, quindi il lookup lo impone. Il
   PDF consente codici meno dettagliati nelle PIC riaperte con soggetto richiedente
   10: solo lì sono ammesse anche le categorie, ricavate troncando i codici della
@@ -216,8 +217,8 @@ Nessuna estensione è stata implementata.
 
 `record_key` è unica per tracciato. Con l'approvazione dell'autore il formato 3
 accetta ora `unique_keys`, facoltativo e descritto in
-[SCHEMA_AUTHORING.md](../../SCHEMA_AUTHORING.md). CAD e SIOC non lo usano e i loro
-hash non cambiano.
+[SCHEMA_AUTHORING.md](../../SCHEMA_AUTHORING.md). CAD lo usa solo nel
+candidato 2, per il progressivo di C e D; il candidato 1 e SIOC restano identici.
 
 ### G-02, chiave con un componente vuoto (non riguarda più SIAR)
 

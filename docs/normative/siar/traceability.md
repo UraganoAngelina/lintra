@@ -88,8 +88,8 @@ Univoco nel tracciato: 1.68, `E_SIAR_DUPLICATE_EVENT`. Primitiva `unique_keys`. 
 | 1.73 | p. 8, pos. 236/2 → schema 237/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
 | 1.74 | p. 8, pos. 238/2 → schema 239/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `allowed_values` | CONFERMATA | D-11 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 1.75 | p. 8, pos. 240/3 → schema 241/3, AN | Azienda ULSS pagante | NBB → `optional` | DA CHIARIRE | `regex` | CONFERMATA | D-10, D-11 | a_valido |
-| 1.76 | p. 9, pos. 243/7 → schema 244/7, N | Patologia principale ICD-10 | OBB → `optional` + `required_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2026_senza_icd9, a_pic_2027_senza_icd10, icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente |
-| 1.77 | p. 9, pos. 250/7 → schema 251/7, N | Patologia concomitante ICD-10 | FAC → `optional` | CONFERMATA | `regex` | DA CHIARIRE | D-09 | a_icd10_con_spazio_interno, icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente |
+| 1.76 | p. 9, pos. 243/7 → schema 244/7, N | Patologia principale ICD-10 | OBB → `optional` + `required_if` | DERIVATA | `regex` | DA CHIARIRE | D-06, D-09 | a_riapertura_prima_del_2027, a_pic_2026_icd9, a_pic_2026_senza_icd9, a_pic_2027_senza_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
+| 1.77 | p. 9, pos. 250/7 → schema 251/7, N | Patologia concomitante ICD-10 | FAC → `optional` | CONFERMATA | `regex` | DA CHIARIRE | D-09 | a_icd10_con_spazio_interno, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente, icd10_senza_punto |
 
 | Regola | Fonte | Primitive | Stato | Rif. | Test |
 |---|---|---|---|---|---|
@@ -99,9 +99,9 @@ Univoco nel tracciato: 1.68, `E_SIAR_DUPLICATE_EVENT`. Primitiva `unique_keys`. 
 | SIAR-A-ABROAD-UNIT | A pos. 1 e 4, Informazioni di dominio, p. 1 | `condition_true` | DERIVATA | D-10 | a_residente_estero, a_estero_solo_azienda |
 | SIAR-A-MINOR-GUARDIAN | A pos. 154, Note di compilazione, p. 5 | `field_present` | CONFERMATA |  | full_17_anni_senza_responsabilita, full_17_anni_con_responsabilita, full_18_anni, full_data_di_nascita_errata |
 | SIAR-A-REOPENING-DATE | A pos. 157, Note di compilazione, p. 6 | `condition_true` | DERIVATA | D-04 | a_richiedente_10_due_cifre, a_riapertura_prima_del_2027 |
-| SIAR-A-ICD10-MAIN | A pos. 243, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | CONFERMATA | D-09 | icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa |
+| SIAR-A-ICD10-MAIN | A pos. 243, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | CONFERMATA | D-09 | icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
 | SIAR-A-ICD10-MAIN-REOPENED | A pos. 243, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | DERIVATA | D-09 | icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente |
-| SIAR-A-ICD10-SECONDARY | A pos. 250, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | CONFERMATA | D-09 | icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa |
+| SIAR-A-ICD10-SECONDARY | A pos. 250, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | CONFERMATA | D-09 | icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
 | SIAR-A-ICD10-SECONDARY-REOPENED | A pos. 250, Informazioni di dominio e Note di compilazione, p. 9 | `constraint` | DERIVATA | D-09 | icd10_riapertura_categoria, icd10_riapertura_massimo_dettaglio, icd10_riapertura_inesistente |
 
 | Requisito non eseguito | Campi | Motivo | Stato |
@@ -163,8 +163,8 @@ Univoco nel tracciato: 2.39, `E_SIAR_DUPLICATE_PROGRESSIVE`. Primitiva `unique_k
 | 2.42 | p. 14, pos. 171/2, N | Area cognitiva | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `numeric` | CONFERMATA | D-11 | ogni_campo_numerico_o_data |
 | 2.43 | p. 14, pos. 173/2, N | SUPPORTO DELLA RETE SOCIALE | NBB (in presenza di SVAMA) → `optional` | DA CHIARIRE | `allowed_values` | CONFERMATA | D-11 | ogni_dominio_chiuso, ogni_campo_numerico_o_data |
 | 2.44 | p. 14, pos. 175/1, N | Esiti funzionali al congedo "Ef" | OBB → `required` | CONFERMATA | `allowed_values` | CONFERMATA | D-03 | ogni_campo_obbligatorio_vuoto, ogni_dominio_chiuso, ogni_campo_numerico_o_data |
-| 2.45 | p. 14, pos. 176/7, N | Patologia principale ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa |
-| 2.46 | p. 14, pos. 183/7, N | Patologia concomitante ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_e_senza_punto, icd10_inesistente, icd10_categoria_non_ammessa |
+| 2.45 | p. 14, pos. 176/7, N | Patologia principale ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
+| 2.46 | p. 14, pos. 183/7, N | Patologia concomitante ICD-10 | NBB → `optional` + `forbidden_if` | DERIVATA | `regex`, `reference_data` | DA CHIARIRE | D-07, D-09 | b_conferma_con_icd10, icd10_con_punto, icd10_inesistente, icd10_categoria_non_ammessa, icd10_senza_punto |
 
 | Regola | Fonte | Primitive | Stato | Rif. | Test |
 |---|---|---|---|---|---|

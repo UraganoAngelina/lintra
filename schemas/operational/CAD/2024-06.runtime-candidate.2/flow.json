@@ -4855,6 +4855,15 @@
         "uniqueness_scope": "trace",
         "error_code": "E_DUPLICATE_RECORD_KEY"
       },
+      "unique_keys": [
+        {
+          "fields": [
+            "4.11"
+          ],
+          "uniqueness_scope": "trace",
+          "error_code": "E_CAD_DUPLICATE_PROGRESSIVE"
+        }
+      ],
       "joins": [
         {
           "id": "C_TO_B2_INTERVALS",
@@ -5411,6 +5420,15 @@
         "uniqueness_scope": "trace",
         "error_code": "E_DUPLICATE_RECORD_KEY"
       },
+      "unique_keys": [
+        {
+          "fields": [
+            "5.7"
+          ],
+          "uniqueness_scope": "trace",
+          "error_code": "E_CAD_DUPLICATE_PROGRESSIVE"
+        }
+      ],
       "joins": [
         {
           "id": "D_TO_A_EVENT",

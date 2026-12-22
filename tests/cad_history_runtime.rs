@@ -1015,9 +1015,9 @@ fn a_typed_record_key_finds_its_last_occurrence_only_in_its_line() {
 }
 
 /// Author decision 2026-12-22. Candidate 1 stays byte-identical because approved
-/// archives are bound to its hash, so the new companies live in candidate 2.
+/// archives are bound to its hash, so both changes live in candidate 2.
 #[test]
-fn hospital_companies_are_the_only_change_in_candidate_2() {
+fn candidate_2_changes_only_companies_and_access_progressives() {
     const NEXT: &str = "2024-06.runtime-candidate.2";
     let codes = |v: &Value| v.as_array().unwrap().clone();
     let mut expected = declaration();
@@ -1032,6 +1032,12 @@ fn hospital_companies_are_the_only_change_in_candidate_2() {
     all.extend(["901", "912", "952"].map(Value::from));
     expected["parameters"][0]["allowed_values"] = all.clone().into();
     expected["traces"][0]["fields"][field]["constraints"][0]["values"] = all.into();
+    for (trace, progressive) in [("C", "4.11"), ("D", "5.7")] {
+        let traces = expected["traces"].as_array_mut().unwrap();
+        let trace = traces.iter_mut().find(|t| t["id"] == trace).unwrap();
+        trace["unique_keys"] = serde_json::json!([{"fields": [progressive],
+            "uniqueness_scope": "trace", "error_code": "E_CAD_DUPLICATE_PROGRESSIVE"}]);
+    }
     let path = profile_root().with_file_name(NEXT).join("flow.json");
     let actual: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(actual, expected);
@@ -1048,5 +1054,47 @@ fn hospital_companies_are_the_only_change_in_candidate_2() {
         if let Ok((_, sink)) = new {
             assert_eq!(sink.errors(), [], "candidate 2, {unit}");
         }
+    }
+
+    // Several accesses of one event are ordinary work: each has its own
+    // progressive. Only a repeated progressive is wrong, on its own line.
+    let second = |trace: &str, progressive: &str| {
+        let (mut record, field) = match trace {
+            "C" => (access("02032026"), "4.11"),
+            _ => (provision("02032026"), "5.7"),
+        };
+        set(trace, &mut record, field, progressive);
+        record
+    };
+    for (c, d, repeated) in [
+        ("000000000002", "000000000098", None),
+        ("000000000001", "000000000098", Some("C")),
+        ("000000000002", "000000000099", Some("D")),
+    ] {
+        let mut files = rows("501", 1);
+        files.get_mut("C").unwrap().push(second("C", c));
+        files.get_mut("D").unwrap().push(second("D", d));
+        let (_dir, repo) = archive();
+        let mut request = f.request("T1", "501", 1, &files);
+        request.validation.validation.schema_key.version = SchemaVersion(NEXT.into());
+        let (outcome, sink) = execute(&f, &repo, request).unwrap();
+        let found: Vec<_> = sink
+            .errors()
+            .iter()
+            .map(|e| {
+                (
+                    e.code.as_symbol().unwrap(),
+                    e.trace_id.0.as_str(),
+                    e.line_number,
+                )
+            })
+            .collect();
+        let expected: Vec<_> = repeated
+            .map(|trace| ("E_CAD_DUPLICATE_PROGRESSIVE", trace, 2))
+            .into_iter()
+            .collect();
+        assert_eq!(found, expected);
+        let approvable = matches!(outcome, HistoricalValidationOutcome::Preview(_));
+        assert_eq!(approvable, repeated.is_none());
     }
 }

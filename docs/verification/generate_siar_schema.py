@@ -185,9 +185,9 @@ def icd10_a(start, name):
     other = {"and": [*present("A", 157, start), {"not_in": {"ref": ref("A", 157), "values": ["10"]}}]}
     check = lambda *datasets: [{"kind": "constraint", "field": ref("A", start), "constraint": lookup(*datasets)}]
     return [rule(f"SIAR-A-ICD10-{name}", other, check("ICD10"), "E_REFERENCE_DATA",
-                 "Codice assente dalla tabella ICD-10-IM al massimo dettaglio.", C, source, "D-09"),
+                 "Codice assente dalla tabella ICD-10-IM: serve il massimo dettaglio, scritto con il punto.", C, source, "D-09"),
             rule(f"SIAR-A-ICD10-{name}-REOPENED", reopened, check("ICD10", "ICD10_CATEGORIES"), "E_REFERENCE_DATA",
-                 "Codice assente dalla tabella ICD-10-IM, anche come categoria.", D, source, "D-09")]
+                 "Codice assente dalla tabella ICD-10-IM, anche come categoria. Va scritto con il punto.", D, source, "D-09")]
 
 
 def in_a(start):
