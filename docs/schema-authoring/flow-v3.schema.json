@@ -51,6 +51,7 @@
           "derived.substring.v1",
           "derived.age_in_completed_years.v1",
           "derived.calendar_year_delta.v1",
+          "derived.calendar_quarter.v1",
           "parameters.compare.v1",
           "reference_metadata.v1",
           "persistence.audit.v1",
@@ -1391,6 +1392,26 @@
             "kind",
             "birth_date_ref",
             "reference_date_ref",
+            "date_format"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "calendar_quarter"
+            },
+            "source_ref": {
+              "$ref": "#/$defs/ref"
+            },
+            "date_format": {
+              "const": "DDMMYYYY"
+            }
+          },
+          "required": [
+            "kind",
+            "source_ref",
             "date_format"
           ],
           "additionalProperties": false
@@ -2772,6 +2793,10 @@
               "type": "string",
               "minLength": 1
             },
+            "quarter_parameter": {
+              "type": "string",
+              "minLength": 1
+            },
             "traces": {
               "type": "array",
               "minItems": 1,
@@ -2814,8 +2839,19 @@
           "required": [
             "content_identity",
             "year_parameter",
-            "month_parameter",
             "traces"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "month_parameter"
+              ]
+            },
+            {
+              "required": [
+                "quarter_parameter"
+              ]
+            }
           ],
           "additionalProperties": false
         }

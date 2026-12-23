@@ -717,7 +717,7 @@ function CrossRunTable({ crossRun, outcome }: { crossRun: HistoryCrossRun; outco
   const problem = (count: string) => count === "0" ? count : <Badge tone="error">{count}</Badge>;
   return <>
     <table className="history-table">
-      <caption>Confronto con lo storico approvato, {crossRun.reporting_year} · mese {crossRun.reporting_month}</caption>
+      <caption>Confronto con lo storico approvato, {crossRun.reporting_year} · {crossRun.reporting_month !== null ? `mese ${crossRun.reporting_month}` : `trimestre ${crossRun.reporting_quarter}`}</caption>
       <thead><tr>
         <th scope="col">Tracciato</th><th scope="col">Nuovi</th><th scope="col">Ricoperti identici</th>
         <th scope="col">Contenuto diverso</th><th scope="col">Chiavi riusate</th><th scope="col">Mancanti</th><th scope="col">Confronto</th>

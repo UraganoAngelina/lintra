@@ -1170,7 +1170,7 @@ export type NamespaceParameters =
   | { schemaVersion: 1; schema_ref: string; kind: HistoryKind; parameters: NamespaceParameter[]; rejection: null }
   | { schemaVersion: 1; schema_ref: string; kind: null; parameters: null; rejection: "not_historical" };
 export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
-/** The bound period: a CAD quarter (`month` null) or a SIOC reporting month (`quarter` null). */
+/** The bound period: a CAD, SIAR or HOSPICE quarter (`month` null) or a SIOC reporting month (`quarter` null). */
 export type NamespacePreflight =
   | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
       quarter: number | null; month: number | null }; rejection: null }
@@ -1345,8 +1345,8 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
   const kind = oneOf(found.kind, HISTORY_KINDS);
   const quarter = nullable(found.quarter, item => small(item, 255));
   const month = nullable(found.month, item => small(item, 255));
-  // A snapshot binds a quarter, a cross-run profile a month: exactly one.
-  if ((kind === "snapshot") !== (quarter !== null) || (kind === "cross_run") !== (month !== null)) invalid();
+  // A snapshot binds a quarter, a cross-run profile a month or a quarter: exactly one.
+  if ((quarter !== null) === (month !== null) || (kind === "snapshot" && quarter === null)) invalid();
   return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind,
     base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter, month } };
 }
@@ -1492,7 +1492,9 @@ export type HistoryTraceFacts = { schemaVersion: 1; trace_id: string; presence: 
 export type HistoryCrossRunTrace = { schemaVersion: 1; trace_id: string; baseline_revision: string | null;
   carry_forward_identical: string; new_records: string; historical_key_content_mismatch: string; reused_records: string;
   missing_previous_records: string; indeterminate: boolean; unknown_reason: string | null };
-export type HistoryCrossRun = { schemaVersion: 1; base_generation: string | null; reporting_year: string; reporting_month: string;
+export type HistoryCrossRun = { schemaVersion: 1; base_generation: string | null; reporting_year: string;
+  /** Exactly one of month and quarter. */
+  reporting_month: string | null; reporting_quarter: string | null;
   initial_baseline: boolean; unreported_errors: string; traces: HistoryCrossRunTrace[] };
 export type HistoryOutcome = {
   schemaVersion: 1; approvable: boolean; status: "completed_valid" | "completed_invalid" | "cancelled"; completeness: "complete" | "partial";
@@ -1509,9 +1511,9 @@ function signedText(value: unknown): string {
   return value;
 }
 function readCrossRun(value: unknown): HistoryCrossRun {
-  const c = versioned(value, ["schemaVersion", "base_generation", "reporting_year", "reporting_month", "initial_baseline",
+  const c = versioned(value, ["schemaVersion", "base_generation", "reporting_year", "reporting_month", "reporting_quarter", "initial_baseline",
     "unreported_errors", "traces"]);
-  if (typeof c.initial_baseline !== "boolean" || !Array.isArray(c.traces)) invalid();
+  if (typeof c.initial_baseline !== "boolean" || !Array.isArray(c.traces) || (c.reporting_month === null) === (c.reporting_quarter === null)) invalid();
   const traces = c.traces.map(item => {
     const t = versioned(item, ["schemaVersion", "trace_id", "baseline_revision", "carry_forward_identical", "new_records",
       "historical_key_content_mismatch", "reused_records", "missing_previous_records", "indeterminate", "unknown_reason"]);
@@ -1524,7 +1526,7 @@ function readCrossRun(value: unknown): HistoryCrossRun {
   });
   if (new Set(traces.map(t => t.trace_id)).size !== traces.length) invalid();
   return { schemaVersion: 1, base_generation: nullable(c.base_generation, unsigned), reporting_year: signedText(c.reporting_year),
-    reporting_month: signedText(c.reporting_month), initial_baseline: c.initial_baseline, unreported_errors: unsigned(c.unreported_errors), traces };
+    reporting_month: nullable(c.reporting_month, signedText), reporting_quarter: nullable(c.reporting_quarter, signedText), initial_baseline: c.initial_baseline, unreported_errors: unsigned(c.unreported_errors), traces };
 }
 const DECISIONS = ["abandoned", "cancelled", "approved", "not_approved", "outcome_unknown"] as const;
 export type HistoryDecision = typeof DECISIONS[number];

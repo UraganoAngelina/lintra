@@ -26,7 +26,7 @@
     "not_applicable": "non_applicabili", "unknown": "sconosciute", "skipped": "saltate", "causes": "cause",
     "join_id": "id_collegamento", "diagnostic_code": "codice_avviso", "message_template": "messaggio",
     "reason": "motivo", "format_version": "versione_formato", "namespace_generation": "revisione_archivio",
-    "reporting_year": "anno", "reporting_month": "mese", "initial_baseline": "primo_invio",
+    "reporting_year": "anno", "reporting_month": "mese", "reporting_quarter": "trimestre", "initial_baseline": "primo_invio",
     "unreported_errors": "errori_non_riportati", "baseline_revision": "revisione_di_confronto",
     "missing_previous_record_code": "codice_record_precedente_mancante",
     "carry_forward_identical": "record_riportati_identici", "new_records": "record_nuovi",

@@ -363,6 +363,10 @@ pub enum DerivedValuePlan {
         reference: ResolvedFieldRef,
         format: DateFormat,
     },
+    CalendarQuarter {
+        source: ResolvedFieldRef,
+        format: DateFormat,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -859,6 +863,7 @@ pub enum Capability {
     DerivedSubstringV1,
     DerivedAgeInCompletedYearsV1,
     DerivedCalendarYearDeltaV1,
+    DerivedCalendarQuarterV1,
     ParametersCompareV1,
     ReferenceMetadataV1,
     PersistenceAuditV1,
@@ -887,7 +892,9 @@ pub struct NamespaceBindingPlan {
 #[derive(Debug, Clone)]
 pub struct CrossRunValidationPlan {
     pub year_parameter: usize,
-    pub month_parameter: usize,
+    pub period_parameter: usize,
+    /// The period is a quarter, 1 to 4, and not a month.
+    pub quarterly: bool,
     pub traces: Vec<CrossRunTracePlan>,
 }
 #[derive(Debug, Clone)]

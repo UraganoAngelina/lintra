@@ -258,6 +258,7 @@ fn derived_source<'a>(
             let part = format!("caratteri {}-{}", start + 1, start + range.len());
             (source, part)
         }
+        DerivedValuePlan::CalendarQuarter { source, .. } => (source, "trimestre".into()),
         DerivedValuePlan::AgeInCompletedYears {
             birth, reference, ..
         } => (

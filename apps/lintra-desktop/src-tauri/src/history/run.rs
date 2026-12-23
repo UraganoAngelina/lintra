@@ -503,7 +503,7 @@ fn outcome_dto(
         "traces":traces,"candidate":candidate})
 }
 
-/// The core's cross-run counts of a SIOC run (U-NORM-04), as the summary
+/// The core's cross-run counts of a SIOC or HOSPICE run (U-NORM-04), as the summary
 /// reports them: counts only, never a key or a record. Counters as decimal
 /// strings, as every u64 of the contract.
 fn cross_run_dto(c: &CrossRunValidationSummary) -> Value {
@@ -524,7 +524,8 @@ fn cross_run_dto(c: &CrossRunValidationSummary) -> Value {
     json!({"schemaVersion":1,
         "base_generation":c.namespace_generation.map(|r| r.value().to_string()),
         "reporting_year":c.reporting_year.to_string(),
-        "reporting_month":c.reporting_month.to_string(),
+        "reporting_month":c.reporting_month.map(|m| m.to_string()),
+        "reporting_quarter":c.reporting_quarter.map(|q| q.to_string()),
         "initial_baseline":c.initial_baseline,
         "unreported_errors":c.unreported_errors.to_string(),"traces":traces})
 }

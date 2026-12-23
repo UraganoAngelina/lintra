@@ -628,13 +628,13 @@ fn cross_run_preflight_binds_period_and_generation_like_the_run() {
     let empty = preflight(1, "initial-baseline").unwrap();
     assert_eq!(
         (empty.base_generation, empty.year, empty.month),
-        (None, 2026, 1)
+        (None, 2026, Some(1))
     );
     f.initialize(&repo);
     let bound = preflight(2, "feb").unwrap();
     assert_eq!(
         (bound.base_generation, bound.year, bound.month),
-        (Some(SnapshotRevision::new(1)), 2026, 2)
+        (Some(SnapshotRevision::new(1)), 2026, Some(2))
     );
     let (outcome, _) = f.run(&repo, f.request("feb", 2, &OPERATIONAL)).unwrap();
     commit(outcome);

@@ -158,3 +158,53 @@ fn an_integer_derived_value_is_accepted_and_wrong_declarations_are_refused() {
     condition["traces"][0]["rules"][0]["when"] = json!({"derived_compare":{"derived_value":"PART","operator":"<=","value":{"parameter":"month"}}});
     assert!(serde_json::from_value::<RawFlowSchema>(condition).is_err());
 }
+
+/// `calendar_quarter` of a date, compared with the parameter of the run.
+#[test]
+fn a_quarter_comes_from_a_valid_date_and_needs_its_capability() {
+    let quarter = |edit: &dyn Fn(&mut Value)| {
+        let mut value = schema();
+        value["required_capabilities"][2] = json!("derived.calendar_quarter.v1");
+        value["traces"][0]["record_length"] = json!(14);
+        let source = &mut value["traces"][0];
+        let mut field = source["fields"][0].clone();
+        field["id"] = json!("DAY");
+        field["physical"] = json!({"type":"date","start":7,"length":8,"format":"DDMMYYYY","alignment":{"kind":"exact"}});
+        source["fields"].as_array_mut().unwrap().push(field);
+        source["derived_values"] = json!({"PART":{"kind":"calendar_quarter","source_ref":{"field":"DAY"},"date_format":"DDMMYYYY"}});
+        source["rules"][0]["assertions"][0]["operator"] = json!("==");
+        edit(&mut value);
+        value
+    };
+    let ends = [
+        "0101", "3103", "0104", "3006", "0107", "3009", "0110", "3112",
+    ];
+    let mut rows: Vec<_> = (1..)
+        .zip(ends)
+        .map(|(n, day)| format!("{n:02}AA02{day}2027"))
+        .collect();
+    rows.push("09AA0231022027".into());
+    let rows = rows.join("\n");
+    for sent in 1..=4 {
+        let (errors, unknown) =
+            run_schema(quarter(&|_| {}), rows.as_bytes(), &month(&sent.to_string()));
+        let outside: Vec<_> = std::iter::once("E_INVALID_DATE 9 DAY".to_owned())
+            .chain(
+                (1..=8)
+                    .filter(|line| (line + 1) / 2 != sent)
+                    .map(|line| format!("E_LATE {line} DAY")),
+            )
+            .collect();
+        assert_eq!((errors, unknown), (outside, 1), "{sent}");
+    }
+    let refused: [&dyn Fn(&mut Value); 3] = [
+        &|v| {
+            v["required_capabilities"].as_array_mut().unwrap().remove(2);
+        },
+        &|v| v["schema_format_version"] = json!(2),
+        &|v| v["traces"][0]["derived_values"]["PART"]["source_ref"] = json!({"field":"DATA"}),
+    ];
+    for edit in refused {
+        assert!(compile(quarter(edit)).is_err());
+    }
+}

@@ -229,7 +229,8 @@ fn derived_refs<'a>(
         .get(index)
         .ok_or(RuleDiagnosticError::InvalidPlan)?
     {
-        DerivedValuePlan::Substring { source, .. } => refs.push(source),
+        DerivedValuePlan::Substring { source, .. }
+        | DerivedValuePlan::CalendarQuarter { source, .. } => refs.push(source),
         DerivedValuePlan::AgeInCompletedYears {
             birth, reference, ..
         }
@@ -415,6 +416,9 @@ fn derived_text(
             DerivedValuePlan::CalendarYearDelta {
                 birth, reference, ..
             } => format!("differenza anni({}, {})", label(birth), label(reference)),
+            DerivedValuePlan::CalendarQuarter { source, .. } => {
+                format!("trimestre({})", label(source))
+            }
             DerivedValuePlan::AgeInCompletedYears {
                 birth,
                 reference,

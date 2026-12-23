@@ -348,7 +348,7 @@ pub(crate) fn resolve(
         .map(|resolved| (Kind::CrossRun, resolved)))
 }
 
-/// The period the core bound: a CAD quarter or a SIOC reporting month.
+/// The period the core bound: a CAD, SIAR or HOSPICE quarter or a SIOC month.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Period {
     Quarter { year: u16, quarter: u8 },
@@ -595,14 +595,14 @@ impl Preflight {
                 }),
             Kind::CrossRun => service
                 .preflight_cross_run(key, &parameters, submission_id)
-                .map(|p| {
-                    (
-                        p.base_generation,
-                        Period::Month {
-                            year: p.year,
-                            month: p.month,
-                        },
-                    )
+                .and_then(|p| {
+                    let year = p.year;
+                    let period = match (p.month, p.quarter) {
+                        (Some(month), None) => Period::Month { year, month },
+                        (None, Some(quarter)) => Period::Quarter { year, quarter },
+                        _ => return Err(HistoricalValidationError::InvalidRequest),
+                    };
+                    Ok((p.base_generation, period))
                 }),
         };
         Ok(match bound {

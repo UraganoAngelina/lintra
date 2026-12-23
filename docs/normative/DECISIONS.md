@@ -343,3 +343,13 @@ separati. Decisioni e gap della DSL in
 Con l'approvazione dell'autore, la DSL di formato 3 confronta un valore derivato con un
 parametro dell'invio (`parameters.compare.v1`): SIOC controlla così che la dimissione cada
 nel periodo inviato. SIAR, ADI e SIOC usano la stessa tabella ICD-10-IM, il Testo Revisionato.
+
+
+## HOSPICE novembre 2026, 2026-12-23
+
+Nuovo flusso `HOSPICE/2026-11.runtime-candidate.1`, due tracciati, nel bundle. L'invio è
+trimestrale, di una sola azienda e non cumulativo. Dello storico si controlla solo che le
+chiavi primarie non si ripetano fra trimestri; lo stesso trimestre si può inviare di nuovo.
+L'operatore indica azienda, anno e trimestre. L'autore ha approvato due estensioni della
+DSL: il valore derivato `calendar_quarter` (`derived.calendar_quarter.v1`) e
+`quarter_parameter` in `cross_run_validation`. Decisioni in [hospice/decisions.md](hospice/decisions.md).

@@ -2,7 +2,8 @@
 //! Risultati), through the bridge of `gui.rs` to `AppState::handle`. The page
 //! script is `tests/flussi-gui/probe.ts`: every trace of both flows in
 //! LocalOnly, Full of SIOC and CAD with the flow's archive and the automatic
-//! commit, a missing trace named before the start (R1.6), and ZZTEST added
+//! commit, a missing trace named before the start (R1.6), Full of HOSPICE with
+//! its company and quarter, and ZZTEST added
 //! to and removed from the account's external folder with «Aggiorna elenco».
 //!
 //! Screenshots are taken through the browser's DevTools protocol when the
@@ -67,6 +68,9 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
     // SIOC Full: the empty January (DEC-SIOC-HIST-02-A01).
     for trace in SIOC_TRACES {
         script.push(write(format!("sioc-{trace}.dat"), &[]));
+    }
+    for trace in ["1", "2"] {
+        script.push(Dialog::Input(fixture("HOSPICE", trace)));
     }
     // CAD Full.
     for trace in CAD_TRACES {
@@ -337,6 +341,8 @@ fn flussi_gui_cad_and_sioc_driven_by_the_real_react_app() {
             "risultati-cad",
             "risultati-sioc",
             "full-sioc",
+            "hospice-trimestre",
+            "full-hospice",
             "full-cad",
             "zztest",
             "xlsx-preview",

@@ -174,6 +174,21 @@ impl Checks<'_> {
                 "unique_keys richiede il formato 3",
             );
         }
+        let mut derived = record.derived_values.values();
+        if derived.any(|raw| matches!(raw, RawDerived::CalendarQuarter { .. }))
+            && !(self.raw.schema_format_version == 3
+                && self
+                    .raw
+                    .required_capabilities
+                    .contains(&RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarQuarterV1))
+        {
+            self.error(
+                Code::MissingCapability,
+                trace,
+                None,
+                "calendar_quarter richiede il formato 3 e derived.calendar_quarter.v1",
+            );
+        }
         for (label, key) in std::iter::once(("record_key", &record.record_key))
             .chain(record.unique_keys.iter().map(|key| ("unique_keys", key)))
         {
@@ -602,6 +617,7 @@ impl SchemaCompiler {
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedSubstringV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedAgeInCompletedYearsV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1
+                    | RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarQuarterV1
                     | RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1
                     | RawFlowSchemaRequiredCapabilitiesItem::PersistenceNamespaceBindingV1
             ) && !(audit_policy.is_some()
@@ -958,6 +974,9 @@ impl SchemaCompiler {
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1 => {
                             Capability::DerivedCalendarYearDeltaV1
+                        }
+                        RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarQuarterV1 => {
+                            Capability::DerivedCalendarQuarterV1
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1 => {
                             Capability::ParametersCompareV1

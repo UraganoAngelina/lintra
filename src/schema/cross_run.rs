@@ -51,14 +51,25 @@ pub(super) fn compile(
             .ok_or_else(fail)
     };
     let year_parameter = integer(&policy.year_parameter, 1, 9999)?;
-    let month_parameter = integer(&policy.month_parameter, 1, 12)?;
-    if year_parameter == month_parameter
+    // Cumulative coverage starts from an empty January, which a quarter has not.
+    let (period, quarterly) = match (&policy.month_parameter, &policy.quarter_parameter) {
+        (Some(month), None) => (month, false),
+        (None, Some(quarter))
+            if policy
+                .traces
+                .iter()
+                .all(|t| t.mode == RawCrossRunMode::RejectPreviouslySeen) =>
+        {
+            (quarter, true)
+        }
+        _ => return Err(fail()),
+    };
+    let period_parameter = integer(period, 1, if quarterly { 4 } else { 12 })?;
+    if year_parameter == period_parameter
         || persistence
             .namespace_parameters
             .contains(&policy.year_parameter)
-        || persistence
-            .namespace_parameters
-            .contains(&policy.month_parameter)
+        || persistence.namespace_parameters.contains(period)
     {
         return Err(fail());
     }
@@ -98,7 +109,8 @@ pub(super) fn compile(
         .collect::<Result<Vec<_>, (Code, String)>>()?;
     Ok(Some(CrossRunValidationPlan {
         year_parameter,
-        month_parameter,
+        period_parameter,
+        quarterly,
         traces,
     }))
 }

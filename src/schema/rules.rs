@@ -189,7 +189,8 @@ fn compile_assertion(
                         operator,
                         parameter_index: bindings.compared_parameter(parameter)?,
                         field: match &record.derived_values[derived_value] {
-                            RawDerived::Substring { source_ref, .. } => {
+                            RawDerived::Substring { source_ref, .. }
+                            | RawDerived::CalendarQuarter { source_ref, .. } => {
                                 Some(bindings.resolve(source_ref)?)
                             }
                             _ => None,

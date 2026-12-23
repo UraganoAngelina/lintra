@@ -1,4 +1,4 @@
-//! Approved monthly history, independent of flow names and SQL adapters.
+//! Approved monthly or quarterly history, independent of flow names and SQL adapters.
 //! Only compiler-bound policies enter this producer. It holds protected tokens,
 //! never clinical rows; byte identity is supplied by the existing HMAC producer.
 use super::session::{CrossRunBinding, cross_run_binding};
@@ -22,7 +22,8 @@ pub(super) struct CrossRunEvaluator<'a> {
     rejected: HashSet<(TraceId, u64)>,
     replay: bool,
     reporting_year: i64,
-    reporting_month: i64,
+    period: i64,
+    quarterly: bool,
     initial_baseline: bool,
 }
 struct TraceState {
@@ -30,6 +31,9 @@ struct TraceState {
     baseline: HashMap<PersistentRecordIdentity, StoredIdentity>,
     seen: HashSet<PersistentRecordIdentity>,
     summary: CrossRunTraceSummary,
+    /// Quarterly: the last approved revision with this trace, by year and
+    /// quarter. An earlier one of the same quarter has been replaced.
+    current: HashMap<(i64, i64), SnapshotRevision>,
 }
 impl<'a> CrossRunEvaluator<'a> {
     pub(super) fn prepare(
@@ -43,6 +47,10 @@ impl<'a> CrossRunEvaluator<'a> {
             .policy()
             .and_then(|p| p.cross_run_validation.as_ref())
             .ok_or(HistoricalValidationError::InvalidRequest)?;
+        let period = binding
+            .period()
+            .ok_or(HistoricalValidationError::InvalidRequest)?
+            .1;
         let namespace = binding.scope.clone();
         let generation = repository.current_generation(&namespace)?;
         let mut result = Self {
@@ -56,7 +64,8 @@ impl<'a> CrossRunEvaluator<'a> {
             rejected: HashSet::new(),
             replay: false,
             reporting_year: binding.year.1,
-            reporting_month: binding.month.1,
+            period,
+            quarterly: plan.quarterly,
             initial_baseline: false,
         };
         for trace in &plan.traces {
@@ -67,6 +76,7 @@ impl<'a> CrossRunEvaluator<'a> {
                     plan: trace.clone(),
                     baseline: HashMap::new(),
                     seen: HashSet::new(),
+                    current: HashMap::new(),
                     summary: CrossRunTraceSummary {
                         trace_id: id.clone(),
                         baseline_revision: None,
@@ -134,8 +144,7 @@ impl<'a> CrossRunEvaluator<'a> {
                 };
                 if source.schema_key() != profile.schema_key()
                     || source.schema_hash() != profile.schema_hash()
-                    || previous.year.0 != binding.year.0
-                    || previous.month.0 != binding.month.0
+                    || !previous.same_period_definition(&binding)
                 {
                     result.unknown_all("incompatible_history_definition");
                     continue;
@@ -150,7 +159,23 @@ impl<'a> CrossRunEvaluator<'a> {
                     }
                     replay_source = Some((revision, source.clone()));
                 }
-                if (previous.year.1, previous.month.1) > (binding.year.1, binding.month.1) {
+                let previous_period = previous.period().ok_or(PersistenceError::CorruptStorage)?.1;
+                if result.quarterly {
+                    // Not cumulative: quarters have no order to respect, and
+                    // a new submission of one replaces the one before it.
+                    for trace in source.traces() {
+                        if let Some(state) = result.traces.get_mut(&trace.trace_id.0)
+                            && matches!(trace.presence, TracePresence::Present { .. })
+                        {
+                            state
+                                .current
+                                .insert((previous.year.1, previous_period), revision);
+                            state.summary.baseline_revision = Some(revision);
+                        }
+                    }
+                    continue;
+                }
+                if (previous.year.1, previous_period) > (binding.year.1, period) {
                     // Exact replay is resolved after this scan; ordinary new
                     // submissions must not validate against a future baseline.
                     future = true;
@@ -213,7 +238,7 @@ impl<'a> CrossRunEvaluator<'a> {
                 trace.baseline.insert(row.identity().clone(), row.clone());
             }
         }
-        if !result.replay && binding.month.1 != 1 {
+        if !result.replay && !result.quarterly && period != 1 {
             for trace in result.traces.values_mut() {
                 if trace.plan.mode == RawCrossRunMode::CumulativeIdentical
                     && trace.baseline.is_empty()
@@ -244,7 +269,7 @@ impl<'a> CrossRunEvaluator<'a> {
         // Bootstrap only an actually empty January submission, reviewed and
         // committed through the ordinary service. Any observed record makes
         // this attempt Unknown instead of silently becoming NEW_RECORD.
-        result.initial_baseline = !saw_flow && binding.month.1 == 1;
+        result.initial_baseline = !saw_flow && !result.quarterly && period == 1;
         Ok(result)
     }
     fn unknown_all(&mut self, reason: &str) {
@@ -311,6 +336,7 @@ impl<'a> CrossRunEvaluator<'a> {
         if trace.summary.indeterminate {
             return Ok(());
         }
+        let mut sent = None;
         let previous = if self.replay
             || (trace.plan.mode == RawCrossRunMode::CumulativeIdentical
                 && trace.baseline.contains_key(id))
@@ -343,13 +369,24 @@ impl<'a> CrossRunEvaluator<'a> {
                     {
                         return Err(PersistenceError::CorruptStorage.into());
                     }
-                    if occurrence.source().state() != SessionState::ApprovedImmutable
-                        || cross_run_binding(occurrence.source())?.is_none()
-                    {
+                    let origin = cross_run_binding(occurrence.source())?
+                        .filter(|_| occurrence.source().state() == SessionState::ApprovedImmutable);
+                    let Some((year, period)) = origin.and_then(|o| Some((o.year.1, o.period()?.1)))
+                    else {
                         unknown(trace, "unqualified_identity_origin");
                         return Ok(());
+                    };
+                    // The last occurrence is enough: a key still held by
+                    // another quarter could not have been approved later.
+                    if self.quarterly
+                        && ((year, period) == (self.reporting_year, self.period)
+                            || trace.current.get(&(year, period)) != Some(&occurrence.revision()))
+                    {
+                        None
+                    } else {
+                        sent = Some((year, period));
+                        Some(occurrence.record().clone())
                     }
-                    Some(occurrence.record().clone())
                 }
             }
         };
@@ -392,10 +429,16 @@ impl<'a> CrossRunEvaluator<'a> {
                 context: Vec::new(),
                 message: format!(
                     "{}.{}",
-                    if trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen && !self.replay {
-                        "La chiave primaria appartiene già a un invio approvato in precedenza"
-                    } else {
-                        "La chiave primaria è già nello storico con un contenuto diverso"
+                    match sent {
+                        Some((year, quarter)) if self.quarterly => format!(
+                            "La chiave primaria è già nell’invio approvato del trimestre {quarter} del {year}"
+                        ),
+                        _ if trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen
+                            && !self.replay =>
+                            "La chiave primaria appartiene già a un invio approvato in precedenza"
+                                .into(),
+                        _ => "La chiave primaria è già nello storico con un contenuto diverso"
+                            .into(),
                     },
                     self.profile
                         .record_key_plans()
@@ -447,7 +490,8 @@ impl<'a> CrossRunEvaluator<'a> {
             format_version: 1,
             namespace_generation: self.generation,
             reporting_year: self.reporting_year,
-            reporting_month: self.reporting_month,
+            reporting_month: (!self.quarterly).then_some(self.period),
+            reporting_quarter: self.quarterly.then_some(self.period),
             initial_baseline: self.initial_baseline,
             traces: self.traces.values().map(|v| v.summary.clone()).collect(),
             unreported_errors: 0,

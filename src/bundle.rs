@@ -149,7 +149,7 @@ impl EmbeddedBundle {
             files: std::sync::Arc::new(inventory),
         })
     }
-    /// Production snapshot: the operational CAD, SIAR and SIOC profiles with the CAD
+    /// Production snapshot: the operational CAD, HOSPICE, SIAR and SIOC profiles with the CAD
     /// reference data (M-FLUSSI-02). Files listed in `bundles/embedded/MANIFEST.json`.
     pub fn builtin() -> Result<Self, BundleError> {
         static FILES: &[EmbeddedFile] = &[
@@ -169,6 +169,12 @@ impl EmbeddedBundle {
                 path: "schemas/CAD/2026-11.runtime-candidate.1/flow.json",
                 bytes: include_bytes!(
                     "../bundles/embedded/schemas/CAD/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/HOSPICE/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/HOSPICE/2026-11.runtime-candidate.1/flow.json"
                 ),
             },
             EmbeddedFile {

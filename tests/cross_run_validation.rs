@@ -1097,3 +1097,154 @@ fn real_sioc_content_mismatch_is_a_normative_rejection_with_honest_skipped_join_
         HistoricalValidationOutcome::ValidationOnly(_)
     ));
 }
+
+/// The five traces under a quarterly policy that only refuses a key already sent.
+fn quarterly() -> Value {
+    let mut v = model();
+    v["parameters"][2] = json!({"id":"quarter","type":"integer","min":1,"max":4});
+    let policy = &mut v["persistence_policy"]["cross_run_validation"];
+    policy.as_object_mut().unwrap().remove("month_parameter");
+    policy["quarter_parameter"] = json!("quarter");
+    for trace in policy["traces"].as_array_mut().unwrap() {
+        trace["mode"] = json!("reject_previously_seen");
+        trace["duplicate_in_second_pass"] = json!(false);
+    }
+    v
+}
+/// `1001AA`-like rows in trace 1, sent for a quarter of an organization.
+fn send<'a>(
+    f: &Fixture,
+    repo: &'a dyn PersistentContextRepository,
+    (id, org, year, quarter): (&str, i64, i64, i64),
+    rows: &[&str],
+) -> (HistoricalValidationOutcome<'a>, Vec<String>) {
+    f.put(
+        "1",
+        rows.iter()
+            .map(|r| format!("{r}\n"))
+            .collect::<String>()
+            .as_bytes(),
+    );
+    let mut request = f.request(id, 1, org);
+    request.parameters = [("org", org), ("year", year), ("quarter", quarter)]
+        .map(|(id, v)| (id.into(), NamespaceValue::Integer(v)))
+        .into();
+    let (outcome, sink) = f.run(repo, request);
+    let errors = sink.errors().iter();
+    let errors = errors.map(|e| {
+        let message = e.message.split('.').next().unwrap();
+        format!(
+            "{} {} {message}",
+            e.code.as_symbol().unwrap(),
+            e.line_number
+        )
+    });
+    (outcome, errors.collect())
+}
+fn sent_in(line: u64, quarter: i64, year: i64) -> String {
+    format!(
+        "E_HISTORICAL_KEY_REUSED {line} La chiave primaria è già nell’invio approvato del trimestre {quarter} del {year}"
+    )
+}
+
+/// Keys are unique across quarters and years of one organization. The first
+/// submission needs no empty baseline; a new one of the same quarter replaces
+/// the one before it, whatever has been approved since.
+#[test]
+fn quarterly_keys_are_unique_across_quarters_and_a_quarter_can_be_sent_again() {
+    let parent =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/cross-run-sqlite-tests");
+    fs::create_dir_all(&parent).unwrap();
+    let dir = tempfile::tempdir_in(parent).unwrap();
+    let sqlite =
+        SQLitePersistenceAdapter::create(&dir.path().join("private"), Some("synthetic"), &Key)
+            .unwrap();
+    let memory = raw_repo();
+    let f = Fixture::with_model(quarterly());
+    let repositories: [&dyn PersistentContextRepository; 2] = [&memory, &sqlite];
+    for repo in repositories {
+        let approve = |submission, rows: &[&str], new| {
+            let (outcome, errors) = send(&f, repo, submission, rows);
+            assert!(errors.is_empty(), "{errors:?}");
+            let cross_run = summary(&outcome).full_validation.as_ref().unwrap();
+            let cross_run = cross_run.cross_run_validation.as_ref().unwrap();
+            assert_eq!(cross_run.reporting_month, None);
+            assert_eq!(cross_run.reporting_quarter, Some(submission.3));
+            assert!(!cross_run.initial_baseline);
+            assert_eq!(stats(summary(&outcome), "1").new_records, new);
+            commit(&mut preview(outcome));
+        };
+        let refuse = |submission, rows: &[&str], expected: &[String]| {
+            let (outcome, errors) = send(&f, repo, submission, rows);
+            assert_eq!(errors, expected);
+            assert_eq!(
+                stats(summary(&outcome), "1").reused_records,
+                expected.len() as u64
+            );
+            assert!(matches!(
+                outcome,
+                HistoricalValidationOutcome::ValidationOnly(_)
+            ));
+        };
+        approve(("q1", 1, 2027, 1), &["1001AA", "1002AA"], 2);
+        // Same or different content, next quarter or next year.
+        refuse(
+            ("q2", 1, 2027, 2),
+            &["1003AA", "1001AA", "1002BB"],
+            &[sent_in(2, 1, 2027), sent_in(3, 1, 2027)],
+        );
+        refuse(("next", 1, 2028, 1), &["1001AA"], &[sent_in(1, 1, 2027)]);
+        approve(("q2", 1, 2027, 2), &["1003AA"], 1);
+        approve(("other", 2, 2027, 2), &["1001AA"], 1);
+        // The first quarter again: one record corrected, one taken away.
+        refuse(("q1-bis", 1, 2027, 1), &["1003AA"], &[sent_in(1, 2, 2027)]);
+        approve(("q1-bis", 1, 2027, 1), &["1001BB"], 1);
+        refuse(("q3", 1, 2027, 3), &["1001BB"], &[sent_in(1, 1, 2027)]);
+        approve(("q3", 1, 2027, 3), &["1002AA"], 1);
+        // The replaced key now belongs to the third quarter.
+        refuse(("q1-ter", 1, 2027, 1), &["1002AA"], &[sent_in(1, 3, 2027)]);
+        // An exact replay is idempotent, a changed one is not a correction.
+        let generation = repo.current_generation(&namespace(1)).unwrap();
+        let (outcome, errors) = send(&f, repo, ("q3", 1, 2027, 3), &["1002AA"]);
+        assert!(errors.is_empty());
+        commit(&mut preview(outcome));
+        assert_eq!(repo.current_generation(&namespace(1)).unwrap(), generation);
+        assert_eq!(send(&f, repo, ("q3", 1, 2027, 3), &["1002BB"]).1.len(), 1);
+    }
+}
+
+#[test]
+fn a_quarterly_policy_is_strict_and_monthly_periods_keep_their_bytes() {
+    let compile = |v: &Value| {
+        let mut raw: RawFlowSchema = serde_json::from_value(v.clone()).unwrap();
+        raw.encoding.resolved = Some(RawResolvedEncoding::Utf8);
+        SchemaCompiler.compile_historical_cross_run(raw, &[])
+    };
+    compile(&quarterly()).unwrap();
+    let refused: [&dyn Fn(&mut Value); 4] = [
+        &|v| v["persistence_policy"]["cross_run_validation"]["month_parameter"] = json!("quarter"),
+        &|v| {
+            let policy = v["persistence_policy"]["cross_run_validation"].as_object_mut();
+            policy.unwrap().remove("quarter_parameter");
+        },
+        &|v| v["parameters"][2]["max"] = json!(5),
+        &|v| {
+            v["persistence_policy"]["cross_run_validation"]["traces"][0]["mode"] =
+                json!("cumulative_identical")
+        },
+    ];
+    for edit in refused {
+        let mut v = quarterly();
+        edit(&mut v);
+        assert!(compile(&v).is_err());
+    }
+    let f = Fixture::new();
+    let repo = raw_repo();
+    let outcome = preview(f.run(&repo, f.request("jan", 1, 1)).0);
+    let period = outcome.snapshot().source().period().unwrap();
+    let (_, period) = period.split_once(':').unwrap();
+    let period: Value = serde_json::from_str(period).unwrap();
+    let mut names: Vec<_> = period.as_object().unwrap().keys().collect();
+    names.sort();
+    assert_eq!(names, ["flow", "month", "scope", "submission_id", "year"]);
+}

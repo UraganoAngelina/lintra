@@ -81,7 +81,8 @@ pub(crate) fn expression_is_local(
             "riferimento non coerente a un valore calcolato".into(),
         ))?;
         let valid = match plan {
-            DerivedValuePlan::Substring { source, .. } => local(source),
+            DerivedValuePlan::Substring { source, .. }
+            | DerivedValuePlan::CalendarQuarter { source, .. } => local(source),
             DerivedValuePlan::AgeInCompletedYears {
                 birth, reference, ..
             }
@@ -182,6 +183,13 @@ fn compile_plan(
         } => DerivedValuePlan::CalendarYearDelta {
             birth: scoped_date(birth_date_ref)?,
             reference: scoped_date(reference_date_ref)?,
+            format: date_format_plan(date_format),
+        },
+        RawDerived::CalendarQuarter {
+            source_ref,
+            date_format,
+        } => DerivedValuePlan::CalendarQuarter {
+            source: date_ref(source_ref, record)?,
             format: date_format_plan(date_format),
         },
     })

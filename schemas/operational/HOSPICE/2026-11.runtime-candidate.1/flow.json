@@ -1,0 +1,2849 @@
+{
+ "schema_format_version": 3,
+ "flow_id": "HOSPICE",
+ "schema_version": "2026-11.runtime-candidate.1",
+ "regulatory_version": "2026-11",
+ "source": {
+  "title": "Hospice_Tracciato_regionale_ICD10_202611.pdf",
+  "sha256": "ffb3c06473103ebbc9d916df0ac5b1b1e97452e10317a8a4da06fb2da016af8b",
+  "authority": "Regione del Veneto",
+  "last_update": "2026-11",
+  "status": "RUNTIME_CANDIDATE",
+  "full_normative_compliance": false,
+  "decisions": "docs/normative/hospice/decisions.md"
+ },
+ "encoding": {
+  "mode": "runtime_required",
+  "position_unit": "byte"
+ },
+ "required_capabilities": [
+  "local.v1",
+  "expressions.v1",
+  "joins.v1",
+  "derived.substring.v1",
+  "derived.calendar_quarter.v1",
+  "parameters.compare.v1",
+  "persistence.namespace_binding.v1",
+  "persistence.audit.v1",
+  "persistence.cross_run.v1"
+ ],
+ "parameters": [
+  {
+   "id": "azienda",
+   "type": "string",
+   "allowed_values": [
+    "050501",
+    "050502",
+    "050503",
+    "050504",
+    "050505",
+    "050506",
+    "050507",
+    "050508",
+    "050509",
+    "050901",
+    "050912",
+    "050952"
+   ]
+  },
+  {
+   "id": "anno",
+   "type": "integer",
+   "min": 2027,
+   "max": 9999
+  },
+  {
+   "id": "trimestre",
+   "type": "integer",
+   "min": 1,
+   "max": 4
+  }
+ ],
+ "reference_data": [
+  {
+   "id": "ICD10",
+   "dataset_id": "icd-10-im",
+   "version": "2025-delta1.0-tr.1",
+   "path": "data/icd10-membership.json",
+   "sha256": "883c116d4bb1337bc9e83ce32cbf8516c892a6a36431457f36c1af947f79e055",
+   "metadata_attributes": []
+  }
+ ],
+ "traces": [
+  {
+   "id": "1",
+   "name": "Dati anagrafici assistito",
+   "record_length": 263,
+   "fields": [
+    {
+     "id": "1",
+     "name": "Identificativo univoco assistito per episodio di presa in carico",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 1,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nCodice identificativo univoco del ricovero,\nassegnato dalla Struttura erogatrice, generato\ndall'applicativo al momento della registrazione\ndell'episodio di assistenza.\nAssieme ai campi \"Codice Struttura erogatrice\"\ne \"Anno Ricovero\" forma la chiave per l'unione\ndel tracciato Anagrafico con quello della Presa\nin carico."
+     }
+    },
+    {
+     "id": "2",
+     "name": "Codice fiscale o altro codice identificativo utente",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 21,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato con il Codice Fiscale\nper tutte le schede riferite a cittadini italiani.\nPer i cittadini stranieri, qualora non in\npossesso del Codice Fiscale, vanno indicati in\nalternativa tra loro il codice TEAM (Tessera\neuropea assicurazione malattia), o il codice ENI\n(Europei non iscritti), o il codice STP (Straniero\ntemporaneamente presente)."
+     }
+    },
+    {
+     "id": "3",
+     "name": "Tipo identificativo utente",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 41,
+      "length": 1,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il tipo dell’identificativo del beneficiario\ndella prestazione. I valori da indicare sono:\n1. Codice fiscale\n2. Codice ENI\n3. Codice STP\n4. Codice ID utente della Tessera Europea\nd’Assicurazione Malattia (TEAM)\n5. Altro identificativo\n9. Identificativo non disponibile"
+     }
+    },
+    {
+     "id": "4",
+     "name": "Codice istituzione pagatrice TEAM (tessera europea)",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 42,
+      "length": 28,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3"
+           },
+           "value": "4"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "NBB obbligatorio se Tipo identificativo utente=4",
+      "source_key_marker": false,
+      "source_note": "Indica il codice di identificazione assegnato a\nlivello nazionale alla istituzione di\nassicurazione o di residenza competente ai\nsensi degli allegati 2 e 3 al regolamento\n574/72. Come previsto nella Tessera Europea\ndi Assicurazione Malattia (Campo nr. 7 tessera\nteam)."
+     }
+    },
+    {
+     "id": "5",
+     "name": "MPI",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 70,
+      "length": 28,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Master Patient Index (Id regionale della\nposizione anagrafica).\nChiave di identificazione univoca con cui la\nposizione anagrafica è stata censita in\nambiente regionale (Anagrafe Unica).\nDisponibile per i residenti e assistiti in Regione\nVeneto, come servizio erogato dalla anagrafe\nunica regionale."
+     }
+    },
+    {
+     "id": "6",
+     "name": "Codice sanitario",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 98,
+      "length": 9,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato, in combinazione con il\ncodice fiscale, per i soli residenti in Veneto."
+     }
+    },
+    {
+     "id": "7",
+     "name": "Cognome",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 107,
+      "length": 30,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "forbidden",
+       "target": "logical",
+       "pattern": "[^\\p{L}'’ ]|\\p{Ll}"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Campo da valorizzare, in lettere maiuscole,\nsenza caratteri speciali, fatto salvo l'apostrofo,\nse necessario."
+     }
+    },
+    {
+     "id": "8",
+     "name": "Nome",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 137,
+      "length": 30,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "forbidden",
+       "target": "logical",
+       "pattern": "[^\\p{L}'’ ]|\\p{Ll}"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Campo da valorizzare, in lettere maiuscole,\nsenza caratteri speciali, fatto salvo l'apostrofo,\nse necessario.\n(ad es. MARIAGRAZIA e non MARIA-GRAZIA)"
+     }
+    },
+    {
+     "id": "9",
+     "name": "Data di nascita",
+     "physical": {
+      "type": "date",
+      "start": 167,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "D",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato GGMMAAAA."
+     }
+    },
+    {
+     "id": "10",
+     "name": "Genere",
+     "physical": {
+      "type": "numeric",
+      "start": 175,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Utilizzare i codici seguenti: 1 – maschio, 2 –\nfemmina, 9 – non disponibile."
+     }
+    },
+    {
+     "id": "11",
+     "name": "Cittadinanza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 176,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Cittadinanza dell’assistito alla dimissione. Per i\ncittadini italiani codificare con 100. Per i\ncittadini stranieri utilizzare il codice stati esteri\ndefinito dal Ministero dell’Interno per\nl’anagrafe della popolazione. Per gli apolidi\ncodificare 999."
+     }
+    },
+    {
+     "id": "12",
+     "name": "Titolo studio",
+     "physical": {
+      "type": "numeric",
+      "start": 179,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il titolo di studio dell’assistito.\nI codici da utilizzare sono:\n1. nessuno\n2. licenza elementare\n3. licenza media inferiore,\n4. diploma media superiore\n5. diploma universitario\n6. laurea\n7. scuola professionale\n9. sconosciuto"
+     }
+    },
+    {
+     "id": "13",
+     "name": "Regione di Residenza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 180,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la Regione di residenza dell'assistito.\nPer la codifica utilizzare il Codice Regioni di 3\ncaratteri definito con DM 17 settembre 1986,\npubblicato nella Gazzetta Ufficiale n.240 del\n15 ottobre 1986, e successive modifiche. Se\nstato estero valorizzare con 999"
+     }
+    },
+    {
+     "id": "14",
+     "name": "Azienda Sanitaria di Residenza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 183,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Codice Azienda ULSS di residenza.\nSe residente all’estero valorizzare con 999"
+     }
+    },
+    {
+     "id": "15",
+     "name": "Comune/Stato estero di Residenza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 186,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6}|999[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il Comune di residenza dell'assistito.\nCodici ISTAT (primi 3 caratteri per la provincia\ne i rimanenti 3 caratteri per il progressivo\ncomune).\nSi raccomanda di non omettere la rilevazione\ndello “0” costituente il primo carattere del\ncodice. Per i residenti all’estero codificare 999 i\nprimi 3 caratteri ed il codice stato estero nei\nsuccessivi 3, utilizzando il codice stati esteri\ndefinito dal Ministero dell’Interno per\nl’anagrafe della popolazione."
+     }
+    },
+    {
+     "id": "16",
+     "name": "Regione di Erogazione",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 192,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "050"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Individua la Regione in cui è ubicata la\nstruttura (Hospice) presso la quale il soggetto\nè stato preso in carico. Valorizzare con 050."
+     }
+    },
+    {
+     "id": "17",
+     "name": "Azienda Sanitaria erogatrice",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 195,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "050501",
+        "050502",
+        "050503",
+        "050504",
+        "050505",
+        "050506",
+        "050507",
+        "050508",
+        "050509",
+        "050901",
+        "050912",
+        "050952"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il Codice della Azienda Sanitaria dove si\ntrova la struttura erogatrice, preceduto dal\ncodice regionale (es. 050501)."
+     }
+    },
+    {
+     "id": "18",
+     "name": "Struttura erogatrice. Codice STS11",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 201,
+      "length": 8,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nCodice struttura erogatrice del modello\nministeriale STS11"
+     }
+    },
+    {
+     "id": "19",
+     "name": "Struttura erogatrice. Codice MRA",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 209,
+      "length": 15,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Campo che verrà valorizzato con la codifica\nMRA non appena disponibile."
+     }
+    },
+    {
+     "id": "20",
+     "name": "Data di ricovero",
+     "physical": {
+      "type": "date",
+      "start": 224,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "D",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la data di ricovero in Hospice. Utilizzare\nil formato GGMMAAAA."
+     }
+    },
+    {
+     "id": "21",
+     "name": "Numero identificativo della TESSERA TEAM",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 232,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Indicare il numero di identificazione della\ntessera TEAM per i cittadini comunitari non\nitaliani (Campo nr. 8 tessera Team).\nNumero di identificazione progressivo mirante\nad identificare individualmente la tessera ed\nassegnato a ciascuna tessera dall’ente che la\nrilascia. Composto di due parti (numero di\nidentificazione dell’ente che rilascia e numero\ndi serie della tessera), tale numero è riportato\nsotto quello di identificazione personale."
+     }
+    },
+    {
+     "id": "22",
+     "name": "Data scadenza tessera TEAM",
+     "physical": {
+      "type": "date",
+      "start": 252,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "D",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Indicare la data di scadenza della tessera\nTEAM per i cittadini comunitari non italiani.\nUtilizzare il formato GGMMAAAA. (Campo nr.\n9 tessera Team)."
+     }
+    },
+    {
+     "id": "23",
+     "name": "Anno ricovero",
+     "physical": {
+      "type": "numeric",
+      "start": 260,
+      "length": 4,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nIndica l'anno di ricovero in Hospice"
+     }
+    }
+   ],
+   "record_key": {
+    "fields": [
+     "1",
+     "18",
+     "23"
+    ],
+    "uniqueness_scope": "trace",
+    "error_code": "E_DUPLICATE_RECORD_KEY"
+   },
+   "joins": [
+    {
+     "id": "TO_CARE",
+     "target_trace": "2",
+     "source_fields": [
+      "1",
+      "18",
+      "23"
+     ],
+     "target_fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Presa in carico assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "SELF_1",
+     "target_trace": "1",
+     "source_fields": [
+      "1",
+      "18",
+      "23"
+     ],
+     "target_fields": [
+      "1",
+      "18",
+      "23"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     }
+    }
+   ],
+   "identity": [
+    {
+     "target": "episode_id",
+     "field": "1"
+    }
+   ],
+   "named_conditions": {},
+   "derived_values": {
+    "town_prefix": {
+     "kind": "substring",
+     "source_ref": {
+      "field": "15"
+     },
+     "target": "raw",
+     "start": 1,
+     "length": 3
+    }
+   },
+   "repeated_groups": [],
+   "rules": [
+    {
+     "id": "HOSPICE-1-ABROAD-REGION",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "13"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "14"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "15"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "13"
+         },
+         "value": "999"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "condition_true",
+       "condition": {
+        "eq": {
+         "ref": {
+          "field": "14"
+         },
+         "value": "999"
+        }
+       }
+      },
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "15"
+       },
+       "constraint": {
+        "kind": "regex",
+        "match": "required",
+        "target": "logical",
+        "pattern": "\\A(?:999[0-9A-Za-z]{3})\\z"
+       }
+      }
+     ],
+     "error_code": "E_HOSPICE_ABROAD_RESIDENCE",
+     "message_template": "Regione 999 (estero): l’azienda deve essere 999 e il comune deve essere 999 più il codice dello Stato.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "13, 14, 15, p. 5",
+      "decision": "D-04"
+     }
+    },
+    {
+     "id": "HOSPICE-1-ABROAD-UNIT",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "14"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "13"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "14"
+         },
+         "value": "999"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "13"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "999"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_HOSPICE_ABROAD_RESIDENCE",
+     "message_template": "Azienda di residenza 999 (estero): anche la regione deve essere 999.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "13, 14, p. 5",
+      "decision": "D-04"
+     }
+    },
+    {
+     "id": "HOSPICE-1-ABROAD-TOWN",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "13"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "15"
+         }
+        }
+       },
+       {
+        "derived_compare": {
+         "derived_value": "town_prefix",
+         "operator": "==",
+         "value": "999"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "13"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "999"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_HOSPICE_ABROAD_RESIDENCE",
+     "message_template": "Comune 999 (estero): anche la regione deve essere 999.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "13, 15, p. 5",
+      "decision": "D-04"
+     }
+    },
+    {
+     "id": "HOSPICE-1-ADMISSION-YEAR",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "20"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "23"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "substring_equals_derived_year",
+       "field": {
+        "field": "23"
+       },
+       "start": 1,
+       "length": 4,
+       "source_ref": {
+        "trace": "1",
+        "field": "20",
+        "join": "SELF_1"
+       },
+       "source_format": "DDMMYYYY",
+       "year_digits": 4
+      }
+     ],
+     "error_code": "E_HOSPICE_ADMISSION_YEAR",
+     "message_template": "L’anno di ricovero non è quello della data di ricovero.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "23, 20, p. 6",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "HOSPICE-1-CARE",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "TO_CARE"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna presa in carico per questa anagrafica.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "1, 18, 23, p. 4",
+      "decision": "D-03"
+     }
+    }
+   ],
+   "documented_non_executable_rules": [
+    {
+     "id": "HOSPICE-1-CODE-TABLES",
+     "fields": [
+      "11",
+      "13",
+      "14",
+      "15",
+      "18",
+      "19"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Tabella non fornita: solo controllo della forma.",
+     "decision_reference": "D-09"
+    },
+    {
+     "id": "HOSPICE-1-IDENTIFIER",
+     "fields": [
+      "2"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "La fonte non descrive la forma dei codici né che cosa scrivere con tipo 9.",
+     "decision_reference": "D-07"
+    },
+    {
+     "id": "HOSPICE-1-RESIDENTS",
+     "fields": [
+      "5",
+      "6"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Previsti per i residenti in Veneto: la fonte non li vieta agli altri.",
+     "decision_reference": "D-07"
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "name": "Presa in carico e attività",
+   "record_length": 156,
+   "fields": [
+    {
+     "id": "24",
+     "name": "Identificativo univoco assistito per episodio di presa in carico",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 1,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nCodice identificativo univoco del ricovero,\nassegnato dalla Struttura erogatrice,\ngenerato dall'applicativo al momento della\nregistrazione dell'episodio di assistenza.\nAssieme ai campi \"Codice Struttura\nerogatrice\" e \"Anno Ricovero\" forma la\nchiave per l'unione del tracciato Anagrafico\ncon quello della Presa in carico."
+     }
+    },
+    {
+     "id": "25",
+     "name": "Tariffa giornaliera",
+     "physical": {
+      "type": "decimal",
+      "start": 21,
+      "length": 8,
+      "scale": 2,
+      "decimal_separator": ".",
+      "sign_policy": "unsigned",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "forbidden",
+       "target": "logical",
+       "pattern": "^0+\\.00$"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la componente della tariffa applicata\na carico del Servizio Sanitario Regionale.\nValore numerico compreso tra 0.01 e\n99999.99.\nIndicare la tariffa giornaliera vigente alla\ndata di dimissione."
+     }
+    },
+    {
+     "id": "26",
+     "name": "Tipo struttura di provenienza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 29,
+      "length": 1,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la struttura o il luogo di provenienza\ndell’assistito. I valori ammessi sono:\n1. domicilio dell’assistito, senza cure\npalliative domiciliari attive\n2. domicilio dell’assistito con cure palliative\ndomiciliari attive\n3. Struttura socio-sanitaria residenziale\n4. struttura sociale\n5. struttura ospedaliera\n6. struttura di riabilitazione\n9. altro"
+     }
+    },
+    {
+     "id": "27",
+     "name": "Data richiesta ricovero",
+     "physical": {
+      "type": "date",
+      "start": 30,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "D",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indicare la data di richiesta di UVMD."
+     }
+    },
+    {
+     "id": "28",
+     "name": "Data ricezione richiesta ricovero",
+     "physical": {
+      "type": "date",
+      "start": 38,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "D",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la data in cui l’Hospice riceve la\nrichiesta di ricovero. Valorizzare con la data\ndell'inserimento nella lista di attesa\ndell'Hospice."
+     }
+    },
+    {
+     "id": "29",
+     "name": "Patologia responsabile",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 46,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la patologia responsabile del quadro\nclinico. Utilizzare la codifica ICD10-IM."
+     }
+    },
+    {
+     "id": "30",
+     "name": "Motivo prevalente Ricovero",
+     "physical": {
+      "type": "numeric",
+      "start": 53,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il motivo prevalente per il quale è\nrichiesta la presa in carico. I valori ammessi\nsono:\n1. Clinico\n2. Non clinico"
+     }
+    },
+    {
+     "id": "31",
+     "name": "Segno/Sintomo clinico non diversamente controllabile - SS1",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 54,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il segno/sintomo clinico non\ndiversamente controllabile alla base della\nrichiesta di presa in carico.\nUtilizzare codifica ICD10-IM."
+     }
+    },
+    {
+     "id": "32",
+     "name": "Segno/Sintomo clinico non diversamente controllabile - SS2",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 61,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9",
+        "XXXXXXX"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica un ulteriore segno/sintomo clinico non\ndiversamente controllabile alla base della\nrichiesta di presa in carico.\nUtilizzare codifica ICD10-IM.\nSe non è presente, codificare “XXXXXXX”"
+     }
+    },
+    {
+     "id": "33",
+     "name": "Motivo non clinico - MNC1",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 68,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "XXXXXXX"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il motivo non clinico alla base della\npresa in carico.\nUtilizzare codifica ICD10-IM.\nNella Tabella 2 allegata è riportato l’elenco\ndei segni/sintomi non clinici più frequenti,\nnell’ambito dell'attività degli Hospice.\nNei casi in cui non è presente nessun motivo\nnon clinico codificare “XXXXXXX”"
+     }
+    },
+    {
+     "id": "34",
+     "name": "Motivo non clinico - MNC2",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 75,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "XXXXXXX"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica un ulteriore motivo non clinico alla\nbase della presa in carico.\nUtilizzare codifica ICD10-IM.\nNella Tabella 2 allegata è riportato l’elenco\ndei segni/sintomi non clinici più frequenti,\nnell’ambito dell'attività degli Hospice.\nNei casi in cui non è presente nessun motivo\nnon clinico codificare “XXXXXXX”"
+     }
+    },
+    {
+     "id": "35",
+     "name": "Punteggio Karnofsky",
+     "physical": {
+      "type": "numeric",
+      "start": 82,
+      "length": 2,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "90",
+        "80",
+        "70",
+        "60",
+        "50",
+        "40",
+        "30",
+        "20",
+        "10"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Punteggio della scala di Karnofsky al\nmomento dell'ingresso in Hospice. Valori\nammessi: 90, 80, 70, 60, 50, 40, 30, 20, 10"
+     }
+    },
+    {
+     "id": "36",
+     "name": "Totale punteggio di priorita UVMD",
+     "physical": {
+      "type": "numeric",
+      "start": 84,
+      "length": 2,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "numeric_range",
+       "min": 1,
+       "max": 24
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Totale punteggio di priorità secondo la\nScheda d’Accesso all’Hospice, con valori da\n1 a 24."
+     }
+    },
+    {
+     "id": "37",
+     "name": "Totale punteggio STAS",
+     "physical": {
+      "type": "numeric",
+      "start": 86,
+      "length": 2,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "numeric_range",
+       "min": 1,
+       "max": 68
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "FAC",
+      "source_key_marker": false,
+      "source_note": "Punteggio totale della scheda STAS\nall'ingresso in Hospice, con valori da 1 a 68."
+     }
+    },
+    {
+     "id": "38",
+     "name": "Segno/sintomo clinico primario - SSP1",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 88,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica il segno/sintomo la cui gestione ha\ncomportato il maggior impegno di risorse da\nparte della struttura.\nUtilizzare codifica ICD10-IM."
+     }
+    },
+    {
+     "id": "39",
+     "name": "Segno/sintomo clinico primario - SSP2",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 95,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica un ulteriore segno/sintomo la cui\ngestione ha comportato il maggior impegno\ndi risorse da parte della struttura.\nUtilizzare codifica ICD10-IM."
+     }
+    },
+    {
+     "id": "40",
+     "name": "Segno/sintomo clinico secondario - SSS1",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 102,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9",
+        "XXXXXXX"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica altro segno/sintomo gestito della\nstruttura.\nUtilizzare codifica ICD10-IM.\nSe non è presente, codificare “XXXXXXX”"
+     }
+    },
+    {
+     "id": "41",
+     "name": "Segno/sintomo clinico secondario- SSS2",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 109,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [
+        "R40.20",
+        "L89.0",
+        "L89.1",
+        "L89.2",
+        "L89.3",
+        "L89.9",
+        "XXXXXXX"
+       ],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica un ulteriore altro segno/sintomo\ngestito della struttura.\nUtilizzare codifica ICD10-IM.\nSe non è presente, codificare “XXXXXXX”"
+     }
+    },
+    {
+     "id": "42",
+     "name": "Macroprestazioni",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 116,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[12]{10})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 9,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indicare le macroprestazioni erogate nel\ncorso dell'assistenza, codificandole in\nquesto modo:\n\"1\" in caso di prestazione erogata\n\"2\" in caso prestazione non erogata.\nLa posizione del carattere si riferisce alla\nprestazione secondo i valori descritti:\n1. controllo dolore\n2. controllo dispnea\n3. controllo sintomi gastro-enterici (nausea,\nvomito, ecc.)\n4. controllo sintomi psico-comportamentali\n(ansia, angoscia, agitazione, delirium, ecc.)\n5. medicazioni complesse\n6. sedazione terminale/palliativa\n7. gestione di quadri clinici complessi\n(fistole, masse ulcerate, stomie, drenaggi,\nvaste lesioni cutanee, etc.)\n8. ascolto/supporto al paziente/famiglia\n9. accudimento del paziente (con autonomia\nridotta o assente)\n10. altra macroprestazione\nLe posizioni da utilizzare sono le prime 10\na sinistra della stringa.\nNB: Possono essere inserite al massimo 10\nmacroprestazioni."
+     }
+    },
+    {
+     "id": "43",
+     "name": "Data di dimissione",
+     "physical": {
+      "type": "date",
+      "start": 136,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 9,
+      "source_type": "D",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la data di dimissione"
+     }
+    },
+    {
+     "id": "44",
+     "name": "Modalità di dimissione",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 144,
+      "length": 1,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 9,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": false,
+      "source_note": "Indica la motivazione per cui viene conclusa\nl’assistenza.\nI valori ammessi sono:\n1. dimissione ordinaria al domicilio\ndell'assistito\n2. dimissione al domicilio dell'assistito con\nassistenza domiciliare\n3. dimissione dell'assistito con cure\npalliative domiciliari\n4. dimissione presso strutture residenziali\nextraospedaliere\n5. trasferito ad ospedale\n6. deceduto\n9. altro"
+     }
+    },
+    {
+     "id": "45",
+     "name": "Struttura erogatrice Codice STS11",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 145,
+      "length": 8,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 9,
+      "source_type": "AN",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nCodice struttura erogatrice del modello\nministeriale STS11"
+     }
+    },
+    {
+     "id": "46",
+     "name": "Anno ricovero",
+     "physical": {
+      "type": "numeric",
+      "start": 153,
+      "length": 4,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 9,
+      "source_type": "N",
+      "source_obligation": "OBB",
+      "source_key_marker": true,
+      "source_note": "CAMPO CHIAVE\nIndica l'anno di ricovero in Hospice"
+     }
+    }
+   ],
+   "record_key": {
+    "fields": [
+     "24",
+     "45",
+     "46"
+    ],
+    "uniqueness_scope": "trace",
+    "error_code": "E_DUPLICATE_RECORD_KEY"
+   },
+   "joins": [
+    {
+     "id": "TO_PATIENT",
+     "target_trace": "1",
+     "source_fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "target_fields": [
+      "1",
+      "18",
+      "23"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Anagrafica assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "TO_PATIENT_DATES",
+     "target_trace": "1",
+     "source_fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "target_fields": [
+      "1",
+      "18",
+      "23"
+     ],
+     "cardinality": "zero_or_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "not_applicable",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Anagrafica assente: date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "SELF_2",
+     "target_trace": "2",
+     "source_fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "target_fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_HOSPICE_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     }
+    }
+   ],
+   "identity": [
+    {
+     "target": "episode_id",
+     "field": "24"
+    }
+   ],
+   "named_conditions": {},
+   "derived_values": {
+    "discharge_year": {
+     "kind": "substring",
+     "source_ref": {
+      "field": "43"
+     },
+     "target": "raw",
+     "start": 5,
+     "length": 4
+    },
+    "discharge_quarter": {
+     "kind": "calendar_quarter",
+     "source_ref": {
+      "field": "43"
+     },
+     "date_format": "DDMMYYYY"
+    }
+   },
+   "repeated_groups": [],
+   "rules": [
+    {
+     "id": "HOSPICE-2-PATIENT",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "TO_PATIENT"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna anagrafica per questa presa in carico.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "24, 45, 46, p. 7",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "HOSPICE-2-REQUEST-DATE",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "27"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "2",
+          "field": "28",
+          "join": "SELF_2"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "27"
+        }
+       },
+       "operator": "<=",
+       "right": {
+        "ref": {
+         "trace": "2",
+         "field": "28",
+         "join": "SELF_2"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "La data di richiesta è successiva alla data di ricezione.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "27, p. 7; 28, p. 7",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "HOSPICE-2-RECEPTION-DATE",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "28"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "1",
+          "field": "20",
+          "join": "TO_PATIENT_DATES"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "28"
+        }
+       },
+       "operator": "<=",
+       "right": {
+        "ref": {
+         "trace": "1",
+         "field": "20",
+         "join": "TO_PATIENT_DATES"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "La data di ricezione della richiesta è successiva alla data di ricovero.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "28, p. 7; 20, p. 6",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "HOSPICE-2-DISCHARGE-DATE",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "43"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "1",
+          "field": "20",
+          "join": "TO_PATIENT_DATES"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "43"
+        }
+       },
+       "operator": ">=",
+       "right": {
+        "ref": {
+         "trace": "1",
+         "field": "20",
+         "join": "TO_PATIENT_DATES"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "La data di dimissione precede la data di ricovero.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "43, p. 9; 20, p. 6",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "HOSPICE-2-PERIOD",
+     "when": {
+      "is_present": {
+       "ref": {
+        "field": "43"
+       }
+      }
+     },
+     "assertions": [
+      {
+       "kind": "derived_compare",
+       "derived_value": "discharge_year",
+       "operator": "==",
+       "value": {
+        "parameter": "anno"
+       }
+      },
+      {
+       "kind": "derived_compare",
+       "derived_value": "discharge_quarter",
+       "operator": "==",
+       "value": {
+        "parameter": "trimestre"
+       }
+      }
+     ],
+     "error_code": "E_HOSPICE_REPORTING_PERIOD",
+     "message_template": "La data di dimissione non cade nel trimestre dell’invio.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "43, p. 9",
+      "decision": "D-01, G-01"
+     }
+    }
+   ],
+   "documented_non_executable_rules": [
+    {
+     "id": "HOSPICE-2-HISTORY",
+     "fields": [
+      "24",
+      "45",
+      "46"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Altri controlli sullo storico, oltre all’unicità delle chiavi: per ora l’autore non li prevede.",
+     "decision_reference": "D-01"
+    },
+    {
+     "id": "HOSPICE-2-NON-CLINICAL",
+     "fields": [
+      "30",
+      "33",
+      "34"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Coerenza fra motivo prevalente e motivi non clinici: l’autore non l’ha attivata.",
+     "decision_reference": "D-03"
+    },
+    {
+     "id": "HOSPICE-2-TARIFF-DATE",
+     "fields": [
+      "25"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Tariffa vigente alla dimissione: tariffario non fornito.",
+     "decision_reference": "D-10"
+    }
+   ]
+  }
+ ],
+ "persistence_policy": {
+  "namespace_parameters": [
+   "azienda"
+  ],
+  "namespace_bindings": [
+   {
+    "trace": "1",
+    "field": "17",
+    "parameter": "azienda",
+    "comparison": "logical_text_exact",
+    "error_code": "E_NAMESPACE_VALUE_MISMATCH",
+    "message_template": "L’azienda di erogazione non coincide con quella dell’invio."
+   }
+  ],
+  "version_compatibility": {
+   "kind": "same_schema_version"
+  },
+  "run_uniqueness": [
+   {
+    "trace": "1",
+    "key": "record_key"
+   },
+   {
+    "trace": "2",
+    "key": "record_key"
+   }
+  ],
+  "cross_run_audit": [
+   {
+    "trace": "1",
+    "key": "record_key"
+   },
+   {
+    "trace": "2",
+    "key": "record_key"
+   }
+  ],
+  "history_identity_invariants": [],
+  "snapshot": null,
+  "temporal_rules": [],
+  "storage_protection": "external_secure_configuration_required",
+  "cross_run_validation": {
+   "content_identity": "fixed_width_record_bytes_without_terminator.v1",
+   "year_parameter": "anno",
+   "quarter_parameter": "trimestre",
+   "traces": [
+    {
+     "trace": "1",
+     "mode": "reject_previously_seen",
+     "duplicate_in_second_pass": false,
+     "reuse_error": "E_HOSPICE_KEY_ALREADY_SENT",
+     "missing_error": "E_MISSING_PREVIOUS_RECORD"
+    },
+    {
+     "trace": "2",
+     "mode": "reject_previously_seen",
+     "duplicate_in_second_pass": false,
+     "reuse_error": "E_HOSPICE_KEY_ALREADY_SENT",
+     "missing_error": "E_MISSING_PREVIOUS_RECORD"
+    }
+   ]
+  }
+ }
+}

@@ -199,7 +199,7 @@
           },
           {
             "default": true,
-            "flow_id": "SIAR",
+            "flow_id": "HOSPICE",
             "provenance": {
               "bundle_manifest_status": "present",
               "bundle_source": "embedded",
@@ -208,6 +208,20 @@
             },
             "schemaVersion": 1,
             "schema_ref": "00000000000000000000000000000001_schema_0_3",
+            "schema_version": "2026-11.runtime-candidate.1",
+            "trace_count": "2"
+          },
+          {
+            "default": true,
+            "flow_id": "SIAR",
+            "provenance": {
+              "bundle_manifest_status": "present",
+              "bundle_source": "embedded",
+              "bundle_version": "operational-embedded-2026-12-23.1",
+              "schemaVersion": 1
+            },
+            "schemaVersion": 1,
+            "schema_ref": "00000000000000000000000000000001_schema_0_4",
             "schema_version": "2026-11-03.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -221,7 +235,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_4",
+            "schema_ref": "00000000000000000000000000000001_schema_0_5",
             "schema_version": "2026-11.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -235,7 +249,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_5",
+            "schema_ref": "00000000000000000000000000000001_schema_0_6",
             "schema_version": "2026-04-20.cross-run-monthly.1",
             "trace_count": "3"
           },
@@ -249,7 +263,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_6",
+            "schema_ref": "00000000000000000000000000000001_schema_0_7",
             "schema_version": "v1",
             "trace_count": "1"
           }
@@ -265,7 +279,7 @@
     "operation": "history_namespace_parameters",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5"
+      "schema_ref": "00000000000000000000000000000001_schema_0_6"
     },
     "reply": {
       "kind": "result",
@@ -293,7 +307,7 @@
         ],
         "rejection": null,
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5"
+        "schema_ref": "00000000000000000000000000000001_schema_0_6"
       },
       "schemaVersion": 1
     }
@@ -346,14 +360,14 @@
     "operation": "history_run_traces",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5"
+      "schema_ref": "00000000000000000000000000000001_schema_0_6"
     },
     "reply": {
       "kind": "result",
       "payload": {
         "rejection": null,
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "traces": [
           {
             "input": null,
@@ -379,7 +393,7 @@
     "operation": "history_namespace_parameters",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5"
+      "schema_ref": "00000000000000000000000000000001_schema_0_6"
     },
     "reply": {
       "kind": "result",
@@ -407,7 +421,7 @@
         ],
         "rejection": null,
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5"
+        "schema_ref": "00000000000000000000000000000001_schema_0_6"
       },
       "schemaVersion": 1
     }
@@ -416,7 +430,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "4.1"
     },
     "reply": {
@@ -433,7 +447,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1"
     },
     "reply": {
@@ -450,7 +464,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "1"
       },
       "schemaVersion": 1
@@ -461,7 +475,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "partial",
       "values": [
         {
@@ -517,7 +531,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "reference_policy": "strict",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "partial",
       "values": [
         {
@@ -580,7 +594,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1"
     },
     "reply": {
@@ -597,7 +611,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "1"
       },
       "schemaVersion": 1
@@ -607,7 +621,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "2"
     },
     "reply": {
@@ -624,7 +638,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "2"
       },
       "schemaVersion": 1
@@ -634,7 +648,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "3"
     },
     "reply": {
@@ -651,7 +665,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "3"
       },
       "schemaVersion": 1
@@ -662,7 +676,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "initial",
       "values": [
         {
@@ -718,7 +732,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "reference_policy": "strict",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "initial",
       "values": [
         {
@@ -795,6 +809,7 @@
             "base_generation": null,
             "initial_baseline": true,
             "reporting_month": "1",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -993,6 +1008,7 @@
             "base_generation": null,
             "initial_baseline": true,
             "reporting_month": "1",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -1103,7 +1119,7 @@
           "status": "completed_valid",
           "truncated": false
         },
-        "plan_ref": "00000000000000000000000000000001_schema_0_5",
+        "plan_ref": "00000000000000000000000000000001_schema_0_6",
         "run": {
           "instance_id": "00000000000000000000000000000001",
           "run_id": "1",
@@ -1143,7 +1159,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1"
     },
     "reply": {
@@ -1160,7 +1176,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "1"
       },
       "schemaVersion": 1
@@ -1170,7 +1186,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "2"
     },
     "reply": {
@@ -1187,7 +1203,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "2"
       },
       "schemaVersion": 1
@@ -1197,7 +1213,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "3"
     },
     "reply": {
@@ -1214,7 +1230,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "3"
       },
       "schemaVersion": 1
@@ -1225,7 +1241,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "jan",
       "values": [
         {
@@ -1281,7 +1297,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "reference_policy": "strict",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "jan",
       "values": [
         {
@@ -1358,6 +1374,7 @@
             "base_generation": "1",
             "initial_baseline": false,
             "reporting_month": "1",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -1556,6 +1573,7 @@
             "base_generation": "1",
             "initial_baseline": false,
             "reporting_month": "1",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -1666,7 +1684,7 @@
           "status": "completed_valid",
           "truncated": false
         },
-        "plan_ref": "00000000000000000000000000000001_schema_0_5",
+        "plan_ref": "00000000000000000000000000000001_schema_0_6",
         "run": {
           "instance_id": "00000000000000000000000000000001",
           "run_id": "2",
@@ -1706,7 +1724,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1"
     },
     "reply": {
@@ -1723,7 +1741,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "1"
       },
       "schemaVersion": 1
@@ -1733,7 +1751,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "2"
     },
     "reply": {
@@ -1750,7 +1768,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "2"
       },
       "schemaVersion": 1
@@ -1760,7 +1778,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "3"
     },
     "reply": {
@@ -1777,7 +1795,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "3"
       },
       "schemaVersion": 1
@@ -1788,7 +1806,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "feb",
       "values": [
         {
@@ -1844,7 +1862,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "reference_policy": "strict",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "feb",
       "values": [
         {
@@ -1921,6 +1939,7 @@
             "base_generation": "2",
             "initial_baseline": false,
             "reporting_month": "2",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -2119,6 +2138,7 @@
             "base_generation": "2",
             "initial_baseline": false,
             "reporting_month": "2",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -2229,7 +2249,7 @@
           "status": "completed_valid",
           "truncated": false
         },
-        "plan_ref": "00000000000000000000000000000001_schema_0_5",
+        "plan_ref": "00000000000000000000000000000001_schema_0_6",
         "run": {
           "instance_id": "00000000000000000000000000000001",
           "run_id": "3",
@@ -2269,7 +2289,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1"
     },
     "reply": {
@@ -2286,7 +2306,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "1"
       },
       "schemaVersion": 1
@@ -2296,7 +2316,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "2"
     },
     "reply": {
@@ -2313,7 +2333,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "2"
       },
       "schemaVersion": 1
@@ -2323,7 +2343,7 @@
     "operation": "history_input_choose",
     "payload": {
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "3"
     },
     "reply": {
@@ -2340,7 +2360,7 @@
           "schemaVersion": 1
         },
         "schemaVersion": 1,
-        "schema_ref": "00000000000000000000000000000001_schema_0_5",
+        "schema_ref": "00000000000000000000000000000001_schema_0_6",
         "trace_id": "3"
       },
       "schemaVersion": 1
@@ -2351,7 +2371,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "mar",
       "values": [
         {
@@ -2407,7 +2427,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "reference_policy": "strict",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "submission_id": "mar",
       "values": [
         {
@@ -2472,6 +2492,7 @@
             "base_generation": "3",
             "initial_baseline": false,
             "reporting_month": "3",
+            "reporting_quarter": null,
             "reporting_year": "2026",
             "schemaVersion": 1,
             "traces": [
@@ -2608,7 +2629,7 @@
           "status": "completed_valid",
           "truncated": false
         },
-        "plan_ref": "00000000000000000000000000000001_schema_0_5",
+        "plan_ref": "00000000000000000000000000000001_schema_0_6",
         "run": {
           "instance_id": "00000000000000000000000000000001",
           "run_id": "4",
@@ -2650,7 +2671,7 @@
       "after": null,
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "values": [
         {
           "parameter_id": "organisation_namespace",
@@ -2778,7 +2799,7 @@
       "archive_ref": "00000000000000000000000000000002",
       "revision": "3",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "values": [
         {
           "parameter_id": "organisation_namespace",
@@ -2886,7 +2907,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1",
       "values": [
         {
@@ -2924,7 +2945,7 @@
     "payload": {
       "archive_ref": "00000000000000000000000000000002",
       "schemaVersion": 1,
-      "schema_ref": "00000000000000000000000000000001_schema_0_5",
+      "schema_ref": "00000000000000000000000000000001_schema_0_6",
       "trace_id": "1",
       "values": [
         {

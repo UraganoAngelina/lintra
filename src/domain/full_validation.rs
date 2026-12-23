@@ -270,8 +270,12 @@ impl FullValidationSummary {
         if let Some(cross_run) = &self.cross_run_validation {
             if cross_run.format_version != 1
                 || !(1..=9999).contains(&cross_run.reporting_year)
-                || !(1..=12).contains(&cross_run.reporting_month)
-                || (cross_run.initial_baseline && cross_run.reporting_month != 1)
+                || !match (cross_run.reporting_month, cross_run.reporting_quarter) {
+                    (Some(month), None) => (1..=12).contains(&month),
+                    (None, Some(quarter)) => (1..=4).contains(&quarter),
+                    _ => false,
+                }
+                || (cross_run.initial_baseline && cross_run.reporting_month != Some(1))
                 || (!interrupted && cross_run.unreported_errors != 0)
             {
                 return false;
@@ -360,7 +364,11 @@ pub struct CrossRunValidationSummary {
     pub format_version: u32,
     pub namespace_generation: Option<SnapshotRevision>,
     pub reporting_year: i64,
-    pub reporting_month: i64,
+    /// Exactly one of month and quarter, as the profile declares.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reporting_month: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reporting_quarter: Option<i64>,
     /// An empty January submission offered for explicit initial approval.
     /// Non-empty inputs in this state remain Unknown and cannot be approved.
     pub initial_baseline: bool,

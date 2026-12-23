@@ -755,6 +755,81 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     app.close();
 }
 
+/// HOSPICE (author, 23/12): the operator gives company, year and quarter; a key
+/// is unique across quarters, and no empty submission has to come first.
+#[test]
+fn analysis_full_of_hospice_refuses_a_key_of_another_quarter() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(
+        &files,
+        &transcript,
+        embedded_state(&files, "local"),
+        "HOSPICE",
+    );
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-hospice", "{created}");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/HOSPICE");
+    let first: BTreeMap<String, Vec<Vec<u8>>> = ["1", "2"]
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let row = bytes.strip_suffix(b"\n").unwrap().to_vec();
+            (trace.to_owned(), vec![row])
+        })
+        .into();
+    // The same stay discharged in April, field 43 at byte 136.
+    let mut second = first.clone();
+    second.get_mut("2").unwrap()[0][135..143].copy_from_slice(b"02042027");
+    for (label, quarter, records, reused) in [
+        ("primo", "1", &first, "0"),
+        ("secondo", "2", &second, "1"),
+        ("primo-di-nuovo", "1", &first, "0"),
+    ] {
+        let period = [
+            ("azienda", "text", "050503"),
+            ("anno", "integer", "2027"),
+            ("trimestre", "integer", quarter),
+        ];
+        let values: Vec<_> = period
+            .iter()
+            .map(|(id, kind, text)| {
+                json!({"schemaVersion":1,"parameter_id":id,
+                    "value":{"schemaVersion":1,"kind":kind,"text":text}})
+            })
+            .collect();
+        let check = app.ok(
+            "history_namespace_check",
+            json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":app.archive_ref,
+                "submission_id":label,"values":values}),
+        );
+        let bound = &check["preflight"];
+        assert_eq!(bound["quarter"].to_string(), quarter, "{check}");
+        assert_eq!(bound["month"], Value::Null, "{check}");
+        let plan = app.analysis_plan_with(label, None, &period, records, 2);
+        let (job, facts) = app.analysis_full(&plan);
+        let compared = &facts["outcome"]["cross_run"];
+        assert_eq!(compared["reporting_quarter"], quarter, "{facts}");
+        assert_eq!(compared["reporting_month"], Value::Null, "{facts}");
+        for trace in compared["traces"].as_array().unwrap() {
+            assert_eq!(trace["reused_records"], reused, "{facts}");
+        }
+        if reused == "0" {
+            assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+            let revision = if label == "primo" { "1" } else { "2" };
+            assert_eq!(committed(&files, "local", &facts), revision);
+        } else {
+            assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+            assert_eq!(facts["approval"], Value::Null, "{facts}");
+        }
+    }
+    app.close();
+}
+
 /// An app on the production catalog (`Configuration::resolve`): the
 /// account's default external folder (S-01) merged with the embedded one.
 pub(super) fn production_state(files: &Files, local: &str) -> AppState {

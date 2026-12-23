@@ -1,0 +1,763 @@
+{
+ "_comment": "Record sintetici HOSPICE novembre 2026. I codici attesi vengono dal PDF e dalle decisioni, non dal motore.",
+ "tabella_1": [
+  "L29.9",
+  "R40.20",
+  "R41.87",
+  "R33",
+  "N39.4",
+  "K58.2",
+  "K59.0",
+  "R40.0",
+  "R40.1",
+  "R41.88",
+  "R06.0",
+  "R06.88",
+  "R07.3",
+  "K56.4",
+  "R53",
+  "R63.0",
+  "R18",
+  "R64",
+  "R51",
+  "M54.2",
+  "R23.0",
+  "R40.29",
+  "Z51.5",
+  "F05.0",
+  "F05.8",
+  "F05.9",
+  "K59.1",
+  "R19.40",
+  "R10.1",
+  "R10.2",
+  "R10.3",
+  "R52.08",
+  "R52.200",
+  "R52.201",
+  "R52.28",
+  "R52.29",
+  "M79.6",
+  "R52.90",
+  "R52.99",
+  "R23.3",
+  "R60.0",
+  "R60.1",
+  "R60.9",
+  "K92.0",
+  "R04.2",
+  "R04.8",
+  "R04.9",
+  "K62.5",
+  "R58",
+  "R15",
+  "G47.0",
+  "R61.1",
+  "R17.0",
+  "R17.9",
+  "K92.1",
+  "R25.0",
+  "R25.1",
+  "R25.3",
+  "R25.8",
+  "R11.0",
+  "R11.1",
+  "R11.9",
+  "R34",
+  "M54.6",
+  "R06.6",
+  "R63.3",
+  "R63.6",
+  "R63.4",
+  "R13.0",
+  "K30",
+  "G47.9",
+  "K11.7",
+  "R68.2",
+  "R20.0",
+  "R20.1",
+  "R20.2",
+  "R20.3",
+  "R20.8",
+  "F34.1",
+  "F41.2",
+  "F41.9",
+  "G81.9",
+  "G82.5",
+  "R42",
+  "R05",
+  "R47.0",
+  "R56.8",
+  "R50.9",
+  "R19.8",
+  "R30.1",
+  "R09.3",
+  "L89.0",
+  "L89.1",
+  "L89.2",
+  "L89.3",
+  "L89.9"
+ ],
+ "tabella_2": [
+  "Z59.1",
+  "Z76.88",
+  "Z74.2",
+  "Z60.2",
+  "Z65.9",
+  "Z75.5"
+ ],
+ "base": {
+  "1": "HSP2027000001",
+  "2": "SYNTHETICPATIENT",
+  "3": "1",
+  "7": "DELL'ORTO",
+  "8": "MARIAGRAZIA",
+  "9": "01021950",
+  "10": "2",
+  "11": "100",
+  "12": "2",
+  "13": "050",
+  "14": "503",
+  "15": "024116",
+  "16": "050",
+  "17": "050503",
+  "18": "050123",
+  "20": "12012027",
+  "23": "2027",
+  "24": "HSP2027000001",
+  "25": "00250.00",
+  "26": "2",
+  "27": "04012027",
+  "28": "05012027",
+  "29": "C34.9",
+  "30": "1",
+  "31": "R52.200",
+  "32": "XXXXXXX",
+  "33": "XXXXXXX",
+  "34": "XXXXXXX",
+  "35": "40",
+  "36": "12",
+  "37": "20",
+  "38": "R52.200",
+  "39": "R06.0",
+  "40": "XXXXXXX",
+  "41": "XXXXXXX",
+  "42": "1121211122",
+  "43": "25022027",
+  "44": "6",
+  "45": "050123",
+  "46": "2027"
+ },
+ "cases": [
+  {
+   "id": "valido",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "team_senza_istituzione",
+   "set": {
+    "3": "4"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "team_completa",
+   "set": {
+    "3": "4",
+    "4": "0049123",
+    "21": "80276000010000000001",
+    "22": "31122028"
+   },
+   "expect": []
+  },
+  {
+   "id": "istituzione_senza_team",
+   "set": {
+    "4": "0049123"
+   },
+   "expect": []
+  },
+  {
+   "id": "tipo_9_senza_identificativo",
+   "set": {
+    "3": "9",
+    "2": ""
+   },
+   "expect": [
+    "E_REQUIRED_FIELD"
+   ]
+  },
+  {
+   "id": "cognome_minuscolo",
+   "set": {
+    "7": "Rossi"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "cognome_accento_minuscolo",
+   "set": {
+    "7": "NICCOLò"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "cognome_accentato",
+   "set": {
+    "7": "NICCOLÒ"
+   },
+   "expect": []
+  },
+  {
+   "id": "cognome_con_spazio",
+   "set": {
+    "7": "DE ROSSI"
+   },
+   "expect": []
+  },
+  {
+   "id": "nome_con_trattino",
+   "set": {
+    "8": "MARIA-GRAZIA"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "nome_con_cifra",
+   "set": {
+    "8": "MARIA2"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "apolide",
+   "set": {
+    "11": "999"
+   },
+   "expect": []
+  },
+  {
+   "id": "residenza_estera",
+   "set": {
+    "13": "999",
+    "14": "999",
+    "15": "999212"
+   },
+   "expect": [],
+   "rules": [
+    "HOSPICE-1-ABROAD-REGION",
+    "HOSPICE-1-ABROAD-UNIT",
+    "HOSPICE-1-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "residenza_estera_solo_regione",
+   "set": {
+    "13": "999"
+   },
+   "expect": [
+    "E_HOSPICE_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "HOSPICE-1-ABROAD-REGION"
+   ]
+  },
+  {
+   "id": "residenza_estera_comune_italiano",
+   "set": {
+    "13": "999",
+    "14": "999"
+   },
+   "expect": [
+    "E_HOSPICE_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "HOSPICE-1-ABROAD-REGION"
+   ]
+  },
+  {
+   "id": "residenza_estera_solo_azienda",
+   "set": {
+    "14": "999"
+   },
+   "expect": [
+    "E_HOSPICE_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "HOSPICE-1-ABROAD-UNIT"
+   ]
+  },
+  {
+   "id": "residenza_estera_solo_comune",
+   "set": {
+    "15": "999212"
+   },
+   "expect": [
+    "E_HOSPICE_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "HOSPICE-1-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "comune_di_cinque_cifre",
+   "set": {
+    "15": "24116"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "azienda_fuori_regione",
+   "set": {
+    "17": "030503"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ],
+   "unknown": [
+    "HOSPICE-2-DISCHARGE-DATE",
+    "HOSPICE-2-PATIENT",
+    "HOSPICE-2-RECEPTION-DATE"
+   ]
+  },
+  {
+   "id": "azienda_fuori_elenco",
+   "set": {
+    "17": "050510"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ],
+   "unknown": [
+    "HOSPICE-2-DISCHARGE-DATE",
+    "HOSPICE-2-PATIENT",
+    "HOSPICE-2-RECEPTION-DATE"
+   ]
+  },
+  {
+   "id": "azienda_ospedaliera_in_elenco",
+   "set": {
+    "17": "050901"
+   },
+   "expect": [],
+   "azienda": "050901"
+  },
+  {
+   "id": "anno_ricovero_diverso",
+   "set": {
+    "23": "2026",
+    "46": "2026"
+   },
+   "expect": [
+    "E_HOSPICE_ADMISSION_YEAR"
+   ],
+   "rules": [
+    "HOSPICE-1-ADMISSION-YEAR"
+   ]
+  },
+  {
+   "id": "ricovero_anno_precedente",
+   "set": {
+    "20": "28122026",
+    "27": "20122026",
+    "28": "21122026",
+    "23": "2026",
+    "46": "2026"
+   },
+   "expect": [],
+   "rules": [
+    "HOSPICE-1-ADMISSION-YEAR"
+   ]
+  },
+  {
+   "id": "presa_in_carico_senza_anagrafica",
+   "set": {
+    "24": "HSP2027000009"
+   },
+   "expect": [
+    "E_RELATED_RECORD_MISSING",
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "HOSPICE-1-CARE",
+    "HOSPICE-2-PATIENT"
+   ]
+  },
+  {
+   "id": "struttura_diversa",
+   "set": {
+    "45": "050124"
+   },
+   "expect": [
+    "E_RELATED_RECORD_MISSING",
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "HOSPICE-1-CARE",
+    "HOSPICE-2-PATIENT"
+   ]
+  },
+  {
+   "id": "tariffa_minima",
+   "set": {
+    "25": "00000.01"
+   },
+   "expect": []
+  },
+  {
+   "id": "tariffa_massima",
+   "set": {
+    "25": "99999.99"
+   },
+   "expect": []
+  },
+  {
+   "id": "tariffa_zero",
+   "set": {
+    "25": "00000.00"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "tariffa_con_virgola",
+   "set": {
+    "25": "00250,00"
+   },
+   "expect": [
+    "E_INVALID_TYPE"
+   ]
+  },
+  {
+   "id": "tariffa_senza_decimali",
+   "set": {
+    "25": "00000250"
+   },
+   "expect": [
+    "E_INVALID_TYPE"
+   ]
+  },
+  {
+   "id": "richiesta_dopo_ricezione",
+   "set": {
+    "27": "06012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "HOSPICE-2-REQUEST-DATE"
+   ]
+  },
+  {
+   "id": "ricezione_dopo_ricovero",
+   "set": {
+    "28": "13012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "HOSPICE-2-RECEPTION-DATE"
+   ]
+  },
+  {
+   "id": "dimissione_prima_del_ricovero",
+   "set": {
+    "43": "11012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "HOSPICE-2-DISCHARGE-DATE"
+   ]
+  },
+  {
+   "id": "date_tutte_uguali",
+   "set": {
+    "27": "12012027",
+    "28": "12012027",
+    "43": "12012027"
+   },
+   "expect": [],
+   "rules": [
+    "HOSPICE-2-REQUEST-DATE",
+    "HOSPICE-2-RECEPTION-DATE",
+    "HOSPICE-2-DISCHARGE-DATE"
+   ]
+  },
+  {
+   "id": "dimissione_ultimo_giorno_del_trimestre",
+   "set": {
+    "43": "31032027"
+   },
+   "expect": [],
+   "rules": [
+    "HOSPICE-2-PERIOD"
+   ]
+  },
+  {
+   "id": "dimissione_trimestre_successivo",
+   "set": {
+    "43": "01042027"
+   },
+   "expect": [
+    "E_HOSPICE_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "HOSPICE-2-PERIOD"
+   ]
+  },
+  {
+   "id": "dimissione_quarto_trimestre",
+   "set": {
+    "43": "31122027"
+   },
+   "expect": [
+    "E_HOSPICE_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "HOSPICE-2-PERIOD"
+   ]
+  },
+  {
+   "id": "dimissione_anno_successivo",
+   "set": {
+    "43": "02012028"
+   },
+   "expect": [
+    "E_HOSPICE_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "HOSPICE-2-PERIOD"
+   ]
+  },
+  {
+   "id": "dimissione_anno_precedente",
+   "set": {
+    "20": "28122026",
+    "27": "20122026",
+    "28": "21122026",
+    "23": "2026",
+    "46": "2026",
+    "43": "31122026"
+   },
+   "expect": [
+    "E_HOSPICE_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "HOSPICE-2-PERIOD"
+   ]
+  },
+  {
+   "id": "patologia_icd9",
+   "set": {
+    "29": "162.9"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "patologia_senza_punto",
+   "set": {
+    "29": "C349"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "patologia_assente",
+   "set": {
+    "29": "XXXXXXX"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "patologia_generica_della_tabella_1",
+   "set": {
+    "29": "L89.1"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "ss1_assente",
+   "set": {
+    "30": "2",
+    "31": "XXXXXXX",
+    "33": "Z74.2"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "ss1_generico_della_tabella_1",
+   "set": {
+    "31": "L89.1"
+   },
+   "expect": []
+  },
+  {
+   "id": "ss1_fuori_tabella_1",
+   "set": {
+    "31": "I50.9"
+   },
+   "expect": []
+  },
+  {
+   "id": "ss2_presente",
+   "set": {
+    "32": "R40.20"
+   },
+   "expect": []
+  },
+  {
+   "id": "motivi_non_clinici",
+   "set": {
+    "30": "2",
+    "33": "Z59.1",
+    "34": "Z76.88"
+   },
+   "expect": []
+  },
+  {
+   "id": "motivo_non_clinico_assente",
+   "set": {
+    "30": "2"
+   },
+   "expect": []
+  },
+  {
+   "id": "motivo_non_clinico_inesistente",
+   "set": {
+    "33": "Z99.999"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "segno_primario_assente",
+   "set": {
+    "38": "XXXXXXX",
+    "39": "XXXXXXX"
+   },
+   "expect": [
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "segni_secondari_presenti",
+   "set": {
+    "40": "L89.9",
+    "41": "R53"
+   },
+   "expect": []
+  },
+  {
+   "id": "punteggi_vuoti",
+   "set": {
+    "35": "",
+    "36": "",
+    "37": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "karnofsky_zero",
+   "set": {
+    "35": "00"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "priorita_minima",
+   "set": {
+    "36": "01",
+    "37": "01"
+   },
+   "expect": []
+  },
+  {
+   "id": "priorita_massima",
+   "set": {
+    "36": "24",
+    "37": "68"
+   },
+   "expect": []
+  },
+  {
+   "id": "priorita_fuori_intervallo",
+   "set": {
+    "36": "25",
+    "37": "69"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE",
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "priorita_zero",
+   "set": {
+    "36": "00",
+    "37": "00"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE",
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "macroprestazioni_nove",
+   "set": {
+    "42": "112121112"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "macroprestazioni_undici",
+   "set": {
+    "42": "11212111221"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "macroprestazioni_con_zero",
+   "set": {
+    "42": "1121211120"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  }
+ ]
+}

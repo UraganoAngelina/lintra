@@ -563,6 +563,12 @@ pub enum RawDerived {
         reference_date_ref: RawRef,
         date_format: RawPhysicalDateFormat,
     },
+    /// Format 3 only: 1 to 4, from a date of the same record.
+    #[serde(rename = "calendar_quarter")]
+    CalendarQuarter {
+        source_ref: RawRef,
+        date_format: RawPhysicalDateFormat,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1147,6 +1153,8 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     DerivedAgeInCompletedYearsV1,
     #[serde(rename = "derived.calendar_year_delta.v1")]
     DerivedCalendarYearDeltaV1,
+    #[serde(rename = "derived.calendar_quarter.v1")]
+    DerivedCalendarQuarterV1,
     #[serde(rename = "parameters.compare.v1")]
     ParametersCompareV1,
     #[serde(rename = "reference_metadata.v1")]
@@ -1203,7 +1211,13 @@ fn present_namespace_bindings<'de, D: serde::Deserializer<'de>>(
 pub struct RawCrossRunValidation {
     pub content_identity: RawCrossRunContentIdentity,
     pub year_parameter: String,
-    pub month_parameter: String,
+    /// Exactly one of month and quarter; a quarter admits only
+    /// `reject_previously_seen`. An absent one is not serialized, so the
+    /// fingerprint of the monthly schemas does not change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub month_parameter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quarter_parameter: Option<String>,
     pub traces: Vec<RawCrossRunTrace>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

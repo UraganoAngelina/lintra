@@ -23,7 +23,8 @@ fn field(fields: &mut [bool], reference: &ResolvedFieldRef) -> Result<(), Issue>
 }
 fn derived(fields: &mut [bool], index: usize, plans: &[DerivedValuePlan]) -> Result<(), Issue> {
     match plans.get(index).ok_or_else(invariant)? {
-        DerivedValuePlan::Substring { source, .. } => field(fields, source),
+        DerivedValuePlan::Substring { source, .. }
+        | DerivedValuePlan::CalendarQuarter { source, .. } => field(fields, source),
         DerivedValuePlan::AgeInCompletedYears {
             birth, reference, ..
         }

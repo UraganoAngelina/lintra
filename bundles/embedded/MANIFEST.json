@@ -12,6 +12,7 @@
   "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "d656e8a97855b7f45659da9b6ccd71358fadc1adb98649088226ba341451e6ed",
   "schemas/CAD/2024-06.runtime-candidate.2/flow.json": "e5cf150f7d98f20be5be654e9ef928b39f96ad1954481320170362a05e1c11ec",
   "schemas/CAD/2026-11.runtime-candidate.1/flow.json": "590cfe13ac112739916b4e330e8f91e17bcec944e8ae36e67871f7526b360a28",
+  "schemas/HOSPICE/2026-11.runtime-candidate.1/flow.json": "37c8724bb025140c459852ade36878ef59468b759c99e4a7ec9d4c008fa109c1",
   "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "d13c626cfbaf4b4f62d81322d59e144f8af1247c123f2c03be9e0bed139e070f",
   "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9",
   "schemas/SIOC/2026-11.runtime-candidate.1/flow.json": "b84dd8e4795648e59b4d4ba4c05cc9c5223822b74b485af0c52ca55bce60f089"

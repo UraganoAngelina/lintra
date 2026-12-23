@@ -156,7 +156,9 @@ struct AuditBinding {
     scope: PersistenceNamespace,
     submission_id: String,
 }
-/// Authenticated monthly metadata uses the existing opaque source period.
+/// Authenticated period metadata uses the existing opaque source period.
+/// Exactly one of month and quarter; an absent one is not written, so the
+/// monthly bytes already approved do not change.
 /// No HMAC framing, database version or legacy binding is changed.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -164,8 +166,31 @@ pub(super) struct CrossRunBinding {
     pub flow: crate::FlowId,
     pub scope: PersistenceNamespace,
     pub year: (String, i64),
-    pub month: (String, i64),
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub month: Option<(String, i64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quarter: Option<(String, i64)>,
     pub submission_id: String,
+}
+impl CrossRunBinding {
+    /// The month or the quarter and its number, when exactly one is bound and
+    /// the date exists.
+    pub fn period(&self) -> Option<(&str, i64)> {
+        let ((id, value), last) = match (&self.month, &self.quarter) {
+            (Some(month), None) => (month, 12),
+            (None, Some(quarter)) => (quarter, 4),
+            _ => return None,
+        };
+        ((1..=9999).contains(&self.year.1) && (1..=last).contains(value))
+            .then_some((id.as_str(), *value))
+    }
+    pub(super) fn same_period_definition(&self, other: &Self) -> bool {
+        let ids = |b: &Self| {
+            b.period()
+                .map(|(id, _)| (id.to_owned(), b.quarter.is_some()))
+        };
+        self.year.0 == other.year.0 && ids(self) == ids(other)
+    }
 }
 #[derive(Clone, PartialEq, Eq)]
 enum ApprovalBinding {
@@ -237,10 +262,7 @@ impl ApprovalBinding {
         match (self, other) {
             (Self::Snapshot(a), Self::Snapshot(b)) => a.same_definition(b),
             (Self::CrossRun(a), Self::CrossRun(b)) => {
-                a.flow == b.flow
-                    && a.scope == b.scope
-                    && a.year.0 == b.year.0
-                    && a.month.0 == b.month.0
+                a.flow == b.flow && a.scope == b.scope && a.same_period_definition(b)
             }
             (Self::Audit(a), Self::Audit(b)) => {
                 a.flow == b.flow
@@ -282,20 +304,24 @@ fn bind(
             _ => Err(SessionApprovalError::InvalidBinding),
         };
         let year = get_integer(cross.year_parameter)?;
-        let month = get_integer(cross.month_parameter)?;
-        if !(1..=9999).contains(&year.1) || !(1..=12).contains(&month.1) {
+        let period = Some(get_integer(cross.period_parameter)?);
+        let (month, quarter) = if cross.quarterly {
+            (None, period)
+        } else {
+            (period, None)
+        };
+        let binding = CrossRunBinding {
+            flow: profile.schema_key().flow_id.clone(),
+            scope: namespace.clone(),
+            year,
+            month,
+            quarter,
+            submission_id: submission_id.into(),
+        };
+        if binding.period().is_none() {
             return Err(SessionApprovalError::InvalidBinding);
         }
-        return Ok((
-            namespace.clone(),
-            ApprovalBinding::CrossRun(CrossRunBinding {
-                flow: profile.schema_key().flow_id.clone(),
-                scope: namespace,
-                year,
-                month,
-                submission_id: submission_id.into(),
-            }),
-        ));
+        return Ok((namespace, ApprovalBinding::CrossRun(binding)));
     }
     let Some(plan) = plan else {
         return Ok((
@@ -1246,7 +1272,7 @@ impl ApprovalPreview<'_> {
     }
 }
 
-/// Decode only authenticated, canonical monthly sources. Absence is an
+/// Decode only authenticated, canonical monthly or quarterly sources. Absence is an
 /// unqualified legacy context, not proof of an empty normative baseline.
 pub(super) fn cross_run_binding(
     source: &SourceSubmission,
@@ -1265,7 +1291,7 @@ pub(super) fn cross_run_binding(
     let ApprovalBinding::CrossRun(value) = binding else {
         return Err(PersistenceError::CorruptStorage);
     };
-    if !(1..=9999).contains(&value.year.1) || !(1..=12).contains(&value.month.1) {
+    if value.period().is_none() {
         return Err(PersistenceError::CorruptStorage);
     }
     Ok(Some(value))

@@ -21,7 +21,9 @@ pub use snapshot::{
 pub struct HistoricalCrossRunPreflight {
     pub base_generation: Option<SnapshotRevision>,
     pub year: u16,
-    pub month: u8,
+    /// Exactly one of month and quarter, as the profile declares.
+    pub month: Option<u8>,
+    pub quarter: Option<u8>,
 }
 
 /// The organization parameters are typed and explicit; there is no inferred
@@ -282,7 +284,7 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
     /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
     /// `validate` runs before reading any input, through the same binding
     /// functions: submission ID shape, normative resolution, audit namespace,
-    /// the archive's protection audit against the key, the monthly period.
+    /// the archive's protection audit against the key, the monthly or quarterly period.
     /// A profile without cross-run validation is `InvalidRequest`. No input,
     /// baseline page, session or write.
     pub fn preflight_cross_run(
@@ -311,13 +313,20 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         let binding = super::session::bind_cross_run_period(profile, parameters, submission_id)
             .map_err(E::Approval)?
             .ok_or(E::InvalidRequest)?;
+        let small = |period: Option<(String, i64)>| {
+            period
+                .map(|(_, value)| u8::try_from(value))
+                .transpose()
+                .map_err(|_| E::InvalidRequest)
+        };
         Ok(HistoricalCrossRunPreflight {
             base_generation: self
                 .repository
                 .current_generation(&namespace)
                 .map_err(E::Persistence)?,
             year: u16::try_from(binding.year.1).map_err(|_| E::InvalidRequest)?,
-            month: u8::try_from(binding.month.1).map_err(|_| E::InvalidRequest)?,
+            month: small(binding.month)?,
+            quarter: small(binding.quarter)?,
         })
     }
     fn execute(

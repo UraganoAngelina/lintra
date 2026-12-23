@@ -57,7 +57,8 @@ impl RuleDependencies {
                 "dipendenza non coerente di un valore calcolato".into(),
             ))?;
         match plan {
-            DerivedValuePlan::Substring { source, .. } => self.field(source, scope),
+            DerivedValuePlan::Substring { source, .. }
+            | DerivedValuePlan::CalendarQuarter { source, .. } => self.field(source, scope),
             DerivedValuePlan::AgeInCompletedYears {
                 birth, reference, ..
             }
