@@ -162,8 +162,8 @@ fn console_break_returns_130_and_never_publishes_cancelled_reports() {
     assert_eq!(out.status.code(), Some(130));
     let human = std::str::from_utf8(&out.stdout).unwrap();
     assert!(human.starts_with("Esito: ANNULLATO\n"));
-    assert!(human.contains("results are incomplete"));
-    assert!(!human.contains("No validation errors found"));
+    assert!(human.contains("i risultati sono incompleti"));
+    assert!(!human.contains("Nessun errore trovato"));
     assert_eq!(fs::read(root.join("errors.jsonl")).unwrap(), b"old errors");
     assert_eq!(fs::read(root.join("summary.json")).unwrap(), b"old summary");
     assert!(!root.join("errors.jsonl.part").exists());

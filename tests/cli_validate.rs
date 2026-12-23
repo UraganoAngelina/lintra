@@ -335,7 +335,7 @@ fn sigint_returns_130_and_preserves_old_reports() {
     assert_eq!(out.status.code(), Some(130));
     assert!(text(&out.stdout).starts_with("Esito: ANNULLATO\n"));
     assert!(text(&out.stdout).contains("i risultati sono incompleti"));
-    assert!(!text(&out.stdout).contains("No validation errors found"));
+    assert!(!text(&out.stdout).contains("Nessun errore trovato"));
     let mut events = String::new();
     stderr.read_to_string(&mut events).unwrap();
     assert!(events.contains("run_completed"));
