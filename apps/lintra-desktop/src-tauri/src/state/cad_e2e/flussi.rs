@@ -12,6 +12,8 @@
 use super::*;
 
 const TRACES: [&str; 3] = ["1", "2", "3"];
+/// The layout of the golden records; the default is November 2026.
+const SIOC_APRIL: &str = "2026-04-20.cross-run-monthly.1";
 
 /// Golden records of traces 1–3; `empty` traces get no record.
 fn rows(empty: &[&str]) -> BTreeMap<String, Vec<Vec<u8>>> {
@@ -306,6 +308,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     let files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let storico = files.dir.path().join("local/Lintra/storico");
 
     // D-09: without a key nothing is resolved, never an empty history.
@@ -441,6 +444,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
 
     // A restart: the key comes back by itself, the flow's archive with it.
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let state = app.ok("history_archive_state", json!({"schemaVersion":1}));
     assert_eq!(state["key"]["key_id"], KEY_ID, "{state}");
     let resolved = app.flow_archive("history_archive_default");
@@ -455,6 +459,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     let backup = files.dir.path().join("local/Lintra/backups").join(name);
     app.finish();
     let mut other = App::embedded(&files, &transcript, embedded_state(&files, "other"), "SIOC");
+    other.version("SIOC", SIOC_APRIL);
     other.operator.expect([Dialog::Key(files.key.clone())]);
     other.ok(
         "history_key_choose",
@@ -688,6 +693,68 @@ fn analysis_full_of_siar_commits_each_valid_quarter() {
     app.close();
 }
 
+/// SIOC November 2026, the default version: its own archive, born from the empty
+/// January, then a month committed by itself. The April layout keeps
+/// `storico-sioc`, and an archive of one is never imported as the other's.
+#[test]
+fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    let name = "storico-sioc-2026-11";
+    assert_eq!(created["active"]["name"], name, "{created}");
+    let params = [
+        ("organisation_namespace", "integer", "1"),
+        ("reporting_year", "integer", "2027"),
+        ("reporting_month", "integer", "1"),
+    ];
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIOC/2026-11");
+    let january: BTreeMap<String, Vec<Vec<u8>>> = TRACES
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let row = bytes.strip_suffix(b"\n").unwrap().to_vec();
+            (trace.to_owned(), vec![row])
+        })
+        .into();
+    for (label, records, revision) in [("vuoto", rows(&TRACES), "1"), ("gennaio", january, "2")] {
+        let plan = app.analysis_plan_with(label, None, &params, &records, 3);
+        let (job, facts) = app.analysis_full(&plan);
+        assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+        assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
+        assert_eq!(committed(&files, "local", &facts), revision);
+    }
+
+    app.version("SIOC", SIOC_APRIL);
+    let missing = app.flow_archive("history_archive_default");
+    assert_eq!(
+        missing["state"]["rejection"], "archive_missing",
+        "{missing}"
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-sioc", "{created}");
+    let plan = app.analysis_plan("aprile", None, 1, &rows(&TRACES));
+    let (_, facts) = app.analysis_full(&plan);
+    assert_eq!(committed(&files, "local", &facts), "1");
+    let backup = app.ok("history_archive_backup", json!({"schemaVersion":1}));
+    let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
+    let backup = files.dir.path().join("local/Lintra/backups").join(backup);
+    app.version("SIOC", "2026-11.runtime-candidate.1");
+    app.operator.expect([Dialog::Archive(backup)]);
+    let wrong = app.flow_archive("history_archive_import");
+    assert_eq!(wrong["state"]["rejection"], "archive_other_flow", "{wrong}");
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(resolved["active"]["name"], name, "{resolved}");
+    assert_eq!(app.sioc_revisions().len(), 2);
+    app.close();
+}
+
 /// An app on the production catalog (`Configuration::resolve`): the
 /// account's default external folder (S-01) merged with the embedded one.
 pub(super) fn production_state(files: &Files, local: &str) -> AppState {
@@ -904,6 +971,7 @@ fn an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_f
     let files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let account = files.dir.path().join("local/Lintra");
     app.operator.expect([Dialog::Key(files.key.clone())]);
     app.ok(
@@ -1206,7 +1274,7 @@ fn gui_and_cli_exports_are_equivalent() {
         ),
         (
             "SIOC",
-            "2026-04-20.cross-run-monthly.1",
+            SIOC_APRIL,
             &["1", "2", "3"],
             [
                 ("organisation_namespace", "integer", "1"),

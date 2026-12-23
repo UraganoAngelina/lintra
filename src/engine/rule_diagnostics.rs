@@ -256,7 +256,8 @@ pub(crate) fn assertion_refs<'a>(
             refs.extend(parts);
         }
         CompiledAssertion::ConditionTrue(expr) => expression_refs(expr, schema, refs)?,
-        CompiledAssertion::DerivedCompare { derived_index, .. } => {
+        CompiledAssertion::DerivedCompare { derived_index, .. }
+        | CompiledAssertion::DerivedCompareParameter { derived_index, .. } => {
             derived_refs(*derived_index, schema, refs)?
         }
         CompiledAssertion::SubstringEqualsDerivedYear { field, source, .. } => {

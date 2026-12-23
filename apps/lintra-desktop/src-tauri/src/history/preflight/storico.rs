@@ -7,6 +7,7 @@
 //!   another verified archive for the flow, remembered for the account.
 //! - ADI November 2026 is a CAD version with its own default archive,
 //!   `storico-cad-2026-11` (author, 23/12): an archive holds one layout only.
+//!   SIOC November 2026 likewise has `storico-sioc-2026-11` (author, 23/12).
 //! - A missing, invalid or inaccessible archive is an explicit rejection,
 //!   never an empty history or a bootstrap: the archive is created only by
 //!   «Crea l'archivio del flusso» or replaced by «Importa archivio storico».
@@ -40,12 +41,12 @@ pub(super) struct Settings {
     archives: BTreeMap<String, PathBuf>,
 }
 
-/// Which archive a version uses: the flow's, except the November 2026 layout of
-/// CAD, whose records the core cannot compare with the earlier ones.
+/// Which archive a version uses: the flow's, except the November 2026 layouts of
+/// CAD and SIOC, whose records the core cannot compare with the earlier ones.
 fn archive_id(key: &SchemaKey) -> String {
     let flow = &key.flow_id.0;
     match key.version.0.split_once('.') {
-        Some((release @ "2026-11", _)) if flow == "CAD" => {
+        Some((release @ "2026-11", _)) if flow == "CAD" || flow == "SIOC" => {
             format!("{flow}-{release}")
         }
         _ => flow.clone(),

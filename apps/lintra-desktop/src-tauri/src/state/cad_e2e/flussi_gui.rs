@@ -61,7 +61,7 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
         });
     }
     for trace in SIOC_TRACES {
-        script.push(Dialog::Input(fixture("SIOC", trace)));
+        script.push(Dialog::Input(fixture("SIOC/2026-11", trace)));
     }
     script.push(Dialog::Key(files.key.clone()));
     // SIOC Full: the empty January (DEC-SIOC-HIST-02-A01).

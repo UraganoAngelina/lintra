@@ -46,6 +46,7 @@ pub enum RelatedContextError {
     SourceInputUnavailable,
     InvalidParameter,
     MissingNamespaceParameter,
+    MissingComparedParameter,
     InvalidJoinBinding,
     InconsistentCoverage,
     UnsupportedReduction,
@@ -64,6 +65,9 @@ impl fmt::Display for RelatedContextError {
             Self::InvalidParameter => "parametro di collegamento sconosciuto o non valido",
             Self::MissingNamespaceParameter => {
                 "manca il parametro dell’organizzazione per il collegamento"
+            }
+            Self::MissingComparedParameter => {
+                "manca un parametro dell’invio richiesto da una regola"
             }
             Self::InvalidJoinBinding => "il collegamento del tracciato di origine non è coerente",
             Self::InconsistentCoverage => {
@@ -113,6 +117,8 @@ pub struct ProjectedEvaluationContext<'a> {
     scalar: BTreeMap<usize, ScalarResolution<'a>>,
     coverage: BTreeMap<usize, crate::TraceContextCoverage>,
     session_horizon: Option<crate::DateLiteral>,
+    /// Integer run parameters by index; empty unless the schema compares them.
+    parameters: BTreeMap<usize, IntegerLiteral>,
     history: Option<&'a dyn HistoricalSetContext>,
 }
 enum ScalarResolution<'a> {
@@ -257,6 +263,7 @@ impl<'a> ProjectedEvaluationContext<'a> {
             scalar,
             coverage: lookup_coverage,
             session_horizon,
+            parameters: compared_parameters(flow, inputs.parameters),
             history: None,
         })
     }
@@ -625,6 +632,9 @@ fn scalar_resolution<'a>(
     }
 }
 impl FieldValueResolver for ProjectedEvaluationContext<'_> {
+    fn resolve_parameter(&self, index: usize) -> Option<&IntegerLiteral> {
+        self.parameters.get(&index)
+    }
     fn resolve_field(&self, reference: &ResolvedFieldRef) -> ResolvedFieldValue<'_> {
         self.resolve_value(reference, false)
     }
@@ -689,6 +699,45 @@ pub(crate) fn validate_cross_inputs<'a>(
         }
     }
     Ok(available)
+}
+
+fn compared_parameters(
+    flow: &CompiledFlowSchema,
+    supplied: &BTreeMap<String, JoinParameterValue>,
+) -> BTreeMap<usize, IntegerLiteral> {
+    if !flow
+        .required_capabilities()
+        .contains(&crate::schema::compiled::Capability::ParametersCompareV1)
+    {
+        return BTreeMap::new();
+    }
+    let value = |definition: &ParameterDefinition| match definition {
+        ParameterDefinition::Integer { id, .. } => match supplied.get(id.as_ref()) {
+            Some(JoinParameterValue::Integer(value)) => Some(value.clone()),
+            _ => None,
+        },
+        ParameterDefinition::String { .. } => None,
+    };
+    let definitions = flow.parameters().iter().enumerate();
+    definitions
+        .filter_map(|(index, definition)| Some((index, value(definition)?)))
+        .collect()
+}
+/// Checked once before any input is read, even for empty files.
+pub(super) fn require_compared_parameters(
+    flow: &CompiledFlowSchema,
+    supplied: &BTreeMap<String, JoinParameterValue>,
+) -> Result<(), RelatedContextError> {
+    let values = compared_parameters(flow, supplied);
+    let rules = flow.cross_record_plan().rules.iter();
+    let missing = rules.flat_map(|plan| &plan.rule.assertions).any(|a| {
+        matches!(a, crate::schema::compiled::CompiledAssertion::DerivedCompareParameter { parameter_index, .. }
+            if !values.contains_key(parameter_index))
+    });
+    if missing {
+        return Err(RelatedContextError::MissingComparedParameter);
+    }
+    Ok(())
 }
 
 /// An inactivity horizon comes solely from the existing compiled snapshot

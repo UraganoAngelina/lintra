@@ -7,6 +7,8 @@ type Issue = (Code, String);
 pub(crate) struct RuleDependencies {
     pub fields: BTreeSet<(usize, usize)>,
     pub joins: BTreeSet<usize>,
+    /// A run parameter is read: like a join, it needs the second pass.
+    pub parameters: bool,
 }
 impl RuleDependencies {
     /// Dependency indexes for a proven-local target predicate. The synthetic
@@ -228,6 +230,10 @@ impl RuleDependencies {
                     dependencies.expression(condition, source, tables)?
                 }
                 CompiledAssertion::DerivedCompare { derived_index, .. } => {
+                    dependencies.derived(*derived_index, source, tables)?
+                }
+                CompiledAssertion::DerivedCompareParameter { derived_index, .. } => {
+                    dependencies.parameters = true;
                     dependencies.derived(*derived_index, source, tables)?
                 }
                 CompiledAssertion::RecordExists { join_index }

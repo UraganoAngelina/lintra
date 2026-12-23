@@ -25,6 +25,7 @@ impl<'schema> VerifiedRunContext<'schema> {
         )?;
         if mode == ValidationMode::Full {
             super::projected_context::session_horizon(schema, &parameters)?;
+            super::projected_context::require_compared_parameters(schema, &parameters)?;
         }
         if !schema.namespace_bindings().is_empty() {
             let policy = schema

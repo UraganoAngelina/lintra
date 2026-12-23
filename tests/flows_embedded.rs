@@ -15,6 +15,8 @@ const CAD_2: &str = "2024-06.runtime-candidate.2";
 const CAD_DEFAULT: &str = "2026-11.runtime-candidate.1";
 const SIAR: &str = "2026-11-03.runtime-candidate.1";
 const SIOC: &str = "2026-04-20.cross-run-monthly.1";
+/// SIOC November 2026 (ICD-10, CIPI), default by author decision of 2026-12-23.
+const SIOC_DEFAULT: &str = "2026-11.runtime-candidate.1";
 
 fn key(flow: &str, version: &str) -> SchemaKey {
     SchemaKey {
@@ -97,18 +99,22 @@ fn production_catalog_lists_every_flow_with_declared_trace_order() {
         ("CAD", CAD_DEFAULT),
         ("SIAR", SIAR),
         ("SIOC", SIOC),
+        ("SIOC", SIOC_DEFAULT),
     ] {
         let source = catalog.source(&key(flow, version));
         let audit = source.unwrap().audit();
         assert_eq!(audit.source(), "embedded");
         assert_eq!(
             audit.bundle_version(),
-            Some("operational-embedded-2026-12-22.2")
+            Some("operational-embedded-2026-12-23.1")
         );
     }
     assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD_DEFAULT));
     assert_eq!(catalog.default_version("SIAR").as_deref(), Some(SIAR));
-    assert_eq!(catalog.default_version("SIOC").as_deref(), Some(SIOC));
+    assert_eq!(
+        catalog.default_version("SIOC").as_deref(),
+        Some(SIOC_DEFAULT)
+    );
 }
 
 /// Release builds carry no development snapshot (M-FLUSSI-02 step 1).
@@ -142,6 +148,11 @@ fn local_only_runs_every_trace_from_the_embedded_bundle() {
         let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), trace, &bytes);
         assert_eq!(errors, [], "SIOC {trace}");
         assert!(summary.records_processed > 0);
+        let fixture = format!("tests/fixtures/SIOC/2026-11/{trace}/valid.dat");
+        let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
+        let (summary, errors) = local_only(&catalog, key("SIOC", SIOC_DEFAULT), trace, &bytes);
+        assert_eq!(errors, [], "SIOC {trace}, November 2026");
+        assert_eq!(summary.records_processed, 1);
     }
 }
 
@@ -346,8 +357,8 @@ fn robustness_of_localonly_on_both_flows() {
     );
 }
 
-/// One ICD-10-IM edition for SIAR and CAD/ADI: the revised text, which
-/// corrects Z58.3x into Z85.3x (ADI-09).
+/// One ICD-10-IM edition for SIAR, CAD/ADI and SIOC: the revised text, which
+/// corrects Z58.3x into Z85.3x (SIOC D-10).
 #[test]
 fn icd10_is_the_revised_text_for_every_flow() {
     let files = EmbeddedBundle::builtin().unwrap();

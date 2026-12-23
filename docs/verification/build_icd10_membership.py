@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the ICD-10-IM and ICPC datasets of SIAR and CAD/ADI from the ministerial workbooks.
+"""Build the ICD-10-IM, CIPI and ICPC datasets of SIAR, CAD/ADI and SIOC from the ministerial workbooks.
 
     python3 docs/verification/build_icd10_membership.py "transcodifiche icd10"
 
@@ -16,6 +16,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SIAR = ROOT / "schemas/operational/SIAR/2026-11-03.runtime-candidate.1/data"
 ADI = ROOT / "schemas/operational/CAD/2026-11.runtime-candidate.1/data"
+SIOC = ROOT / "schemas/operational/SIOC/2026-11.runtime-candidate.1/data"
 EMBEDDED = ROOT / "bundles/embedded/reference-data/data"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 # File name fragment: (header row, header cell, code column).
@@ -69,12 +70,19 @@ def main():
     # The signs table belongs to the sign and symptom fields, which only ADI has.
     assert icpc <= general and signs <= general
     exact = {code.replace(".", "") for code in general}
-    write("icd10-membership.json", "icd-10-im", exact, [SIAR, ADI])
+    write("icd10-membership.json", "icd-10-im", exact, [SIAR, ADI, SIOC])
     write("icd10-categories-membership.json", "icd-10-im-categories", {c[:n] for c in exact for n in range(3, len(c))} - exact, [SIAR])
     assert not signs & PDF_SIGNS
     write("icd10-signs-membership.json", "adi-icd-10-im-clinical-signs", {c.replace(".", "") for c in signs | PDF_SIGNS}, [ADI], "2026-11.adi.1")
     [icpc_book] = [p for p in folder.glob("*.xlsx") if "icpc" in p.name]
-    write("icpc-membership.json", "icpc", codes(icpc_book, 3, "Codice_icpc", "A"), [ADI], "2026-11.adi.1")
+    write("icpc-membership.json", "icpc", codes(icpc_book, 3, "Codice_icpc", "A"), [ADI, SIOC], "2026-11.adi.1")
+    # Headings have 2 to 4 characters; only the 6-character codes ("Codificante") may be used.
+    [cipi_book] = [p for p in folder.glob("*.xlsx") if "ElencoSist_CIPI" in p.name]
+    print(cipi_book.name, hashlib.sha256(cipi_book.read_bytes()).hexdigest())
+    pair = "[0-9A-Z]{2}"
+    listed = codes(cipi_book, 3, "CODICE CIPI v.2025 (Delta 1.0)", "E", rf"{pair}(\.[0-9A-Z]|\.{pair}|\.{pair}\.{pair})?")
+    cipi = {code for code in listed if len(code) == 8}
+    write("cipi-membership.json", "cipi", cipi, [SIOC], "2025-delta1.0.1")
 
 
 if __name__ == "__main__":

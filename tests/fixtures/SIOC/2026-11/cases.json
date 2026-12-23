@@ -1,0 +1,1910 @@
+{
+ "_comment": "Codici attesi scritti dalla fonte (docs/normative/sioc/2026-11), prima di eseguire il motore. set usa gli ID campo. full = tracciati 1, 2 e 3 nel servizio storico, più 4.1 e 4.2 se completo. dimissione = valutazione di dimissione.",
+ "decesso": {
+  "2.7": "8",
+  "3.8": "99",
+  "3.11": "99",
+  "3.12": "99",
+  "3.13": "99",
+  "3.14": "99",
+  "3.15": "99",
+  "3.16": "99",
+  "3.18": "99",
+  "3.20": "99",
+  "3.21": "99",
+  "3.22": "99",
+  "3.9": "9",
+  "3.10": "9",
+  "3.23": "9",
+  "3.33": "9",
+  "3.24": "00",
+  "3.26": "4",
+  "3.34": "999"
+ },
+ "base": {
+  "1": {
+   "1.1": "27000001",
+   "1.2": "SYNTHETICPATIENT",
+   "1.3": "01",
+   "1.9": "01021950",
+   "1.10": "1",
+   "1.11": "100",
+   "1.12": "2",
+   "1.13": "050",
+   "1.14": "503",
+   "1.15": "024116",
+   "1.16": "02",
+   "1.17": "050503",
+   "1.18": "050123"
+  },
+  "2": {
+   "2.1": "27000001",
+   "2.2": "02",
+   "2.3": "1",
+   "2.4": "04012027",
+   "2.5": "05012027",
+   "2.6": "25012027",
+   "2.7": "1",
+   "2.8": "UD0001",
+   "2.10": "050503",
+   "2.12": "1",
+   "2.13": "00",
+   "2.14": "00",
+   "2.15": "00",
+   "2.16": "00",
+   "2.17": "00",
+   "2.18": "00",
+   "2.19": "00",
+   "2.20": "00",
+   "2.21": "00",
+   "2.22": "00",
+   "2.23": "1",
+   "2.25": "2",
+   "2.27": "000",
+   "2.28": "01",
+   "2.32": "I50.9",
+   "2.49": "050503",
+   "2.50": "050123"
+  },
+  "3": {
+   "3.1": "27000001",
+   "3.2": "VAL0001",
+   "3.3": "1",
+   "3.4": "05012027",
+   "3.5": "R95",
+   "3.8": "05",
+   "3.9": "1",
+   "3.10": "2",
+   "3.11": "05",
+   "3.12": "05",
+   "3.13": "05",
+   "3.14": "05",
+   "3.18": "05",
+   "3.15": "07",
+   "3.16": "10",
+   "3.17": "0",
+   "3.19": "00000000000000000000",
+   "3.20": "10",
+   "3.21": "10",
+   "3.22": "05",
+   "3.23": "1",
+   "3.24": "50",
+   "3.25": "2",
+   "3.33": "1",
+   "3.34": "050",
+   "3.35": "050503",
+   "3.36": "050123"
+  },
+  "3_dimissione": {
+   "3.1": "27000001",
+   "3.2": "VAL0002",
+   "3.3": "2",
+   "3.4": "25012027",
+   "3.5": "R95",
+   "3.8": "05",
+   "3.9": "1",
+   "3.10": "2",
+   "3.11": "05",
+   "3.12": "05",
+   "3.13": "05",
+   "3.14": "05",
+   "3.18": "05",
+   "3.15": "07",
+   "3.16": "10",
+   "3.17": "0",
+   "3.19": "00000000000000000000",
+   "3.20": "10",
+   "3.21": "10",
+   "3.22": "05",
+   "3.23": "1",
+   "3.24": "50",
+   "3.33": "1",
+   "3.34": "050",
+   "3.35": "050503",
+   "3.36": "050123",
+   "3.26": "1",
+   "3.27": "00",
+   "3.28": "00",
+   "3.29": "00",
+   "3.30": "00",
+   "3.31": "00",
+   "3.32": "1"
+  },
+  "4.1": {
+   "4.1": "UD0001",
+   "4.2": "MRA000000000001",
+   "4.3": "1",
+   "4.4": "1",
+   "4.5": "1",
+   "4.6": "ODC SINTETICO",
+   "4.7": "050",
+   "4.8": "503",
+   "4.9": "024116",
+   "4.10": "VIA DI PROVA 1",
+   "4.11": "EG0001",
+   "4.12": "ENTE SINTETICO",
+   "4.13": "01",
+   "4.14": "024116",
+   "4.15": "VIA DI PROVA 2",
+   "4.16": "00000000001",
+   "4.17": "00000000001",
+   "4.18": "01012027",
+   "4.19": "31122027",
+   "4.19.1": "050123"
+  },
+  "4.2": {
+   "4.20": "UD0001",
+   "4.21": "MRA000000000001",
+   "4.22": "ATTO000001",
+   "4.23": "1",
+   "4.24": "1",
+   "4.25": "0001",
+   "4.26": "01012027",
+   "4.27": "020",
+   "4.28": "1"
+  }
+ },
+ "cases": [
+  {
+   "id": "a_valido",
+   "trace": "1",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "a_numero_tutti_zeri",
+   "trace": "1",
+   "set": {
+    "1.1": "00000000000000000000"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_numero_2025_alfanumerico",
+   "trace": "1",
+   "set": {
+    "1.1": "EPISODIO2025ABC"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_tipo_09_senza_identificativo",
+   "trace": "1",
+   "set": {
+    "1.3": "09",
+    "1.2": ""
+   },
+   "expect": [
+    "E_REQUIRED_FIELD"
+   ]
+  },
+  {
+   "id": "a_tipo_09_con_identificativo",
+   "trace": "1",
+   "set": {
+    "1.3": "09"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_tipo_06_non_previsto",
+   "trace": "1",
+   "set": {
+    "1.3": "06"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_team_senza_istituzione",
+   "trace": "1",
+   "set": {
+    "1.3": "04"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_team_con_istituzione",
+   "trace": "1",
+   "set": {
+    "1.3": "04",
+    "1.4": "0123456789"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_istituzione_senza_team",
+   "trace": "1",
+   "set": {
+    "1.4": "0123456789"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "a_anonimo_valido",
+   "trace": "1",
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "ANONIMO",
+    "1.8": "ANONIMO",
+    "1.9": ""
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-1-ANONYMOUS-ID",
+    "SIOC-1-ANONYMOUS-SURNAME",
+    "SIOC-1-ANONYMOUS-NAME"
+   ]
+  },
+  {
+   "id": "a_anonimo_identificativo_19_lettere",
+   "trace": "1",
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "ANONIMO",
+    "1.8": "ANONIMO",
+    "1.9": ""
+   },
+   "expect": [
+    "E_SIOC_ANONYMOUS"
+   ],
+   "rules": [
+    "SIOC-1-ANONYMOUS-ID"
+   ]
+  },
+  {
+   "id": "a_anonimo_nomi_non_anonimi",
+   "trace": "1",
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "ROSSI",
+    "1.8": "MARIO",
+    "1.9": ""
+   },
+   "expect": [
+    "E_SIOC_ANONYMOUS",
+    "E_SIOC_ANONYMOUS"
+   ],
+   "rules": [
+    "SIOC-1-ANONYMOUS-SURNAME",
+    "SIOC-1-ANONYMOUS-NAME"
+   ]
+  },
+  {
+   "id": "a_anonimo_nomi_vuoti",
+   "trace": "1",
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "",
+    "1.8": "",
+    "1.9": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED",
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_anonimo_campi_vietati",
+   "trace": "1",
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "ANONIMO",
+    "1.8": "ANONIMO",
+    "1.9": "01021950",
+    "1.4": "1",
+    "1.5": "M1",
+    "1.6": "1"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "a_nascita_assente",
+   "trace": "1",
+   "set": {
+    "1.9": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_nascita_31_febbraio",
+   "trace": "1",
+   "set": {
+    "1.9": "31021950"
+   },
+   "expect": [
+    "E_INVALID_DATE"
+   ]
+  },
+  {
+   "id": "a_cognome_minuscolo",
+   "trace": "1",
+   "set": {
+    "1.7": "Rossi",
+    "1.8": "MARIO"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_cognome_maiuscolo",
+   "trace": "1",
+   "set": {
+    "1.7": "D'ANGELO",
+    "1.8": "NICOLO'"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_estero_valido",
+   "trace": "1",
+   "set": {
+    "1.13": "999",
+    "1.14": "999",
+    "1.15": "999216"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-1-ABROAD-REGION",
+    "SIOC-1-ABROAD-UNIT",
+    "SIOC-1-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "a_senza_fissa_dimora",
+   "trace": "1",
+   "set": {
+    "1.13": "999",
+    "1.14": "999",
+    "1.15": "999999"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-1-ABROAD-REGION",
+    "SIOC-1-ABROAD-UNIT",
+    "SIOC-1-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "a_regione_estera_azienda_italiana",
+   "trace": "1",
+   "set": {
+    "1.13": "999",
+    "1.15": "999216"
+   },
+   "expect": [
+    "E_SIOC_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIOC-1-ABROAD-REGION"
+   ]
+  },
+  {
+   "id": "a_regione_estera_comune_italiano",
+   "trace": "1",
+   "set": {
+    "1.13": "999",
+    "1.14": "999"
+   },
+   "expect": [
+    "E_SIOC_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIOC-1-ABROAD-REGION"
+   ]
+  },
+  {
+   "id": "a_azienda_estera_regione_italiana",
+   "trace": "1",
+   "set": {
+    "1.14": "999"
+   },
+   "expect": [
+    "E_SIOC_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIOC-1-ABROAD-UNIT"
+   ]
+  },
+  {
+   "id": "a_comune_estero_regione_italiana",
+   "trace": "1",
+   "set": {
+    "1.15": "999216"
+   },
+   "expect": [
+    "E_SIOC_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIOC-1-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "a_comune_con_lettera",
+   "trace": "1",
+   "set": {
+    "1.15": "02411X"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_azienda_inesistente",
+   "trace": "1",
+   "set": {
+    "1.17": "050510"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_stato_civile_10",
+   "trace": "1",
+   "set": {
+    "1.16": "10"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "r_valido",
+   "trace": "2",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "r_numero_anno_diverso_solo_seconda_passata",
+   "trace": "2",
+   "set": {
+    "2.1": "26000001"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_numero_progressivo_zero",
+   "trace": "2",
+   "set": {
+    "2.1": "27000000"
+   },
+   "expect": [
+    "E_SIOC_RECORD_NUMBER"
+   ],
+   "rules": [
+    "SIOC-2-ID-FORMAT"
+   ]
+  },
+  {
+   "id": "r_numero_9_cifre",
+   "trace": "2",
+   "set": {
+    "2.1": "270000001"
+   },
+   "expect": [
+    "E_SIOC_RECORD_NUMBER"
+   ],
+   "rules": [
+    "SIOC-2-ID-FORMAT"
+   ]
+  },
+  {
+   "id": "r_ricovero_2025_numero_libero",
+   "trace": "2",
+   "set": {
+    "2.1": "EPISODIO2025ABC",
+    "2.5": "20122025",
+    "2.4": "19122025"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-ID-FORMAT"
+   ]
+  },
+  {
+   "id": "r_ricovero_2026_numero_libero",
+   "trace": "2",
+   "set": {
+    "2.1": "EPISODIO2026ABC",
+    "2.5": "20122026",
+    "2.4": "19122026"
+   },
+   "expect": [
+    "E_SIOC_RECORD_NUMBER"
+   ],
+   "rules": [
+    "SIOC-2-ID-FORMAT"
+   ]
+  },
+  {
+   "id": "r_provenienza_14",
+   "trace": "2",
+   "set": {
+    "2.2": "14",
+    "2.29": "080"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "r_dimissione_0",
+   "trace": "2",
+   "set": {
+    "2.7": "0"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_ssr_senza_pagante",
+   "trace": "2",
+   "set": {
+    "2.10": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "r_solvente_valido",
+   "trace": "2",
+   "set": {
+    "2.12": "2",
+    "2.10": "",
+    "2.11": "1"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_solvente_senza_quota_alberghiera",
+   "trace": "2",
+   "set": {
+    "2.12": "2",
+    "2.10": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "r_ssr_con_quota_alberghiera",
+   "trace": "2",
+   "set": {
+    "2.11": "1"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "r_cot_con_codice",
+   "trace": "2",
+   "set": {
+    "2.25": "1",
+    "2.26": "050503000123"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_cot_senza_codice",
+   "trace": "2",
+   "set": {
+    "2.25": "1"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_codice_senza_cot",
+   "trace": "2",
+   "set": {
+    "2.26": "050503000123"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "r_codice_cot_11_caratteri",
+   "trace": "2",
+   "set": {
+    "2.25": "1",
+    "2.26": "05050300012"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "r_codice_cot_azienda_con_lettera",
+   "trace": "2",
+   "set": {
+    "2.25": "1",
+    "2.26": "0505X3000123"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "r_assenza_999_giorni",
+   "trace": "2",
+   "set": {
+    "2.27": "999"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_provenienza_struttura_senza_regione",
+   "trace": "2",
+   "set": {
+    "2.2": "05"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "r_provenienza_veneto_completa",
+   "trace": "2",
+   "set": {
+    "2.2": "05",
+    "2.29": "050",
+    "2.30": "503",
+    "2.31": "050456"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_provenienza_veneto_incompleta",
+   "trace": "2",
+   "set": {
+    "2.2": "05",
+    "2.29": "050"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED",
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "r_provenienza_sociale_senza_struttura",
+   "trace": "2",
+   "set": {
+    "2.2": "04",
+    "2.29": "050",
+    "2.30": "503"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_provenienza_altra_regione",
+   "trace": "2",
+   "set": {
+    "2.2": "05",
+    "2.29": "080"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_provenienza_estero",
+   "trace": "2",
+   "set": {
+    "2.2": "05",
+    "2.29": "999"
+   },
+   "expect": []
+  },
+  {
+   "id": "r_diagnosi_mancante",
+   "trace": "2",
+   "set": {
+    "2.32": ""
+   },
+   "expect": [
+    "E_REQUIRED_FIELD"
+   ]
+  },
+  {
+   "id": "r_diagnosi_ripetuta",
+   "trace": "2",
+   "set": {
+    "2.33": "I10",
+    "2.35": "I50.9"
+   },
+   "expect": [
+    "E_SIOC_DUPLICATE_DIAGNOSIS"
+   ],
+   "rules": [
+    "SIOC-2-DUPLICATE-DIAGNOSIS-1-4"
+   ]
+  },
+  {
+   "id": "r_diagnosi_distinte",
+   "trace": "2",
+   "set": {
+    "2.33": "I10",
+    "2.34": "J18.9"
+   },
+   "expect": []
+  },
+  {
+   "id": "v_ricovero_valido",
+   "trace": "3",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "v_dimissione_valida",
+   "trace": "3",
+   "set": {},
+   "expect": [],
+   "dimissione": true
+  },
+  {
+   "id": "v_ricovero_senza_traiettoria",
+   "trace": "3",
+   "set": {
+    "3.25": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "v_ricovero_infezioni_a_zero",
+   "trace": "3",
+   "set": {
+    "3.27": "00"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "v_ricovero_esito_compilato",
+   "trace": "3",
+   "set": {
+    "3.26": "1"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "v_dimissione_traiettoria_compilata",
+   "trace": "3",
+   "set": {
+    "3.25": "1"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD"
+   ],
+   "dimissione": true
+  },
+  {
+   "id": "v_dimissione_senza_cadute_e_contenzione",
+   "trace": "3",
+   "set": {
+    "3.29": "",
+    "3.32": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED",
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "dimissione": true
+  },
+  {
+   "id": "v_dimissione_infezioni_99",
+   "trace": "3",
+   "set": {
+    "3.27": "99"
+   },
+   "expect": [],
+   "dimissione": true
+  },
+  {
+   "id": "v_ricovero_assistenza_vuota",
+   "trace": "3",
+   "set": {
+    "3.19": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "v_ricovero_assistenza_zeri",
+   "trace": "3",
+   "set": {
+    "3.19": "00000000000000000000"
+   },
+   "expect": []
+  },
+  {
+   "id": "v_assistenza_esempio_della_fonte",
+   "trace": "3",
+   "set": {
+    "3.19": "00100100000000000000"
+   },
+   "expect": []
+  },
+  {
+   "id": "v_assistenza_posizione_17",
+   "trace": "3",
+   "set": {
+    "3.19": "00000000000000001000"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "v_assistenza_cifra_2",
+   "trace": "3",
+   "set": {
+    "3.19": "20000000000000000000"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "v_karnofsky_90",
+   "trace": "3",
+   "set": {
+    "3.24": "90"
+   },
+   "expect": []
+  },
+  {
+   "id": "v_karnofsky_91",
+   "trace": "3",
+   "set": {
+    "3.24": "91"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "v_karnofsky_senza_zero",
+   "trace": "3",
+   "set": {
+    "3.24": "5"
+   },
+   "expect": [
+    "E_INVALID_TYPE"
+   ]
+  },
+  {
+   "id": "v_barthel_100",
+   "trace": "3",
+   "set": {
+    "3.34": "100"
+   },
+   "expect": []
+  },
+  {
+   "id": "v_barthel_101",
+   "trace": "3",
+   "set": {
+    "3.34": "101"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "v_barthel_alimentazione_03",
+   "trace": "3",
+   "set": {
+    "3.8": "03"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "v_vip_85",
+   "trace": "3",
+   "set": {
+    "3.20": "85"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "v_disturbi_4",
+   "trace": "3",
+   "set": {
+    "3.33": "4"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "u_valida",
+   "trace": "4.1",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "u_regione_non_veneta",
+   "trace": "4.1",
+   "set": {
+    "4.7": "080"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "u_ragione_giuridica_11",
+   "trace": "4.1",
+   "set": {
+    "4.13": "11"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "t_valido",
+   "trace": "4.2",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "t_revocato_senza_fine",
+   "trace": "4.2",
+   "set": {
+    "4.30": "ATTO000002"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "rules": [
+    "SIOC-42-REVOKED-END"
+   ]
+  },
+  {
+   "id": "t_caratteristica_6",
+   "trace": "4.2",
+   "set": {
+    "4.28": "6"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "tutto_valido_ricovero",
+   "full": true,
+   "set": {},
+   "expect": [],
+   "rules": [
+    "REL-trace2_to_trace1",
+    "REL-trace3_to_trace2",
+    "REL-trace3_to_trace1",
+    "SIOC-1-EPISODE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "tutto_valido_dimissione",
+   "full": true,
+   "dimissione": true,
+   "set": {},
+   "expect": [],
+   "unknown": []
+  },
+  {
+   "id": "numero_anno_diverso_dal_ricovero",
+   "full": true,
+   "set": {
+    "1.1": "26000001",
+    "2.1": "26000001",
+    "3.1": "26000001"
+   },
+   "expect": [
+    "E_SIOC_RECORD_NUMBER"
+   ],
+   "rules": [
+    "SIOC-2-ID-YEAR"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_prima_del_ricovero",
+   "full": true,
+   "set": {
+    "2.6": "04012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "SIOC-2-DISCHARGE-DATE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_lo_stesso_giorno",
+   "full": true,
+   "set": {
+    "2.6": "05012027"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-DISCHARGE-DATE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "richiesta_dopo_il_ricovero",
+   "full": true,
+   "set": {
+    "2.4": "06012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "SIOC-2-REQUEST-DATE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "richiesta_lo_stesso_giorno",
+   "full": true,
+   "set": {
+    "2.4": "05012027"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-REQUEST-DATE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "pagante_diverso_dalla_residenza",
+   "full": true,
+   "set": {
+    "2.10": "050502"
+   },
+   "expect": [
+    "E_SIOC_PAYER_MISMATCH"
+   ],
+   "rules": [
+    "SIOC-2-PAYER"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "pagante_solvente_non_confrontato",
+   "full": true,
+   "set": {
+    "2.12": "2",
+    "2.11": "1",
+    "2.10": "050502"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-PAYER"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "diagnosi_non_in_tabella",
+   "full": true,
+   "set": {
+    "2.32": "I50.99"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "diagnosi_senza_punto",
+   "full": true,
+   "set": {
+    "2.32": "I509"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "diagnosi_icd9",
+   "full": true,
+   "set": {
+    "2.32": "428.0"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "diagnosi_testo_revisionato",
+   "full": true,
+   "set": {
+    "2.33": "Z85.30"
+   },
+   "expect": [],
+   "unknown": []
+  },
+  {
+   "id": "diagnosi_corretta_dal_testo_revisionato",
+   "full": true,
+   "set": {
+    "2.33": "Z58.30"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "procedure_in_tabella",
+   "full": true,
+   "set": {
+    "2.38": "39.9A.10",
+    "2.48": "99.9Z.20"
+   },
+   "expect": [],
+   "unknown": []
+  },
+  {
+   "id": "procedura_non_in_tabella",
+   "full": true,
+   "set": {
+    "2.38": "39.9A.99"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "procedura_senza_punti",
+   "full": true,
+   "set": {
+    "2.38": "399A10"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "procedura_minuscola",
+   "full": true,
+   "set": {
+    "2.38": "39.9a.10"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "procedura_icd9",
+   "full": true,
+   "set": {
+    "2.48": "39.50"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decubiti_99_ricovero_di_paziente_deceduto",
+   "full": true,
+   "set": {
+    "2.7": "8",
+    "3.21": "99"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-21-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decubiti_99_ricovero_di_paziente_vivo",
+   "full": true,
+   "set": {
+    "3.21": "99"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-21-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "patologia_non_in_icpc",
+   "full": true,
+   "set": {
+    "3.5": "R79"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "patologia_concomitante_non_in_icpc",
+   "full": true,
+   "set": {
+    "3.6": "ZZZ"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "covid_senza_r83",
+   "full": true,
+   "set": {
+    "2.2": "07",
+    "2.29": "050",
+    "2.30": "503",
+    "2.31": "999999"
+   },
+   "expect": [
+    "E_SIOC_COVID_PATHOLOGY"
+   ],
+   "rules": [
+    "SIOC-3-5-COVID"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "covid_con_r83",
+   "full": true,
+   "set": {
+    "2.2": "08",
+    "2.29": "050",
+    "2.30": "503",
+    "2.31": "999999",
+    "3.5": "R83"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-5-COVID"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "covid_alla_dimissione_libero",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.2": "07",
+    "2.29": "050",
+    "2.30": "503",
+    "2.31": "999999"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-5-COVID"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "eta_19_barthel_assente",
+   "full": true,
+   "set": {
+    "1.9": "31122008",
+    "3.34": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "rules": [
+    "SIOC-3-34-AGE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "eta_18_barthel_assente",
+   "full": true,
+   "set": {
+    "1.9": "01012009",
+    "3.34": ""
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-34-AGE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "eta_18_barthel_presente",
+   "full": true,
+   "set": {
+    "1.9": "01012009"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-34-AGE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "anonimo_senza_eta",
+   "full": true,
+   "set": {
+    "1.2": "AAAAAAAAAAAAAAAAAAAA",
+    "1.3": "98",
+    "1.7": "ANONIMO",
+    "1.8": "ANONIMO",
+    "1.9": "",
+    "3.34": ""
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-34-AGE"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_valido_assistenza_zeri",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "00",
+    "3.26": "4",
+    "3.34": "999"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-19-DECEASED",
+    "SIOC-3-24-DECEASED",
+    "SIOC-3-26-DECEASED",
+    "SIOC-3-34-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_valido_assistenza_vuota",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "00",
+    "3.26": "4",
+    "3.34": "999",
+    "3.19": ""
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-19-REQUIRED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_con_prestazioni",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "00",
+    "3.26": "4",
+    "3.34": "999",
+    "3.19": "10000000000000000000"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-19-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_assistenza_vuota",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "3.19": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "rules": [
+    "SIOC-3-19-REQUIRED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_assistenza_zeri",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "3.19": "00000000000000000000"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-3-19-REQUIRED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_karnofsky_50",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "50",
+    "3.26": "4",
+    "3.34": "999"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-24-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "karnofsky_00_senza_decesso",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "3.24": "00"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-24-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "karnofsky_00_al_ricovero",
+   "full": true,
+   "set": {
+    "3.24": "00"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-24-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_esito_1",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "00",
+    "3.26": "1",
+    "3.34": "999"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-26-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "esito_4_senza_decesso",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "3.26": "4"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-26-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_barthel_050",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "2.7": "8",
+    "3.8": "99",
+    "3.11": "99",
+    "3.12": "99",
+    "3.13": "99",
+    "3.14": "99",
+    "3.15": "99",
+    "3.16": "99",
+    "3.18": "99",
+    "3.20": "99",
+    "3.21": "99",
+    "3.22": "99",
+    "3.9": "9",
+    "3.10": "9",
+    "3.23": "9",
+    "3.33": "9",
+    "3.24": "00",
+    "3.26": "4",
+    "3.34": "050"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-34-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "barthel_999_senza_decesso",
+   "full": true,
+   "dimissione": true,
+   "set": {
+    "3.34": "999"
+   },
+   "expect": [
+    "E_SIOC_DECEASED_VALUE"
+   ],
+   "rules": [
+    "SIOC-3-34-NOT-DECEASED"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "decesso_ma_valutazione_al_ricovero",
+   "full": true,
+   "set": {
+    "2.7": "8"
+   },
+   "expect": [],
+   "unknown": []
+  },
+  {
+   "id": "struttura_validita_invertita",
+   "full": true,
+   "set": {
+    "4.18": "01012028"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "SIOC-41-VALIDITY"
+   ],
+   "unknown": [],
+   "completo": true
+  },
+  {
+   "id": "completo_valido",
+   "full": true,
+   "set": {},
+   "expect": [],
+   "rules": [
+    "REL-trace42_to_trace41"
+   ],
+   "unknown": [],
+   "completo": true
+  },
+  {
+   "id": "atto_di_altra_struttura",
+   "full": true,
+   "set": {
+    "4.20": "UD0002"
+   },
+   "expect": [
+    "E_MISSING_PARENT_RECORD"
+   ],
+   "rules": [
+    "REL-trace42_to_trace41"
+   ],
+   "unknown": [],
+   "completo": true
+  },
+  {
+   "id": "atto_revocante_assente",
+   "full": true,
+   "set": {
+    "4.29": "01062027",
+    "4.30": "ATTO000009"
+   },
+   "expect": [
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "SIOC-42-REVOKING-ACT"
+   ],
+   "unknown": [],
+   "completo": true
+  },
+  {
+   "id": "atto_revocante_presente",
+   "full": true,
+   "set": {
+    "4.29": "01062027",
+    "4.30": "ATTO000001"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-42-REVOKING-ACT"
+   ],
+   "unknown": [],
+   "completo": true
+  },
+  {
+   "id": "ricovero_senza_anagrafica",
+   "full": true,
+   "set": {
+    "1.1": "27000002"
+   },
+   "expect": [
+    "E_MISSING_PARENT_RECORD",
+    "E_MISSING_PARENT_RECORD"
+   ],
+   "rules": [
+    "REL-trace2_to_trace1",
+    "REL-trace3_to_trace1"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "valutazione_senza_ricovero",
+   "full": true,
+   "set": {
+    "3.1": "27000002"
+   },
+   "expect": [
+    "E_MISSING_PARENT_RECORD",
+    "E_MISSING_PARENT_RECORD"
+   ],
+   "rules": [
+    "REL-trace3_to_trace2",
+    "REL-trace3_to_trace1"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "data_di_nascita_errata",
+   "full": true,
+   "set": {
+    "1.9": "31021950"
+   },
+   "expect": [
+    "E_INVALID_DATE"
+   ],
+   "rules": [
+    "SIOC-3-34-AGE"
+   ],
+   "unknown": [
+    "SIOC-3-34-AGE"
+   ]
+  },
+  {
+   "id": "data_di_ricovero_errata",
+   "full": true,
+   "set": {
+    "2.5": "31022027"
+   },
+   "expect": [
+    "E_INVALID_DATE"
+   ],
+   "unknown": [
+    "SIOC-2-DISCHARGE-DATE",
+    "SIOC-2-ID-YEAR",
+    "SIOC-2-REQUEST-DATE",
+    "SIOC-3-34-AGE"
+   ]
+  },
+  {
+   "id": "dimissione_anno_precedente",
+   "full": true,
+   "set": {
+    "1.1": "26000001",
+    "2.1": "26000001",
+    "3.1": "26000001",
+    "2.4": "04122026",
+    "2.5": "05122026",
+    "2.6": "31122026"
+   },
+   "expect": [
+    "E_SIOC_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "SIOC-2-PERIOD"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_primo_giorno_dell_anno",
+   "full": true,
+   "set": {
+    "1.1": "26000001",
+    "2.1": "26000001",
+    "3.1": "26000001",
+    "2.4": "04122026",
+    "2.5": "05122026",
+    "2.6": "01012027"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-PERIOD"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_ultimo_giorno_del_mese",
+   "full": true,
+   "set": {
+    "2.6": "31012027"
+   },
+   "expect": [],
+   "rules": [
+    "SIOC-2-PERIOD"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_mese_successivo",
+   "full": true,
+   "set": {
+    "2.6": "01022027"
+   },
+   "expect": [
+    "E_SIOC_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "SIOC-2-PERIOD"
+   ],
+   "unknown": []
+  },
+  {
+   "id": "dimissione_anno_successivo",
+   "full": true,
+   "set": {
+    "2.6": "05012028"
+   },
+   "expect": [
+    "E_SIOC_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "SIOC-2-PERIOD"
+   ],
+   "unknown": []
+  }
+ ]
+}

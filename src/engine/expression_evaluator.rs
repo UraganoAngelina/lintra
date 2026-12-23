@@ -82,6 +82,10 @@ pub trait FieldValueResolver {
     fn resolve_raw_field(&self, _reference: &ResolvedFieldRef) -> ResolvedFieldValue<'_> {
         ResolvedFieldValue::Unavailable(UnknownReason::UnsupportedPlan)
     }
+    /// The value of a compared run parameter, known only to the second pass.
+    fn resolve_parameter(&self, _index: usize) -> Option<&crate::schema::compiled::IntegerLiteral> {
+        None
+    }
     /// Contexts without a derived plan explicitly refuse that operation.
     fn resolve_derived(&self, _index: usize) -> DerivedValue<'_> {
         DerivedValue::Unknown(UnknownReason::UnsupportedPlan)

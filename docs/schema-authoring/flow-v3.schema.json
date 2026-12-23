@@ -51,6 +51,7 @@
           "derived.substring.v1",
           "derived.age_in_completed_years.v1",
           "derived.calendar_year_delta.v1",
+          "parameters.compare.v1",
           "reference_metadata.v1",
           "persistence.audit.v1",
           "persistence.snapshot.v1",
@@ -1713,7 +1714,24 @@
               "$ref": "#/$defs/operator"
             },
             "value": {
-              "$ref": "#/$defs/value"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "parameter": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "parameter"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "required": [

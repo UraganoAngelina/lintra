@@ -111,6 +111,20 @@ pub enum RawValue {
     Integer(RawInteger),
 }
 
+/// A run parameter, readable only by the assertion `derived_compare` (format 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RawParameterRef {
+    pub parameter: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RawDerivedOperand {
+    Literal(RawValue),
+    Parameter(RawParameterRef),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawExprEq {
@@ -685,7 +699,7 @@ pub enum RawAssertion {
     DerivedCompare {
         derived_value: String,
         operator: RawOperator,
-        value: RawValue,
+        value: RawDerivedOperand,
     },
     #[serde(rename = "record_exists")]
     RecordExists { join: String },
@@ -1133,6 +1147,8 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     DerivedAgeInCompletedYearsV1,
     #[serde(rename = "derived.calendar_year_delta.v1")]
     DerivedCalendarYearDeltaV1,
+    #[serde(rename = "parameters.compare.v1")]
+    ParametersCompareV1,
     #[serde(rename = "reference_metadata.v1")]
     ReferenceMetadataV1,
     #[serde(rename = "persistence.audit.v1")]

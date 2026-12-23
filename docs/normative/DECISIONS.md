@@ -329,3 +329,17 @@ versione, perché nessun archivio contiene invii approvati: ammette il motivo di
 conclusione 96 e non si ferma più per un campo di controllo vuoto. I due formati usano
 archivi storici separati. Decisioni ADI-01…ADI-09 in
 [cad/adi-2026-11.md](cad/adi-2026-11.md).
+
+
+## SIOC novembre 2026, 2026-12-23
+
+Nuovo profilo `SIOC/2026-11.runtime-candidate.1`, predefinito, con ICD-10-IM e CIPI per le
+dimissioni dal 2027. Contiene i tracciati 1-3 (DEC-SIOC-SCOPE-01); lo schema completo
+`schemas/sioc/2026-11.complete.1` formalizza anche 4.1 e 4.2 e non è distribuito. La
+versione di aprile non cambia e resta per il 2026. I due formati usano archivi storici
+separati. Decisioni e gap della DSL in
+[sioc/2026-11/decisions.md](sioc/2026-11/decisions.md).
+
+Con l'approvazione dell'autore, la DSL di formato 3 confronta un valore derivato con un
+parametro dell'invio (`parameters.compare.v1`): SIOC controlla così che la dimissione cada
+nel periodo inviato. SIAR, ADI e SIOC usano la stessa tabella ICD-10-IM, il Testo Revisionato.

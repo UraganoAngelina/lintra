@@ -409,6 +409,7 @@ Le capability sono identificatori di operazioni chiuse, non plugin di codice:
 | derived.substring.v1 | Sottostringa byte |
 | derived.age_in_completed_years.v1 | Età compiuta |
 | derived.calendar_year_delta.v1 | Differenza anni |
+| parameters.compare.v1 | Confronto di un valore derivato con un parametro dell’invio |
 | reference_metadata.v1 | Lookup con binding metadata |
 | persistence.audit.v1 / persistence.snapshot.v1 | Audit / snapshot e invarianti storici |
 | history.existence.v1 | Esistenza nell’insieme storico incluso invio corrente |
@@ -616,6 +617,25 @@ Ogni voce ha la stessa forma della chiave:
 - Non cambia identità, join e storico, che usano ancora `record_key`.
 - La memoria cresce con il numero di record solo se la proprietà è dichiarata.
 - I formati 1 e 2 la rifiutano. Gli schemi che non la usano restano identici.
+
+## Formato 3 — confronto con un parametro dell’invio, 23 dicembre 2026
+
+L’asserzione `derived_compare` accetta, al posto del valore scritto nello schema, un
+parametro intero dichiarato in `parameters`. Serve la capability `parameters.compare.v1`:
+
+```json
+{"kind": "derived_compare", "derived_value": "discharge_month",
+ "operator": "<=", "value": {"parameter": "reporting_month"}}
+```
+
+- Il confronto è fra numeri interi. Una `substring` vale come numero solo se è fatta di
+  sole cifre (`03` è 3); altrimenti l’esito è indeterminato.
+- La regola passa alla seconda passata anche senza join. LocalOnly non riceve i
+  parametri dell’invio e la conta fra le regole non eseguite.
+- Un parametro mancante ferma l’esecuzione prima di leggere i file.
+- Nelle condizioni (`when`, obbligatorietà, condizioni con nome) l’operando non è
+  ammesso: sono valutate anche nella prima passata.
+- I formati 1 e 2 lo rifiutano. Gli schemi che non lo usano restano identici.
 
 ## Formato 3 — namespace binding, ratifica 5 novembre 2026
 

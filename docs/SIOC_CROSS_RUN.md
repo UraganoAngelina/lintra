@@ -53,6 +53,12 @@ seconda passata, come per 4.1 (punto 4 della decisione). Le revisioni approvate
 dell'anno si consultano come per il CAD (revisioni, diff, ricerca per
 chiave; punto 5).
 
+Dal 23 dicembre 2026 il profilo predefinito è
+`schemas/operational/SIOC/2026-11.runtime-candidate.1`, per le dimissioni dal 2027. Usa la
+stessa policy storica, ma un archivio proprio (`storico-sioc-2026-11` nell'app), perché lo
+storico confronta solo invii della stessa versione di schema: anche questo archivio inizia
+con l'approvazione di un gennaio vuoto.
+
 ## Esecuzione e approvazione
 
 `HistoricalValidationService` seleziona il produttore normativo dalla policy

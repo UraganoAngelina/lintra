@@ -272,6 +272,38 @@ pub(crate) fn validate_assertion(
                 TruthValue::Unknown(reason) => Err(reason.into()),
             }
         }
+        CompiledAssertion::DerivedCompareParameter {
+            derived_index,
+            operator,
+            parameter_index,
+            ..
+        } => {
+            let parameter = ctx
+                .fields
+                .resolve_parameter(*parameter_index)
+                .ok_or(UnknownReason::UnsupportedPlan)?;
+            // A substring is a number only when every byte is a digit.
+            let derived = match ctx.fields.resolve_derived(*derived_index) {
+                crate::DerivedValue::Bytes(bytes) => std::str::from_utf8(bytes)
+                    .ok()
+                    .filter(|text| text.bytes().all(|b| b.is_ascii_digit()))
+                    .and_then(|text| text.parse().ok())
+                    .map(crate::DerivedValue::Integer)
+                    .ok_or(UnknownReason::InvalidFieldValue)?,
+                other => other,
+            };
+            match super::derived_evaluator::compare_derived(
+                derived,
+                *operator,
+                &CompiledValue::Integer(parameter.clone()),
+            ) {
+                TruthValue::True => Ok(()),
+                TruthValue::False => Err(mismatch(
+                    "confronto del valore derivato con il parametro dell’invio",
+                )),
+                TruthValue::Unknown(reason) => Err(reason.into()),
+            }
+        }
         CompiledAssertion::SubstringEqualsDerivedYear {
             field,
             range,

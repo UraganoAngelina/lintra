@@ -26,6 +26,31 @@ impl<'a> ReferenceBindings<'a> {
         }
         Ok(())
     }
+    /// Index of a declared integer parameter for a comparison in a rule.
+    pub(crate) fn compared_parameter(&self, id: &str) -> Result<usize, Issue> {
+        let Some((flow, _, _)) = self.flow.filter(|(f, _, _)| f.schema_format_version == 3) else {
+            return Err((
+                Code::UnsupportedConstruct,
+                "il confronto con un parametro dell’invio richiede il formato 3".into(),
+            ));
+        };
+        if !flow
+            .required_capabilities
+            .contains(&RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1)
+        {
+            return Err((
+                Code::MissingCapability,
+                "il confronto con un parametro dell’invio richiede parameters.compare.v1".into(),
+            ));
+        }
+        flow.parameters
+            .iter()
+            .position(|p| matches!(p, RawParameter::Integer { id: declared, .. } if declared == id))
+            .ok_or((
+                Code::InvalidSchemaValue,
+                "il confronto richiede un parametro intero dichiarato".into(),
+            ))
+    }
     pub(crate) fn local(record: &'a RawRecordSchema) -> Self {
         Self { record, flow: None }
     }

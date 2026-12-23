@@ -602,6 +602,7 @@ impl SchemaCompiler {
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedSubstringV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedAgeInCompletedYearsV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1
+                    | RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1
                     | RawFlowSchemaRequiredCapabilitiesItem::PersistenceNamespaceBindingV1
             ) && !(audit_policy.is_some()
                 && *capability == RawFlowSchemaRequiredCapabilitiesItem::PersistenceAuditV1)
@@ -724,7 +725,7 @@ impl SchemaCompiler {
                     &derived_tables,
                 )
                 .map_err(|(code, message)| fail(Some(&record.id), None, code, message))?;
-                if dependencies.joins.is_empty() {
+                if dependencies.joins.is_empty() && !dependencies.parameters {
                     local_rules[trace_index].push(rule);
                 } else {
                     for &index in &dependencies.joins {
@@ -915,7 +916,10 @@ impl SchemaCompiler {
                 // files. Ordinary execution and formats1/2 retain their gate.
                 required_traces: (0..raw.traces.len())
                     .filter(|index| {
-                        joins.iter().any(|join| {
+                        // A rule on a run parameter has no join, but reads its own trace.
+                        cross_rules.iter().any(|rule: &CompiledCrossRecordRule| {
+                            rule.source_trace == *index && history_existence.is_empty()
+                        }) || joins.iter().any(|join| {
                             (join.source_trace == *index && history_existence.is_empty())
                                 || (join.target_trace == *index
                                     && (raw.schema_format_version != 3
@@ -954,6 +958,9 @@ impl SchemaCompiler {
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1 => {
                             Capability::DerivedCalendarYearDeltaV1
+                        }
+                        RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1 => {
+                            Capability::ParametersCompareV1
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::PersistenceNamespaceBindingV1 => {
                             Capability::PersistenceNamespaceBindingV1

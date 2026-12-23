@@ -495,6 +495,14 @@ pub enum CompiledAssertion {
         operator: ComparisonOperator,
         value: CompiledValue,
     },
+    /// Second pass only: a run parameter is not known to a LocalOnly run.
+    DerivedCompareParameter {
+        derived_index: usize,
+        operator: ComparisonOperator,
+        parameter_index: usize,
+        /// The field a substring comes from, to anchor the diagnostic.
+        field: Option<ResolvedFieldRef>,
+    },
     RecordExists {
         join_index: usize,
     },
@@ -528,6 +536,7 @@ impl CompiledAssertion {
                 right: CompiledOperand::Field(field),
                 ..
             } => Some(field),
+            Self::DerivedCompareParameter { field, .. } => field.as_ref(),
             _ => None,
         }
     }
@@ -850,6 +859,7 @@ pub enum Capability {
     DerivedSubstringV1,
     DerivedAgeInCompletedYearsV1,
     DerivedCalendarYearDeltaV1,
+    ParametersCompareV1,
     ReferenceMetadataV1,
     PersistenceAuditV1,
     PersistenceCrossRunV1,

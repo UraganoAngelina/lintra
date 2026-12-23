@@ -184,6 +184,18 @@ impl EmbeddedBundle {
                 ),
             },
             EmbeddedFile {
+                path: "schemas/SIOC/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/SIOC/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/cipi-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/cipi-membership.json"
+                ),
+            },
+            EmbeddedFile {
                 path: "reference-data/data/icd10-categories-membership.json",
                 bytes: include_bytes!(
                     "../bundles/embedded/reference-data/data/icd10-categories-membership.json"

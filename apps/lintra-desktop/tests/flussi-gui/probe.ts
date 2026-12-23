@@ -108,9 +108,9 @@ async function localOnly(id: string, trace: string): Promise<string> {
   return title;
 }
 
-/** The default archive folder: the November 2026 version of CAD, the default, has
- * its own. */
-const folder = (id: string) => `storico-${id.toLowerCase()}${id === "CAD" ? "-2026-11" : ""}`;
+/** The default archive folder: the November 2026 versions, the defaults, have
+ * their own. */
+const folder = (id: string) => `storico-${id.toLowerCase()}-2026-11`;
 
 /** Storico: the key once, then the flow's archive created if missing. */
 async function archive(id: string, firstKey: boolean) {
@@ -202,7 +202,7 @@ try {
   await until(() => text().includes("Archivio storico attivo: storico-cad-2026-11 (predefinito del flusso)"), "Storico CAD chosen again");
   const siocSchema = await optionByText("history-schema", "SIOC ·");
   await choose("history-schema", siocSchema.value);
-  await until(() => text().includes("Archivio storico attivo: storico-sioc (predefinito del flusso)"), "Storico SIOC after the rescan");
+  await until(() => text().includes("Archivio storico attivo: storico-sioc-2026-11 (predefinito del flusso)"), "Storico SIOC after the rescan");
   await view("Analisi");
   await post("/zztest/remove");
   await press("Aggiorna elenco");

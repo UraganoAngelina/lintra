@@ -176,10 +176,26 @@ fn compile_assertion(
             value,
         } => {
             let (derived_index, kind) = crate::schema::derived::binding(record, derived_value)?;
-            CompiledAssertion::DerivedCompare {
-                derived_index,
-                operator: operator_plan(operator),
-                value: crate::schema::derived::literal(value, kind)?,
+            let operator = operator_plan(operator);
+            match value {
+                RawDerivedOperand::Literal(value) => CompiledAssertion::DerivedCompare {
+                    derived_index,
+                    operator,
+                    value: crate::schema::derived::literal(value, kind)?,
+                },
+                RawDerivedOperand::Parameter(RawParameterRef { parameter }) => {
+                    CompiledAssertion::DerivedCompareParameter {
+                        derived_index,
+                        operator,
+                        parameter_index: bindings.compared_parameter(parameter)?,
+                        field: match &record.derived_values[derived_value] {
+                            RawDerived::Substring { source_ref, .. } => {
+                                Some(bindings.resolve(source_ref)?)
+                            }
+                            _ => None,
+                        },
+                    }
+                }
             }
         }
         RawAssertion::SubstringEqualsDerivedYear {
