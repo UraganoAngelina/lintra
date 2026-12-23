@@ -468,6 +468,7 @@ impl StructuralWorkbook {
                     fields: keys,
                     uniqueness_scope: RawRecordKeyUniquenessScope::Trace,
                     error_code: "E_DUPLICATE_RECORD_KEY".into(),
+                    when: None,
                 },
                 unique_keys: vec![],
                 joins: vec![],

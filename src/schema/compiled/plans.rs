@@ -683,6 +683,8 @@ pub struct JoinProjectionPlan {
 pub struct RecordKeyPlan {
     pub field_indexes: Vec<usize>,
     pub error_code: ValidationCode,
+    /// Always `None` on the record key.
+    pub when: Option<CompiledExpr>,
 }
 
 #[derive(Debug, Clone)]

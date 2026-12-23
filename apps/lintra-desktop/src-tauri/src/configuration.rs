@@ -284,7 +284,7 @@ mod tests {
         (directory, Configuration::new(bundle).unwrap())
     }
 
-    /// The merged catalog (D-12): embedded CAD (default first), HOSPICE, SIAR and SIOC, then the external
+    /// The merged catalog (D-12): embedded CAD (default first), COT, HOSPICE, SIAR and SIOC, then the external
     /// SYNTHETIC versions and the embedded SYNTHETIC/v1 of the test build,
     /// each row with its own source; no path crosses the IPC.
     #[test]
@@ -301,20 +301,22 @@ mod tests {
         assert_eq!(rows[1]["default"], false);
         assert_eq!(rows[2]["schema_version"], "2024-06.runtime-candidate.1");
         assert_eq!(rows[2]["default"], false);
-        assert_eq!(rows[3]["flow_id"], "HOSPICE");
+        assert_eq!(rows[3]["flow_id"], "COT");
         assert_eq!(rows[3]["default"], true);
-        assert_eq!(rows[4]["flow_id"], "SIAR");
+        assert_eq!(rows[4]["flow_id"], "HOSPICE");
         assert_eq!(rows[4]["default"], true);
-        assert_eq!(rows[5]["flow_id"], "SIOC");
+        assert_eq!(rows[5]["flow_id"], "SIAR");
         assert_eq!(rows[5]["default"], true);
-        assert_eq!(rows[5]["schema_version"], "2026-11.runtime-candidate.1");
-        assert_eq!(rows[6]["schema_version"], "2026-04-20.cross-run-monthly.1");
-        assert_eq!(rows[6]["default"], false);
-        assert_eq!(rows[7]["schema_version"], "v000");
-        // Out-of-convention versions are never the default (D-13).
+        assert_eq!(rows[6]["flow_id"], "SIOC");
+        assert_eq!(rows[6]["default"], true);
+        assert_eq!(rows[6]["schema_version"], "2026-11.runtime-candidate.1");
+        assert_eq!(rows[7]["schema_version"], "2026-04-20.cross-run-monthly.1");
         assert_eq!(rows[7]["default"], false);
+        assert_eq!(rows[8]["schema_version"], "v000");
+        // Out-of-convention versions are never the default (D-13).
+        assert_eq!(rows[8]["default"], false);
         assert_eq!(
-            rows[7]["provenance"],
+            rows[8]["provenance"],
             json!({"schemaVersion":1,"bundle_source":"external","bundle_version":null,"bundle_manifest_status":"absent"})
         );
         assert_eq!(page["payload"]["next_offset"], "64");
@@ -325,17 +327,17 @@ mod tests {
         );
         let page = call(&mut state, ConfigurationRequest::Catalog { offset: 64 });
         let rows = page["payload"]["entries"].as_array().unwrap();
-        assert_eq!(rows.len(), 14);
-        assert_eq!(rows[13]["schema_version"], "v1");
-        assert_eq!(rows[13]["provenance"]["bundle_source"], "embedded");
+        assert_eq!(rows.len(), 15);
+        assert_eq!(rows[14]["schema_version"], "v1");
+        assert_eq!(rows[14]["provenance"]["bundle_source"], "embedded");
         assert_eq!(page["payload"]["next_offset"], Value::Null);
         assert_eq!(
-            call(&mut state, ConfigurationRequest::Catalog { offset: 78 })["payload"]["entries"],
+            call(&mut state, ConfigurationRequest::Catalog { offset: 79 })["payload"]["entries"],
             json!([])
         );
         assert_eq!(
             state.dispatch(
-                ConfigurationRequest::Catalog { offset: 79 },
+                ConfigurationRequest::Catalog { offset: 80 },
                 "test_1",
                 &no_picker
             ),

@@ -2,8 +2,8 @@
 // src-tauri/src/state/cad_e2e/flussi_gui.rs (bridge to AppState::handle).
 // Every trace of CAD and SIOC in LocalOnly, then the key in Storico and the
 // flow's archive, Full of SIOC and CAD with the automatic commit, a missing
-// trace named before the start (R1.6), Full of HOSPICE with its company and
-// quarter, and ZZTEST added to and removed from
+// trace named before the start (R1.6), Full of HOSPICE and COT with their
+// company and quarter, and ZZTEST added to and removed from
 // the account's external folder with «Aggiorna elenco» (R1.2, D-11).
 // Native dialogs are answered in Rust, in the order of that test's `dialogs()`.
 import { mockIPC } from "@tauri-apps/api/mocks";
@@ -112,7 +112,7 @@ async function localOnly(id: string, trace: string): Promise<string> {
 
 /** The default archive folder: the November 2026 versions, the defaults, have
  * their own where an older layout exists. */
-const folder = (id: string) => `storico-${id.toLowerCase()}${id === "HOSPICE" ? "" : "-2026-11"}`;
+const folder = (id: string) => `storico-${id.toLowerCase()}${id === "HOSPICE" || id === "COT" ? "" : "-2026-11"}`;
 
 /** Storico: the key once, then the flow's archive created if missing. */
 async function archive(id: string, firstKey: boolean) {
@@ -161,7 +161,7 @@ async function full(id: string, traces: string[], parameters: [string, string][]
   return until(() => text(document.querySelectorAll("section.run .run-state h3")[1] ?? null).trim(), `${id} history outcome`);
 }
 
-/** Full of HOSPICE, which only here has «trimestre». Rust refuses to start
+/** Full of HOSPICE, with «trimestre» among its parameters. Rust refuses to start
  * without it; 5 holds the start. */
 async function hospice(): Promise<string> {
   await flow("HOSPICE");
@@ -218,6 +218,10 @@ try {
   const stay = await hospice();
   check(stay === "Storico aggiornato: revisione 1", `HOSPICE Full: ${stay}`);
   await shot("full-hospice");
+  await archive("COT", false);
+  const cot = await full("COT", ["A", "B", "C"], [["azienda", "503"], ["anno", "2027"], ["trimestre", "1"]]);
+  check(cot === "Storico aggiornato: revisione 1", `COT Full: ${cot}`);
+  await shot("full-cot");
   await archive("CAD", false);
   const cad = await full("CAD", scenario.cad, [["sending_ulss", "501"], ["year", "2026"], ["quarter", "1"]]);
   check(cad === "Storico aggiornato: revisione 1", `CAD Full: ${cad}`);

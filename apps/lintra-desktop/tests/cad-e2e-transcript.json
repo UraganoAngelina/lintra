@@ -199,7 +199,7 @@
           },
           {
             "default": true,
-            "flow_id": "HOSPICE",
+            "flow_id": "COT",
             "provenance": {
               "bundle_manifest_status": "present",
               "bundle_source": "embedded",
@@ -208,6 +208,20 @@
             },
             "schemaVersion": 1,
             "schema_ref": "00000000000000000000000000000001_schema_0_3",
+            "schema_version": "2026-11.runtime-candidate.1",
+            "trace_count": "3"
+          },
+          {
+            "default": true,
+            "flow_id": "HOSPICE",
+            "provenance": {
+              "bundle_manifest_status": "present",
+              "bundle_source": "embedded",
+              "bundle_version": "operational-embedded-2026-12-23.1",
+              "schemaVersion": 1
+            },
+            "schemaVersion": 1,
+            "schema_ref": "00000000000000000000000000000001_schema_0_4",
             "schema_version": "2026-11.runtime-candidate.1",
             "trace_count": "2"
           },
@@ -221,7 +235,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_4",
+            "schema_ref": "00000000000000000000000000000001_schema_0_5",
             "schema_version": "2026-11-03.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -235,7 +249,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_5",
+            "schema_ref": "00000000000000000000000000000001_schema_0_6",
             "schema_version": "2026-11.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -249,7 +263,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_6",
+            "schema_ref": "00000000000000000000000000000001_schema_0_7",
             "schema_version": "2026-04-20.cross-run-monthly.1",
             "trace_count": "3"
           },
@@ -263,7 +277,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "00000000000000000000000000000001_schema_0_7",
+            "schema_ref": "00000000000000000000000000000001_schema_0_8",
             "schema_version": "v1",
             "trace_count": "1"
           }
@@ -5020,7 +5034,7 @@
           },
           {
             "default": true,
-            "flow_id": "HOSPICE",
+            "flow_id": "COT",
             "provenance": {
               "bundle_manifest_status": "present",
               "bundle_source": "embedded",
@@ -5029,6 +5043,20 @@
             },
             "schemaVersion": 1,
             "schema_ref": "0000000000000000000000000000000e_schema_0_3",
+            "schema_version": "2026-11.runtime-candidate.1",
+            "trace_count": "3"
+          },
+          {
+            "default": true,
+            "flow_id": "HOSPICE",
+            "provenance": {
+              "bundle_manifest_status": "present",
+              "bundle_source": "embedded",
+              "bundle_version": "operational-embedded-2026-12-23.1",
+              "schemaVersion": 1
+            },
+            "schemaVersion": 1,
+            "schema_ref": "0000000000000000000000000000000e_schema_0_4",
             "schema_version": "2026-11.runtime-candidate.1",
             "trace_count": "2"
           },
@@ -5042,7 +5070,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "0000000000000000000000000000000e_schema_0_4",
+            "schema_ref": "0000000000000000000000000000000e_schema_0_5",
             "schema_version": "2026-11-03.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -5056,7 +5084,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "0000000000000000000000000000000e_schema_0_5",
+            "schema_ref": "0000000000000000000000000000000e_schema_0_6",
             "schema_version": "2026-11.runtime-candidate.1",
             "trace_count": "3"
           },
@@ -5070,7 +5098,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "0000000000000000000000000000000e_schema_0_6",
+            "schema_ref": "0000000000000000000000000000000e_schema_0_7",
             "schema_version": "2026-04-20.cross-run-monthly.1",
             "trace_count": "3"
           },
@@ -5084,7 +5112,7 @@
               "schemaVersion": 1
             },
             "schemaVersion": 1,
-            "schema_ref": "0000000000000000000000000000000e_schema_0_7",
+            "schema_ref": "0000000000000000000000000000000e_schema_0_8",
             "schema_version": "v1",
             "trace_count": "1"
           }

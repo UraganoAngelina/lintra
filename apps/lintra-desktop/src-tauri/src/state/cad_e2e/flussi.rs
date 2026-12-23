@@ -830,6 +830,86 @@ fn analysis_full_of_hospice_refuses_a_key_of_another_quarter() {
     app.close();
 }
 
+/// COT (author, 23/12): the quarterly submission repeats the year so far, on the
+/// CAD and SIAR history, with one definitive setting per transition.
+#[test]
+fn analysis_full_of_cot_commits_cumulative_quarters() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "COT");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-cot", "{created}");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/COT");
+    let first: BTreeMap<String, Vec<Vec<u8>>> = ["A", "B", "C"]
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let rows = bytes.strip_suffix(b"\n").unwrap().split(|b| *b == b'\n');
+            (trace.to_owned(), rows.map(<[u8]>::to_vec).collect())
+        })
+        .into();
+    // A second transition closed in April: fields 3.23, 3.25 and 3.27.
+    let mut both = first.clone();
+    for (trace, rows) in &first {
+        for row in rows {
+            let mut row = row.clone();
+            row[3..15].copy_from_slice(b"202700000002");
+            if trace == "C" && row[21] == b'D' {
+                for date in [51, 63, 75] {
+                    row[date..date + 8].copy_from_slice(b"20042027");
+                }
+            }
+            both.get_mut(trace).unwrap().push(row);
+        }
+    }
+    let mut two_definitive = both.clone();
+    let mut again = first["C"][1].clone();
+    again[15..21].copy_from_slice(b"000003");
+    two_definitive.get_mut("C").unwrap().push(again);
+    for (label, quarter, records, revision) in [
+        ("cot-1", "1", &first, Some("1")),
+        ("cot-presto", "1", &both, None),
+        ("cot-doppio", "2", &two_definitive, None),
+        ("cot-2", "2", &both, Some("2")),
+    ] {
+        let period = [
+            ("azienda", "text", "503"),
+            ("anno", "integer", "2027"),
+            ("trimestre", "integer", quarter),
+        ];
+        let plan = app.analysis_plan_with(label, None, &period, records, 3);
+        let (job, facts) = app.analysis_full(&plan);
+        if let Some(revision) = revision {
+            assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+            assert_eq!(committed(&files, "local", &facts), revision);
+        } else {
+            assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+            assert_eq!(facts["approval"], Value::Null, "{facts}");
+        }
+    }
+    // Storico reads the second revision back: the first transition is unchanged.
+    let mut line = app.line("503");
+    line["values"][0]["parameter_id"] = json!("azienda");
+    line["revision"] = json!("2");
+    let started = app.ok("history_read_diff", line);
+    assert_eq!(started["started"], true, "{started}");
+    let ready = app.until("history_read_diff_state", json!({"schemaVersion":1}), |s| {
+        s["diff"]["phase"] != "running"
+    });
+    assert_eq!(ready["diff"]["phase"], "ready", "{ready}");
+    let counts = &ready["diff"]["counts"];
+    assert_eq!(
+        (&counts["inserted"], &counts["unchanged"]),
+        (&json!("4"), &json!("4")),
+        "{ready}"
+    );
+    app.close();
+}
+
 /// An app on the production catalog (`Configuration::resolve`): the
 /// account's default external folder (S-01) merged with the embedded one.
 pub(super) fn production_state(files: &Files, local: &str) -> AppState {

@@ -1170,7 +1170,7 @@ export type NamespaceParameters =
   | { schemaVersion: 1; schema_ref: string; kind: HistoryKind; parameters: NamespaceParameter[]; rejection: null }
   | { schemaVersion: 1; schema_ref: string; kind: null; parameters: null; rejection: "not_historical" };
 export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
-/** The bound period: a CAD, SIAR or HOSPICE quarter (`month` null) or a SIOC reporting month (`quarter` null). */
+/** The bound period: a CAD, SIAR, HOSPICE or COT quarter (`month` null) or a SIOC reporting month (`quarter` null). */
 export type NamespacePreflight =
   | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
       quarter: number | null; month: number | null }; rejection: null }

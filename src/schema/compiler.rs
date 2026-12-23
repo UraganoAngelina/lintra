@@ -174,6 +174,14 @@ impl Checks<'_> {
                 "unique_keys richiede il formato 3",
             );
         }
+        if record.record_key.when.is_some() {
+            self.error(
+                Code::InvalidRecordKey,
+                trace,
+                None,
+                "record_key vale per ogni record e non ammette when",
+            );
+        }
         let mut derived = record.derived_values.values();
         if derived.any(|raw| matches!(raw, RawDerived::CalendarQuarter { .. }))
             && !(self.raw.schema_format_version == 3
@@ -219,6 +227,13 @@ impl Checks<'_> {
                     None,
                     format!("codice di errore non valido in {label}"),
                 );
+            }
+            if let Some(Err((code, message))) = key
+                .when
+                .as_ref()
+                .map(|when| crate::schema::expression::compile_local_expr(when, record))
+            {
+                self.error(code, trace, None, message);
             }
         }
         let mut deferred_ids = HashSet::new();
@@ -1337,6 +1352,11 @@ fn compile_key(raw: &RawRecordSchema, key: &RawRecordKey) -> Result<RecordKeyPla
                 "codice di errore della chiave non valido".to_owned(),
             )
         })?,
+        when: key
+            .when
+            .as_ref()
+            .map(|when| crate::schema::expression::compile_local_expr(when, raw))
+            .transpose()?,
     })
 }
 struct RecordLowering<'a> {
@@ -1370,6 +1390,14 @@ fn compile_record(
         .map(|key| compile_key(raw, key))
         .collect::<Result<Vec<_>, _>>()?;
     let derived_values = lowering.derived;
+    for expression in unique_keys.iter().filter_map(|key| key.when.as_ref()) {
+        if !crate::schema::derived::expression_is_local(expression, &derived_values)? {
+            return Err((
+                Code::UnsupportedConstruct,
+                "la condizione di unique_keys non può dipendere da un altro tracciato".into(),
+            ));
+        }
+    }
     for field in &fields {
         for expression in field
             .presence_policy()

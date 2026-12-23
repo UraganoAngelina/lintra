@@ -615,10 +615,29 @@ Ogni voce ha la stessa forma della chiave:
   successiva alla prima e ne indica il numero.
 - Un record senza uno dei valori della chiave non viene confrontato. Se il valore
   è necessario, il campo va dichiarato obbligatorio.
-- Un record con lunghezza errata o di un'altra azienda non viene confrontato.
+- Un record con lunghezza errata o di un'altra azienda non viene confrontato. Se lo
+  schema lega un campo all'azienda dell'invio, LocalOnly senza quel parametro non
+  confronta nessun record.
 - Non cambia identità, join e storico, che usano ancora `record_key`.
 - La memoria cresce con il numero di record solo se la proprietà è dichiarata.
 - I formati 1 e 2 la rifiutano. Gli schemi che non la usano restano identici.
+
+Una voce può avere una condizione facoltativa `when`: sono confrontati solo i record che la
+soddisfano. Così COT ammette un solo setting definitivo e più proposte per transizione:
+
+```json
+"unique_keys": [{
+  "fields": ["3.1", "3.2"], "uniqueness_scope": "trace",
+  "error_code": "E_COT_DUPLICATE_DEFINITIVE",
+  "when": {"eq": {"ref": {"field": "3.4"}, "value": "D"}}
+}]
+```
+
+- La condizione legge solo campi e valori derivati dello stesso record. Un riferimento a un
+  altro tracciato è un errore di schema.
+- Un record su cui la condizione non è valutabile non viene confrontato.
+- Il messaggio di errore riporta la condizione.
+- `record_key` non la ammette, perché identifica ogni record.
 
 ## Formato 3 — confronto con un parametro dell’invio, 23 dicembre 2026
 

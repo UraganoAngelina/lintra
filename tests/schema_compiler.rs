@@ -549,3 +549,71 @@ fn unique_keys_are_format_three_only_and_checked_like_the_record_key() {
         .collect();
     assert_eq!(found, [("E_REPEATED", 2)]);
 }
+
+/// Author, 23/12/2026: at most one definitive setting per COT transition.
+#[test]
+fn unique_keys_can_compare_only_the_records_that_meet_a_condition() {
+    let with = |when: Value| {
+        let mut value = sample();
+        value["schema_format_version"] = json!(3);
+        value["traces"][0]["unique_keys"] = json!([{"fields":["A"],"uniqueness_scope":"trace",
+            "error_code":"E_REPEATED","when":when}]);
+        value
+    };
+    let far = json!({"eq":{"ref":{"trace":"T","field":"PAD","join":"ABSENT"},"value":"XYZ"}});
+    for invalid in [
+        far,
+        json!({"eq":{"ref":{"field":"X"},"value":"XYZ"}}),
+        json!({"condition":"absent"}),
+    ] {
+        SchemaCompiler.compile(bound(with(invalid))).unwrap_err();
+    }
+    let mut on_record_key = sample();
+    on_record_key["traces"][0]["record_key"]["when"] = json!({"const":true});
+    assert!(has(&error(on_record_key), Code::InvalidRecordKey));
+
+    // All four rows repeat A. Only rows 2 and 4 meet the condition.
+    let last = sample()["traces"][0]["fields"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()["id"]
+        .clone();
+    let schema = SchemaCompiler
+        .compile(bound(with(
+            json!({"eq":{"ref":{"field":last},"value":"DEF"}}),
+        )))
+        .unwrap();
+    let trace = TraceId("T".into());
+    let scope = lintra::ScopeSummary::Trace {
+        trace_id: trace.clone(),
+    };
+    let mut summary = lintra::ValidationSummaryBuilder::new(schema.key().clone(), scope);
+    let mut sink = lintra::VecSink::default();
+    lintra::validate_reader(
+        &b"AAA12XYZ\nBBB12DEF\nCCC12XYZ\nDDD12DEF"[..],
+        &schema,
+        &trace,
+        lintra::NewlinePolicy::AutoLfOrCrlf,
+        &mut sink,
+        &mut summary,
+        &mut lintra::TraceControl {
+            is_cancelled: &|| false,
+            on_event: &mut |_| {},
+        },
+    )
+    .unwrap();
+    let [found] = sink.errors() else {
+        panic!("{:#?}", sink.errors())
+    };
+    assert_eq!(
+        (found.code.as_symbol().unwrap(), found.line_number),
+        ("E_REPEATED", 4)
+    );
+    assert!(
+        found.message.contains("alla riga 2, fra i record con "),
+        "{}",
+        found.message
+    );
+    assert!(found.message.ends_with("= \"DEF\"."), "{}", found.message);
+}

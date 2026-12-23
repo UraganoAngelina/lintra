@@ -353,3 +353,11 @@ chiavi primarie non si ripetano fra trimestri; lo stesso trimestre si può invia
 L'operatore indica azienda, anno e trimestre. L'autore ha approvato due estensioni della
 DSL: il valore derivato `calendar_quarter` (`derived.calendar_quarter.v1`) e
 `quarter_parameter` in `cross_run_validation`. Decisioni in [hospice/decisions.md](hospice/decisions.md).
+
+## COT novembre 2026, 2026-12-23
+
+Nuovo flusso `COT/2026-11.runtime-candidate.1`, tre tracciati, nel bundle. L'invio è
+trimestrale, di una sola azienda e cumulativo nell'anno: usa lo storico di CAD e SIAR.
+Relazioni e periodicità vengono dal Decreto 58/2025. L'autore ha approvato un'estensione
+della DSL: la condizione `when` in `unique_keys`, usata per ammettere un solo setting
+definitivo per transizione. Decisioni in [cot/decisions.md](cot/decisions.md).

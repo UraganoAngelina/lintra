@@ -37,7 +37,7 @@ Regole per gli invii:
 - un record omesso rispetto a un invio precedente non è segnalato, perché l'invio non è
   cumulativo.
 
-`trimestre` esiste solo in HOSPICE. CAD e SIAR hanno già un loro parametro `quarter`, che
+`trimestre` esiste in HOSPICE e in COT. CAD e SIAR hanno già un loro parametro `quarter`, che
 resta com'era. I nomi dei parametri sono in italiano perché il desktop li mostra come
 etichette dei campi.
 
@@ -134,7 +134,7 @@ Approvata dall'autore il 23 dicembre 2026 e realizzata. Una regola sapeva confro
 mese di una data con un parametro, ma non ricavarne il trimestre. Il nuovo valore derivato
 `calendar_quarter` restituisce un intero da 1 a 4 da un campo data dello stesso tracciato;
 serve la capability `derived.calendar_quarter.v1`. La descrive
-[SCHEMA_AUTHORING.md](../../SCHEMA_AUTHORING.md). Solo HOSPICE la usa.
+[SCHEMA_AUTHORING.md](../../SCHEMA_AUTHORING.md). La usa anche COT.
 
 ### G-02, unicità delle chiavi fra trimestri
 

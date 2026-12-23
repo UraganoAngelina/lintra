@@ -753,6 +753,10 @@ pub struct RawRecordKey {
     pub fields: Vec<String>,
     pub uniqueness_scope: RawRecordKeyUniquenessScope,
     pub error_code: RawSymbolicError,
+    /// `unique_keys` only: compare just the records on which this local
+    /// condition holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Box<RawExpr>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

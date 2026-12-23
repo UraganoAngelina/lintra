@@ -174,6 +174,7 @@ fn record_parts(id: &str) -> RecordParts {
         record_key: RecordKeyPlan {
             field_indexes: vec![0, 1],
             error_code: ValidationCode::DuplicateRecordKey,
+            when: None,
         },
         unique_keys: vec![],
         repeated_groups: vec![],

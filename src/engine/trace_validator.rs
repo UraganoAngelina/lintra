@@ -1,5 +1,10 @@
 //! Common streaming trace execution; Full pass-one collection is internal.
-use super::error_factory::ErrorFactory;
+use super::{
+    error_factory::ErrorFactory,
+    expression_evaluator::{
+        EvaluationContext, ExpressionEvaluator, LocalEvaluationContext, TruthValue,
+    },
+};
 use crate::{
     BomPolicy, CompiledFlowSchema, CompiledRecordSchema, InputAuditSession, InputError, JoinKey,
     JoinKeyError, NewlinePolicy, RecordValidationError, RecordValidator, RecordView, TraceId,
@@ -427,7 +432,8 @@ impl<'a> UniqueKeys<'a> {
         }
     }
     /// Like a duplicate record key, the later occurrence is the invalid one. A
-    /// record without one of the key values has nothing to compare.
+    /// record without one of the key values has nothing to compare, and neither
+    /// has one on which the condition of the key is not known to hold.
     fn check(
         &mut self,
         record: crate::RawRecord<'_>,
@@ -442,9 +448,21 @@ impl<'a> UniqueKeys<'a> {
             return Ok(());
         }
         let view = RecordView::new(record.bytes);
+        let local_fields = LocalEvaluationContext {
+            record: &view,
+            schema,
+        };
+        let context = EvaluationContext {
+            fields: &local_fields,
+        };
         for (plan, seen) in schema.unique_keys().iter().zip(&mut self.seen) {
             if summary.error_limit_reached() {
                 return Ok(());
+            }
+            if plan.when.as_ref().is_some_and(|when| {
+                ExpressionEvaluator.evaluate(when, &context) != TruthValue::True
+            }) {
+                continue;
             }
             let key = match build_join_key(&view, &plan.field_indexes, schema) {
                 Ok(key) => key,

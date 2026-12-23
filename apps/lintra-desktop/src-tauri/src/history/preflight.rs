@@ -348,7 +348,7 @@ pub(crate) fn resolve(
         .map(|resolved| (Kind::CrossRun, resolved)))
 }
 
-/// The period the core bound: a CAD, SIAR or HOSPICE quarter or a SIOC month.
+/// The period the core bound: a CAD, SIAR, HOSPICE or COT quarter or a SIOC month.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Period {
     Quarter { year: u16, quarter: u8 },

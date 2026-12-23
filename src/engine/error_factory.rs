@@ -115,6 +115,11 @@ impl ErrorFactory<'_> {
             .map(|field| format!("{} ({})", field.id().0, field.name()))
             .collect();
         let single = (fields.len() == 1).then(|| fields[0]);
+        // Schema literals only, never record values.
+        let among = key.when.as_ref();
+        let among =
+            among.and_then(|when| super::rule_diagnostics::condition_text(when, schema).ok());
+        let among = among.map_or(String::new(), |text| format!(", fra i record con {text}"));
         ValidationError {
             code: key.error_code.clone(),
             flow_id: self.flow_id.clone(),
@@ -131,7 +136,7 @@ impl ErrorFactory<'_> {
             expected: Some("valore univoco nel tracciato dell’invio corrente".into()),
             context: Vec::new(),
             message: format!(
-                "{}: valore già presente alla riga {first_line}.",
+                "{}: valore già presente alla riga {first_line}{among}.",
                 names.join(", ")
             ),
         }

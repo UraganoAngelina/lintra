@@ -1909,6 +1909,35 @@
       ],
       "additionalProperties": false
     },
+    "unique_key": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "uniqueness_scope": {
+          "const": "trace"
+        },
+        "error_code": {
+          "$ref": "#/$defs/symbolic_error"
+        },
+        "when": {
+          "$ref": "#/$defs/expr"
+        }
+      },
+      "required": [
+        "fields",
+        "uniqueness_scope",
+        "error_code"
+      ],
+      "additionalProperties": false
+    },
     "identity_binding": {
       "type": "object",
       "properties": {
@@ -2078,7 +2107,7 @@
         "unique_keys": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/record_key"
+            "$ref": "#/$defs/unique_key"
           },
           "minItems": 1
         },

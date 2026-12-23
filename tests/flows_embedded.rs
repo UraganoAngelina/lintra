@@ -13,6 +13,7 @@ const CAD: &str = "2024-06.runtime-candidate.1";
 const CAD_2: &str = "2024-06.runtime-candidate.2";
 /// ADI November 2026 (ICD-10), default by author decision of 2026-12-22.
 const CAD_DEFAULT: &str = "2026-11.runtime-candidate.1";
+const COT: &str = "2026-11.runtime-candidate.1";
 const HOSPICE: &str = "2026-11.runtime-candidate.1";
 const SIAR: &str = "2026-11-03.runtime-candidate.1";
 const SIOC: &str = "2026-04-20.cross-run-monthly.1";
@@ -94,11 +95,13 @@ fn production_catalog_lists_every_flow_with_declared_trace_order() {
     );
     assert_eq!(catalog.traces(&key("SIOC", SIOC)), ["1", "2", "3"]);
     assert_eq!(catalog.traces(&key("SIAR", SIAR)), ["A", "B", "C"]);
+    assert_eq!(catalog.traces(&key("COT", COT)), ["A", "B", "C"]);
     assert_eq!(catalog.traces(&key("HOSPICE", HOSPICE)), ["1", "2"]);
     for (flow, version) in [
         ("CAD", CAD),
         ("CAD", CAD_2),
         ("CAD", CAD_DEFAULT),
+        ("COT", COT),
         ("HOSPICE", HOSPICE),
         ("SIAR", SIAR),
         ("SIOC", SIOC),
@@ -113,6 +116,7 @@ fn production_catalog_lists_every_flow_with_declared_trace_order() {
         );
     }
     assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD_DEFAULT));
+    assert_eq!(catalog.default_version("COT").as_deref(), Some(COT));
     assert_eq!(catalog.default_version("HOSPICE").as_deref(), Some(HOSPICE));
     assert_eq!(catalog.default_version("SIAR").as_deref(), Some(SIAR));
     assert_eq!(
@@ -126,7 +130,7 @@ fn production_catalog_lists_every_flow_with_declared_trace_order() {
 #[test]
 fn production_catalog_has_no_synthetic_flow() {
     let catalog = AnalysisBundle::builtin().unwrap();
-    assert_eq!(catalog.flows(), ["CAD", "HOSPICE", "SIAR", "SIOC"]);
+    assert_eq!(catalog.flows(), ["CAD", "COT", "HOSPICE", "SIAR", "SIOC"]);
 }
 
 /// Each conforming synthetic record is valid in LocalOnly; history is not
@@ -145,9 +149,13 @@ fn local_only_runs_every_trace_from_the_embedded_bundle() {
         assert_eq!(summary.validation_mode, ValidationMode::LocalOnly);
         assert!(summary.full_validation.is_none());
     }
-    for (flow, version, trace, records) in
-        [("HOSPICE", HOSPICE, "1", 1), ("HOSPICE", HOSPICE, "2", 1)]
-    {
+    for (flow, version, trace, records) in [
+        ("COT", COT, "A", 1),
+        ("COT", COT, "B", 1),
+        ("COT", COT, "C", 2),
+        ("HOSPICE", HOSPICE, "1", 1),
+        ("HOSPICE", HOSPICE, "2", 1),
+    ] {
         let fixture = format!("tests/fixtures/{flow}/{trace}/valid.dat");
         let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
         let (summary, errors) = local_only(&catalog, key(flow, version), trace, &bytes);
@@ -370,7 +378,7 @@ fn robustness_of_localonly_on_both_flows() {
     );
 }
 
-/// One ICD-10-IM edition for SIAR, CAD/ADI, SIOC and HOSPICE: the revised text, which
+/// One ICD-10-IM edition for SIAR, CAD/ADI, SIOC, HOSPICE and COT: the revised text, which
 /// corrects Z58.3x into Z85.3x (SIOC D-10).
 #[test]
 fn icd10_is_the_revised_text_for_every_flow() {
