@@ -1,7 +1,7 @@
 # SIOC-01: tracciato SIOC di novembre 2026 (ICD-10-IM e CIPI)
 
-Stato al 23 dicembre 2026: implementato su `work/SIAR-01`, sopra ADI-01. Non
-ancora in review.
+Stato al 23 dicembre 2026: commit `c3bc517` su `work/SIAR-01`, sopra ADI-01.
+CI remota superata su `91570db`. Non ancora in review.
 
 Formalizzazione: [README](../../normative/sioc/2026-11/README.md),
 [decisioni e gap](../../normative/sioc/2026-11/decisions.md),
@@ -66,12 +66,27 @@ per ogni valutazione, per come il motore tratta i record non validi.
 | Generatori SIOC, SIAR e ADI in confronto | PASS |
 | `python3 -m unittest discover -s scripts/tests`, `scripts/check_workspace.py` | PASS |
 | `cad_gui` con Chromium, fallito anche su HEAD pulito in ADI-01 | NOT_RUN |
-| CI remota, Windows, prestazioni, file SIOC reali | NOT_RUN |
+| Prestazioni, prove manuali su Windows 11, file SIOC reali | NOT_RUN |
 
 Tutti i controlli PASS sono stati ripetuti dopo l'estensione della DSL e il cambio di tabelle. Gli eseguibili di
 test del core sono stati avviati a tre per volta; codici di uscita 0.
 
 I due transcript desktop sono stati rigenerati con `LINTRA_UPDATE_GOLDEN=1`.
+
+## CI remota del 23 dicembre 2026
+
+Eseguita su `91570db`, che contiene ADI, SIOC, HOSPICE e COT. I commit delle singole task non
+hanno una CI remota propria.
+
+| Run | Linux | Windows |
+|---|---|---|
+| [`ci.yml` 51431632543](https://github.com/UraganoAngelina/lintra/actions/runs/51431632543), core con tutte le feature | PASS, 1207 | PASS, 1196 |
+| Stesso run: byte JSONL uguali fra i due sistemi, database riaperto sull'altro | PASS | PASS |
+| [`desktop.yml` 51431638704](https://github.com/UraganoAngelina/lintra/actions/runs/51431638704) | PASS, 183 | PASS, 179 |
+| Installer Windows (NSIS), solo su richiesta | NOT_RUN | NOT_RUN |
+
+Il primo giro, su `c158272`, era fallito su Windows per un test non aggiornato ai testi
+italiani: causa e correzione sono in [ADI-01](ADI-01.md).
 
 ## Limiti e punti aperti
 

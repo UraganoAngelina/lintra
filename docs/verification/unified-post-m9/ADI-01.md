@@ -1,7 +1,7 @@
 # ADI-01: tracciato ADI di novembre 2026 (ICD-10)
 
-Stato al 23 dicembre 2026: implementato su `work/SIAR-01`, sopra `0bc437a`. Non
-ancora in review.
+Stato al 23 dicembre 2026: commit `145f6b9` su `work/SIAR-01`, sopra `0bc437a`.
+CI remota superata su `91570db`. Non ancora in review.
 
 Decisioni e differenze di tracciato: [adi-2026-11.md](../../normative/cad/adi-2026-11.md).
 
@@ -70,10 +70,29 @@ ora corretti in entrambe le versioni. Una sonda temporanea con valori non validi
 | `cargo test -- --include-ignored` in `xtask`, con `LINTRA_TEST_BIN` | PASS, 22 |
 | `python3 -m unittest discover -s scripts/tests`, `scripts/check_workspace.py` | PASS |
 | `generate_adi_schema.py` in confronto, `cargo fmt --check` | PASS |
-| CI remota, Windows, benchmark, file ADI reali | NOT_RUN |
+| Benchmark su volumi reali, prove manuali su Windows 11, file ADI reali | NOT_RUN |
 
 Nei due transcript desktop rigenerati cambiano solo le voci del catalogo, i
 riferimenti allo schema che ne dipendono e la versione del bundle.
+
+## CI remota del 23 dicembre 2026
+
+Eseguita su `91570db`, che contiene ADI, SIOC, HOSPICE e COT. I commit delle singole task non
+hanno una CI remota propria.
+
+| Run | Linux | Windows |
+|---|---|---|
+| [`ci.yml` 51431632543](https://github.com/UraganoAngelina/lintra/actions/runs/51431632543), core con tutte le feature | PASS, 1207 | PASS, 1196 |
+| Stesso run: byte JSONL uguali fra i due sistemi, database riaperto sull'altro | PASS | PASS |
+| [`desktop.yml` 51431638704](https://github.com/UraganoAngelina/lintra/actions/runs/51431638704) | PASS, 183 | PASS, 179 |
+| Installer Windows (NSIS), solo su richiesta | NOT_RUN | NOT_RUN |
+
+Il primo giro, su `c158272`, è fallito su Windows (run
+[51426826287](https://github.com/UraganoAngelina/lintra/actions/runs/51426826287)). Il test
+`console_break_returns_130_and_never_publishes_cancelled_reports`, che si compila solo su
+Windows, cercava ancora un testo inglese tradotto da questa task. Lo corregge `bff563a`, che
+aggiorna anche due controlli negativi rimasti in inglese e quindi sempre superati. Il codice
+del programma non è cambiato.
 
 ## Limiti
 

@@ -1,7 +1,7 @@
 # HOSPICE-01: tracciato Hospice di novembre 2026 (ICD-10-IM)
 
-Stato al 23 dicembre 2026: implementato su `work/SIAR-01`, sopra SIOC-01. Non
-ancora in review.
+Stato al 23 dicembre 2026: commit `a7350f1` su `work/SIAR-01`, sopra SIOC-01.
+CI remota superata su `91570db`. Non ancora in review.
 
 Formalizzazione: [README](../../normative/hospice/README.md),
 [decisioni](../../normative/hospice/decisions.md),
@@ -49,12 +49,27 @@ Eseguite sullo stato finale, con trimestre e unicità fra trimestri.
 | Generatori SIOC, SIAR, ADI e HOSPICE, test degli script, `check_workspace.py` | PASS |
 | `check_authoring.py` e `flow.json` contro `flow-v3.schema.json` | PASS |
 | `history preview`: primo trimestre approvato exit 0, stessa chiave nel secondo exit 2, primo inviato di nuovo exit 0 | PASS |
-| CI remota, Windows, VM, prestazioni su volumi reali, file reali | NOT_RUN |
+| Prove manuali su Windows 11, VM, prestazioni su volumi reali, file reali | NOT_RUN |
 
 La prova `flussi_gui` controlla che il campo `trimestre` manchi in CAD, che senza trimestre
 Rust rifiuti l'avvio e che il valore 5 lo tenga bloccato. I trascritti desktop di CAD e
 SIOC sono stati rigenerati: cambiano la voce HOSPICE nel catalogo, gli indici degli schemi
 che la seguono e, in SIOC, il nuovo campo `reporting_quarter: null`.
+
+## CI remota del 23 dicembre 2026
+
+Eseguita su `91570db`, che contiene ADI, SIOC, HOSPICE e COT. I commit delle singole task non
+hanno una CI remota propria.
+
+| Run | Linux | Windows |
+|---|---|---|
+| [`ci.yml` 51431632543](https://github.com/UraganoAngelina/lintra/actions/runs/51431632543), core con tutte le feature | PASS, 1207 | PASS, 1196 |
+| Stesso run: byte JSONL uguali fra i due sistemi, database riaperto sull'altro | PASS | PASS |
+| [`desktop.yml` 51431638704](https://github.com/UraganoAngelina/lintra/actions/runs/51431638704) | PASS, 183 | PASS, 179 |
+| Installer Windows (NSIS), solo su richiesta | NOT_RUN | NOT_RUN |
+
+Il primo giro, su `c158272`, era fallito su Windows per un test non aggiornato ai testi
+italiani: causa e correzione sono in [ADI-01](ADI-01.md).
 
 ## Limiti e punti aperti
 
