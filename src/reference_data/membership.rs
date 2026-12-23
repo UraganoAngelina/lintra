@@ -19,8 +19,8 @@ pub enum MembershipPlanError {
 impl fmt::Display for MembershipPlanError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::EmptyUnion => "membership requires a nonempty union",
-            Self::UnpreparedDependency => "membership dependency was not prepared",
+            Self::EmptyUnion => "serve almeno una tabella di riferimento",
+            Self::UnpreparedDependency => "tabella di riferimento non preparata",
         })
     }
 }

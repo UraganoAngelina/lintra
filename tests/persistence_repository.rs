@@ -315,7 +315,7 @@ fn structural_errors_and_failed_staging_leave_no_committable_candidate() {
     // Diagnostics contain no actual tenant, record token or submission ID.
     assert_eq!(
         format!("{}", PersistenceError::DuplicateSubmission),
-        "submission identifier already committed"
+        "identificativo di invio già registrato"
     );
 }
 #[test]

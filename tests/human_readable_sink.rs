@@ -67,18 +67,18 @@ fn render(summary: &ValidationSummary) -> Vec<u8> {
     sink.on_summary(summary).unwrap();
     sink.finish().unwrap()
 }
-const COMMON: &str = "Mode: LocalOnly (local checks)\nFlow: SYNTHETIC\nTrace: T1\nSchema version: v1\nInput: \"input.txt\" (trace T1, 7 bytes)\nRecords processed: 1\n";
+const COMMON: &str = "Modalità: solo controlli locali\nFlusso: SYNTHETIC\nTracciato: T1\nVersione schema: v1\nFile: \"input.txt\" (tracciato T1, 7 byte)\nRecord elaborati: 1\n";
 #[test]
 fn valid_snapshot_explicitly_limits_conformity_to_the_selected_mode() {
     let expected = format!(
-        "Result: VALID\n{COMMON}Valid records: 1\nInvalid records: 0\nErrors: 0\nSkipped rules: 0\nTruncated: false\nElapsed: 0.125000000s\n\nNo validation errors found in the selected mode.\n"
+        "Esito: VALIDO\n{COMMON}Record validi: 1\nRecord non validi: 0\nErrori: 0\nRegole saltate: 0\nTroncato: no\nDurata: 0.125000000 s\n\nNessun errore trovato nella modalità scelta.\n"
     );
     assert_eq!(render(&summary(false, false, false)), expected.as_bytes());
 }
 #[test]
 fn invalid_snapshot_orders_symbolic_counts_without_legacy_numbers() {
     let expected = format!(
-        "Result: INVALID\n{COMMON}Valid records: 0\nInvalid records: 1\nErrors: 2\nSkipped rules: 0\nTruncated: false\nElapsed: 0.125000000s\n\nE_INVALID_DOMAIN: 1\nE_INVALID_TYPE: 1\n"
+        "Esito: NON VALIDO\n{COMMON}Record validi: 0\nRecord non validi: 1\nErrori: 2\nRegole saltate: 0\nTroncato: no\nDurata: 0.125000000 s\n\nE_INVALID_DOMAIN: 1\nE_INVALID_TYPE: 1\n"
     );
     assert_eq!(render(&summary(true, false, false)), expected.as_bytes());
 }
@@ -88,18 +88,19 @@ fn cancelled_and_truncated_results_never_claim_error_free_completion() {
         (
             true,
             false,
-            "CANCELLED",
-            "Validation cancelled; results are incomplete.",
+            "ANNULLATO",
+            "Validazione annullata; i risultati sono incompleti.",
         ),
         (
             false,
             true,
-            "VALID",
-            "Validation truncated; results are incomplete.",
+            "VALIDO",
+            "Validazione troncata; i risultati sono incompleti.",
         ),
     ] {
+        let truncated_text = if truncated { "sì" } else { "no" };
         let expected = format!(
-            "Result: {result}\n{COMMON}Valid records: 1\nInvalid records: 0\nErrors: 0\nSkipped rules: 0\nTruncated: {truncated}\nElapsed: 0.125000000s\n\n{message}\n"
+            "Esito: {result}\n{COMMON}Record validi: 1\nRecord non validi: 0\nErrori: 0\nRegole saltate: 0\nTroncato: {truncated_text}\nDurata: 0.125000000 s\n\n{message}\n"
         );
         assert_eq!(
             render(&summary(false, cancelled, truncated)),
@@ -116,8 +117,8 @@ fn scope_order_and_basename_escaping_are_preserved() {
     summary.inputs[0].file_name = "synthetic\nname.txt".into();
     let bytes = render(&summary);
     let text = String::from_utf8(bytes).unwrap();
-    assert!(text.contains("Traces: T2 T1\n"));
-    assert!(text.contains("Input: \"synthetic\\nname.txt\""));
+    assert!(text.contains("Tracciati: T2 T1\n"));
+    assert!(text.contains("File: \"synthetic\\nname.txt\""));
     assert!(!text.contains("synthetic\nname.txt"));
 }
 #[test]

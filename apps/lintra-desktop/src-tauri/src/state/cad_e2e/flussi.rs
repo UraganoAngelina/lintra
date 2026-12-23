@@ -85,6 +85,13 @@ impl<'a> App<'a> {
         app.schema_ref = entry["schema_ref"].as_str().unwrap().to_owned();
         app
     }
+    /// Another version of a flow, chosen in the list instead of the default.
+    fn version(&mut self, flow: &str, version: &str) {
+        let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
+        let mut entries = catalog["entries"].as_array().unwrap().iter();
+        let entry = entries.find(|e| e["flow_id"] == flow && e["schema_version"] == version);
+        self.schema_ref = entry.unwrap()["schema_ref"].as_str().unwrap().to_owned();
+    }
     /// One of the four flow-archive operations on the selected schema.
     fn flow_archive(&mut self, operation: &str) -> Value {
         let reply = self.ok(
@@ -545,6 +552,8 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
 /// valid, is committed by itself as the namespace's first snapshot; a
 /// reevaluation-only file of ULSS 502 is Unknown (an event without origin),
 /// so nothing is written for it; a plan without B2 is never prepared.
+/// The 2024-06 layout then uses its own archive: neither sees the other's
+/// quarters, and an archive of one is never imported as the other's.
 #[test]
 fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     let files = files();
@@ -556,7 +565,10 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
         json!({"schemaVersion":1,"key_id":KEY_ID}),
     );
     let created = app.flow_archive("history_archive_create_default");
-    assert_eq!(created["active"]["name"], "storico-cad", "{created}");
+    assert_eq!(
+        created["active"]["name"], "storico-cad-2026-11",
+        "{created}"
+    );
     let params = |unit: &'static str| {
         [
             ("sending_ulss", "text", unit),
@@ -564,10 +576,11 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
             ("quarter", "integer", "1"),
         ]
     };
-    let mut without_b2 = cad83::rows("501", 1);
+    let mut without_b2 = cad83::adi_rows(&cad83::rows("501", 1));
     without_b2.remove("B2");
     app.analysis_plan_with("cad-partial", None, &params("501"), &without_b2, 5);
-    let plan = app.analysis_plan_with("cad-501", None, &params("501"), &cad83::rows("501", 1), 5);
+    let first = cad83::adi_rows(&cad83::rows("501", 1));
+    let plan = app.analysis_plan_with("cad-501", None, &params("501"), &first, 5);
     let (job, facts) = app.analysis_full(&plan);
     assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
     assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
@@ -576,7 +589,7 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
         "cad-502",
         None,
         &params("502"),
-        &reevaluation_only("502", 1, "01032026"),
+        &cad83::adi_rows(&reevaluation_only("502", 1, "01032026")),
         5,
     );
     let (_, facts) = app.analysis_full(&plan);
@@ -586,6 +599,33 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     assert_eq!(revisions.len(), 1, "{revisions:?}");
     assert!(revisions[0].1.starts_with("analisi-cad-"), "{revisions:?}");
     assert!(app.revisions("502").is_empty());
+
+    let adi = app.schema_ref.clone();
+    app.version("CAD", "2024-06.runtime-candidate.2");
+    let missing = app.flow_archive("history_archive_default");
+    assert_eq!(
+        missing["state"]["rejection"], "archive_missing",
+        "{missing}"
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-cad", "{created}");
+    let plan = app.analysis_plan_with("cad-old", None, &params("501"), &cad83::rows("501", 1), 5);
+    let (_, facts) = app.analysis_full(&plan);
+    assert_eq!(committed(&files, "local", &facts), "1");
+    assert_eq!(app.revisions("501").len(), 1);
+    let backup = app.ok("history_archive_backup", json!({"schemaVersion":1}));
+    let name = backup["backup"]["name"].as_str().unwrap();
+    let backup = files.dir.path().join("local/Lintra/backups").join(name);
+    app.schema_ref = adi;
+    app.operator.expect([Dialog::Archive(backup)]);
+    let wrong = app.flow_archive("history_archive_import");
+    assert_eq!(wrong["state"]["rejection"], "archive_other_flow", "{wrong}");
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(
+        resolved["active"]["name"], "storico-cad-2026-11",
+        "{resolved}"
+    );
+    assert_eq!(app.revisions("501"), revisions);
     app.close();
 }
 
@@ -688,11 +728,11 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     );
     let account = files.dir.path().join("local/Lintra");
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../schemas/operational/CAD/2024-06.runtime-candidate.2");
+        .join("../../../schemas/operational/CAD/2026-11.runtime-candidate.1");
     let mut zztest: Value =
         serde_json::from_slice(&fs::read(source.join("flow.json")).unwrap()).unwrap();
     zztest["flow_id"] = json!("ZZTEST");
-    let folder = account.join("schemas/ZZTEST/2024-06.runtime-candidate.2");
+    let folder = account.join("schemas/ZZTEST/2026-11.runtime-candidate.1");
     fs::create_dir_all(&folder).unwrap();
     fs::write(
         folder.join("flow.json"),
@@ -700,12 +740,12 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     )
     .unwrap();
     fs::create_dir_all(account.join("reference-data/data")).unwrap();
-    for dataset in ["icd9-membership.json", "prestations-membership.json"] {
-        fs::copy(
-            source.join("data").join(dataset),
-            account.join("reference-data/data").join(dataset),
-        )
-        .unwrap();
+    for dataset in fs::read_dir(source.join("data")).unwrap() {
+        let dataset = dataset.unwrap();
+        let copy = account
+            .join("reference-data/data")
+            .join(dataset.file_name());
+        fs::copy(dataset.path(), copy).unwrap();
     }
     let flows = |app: &mut App| -> Vec<(String, String)> {
         app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}))["entries"]
@@ -782,7 +822,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         .find(|f| f["id"] == "1.10")
         .unwrap();
     field["constraints"][0]["values"] = json!(["2"]);
-    let cad = account.join("schemas/CAD/2024-06.runtime-candidate.2");
+    let cad = account.join("schemas/CAD/2026-11.runtime-candidate.1");
     fs::create_dir_all(&cad).unwrap();
     fs::write(cad.join("flow.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     app.ok("catalog_refresh", json!({"schemaVersion":1}));
@@ -843,7 +883,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         "completed_valid"
     );
     // An invalid external schema is refused; the previous listing stays.
-    let broken = account.join("schemas/ZZTEST/2024-06.runtime-candidate.2");
+    let broken = account.join("schemas/ZZTEST/2026-11.runtime-candidate.1");
     fs::create_dir_all(&broken).unwrap();
     fs::write(broken.join("flow.json"), b"{ broken").unwrap();
     assert_eq!(
@@ -1146,7 +1186,7 @@ fn gui_and_cli_exports_are_equivalent() {
     let flows: [Flow; 3] = [
         (
             "CAD",
-            "2024-06.runtime-candidate.2",
+            cad83::ADI,
             &["A", "B1", "B2", "C", "D"],
             [
                 ("sending_ulss", "text", "501"),
@@ -1179,6 +1219,7 @@ fn gui_and_cli_exports_are_equivalent() {
     for (flow, version, traces, params) in &flows {
         let transcript = RefCell::new(Vec::new());
         let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), flow);
+        app.version(flow, version);
         app.operator.expect([Dialog::Key(files.key.clone())]);
         app.ok(
             "history_key_choose",
@@ -1187,10 +1228,17 @@ fn gui_and_cli_exports_are_equivalent() {
         if app.flow_archive("history_archive_default")["state"]["rejection"] == "archive_missing" {
             app.flow_archive("history_archive_create_default");
         }
-        let rows: BTreeMap<String, Vec<Vec<u8>>> = traces
+        let mut rows: BTreeMap<String, Vec<Vec<u8>>> = traces
             .iter()
             .map(|t| ((*t).to_owned(), input(flow, t)))
             .collect();
+        // The CAD fixtures have the 2024-06 layout, where only B1 differs.
+        for record in rows.get_mut("B1").into_iter().flatten() {
+            if record.len() == 198 {
+                let codes = [("2.11", "K77"), ("2.37", "I50.9")];
+                *record = cad83::adi_record(&cad83::adi(), "B1", record, &codes);
+            }
+        }
         let gui_export = |app: &mut App, run: &Value, name: &str| {
             let dir = out.join(name);
             fs::create_dir_all(dir.join("gui")).unwrap();
@@ -1287,8 +1335,9 @@ fn gui_and_cli_exports_are_equivalent() {
             ]);
         }
         let archive = files.dir.path().join(format!(
-            "local/Lintra/storico/storico-{}",
-            flow.to_lowercase()
+            "local/Lintra/storico/storico-{}{}",
+            flow.to_lowercase(),
+            if *flow == "CAD" { "-2026-11" } else { "" }
         ));
         args.extend([
             "--archive".into(),
@@ -1394,7 +1443,7 @@ fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
                 let rows: Vec<String> = text
                     .split("<row ")
                     .map(|row| {
-                        if row.contains("<t>/elapsed/") || row.contains("<t>/started_at</t>") {
+                        if row.contains("<t>/durata/") || row.contains("<t>/inizio</t>") {
                             let value = row.rfind("<t>").unwrap();
                             let end = row[value..].find("</t>").unwrap() + value;
                             format!("{}<t>{}", &row[..value], &row[end..])

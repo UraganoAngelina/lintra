@@ -54,21 +54,21 @@ pub enum SessionApprovalError {
 impl fmt::Display for SessionApprovalError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Rejected(SessionRejection::ApprovedSessionImmutable) => "E_APPROVED_SESSION_IMMUTABLE: the session is already approved",
-            Self::Rejected(SessionRejection::ValidationNotSuccessful) => "approval requires a successful validation",
-            Self::Rejected(SessionRejection::MissingProceedConsent) => "explicit PROCEED is required for every absent trace",
-            Self::InvariantRejected(_) => "historical identity is already bound to a different declared event",
-            Self::HistoricalContext(_) => "historical identity context could not be qualified",
-            Self::InvalidBinding => "session parameters or source metadata disagree with the compiled profile",
-            Self::InvalidValidationEvidence => "validation evidence does not match the prepared submission",
-            Self::UnsupportedSessionPolicy => "the compiled profile has no supported session approval policy",
-            Self::UnboundApprovedHistory => "approved history has no verified session binding; explicit reconciliation is required",
-            Self::SessionPolicyChanged => "session parameter definitions differ from approved history",
-            Self::Cancelled => "session approval was cancelled",
-            Self::InvalidState => "session action is not valid in its current state",
-            Self::Metadata(_) => "invalid session metadata",
-            Self::Persistence(_) => "session persistence operation failed",
-            Self::Report(_) => "session report failed; no approval was committed",
+            Self::Rejected(SessionRejection::ApprovedSessionImmutable) => "E_APPROVED_SESSION_IMMUTABLE: la sessione è già approvata",
+            Self::Rejected(SessionRejection::ValidationNotSuccessful) => "l’approvazione richiede una validazione riuscita",
+            Self::Rejected(SessionRejection::MissingProceedConsent) => "serve la conferma esplicita per ogni tracciato assente",
+            Self::InvariantRejected(_) => "l’identità storica è già associata a un evento diverso",
+            Self::HistoricalContext(_) => "impossibile verificare il contesto dell’identità storica",
+            Self::InvalidBinding => "i parametri della sessione o i dati di origine non corrispondono allo schema",
+            Self::InvalidValidationEvidence => "gli esiti della validazione non corrispondono all’invio preparato",
+            Self::UnsupportedSessionPolicy => "lo schema non prevede l’approvazione degli invii",
+            Self::UnboundApprovedHistory => "lo storico approvato non è collegato a una sessione verificata: serve una riconciliazione esplicita",
+            Self::SessionPolicyChanged => "le definizioni dei parametri differiscono da quelle dello storico approvato",
+            Self::Cancelled => "approvazione della sessione annullata",
+            Self::InvalidState => "operazione non ammessa nello stato attuale della sessione",
+            Self::Metadata(_) => "metadati della sessione non validi",
+            Self::Persistence(_) => "operazione sull’archivio della sessione non riuscita",
+            Self::Report(_) => "scrittura del report della sessione non riuscita; nessuna approvazione registrata",
         })
     }
 }

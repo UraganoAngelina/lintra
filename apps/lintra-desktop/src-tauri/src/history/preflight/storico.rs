@@ -5,6 +5,8 @@
 //!   folder, `storico-<flusso>`. Analisi and Storico resolve it with the same
 //!   function (`resolve_active`); «Seleziona archivio storico» may name
 //!   another verified archive for the flow, remembered for the account.
+//! - ADI November 2026 is a CAD version with its own default archive,
+//!   `storico-cad-2026-11` (author, 23/12): an archive holds one layout only.
 //! - A missing, invalid or inaccessible archive is an explicit rejection,
 //!   never an empty history or a bootstrap: the archive is created only by
 //!   «Crea l'archivio del flusso» or replaced by «Importa archivio storico».
@@ -14,7 +16,7 @@
 //!   the key bytes are never stored, and no path crosses the IPC.
 //! - An import restores the chosen backup into a staging folder with the
 //!   isolated restore of U-OPS-08 (integrity, format, protection, whole
-//!   history), refuses any revision of another flow, shows the operator the
+//!   history), refuses any revision of another flow or layout, shows the operator the
 //!   organizations, periods and record counts it holds and how they differ
 //!   from the current archive, and replaces the default archive only after a
 //!   native confirmation. The replaced archive is kept, renamed
@@ -34,14 +36,26 @@ pub(super) struct Settings {
     schema_version: u8,
     pub(super) key_id: Option<String>,
     pub(super) key_file: Option<PathBuf>,
-    /// Archives chosen with «Seleziona archivio storico», by flow ID.
+    /// Archives chosen with «Seleziona archivio storico», by `archive_id`.
     archives: BTreeMap<String, PathBuf>,
 }
 
-/// Default archive folder of a flow: `storico-` and the flow ID in lower
-/// case; a flow ID that would not be one plain folder name has none.
-pub(super) fn flow_folder(flow: &str) -> Option<String> {
-    let name = format!("storico-{}", flow.to_ascii_lowercase());
+/// Which archive a version uses: the flow's, except the November 2026 layout of
+/// CAD, whose records the core cannot compare with the earlier ones.
+fn archive_id(key: &SchemaKey) -> String {
+    let flow = &key.flow_id.0;
+    match key.version.0.split_once('.') {
+        Some((release @ "2026-11", _)) if flow == "CAD" => {
+            format!("{flow}-{release}")
+        }
+        _ => flow.clone(),
+    }
+}
+
+/// Default archive folder: `storico-` and the archive ID in lower case; an ID
+/// that would not be one plain folder name has none.
+pub(super) fn flow_folder(id: &str) -> Option<String> {
+    let name = format!("storico-{}", id.to_ascii_lowercase());
     plain_name(&name).then_some(name)
 }
 
@@ -181,13 +195,13 @@ impl Preflight {
 
     /// Path of the flow's active archive: the one chosen for it, otherwise
     /// its default folder.
-    fn active_path(&self, flow: &str) -> Result<(PathBuf, bool), &'static str> {
+    fn active_path(&self, id: &str) -> Result<(PathBuf, bool), &'static str> {
         let storico = self.storico.as_ref().ok_or("account_unavailable")?;
-        let folder = flow_folder(flow).ok_or("archive_unavailable")?;
+        let folder = flow_folder(id).ok_or("archive_unavailable")?;
         let default = storico.join(folder);
-        let remembered = match self.chosen.get(flow) {
+        let remembered = match self.chosen.get(id) {
             Some(session) => session.clone(),
-            None => self.settings().archives.remove(flow),
+            None => self.settings().archives.remove(id),
         };
         Ok(match remembered {
             Some(chosen) if chosen != default => (chosen, false),
@@ -219,8 +233,8 @@ impl Preflight {
 
     /// D-09: the flow's active archive, opened and held, the same in Analisi
     /// and Storico. Kept as it is when it is already the one held.
-    pub(crate) fn resolve_active(&mut self, flow: &str) -> Result<(), &'static str> {
-        let (path, default) = self.active_path(flow)?;
+    pub(crate) fn resolve_active(&mut self, key: &SchemaKey) -> Result<(), &'static str> {
+        let (path, default) = self.active_path(&archive_id(key))?;
         let folder = |path: &Path| {
             path.file_name()
                 .and_then(|n| n.to_str())
@@ -229,7 +243,7 @@ impl Preflight {
                 .to_owned()
         };
         let active = Active {
-            flow: flow.to_owned(),
+            flow: key.flow_id.0.clone(),
             name: folder(&path),
             default,
         };
@@ -261,7 +275,7 @@ impl Preflight {
     pub(super) fn dispatch_flow(
         &mut self,
         request: FlowArchive,
-        flow: &str,
+        key: &SchemaKey,
         historical: bool,
         pickers: &dyn Pickers,
     ) -> Result<Value, ErrorCode> {
@@ -271,13 +285,14 @@ impl Preflight {
         if self.key.is_none() {
             return Ok(self.flow_state(Some("key_missing")));
         }
+        let id = &archive_id(key);
         Ok(match request {
-            FlowArchive::Resolve => match self.resolve_active(flow) {
+            FlowArchive::Resolve => match self.resolve_active(key) {
                 Ok(()) => self.flow_state(None),
                 Err(reason) => self.flow_state(Some(reason)),
             },
             FlowArchive::Create => {
-                let reason = self.create_default(flow).err();
+                let reason = self.create_default(key).err();
                 self.flow_state(reason)
             }
             FlowArchive::Select => {
@@ -294,7 +309,7 @@ impl Preflight {
                     Ok((repository, format, canonical)) => {
                         self.adopt(repository, format, canonical.clone())?;
                         let default = self
-                            .active_default(flow)
+                            .active_default(id)
                             .is_some_and(|d| fs::canonicalize(d).is_ok_and(|d| d == canonical));
                         let name = canonical
                             .file_name()
@@ -303,17 +318,17 @@ impl Preflight {
                             .unwrap_or("archivio scelto")
                             .to_owned();
                         self.active = Some(Active {
-                            flow: flow.to_owned(),
+                            flow: key.flow_id.0.clone(),
                             name,
                             default,
                         });
                         self.chosen
-                            .insert(flow.to_owned(), (!default).then(|| canonical.clone()));
+                            .insert(id.clone(), (!default).then(|| canonical.clone()));
                         let saved = self.save_settings(|s| {
                             if default {
-                                s.archives.remove(flow);
+                                s.archives.remove(id);
                             } else {
-                                s.archives.insert(flow.to_owned(), canonical);
+                                s.archives.insert(id.clone(), canonical);
                             }
                         });
                         self.flow_state((!saved).then_some("settings_unsaved"))
@@ -321,19 +336,20 @@ impl Preflight {
                     Err(reason) => self.flow_state(Some(reason)),
                 }
             }
-            FlowArchive::Import => return self.import(flow, pickers),
+            FlowArchive::Import => return self.import(key, pickers),
         })
     }
 
-    fn active_default(&self, flow: &str) -> Option<PathBuf> {
-        Some(self.storico.as_ref()?.join(flow_folder(flow)?))
+    fn active_default(&self, id: &str) -> Option<PathBuf> {
+        Some(self.storico.as_ref()?.join(flow_folder(id)?))
     }
 
     /// «Crea l'archivio del flusso»: the default folder, created by the
     /// core with the loaded key; never over an existing archive.
-    fn create_default(&mut self, flow: &str) -> Result<(), &'static str> {
+    fn create_default(&mut self, schema: &SchemaKey) -> Result<(), &'static str> {
+        let id = archive_id(schema);
         let key = self.key.as_ref().ok_or("key_missing")?;
-        let root = self.active_default(flow).ok_or("account_unavailable")?;
+        let root = self.active_default(&id).ok_or("account_unavailable")?;
         self.archive = None;
         self.active = None;
         self.origins = Default::default();
@@ -347,7 +363,7 @@ impl Preflight {
         self.adopt(repository, format, canonical)
             .map_err(|_| "archive_unavailable")?;
         self.active = Some(Active {
-            flow: flow.to_owned(),
+            flow: schema.flow_id.0.clone(),
             name: root
                 .file_name()
                 .and_then(|n| n.to_str())
@@ -356,19 +372,21 @@ impl Preflight {
             default: true,
         });
         // The new default archive is the flow's active one again.
-        self.chosen.insert(flow.to_owned(), None);
+        self.chosen.insert(id.clone(), None);
         self.save_settings(|s| {
-            s.archives.remove(flow);
+            s.archives.remove(&id);
         });
         Ok(())
     }
 
     /// D-10, «Importa archivio storico».
-    fn import(&mut self, flow: &str, pickers: &dyn Pickers) -> Result<Value, ErrorCode> {
+    fn import(&mut self, schema: &SchemaKey, pickers: &dyn Pickers) -> Result<Value, ErrorCode> {
+        let id = archive_id(schema);
+        let flow = &schema.flow_id.0;
         let Some(storico) = self.storico.clone() else {
             return Ok(self.flow_state(Some("account_unavailable")));
         };
-        let Some(target) = self.active_default(flow) else {
+        let Some(target) = self.active_default(&id) else {
             return Ok(self.flow_state(Some("archive_unavailable")));
         };
         let Some(backup) = pickers.archive_folder_in(&storico)? else {
@@ -412,11 +430,11 @@ impl Preflight {
             Ok(lines) => lines,
             Err(reason) => return Ok(refused(self, reason)),
         };
-        // Every revision must belong to this flow.
+        // Every revision must belong to this flow and layout.
         if lines
             .iter()
             .flat_map(|line| &line.revisions)
-            .any(|source| source.schema_key().flow_id.0 != flow)
+            .any(|source| archive_id(source.schema_key()) != id)
         {
             discard(&staging);
             return Ok(refused(self, "archive_other_flow"));
@@ -514,11 +532,11 @@ impl Preflight {
             discard(&staging);
             return Ok(refused(self, "archive_busy"));
         }
-        self.chosen.insert(flow.to_owned(), None);
+        self.chosen.insert(id.clone(), None);
         self.save_settings(|s| {
-            s.archives.remove(flow);
+            s.archives.remove(&id);
         });
-        let reason = self.resolve_active(flow).err();
+        let reason = self.resolve_active(schema).err();
         Ok(json!({"schemaVersion":1,"state":self.snapshot(reason),
             "active":self.active.as_ref().map(Active::dto),
             "imported":{"schemaVersion":1,"lines":incoming,

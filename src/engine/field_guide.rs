@@ -78,11 +78,11 @@ fn successor(value: &IntegerLiteral) -> IntegerLiteral {
         }
     }
     // Every mutation above preserves decimal syntax; FromStr canonicalizes -0.
-    let mut text = String::from_utf8(digits).expect("decimal digits are ASCII");
+    let mut text = String::from_utf8(digits).expect("le cifre decimali sono ASCII");
     if value.is_negative() {
         text.insert(0, '-');
     }
-    text.parse().expect("successor preserves integer syntax")
+    text.parse().expect("il valore successivo resta un intero")
 }
 
 /// Quotes delimit width; spaces and controls are explicit rather than invisible.
@@ -94,7 +94,7 @@ fn visible(bytes: &[u8], encoding: &EncodingSpec) -> String {
         escaped.replace(' ', "␠"),
         value
             .raw_hex
-            .map(|hex| format!(" [hex {hex}]"))
+            .map(|hex| format!(" [esadecimale {hex}]"))
             .unwrap_or_default()
     )
 }
@@ -149,7 +149,7 @@ pub fn field_format_guide(field: &CompiledFieldSpec, encoding: &EncodingSpec) ->
         } => padding("sinistra", "destra", fill, content_policy, encoding),
     };
     format!(
-        "{kind}.{lexical} Slot: byte {}–{} inclusi ({} byte). {alignment}. Codifica: {encoding_name}.",
+        "{kind}.{lexical} Posizione: byte {}–{} inclusi ({} byte). {alignment}. Codifica: {encoding_name}.",
         field.range().start() + 1,
         field.range().end_exclusive(),
         field.range().len()
@@ -164,10 +164,10 @@ fn padding(
 ) -> String {
     let extraction = match policy {
         ContentBoundaryPolicy::StripLeadingFill => {
-            "il valore logico esclude il riempimento iniziale; uno slot composto soltanto da fill produce un valore logico vuoto"
+            "il valore logico esclude il riempimento iniziale; un campo composto soltanto dal riempimento produce un valore logico vuoto"
         }
         ContentBoundaryPolicy::StripTrailingFill => {
-            "il valore logico esclude il riempimento finale; uno slot composto soltanto da fill produce un valore logico vuoto"
+            "il valore logico esclude il riempimento finale; un campo composto soltanto dal riempimento produce un valore logico vuoto"
         }
         ContentBoundaryPolicy::PreserveWidth => "il valore logico conserva l'intera larghezza",
     };
@@ -363,7 +363,7 @@ pub fn constraint_comparison_guide(constraint: &CompiledConstraint) -> &'static 
     match constraint {
         CompiledConstraint::AllowedValues { target, .. }
         | CompiledConstraint::Regex { target, .. } => match target {
-            ValueTarget::Raw => "Confronto sullo slot completo (raw, riempimento incluso).",
+            ValueTarget::Raw => "Confronto sull’intero campo, riempimento incluso.",
             ValueTarget::Logical => {
                 "Confronto sul valore logico dopo l’estrazione del riempimento dichiarata."
             }
@@ -372,7 +372,7 @@ pub fn constraint_comparison_guide(constraint: &CompiledConstraint) -> &'static 
             "Confronto sul valore intero logico; gli zeri iniziali non ne cambiano il valore."
         }
         CompiledConstraint::ReferenceData { .. } => {
-            "Confronto sui byte esatti del valore logico; i fallback sono letterali separati dai dataset."
+            "Confronto sui byte esatti del valore logico; i valori di riserva sono separati dalle tabelle di riferimento."
         }
         _ => "Vincolo dichiarato nello schema.",
     }

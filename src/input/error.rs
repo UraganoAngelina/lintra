@@ -62,26 +62,24 @@ impl InputError {
 impl fmt::Display for InputError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Audit(_) => f.write_str("input audit failed"),
-            Self::Read(_) => f.write_str("cannot read input source"),
+            Self::Audit(_) => f.write_str("controllo del file di input non riuscito"),
+            Self::Read(_) => f.write_str("impossibile leggere il file di input"),
             Self::RecordRead {
                 last_completed_line,
                 ..
             } => match self.line_number() {
-                Some(line) => write!(f, "cannot read input record at line {line}"),
+                Some(line) => write!(f, "impossibile leggere il record alla riga {line}"),
                 None => write!(
                     f,
-                    "cannot read input record after line {last_completed_line}"
+                    "impossibile leggere il record dopo la riga {last_completed_line}"
                 ),
             },
             Self::BomRejected(kind) => write!(
                 f,
-                "input begins with a {kind} BOM; policy Reject forbids it; explicitly select BomPolicy::StripKnownBom to remove the initial marker"
+                "il file inizia con un marcatore BOM {kind}, non ammesso: salva il file senza BOM"
             ),
-            Self::LineNumberOverflow => f.write_str("input record number exceeds u64::MAX"),
-            Self::PreviousFailure => {
-                f.write_str("record reader cannot resume after a previous failure")
-            }
+            Self::LineNumberOverflow => f.write_str("il numero di record supera il limite gestito"),
+            Self::PreviousFailure => f.write_str("la lettura non può riprendere dopo un errore"),
         }
     }
 }

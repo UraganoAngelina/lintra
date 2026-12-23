@@ -73,16 +73,16 @@ impl fmt::Display for HistoricalValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InvalidRequest => {
-                "historical audit requires Full flow scope, a valid submission ID and compatible parameters"
+                "la verifica storica richiede l’analisi completa del flusso, un identificativo di invio valido e parametri compatibili"
             }
-            Self::Cancelled => "historical validation was cancelled before preview completed",
-            Self::Validation(_) => "historical input validation failed technically",
-            Self::Resolution(_) => "historical schema resolution failed",
-            Self::Persistence(_) => "historical repository preflight failed",
-            Self::Protection(_) => "historical protection context is incompatible",
-            Self::Approval(_) => "historical archive preparation failed",
-            Self::Audit(_) => "historical comparison failed",
-            Self::Report(_) => "historical report failed; no approval is available",
+            Self::Cancelled => "validazione storica annullata prima del termine dell’anteprima",
+            Self::Validation(_) => "errore tecnico nella validazione storica dei file",
+            Self::Resolution(_) => "caricamento dello schema per lo storico non riuscito",
+            Self::Persistence(_) => "controllo preliminare dell’archivio storico non riuscito",
+            Self::Protection(_) => "la protezione dell’archivio storico non è compatibile",
+            Self::Approval(_) => "preparazione dell’archivio storico non riuscita",
+            Self::Audit(_) => "confronto con lo storico non riuscito",
+            Self::Report(_) => "scrittura del report storico non riuscita; l’approvazione non è disponibile",
         })
     }
 }
@@ -137,7 +137,7 @@ impl HistoricalReview {
         let mut value = format!("APPROVE {} ", self.candidate_revision.value());
         for byte in self.candidate_fingerprint.as_bytes() {
             // Writing to a String cannot fail.
-            write!(&mut value, "{byte:02x}").expect("String formatting is infallible");
+            write!(&mut value, "{byte:02x}").expect("la formattazione del testo non può fallire");
         }
         value
     }

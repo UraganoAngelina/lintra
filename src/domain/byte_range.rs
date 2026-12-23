@@ -20,8 +20,8 @@ pub enum ByteRangeError {
 impl fmt::Display for ByteRangeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::ZeroLength => "byte range length must be greater than zero",
-            Self::EndOverflow => "byte range end exceeds usize::MAX",
+            Self::ZeroLength => "la lunghezza dell’intervallo di byte deve essere maggiore di zero",
+            Self::EndOverflow => "la fine dell’intervallo di byte supera il limite gestito",
         })
     }
 }

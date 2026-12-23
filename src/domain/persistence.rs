@@ -52,17 +52,27 @@ impl fmt::Display for PersistenceTypeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Never include caller values: namespace/keys may be confidential.
         f.write_str(match self {
-            Self::EmptyNamespace => "persistence namespace is empty",
-            Self::DuplicateNamespaceParameter => "namespace parameter is duplicated",
-            Self::InvalidLabel => "persistence metadata label is empty or contains controls",
-            Self::EmptyFingerprint => "fingerprint bytes are empty",
-            Self::InvalidFingerprintEncoding => "fingerprint encoding is invalid",
-            Self::InconsistentTraceAudit => "trace presence disagrees with input hash availability",
-            Self::DuplicateTrace => "submission trace is duplicated",
-            Self::DuplicateReferenceVersion => "submission dataset version is duplicated",
-            Self::RevisionOverflow => "snapshot revision overflows",
-            Self::InconsistentDiff => "historical diff payload contradicts its declared change",
-            Self::InvalidOmissionConsent => "invalid recorded consent for absent traces",
+            Self::EmptyNamespace => "manca l’organizzazione dell’archivio",
+            Self::DuplicateNamespaceParameter => "parametro dell’organizzazione duplicato",
+            Self::InvalidLabel => {
+                "un’etichetta dell’archivio è vuota o contiene caratteri di controllo"
+            }
+            Self::EmptyFingerprint => "impronta vuota",
+            Self::InvalidFingerprintEncoding => "codifica dell’impronta non valida",
+            Self::InconsistentTraceAudit => {
+                "la presenza del tracciato non corrisponde all’impronta del file"
+            }
+            Self::DuplicateTrace => "tracciato duplicato nell’invio",
+            Self::DuplicateReferenceVersion => {
+                "versione dei dati di riferimento duplicata nell’invio"
+            }
+            Self::RevisionOverflow => "il numero di revisione supera il limite",
+            Self::InconsistentDiff => {
+                "il contenuto della differenza storica non corrisponde al tipo di modifica"
+            }
+            Self::InvalidOmissionConsent => {
+                "conferma registrata per i tracciati assenti non valida"
+            }
         })
     }
 }
@@ -556,7 +566,7 @@ mod utc {
         let text = String::deserialize(decoder)?;
         DateTime::parse_from_rfc3339(&text)
             .map(|v| v.with_timezone(&Utc))
-            .map_err(|_| serde::de::Error::custom("invalid submission UTC timestamp"))
+            .map_err(|_| serde::de::Error::custom("data e ora UTC dell’invio non valide"))
     }
 }
 

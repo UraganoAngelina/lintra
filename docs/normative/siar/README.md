@@ -58,4 +58,4 @@ in LocalOnly non viene eseguito.
 - Primitive nuove: `unique_keys`, generica e facoltativa, approvata dall'autore (D-18).
 - LocalOnly controlla un solo tracciato. Full passa sempre dal servizio storico,
   con archivio, trimestre e approvazione, come in CAD (D-15).
-- I codici ICD-10 sono cercati nella tabella ministeriale 2025 Delta 1.0 (D-09).
+- I codici ICD-10 sono cercati nella tabella ministeriale 2025 Delta 1.0, Testo Revisionato (D-09).

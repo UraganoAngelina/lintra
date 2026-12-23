@@ -86,13 +86,15 @@ pub enum CrossRecordValidationError {
 impl fmt::Display for CrossRecordValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidPlan => "cross-record execution plan is inconsistent or unsupported",
-            Self::Context(_) => "cross-record context preparation failed",
-            Self::Diagnostic(_) => "cross-record diagnostic construction failed",
-            Self::Reference(_) => "cross-record reference evaluation failed",
-            Self::Report(_) => "cross-record report failed",
-            Self::Observer(_) => "cross-record observation failed",
-            Self::CounterOverflow => "cross-record counter overflow",
+            Self::InvalidPlan => {
+                "il piano dei controlli fra tracciati non è coerente o non è supportato"
+            }
+            Self::Context(_) => "preparazione dei record collegati non riuscita",
+            Self::Diagnostic(_) => "preparazione dell’errore fra tracciati non riuscita",
+            Self::Reference(_) => "controllo dei dati di riferimento fra tracciati non riuscito",
+            Self::Report(_) => "scrittura degli errori fra tracciati non riuscita",
+            Self::Observer(_) => "registrazione dei controlli fra tracciati non riuscita",
+            Self::CounterOverflow => "i conteggi dei controlli fra tracciati superano il limite",
         })
     }
 }
@@ -256,7 +258,9 @@ fn existence<'a>(
             TruthValue::False => Ok(Decision::Failure {
                 violation: FieldViolation {
                     code: rule.error_code.clone(),
-                    expected: Some("at least one valid historical or current witness".into()),
+                    expected: Some(
+                        "almeno un record valido nello storico o nell’invio corrente".into(),
+                    ),
                     reason: String::new(),
                     diagnostic_context: vec![],
                 },
@@ -391,7 +395,7 @@ fn assertion<'a>(
                     violation: FieldViolation {
                         code: rule.error_code.clone(),
                         expected: Some(format!(
-                            "administrative closure code {} after the calendar inactivity threshold",
+                            "chiusura amministrativa con codice {} dopo la soglia di inattività",
                             String::from_utf8_lossy(&plan.required_conclusion_code)
                         )),
                         reason: String::new(),
@@ -556,9 +560,7 @@ fn interval_exclusion<'a>(
             return Ok(Decision::Failure {
                 violation: FieldViolation {
                     code: rule.error_code.clone(),
-                    expected: Some(
-                        "point outside the strict interior of every exclusion interval".into(),
-                    ),
+                    expected: Some("data fuori da ogni periodo escluso, estremi ammessi".into()),
                     reason: String::new(),
                     diagnostic_context: vec![],
                 },
@@ -699,9 +701,7 @@ fn after_date_restriction<'a>(
         TruthValue::True => Ok(Decision::Failure {
             violation: FieldViolation {
                 code: rule.error_code.clone(),
-                expected: Some(
-                    "declared value permitted strictly after the qualified conclusion date".into(),
-                ),
+                expected: Some("valore ammesso dopo la data di conclusione".into()),
                 reason: String::new(),
                 diagnostic_context: vec![],
             },

@@ -23,7 +23,7 @@ fn default_rejects_each_known_marker_as_a_technical_error_with_a_remedy() {
         assert!(matches!(error,InputError::BomRejected(found) if found==kind));
         assert!(error.to_string().contains(&kind.to_string()));
         assert!(error.to_string().contains("BOM"));
-        assert!(error.to_string().contains("StripKnownBom"));
+        assert!(error.to_string().contains("salva il file senza BOM"));
         assert!(error.source().is_none());
     }
 }

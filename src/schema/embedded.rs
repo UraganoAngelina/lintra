@@ -37,7 +37,9 @@ impl EmbeddedSchemaRepository {
             let raw = parse_raw_schema(bytes, std::path::Path::new(path))?;
             if raw.schema_format_version != bundle.manifest().schema_format_version() {
                 return Err(SchemaLoadError::Bundle(
-                    crate::BundleError::InvalidManifest("schema format differs from bundle"),
+                    crate::BundleError::InvalidManifest(
+                        "il formato dello schema è diverso da quello dei dati incorporati",
+                    ),
                 ));
             }
             if raw.flow_id != parts[1] || raw.schema_version != parts[2] {

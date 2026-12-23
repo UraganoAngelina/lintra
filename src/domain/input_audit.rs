@@ -14,13 +14,13 @@ impl<'de> serde::Deserialize<'de> for Sha256Digest {
         let text = <String as serde::Deserialize>::deserialize(decoder)?;
         if text.len() != 64 || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err(serde::de::Error::custom(
-                "expected a 64-character SHA256 digest",
+                "è richiesta un’impronta SHA-256 di 64 caratteri",
             ));
         }
         let mut bytes = [0; 32];
         for (index, byte) in bytes.iter_mut().enumerate() {
             *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16)
-                .map_err(|_| serde::de::Error::custom("invalid SHA256 digest"))?;
+                .map_err(|_| serde::de::Error::custom("impronta SHA-256 non valida"))?;
         }
         Ok(Self(bytes))
     }
@@ -55,11 +55,13 @@ pub enum InvalidInputAudit {
 impl fmt::Display for InvalidInputAudit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::EmptyTraceId => "input audit trace ID is empty",
+            Self::EmptyTraceId => "manca l’ID del tracciato nei dati del file di input",
             Self::InvalidFileName => {
-                "input audit requires a UTF-8 basename without path components"
+                "il nome del file di input deve essere in UTF-8 e senza cartelle"
             }
-            Self::CompleteSizeMismatch => "complete input audit disagrees with initial file size",
+            Self::CompleteSizeMismatch => {
+                "i byte letti non corrispondono alla dimensione iniziale del file"
+            }
         })
     }
 }

@@ -30,16 +30,16 @@ def main():
     errors = [
         error("E_CONDITIONAL_REQUIRED", 1,
               dict(id="DETAIL", name="Synthetic detail", start=1, end=3),
-              dict(display="   ", raw_hex=None), "valore presente",
+              dict(display="   ", raw_hex=None), 'valore presente. Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Posizione: byte 1–3 inclusi (3 byte). Larghezza esatta: nessuna rimozione di riempimento. Codifica: UTF-8.',
               [context("BIRTH", "01012000"), context("REF", "01012021"), context("DETAIL", "   ")],
-              'Regola NEEDS-DETAIL: DETAIL; (anni compiuti(BIRTH, REF; anniversario 29/02: 01/03) >= 18 AND sottostringa raw di REF [start 5, length 4] = "2021").'),
+              'Regola NEEDS-DETAIL: DETAIL; (anni compiuti(BIRTH, REF; anniversario 29/02: 01/03) >= 18 E sottostringa grezza di REF [inizio 5, lunghezza 4] = "2021"). Campi controllati: DETAIL (Synthetic detail), BIRTH (Synthetic birth), REF (Synthetic ref).'),
         error("E_CROSS_FIELD", 2, None, None, "condizione della regola soddisfatta",
               [context("AGE", "021"), context("BIRTH", "29022000"), context("REF", "28022021")],
-              "Regola AGE-MATCH: AGE presente."),
+              "Regola AGE-MATCH: AGE presente. Campi controllati: AGE (Synthetic age), BIRTH (Synthetic birth), REF (Synthetic ref)."),
         error("E_CROSS_FIELD", 3, None, None,
               "confronto del valore derivato con il limite dichiarato",
               [context("BIRTH", "01011900"), context("REF", "01012021")],
-              "Regola YEAR-LIMIT: vero."),
+              "Regola YEAR-LIMIT: vero. Campi controllati: BIRTH (Synthetic birth), REF (Synthetic ref)."),
     ]
     schema_hash = hashlib.sha256((ROOT / "schema.json").read_bytes()).hexdigest()
     for scenario, processed, valid, items in [("valid", 5, 5, []), ("invalid", 4, 1, errors)]:

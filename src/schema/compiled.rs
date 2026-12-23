@@ -97,6 +97,23 @@ enum ModelInvariantError {
     EmptyFlow,
     DuplicateTraceId(TraceId),
 }
+impl std::fmt::Display for ModelInvariantError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("modello compilato non coerente: ")?;
+        match self {
+            Self::EmptyRecord => f.write_str("record senza campi"),
+            Self::DuplicateFieldId(id) => write!(f, "campo {} ripetuto", id.0),
+            Self::FieldOutsideRecord(id) => write!(f, "campo {} fuori dal record", id.0),
+            Self::PhysicalOrderMismatch(id) => write!(f, "campo {} fuori ordine", id.0),
+            Self::RecordLengthMismatch => f.write_str("lunghezza del record diversa dai campi"),
+            Self::InvalidFieldIndex(index) => write!(f, "indice di campo {index} inesistente"),
+            Self::InvalidProjectionPlan => f.write_str("piano di proiezione non valido"),
+            Self::EmptyRecordKey => f.write_str("chiave del record vuota"),
+            Self::EmptyFlow => f.write_str("flusso senza tracciati"),
+            Self::DuplicateTraceId(id) => write!(f, "tracciato {} ripetuto", id.0),
+        }
+    }
+}
 
 impl CompiledRecordSchema {
     borrowed_readers! {

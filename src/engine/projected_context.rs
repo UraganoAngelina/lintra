@@ -54,19 +54,23 @@ pub enum RelatedContextError {
 impl fmt::Display for RelatedContextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::SourceTraceMissing => "projected source trace is not declared",
-            Self::InvalidSourcePosition => "projected source position is invalid",
-            Self::InvalidTraceInput => "available trace input is not declared",
-            Self::DuplicateTraceInput => "available trace inputs must be unique",
-            Self::SourceInputUnavailable => "projected source input must be available",
-            Self::InvalidParameter => "runtime join parameter is unknown or invalid",
-            Self::MissingNamespaceParameter => "required join namespace parameter is missing",
-            Self::InvalidJoinBinding => "projected source join binding is inconsistent",
-            Self::InconsistentCoverage => {
-                "context coverage disagrees with explicit input availability"
+            Self::SourceTraceMissing => "il tracciato di origine non è dichiarato",
+            Self::InvalidSourcePosition => "posizione del record di origine non valida",
+            Self::InvalidTraceInput => "è disponibile un tracciato non dichiarato",
+            Self::DuplicateTraceInput => "ogni tracciato può essere indicato una sola volta",
+            Self::SourceInputUnavailable => {
+                "il file del tracciato di origine deve essere disponibile"
             }
-            Self::UnsupportedReduction => "reduction is unsupported by the selected context",
-            Self::Store(_) => "related context lookup failed",
+            Self::InvalidParameter => "parametro di collegamento sconosciuto o non valido",
+            Self::MissingNamespaceParameter => {
+                "manca il parametro dell’organizzazione per il collegamento"
+            }
+            Self::InvalidJoinBinding => "il collegamento del tracciato di origine non è coerente",
+            Self::InconsistentCoverage => {
+                "i record collegati non corrispondono ai file disponibili"
+            }
+            Self::UnsupportedReduction => "sintesi dei record collegati non supportata",
+            Self::Store(_) => "ricerca dei record collegati non riuscita",
         })
     }
 }

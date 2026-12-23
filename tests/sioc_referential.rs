@@ -245,13 +245,12 @@ fn derived_profile_changes_only_ratified_rules_and_revoking_policies() {
     let mut authored: RawFlowSchema = serde_json::from_value(derived).unwrap();
     authored.encoding.resolved = Some(RawResolvedEncoding::Utf8);
     let error = SchemaCompiler.compile(authored).unwrap_err();
-    assert!(
-        error
-            .issues
-            .iter()
-            .any(|issue| issue.code == SchemaIssueCode::UnsupportedCapability
-                && issue.message.contains("PersistenceAuditV1"))
-    );
+    assert!(error.issues.iter().any(|issue| {
+        issue.code == SchemaIssueCode::UnsupportedCapability
+            && issue
+                .message
+                .contains("la funzionalità persistence.audit.v1 non è")
+    }));
 }
 #[test]
 fn full_missing_indispensable_trace_fails_before_reading_other_sources() {

@@ -14,7 +14,7 @@ pub enum LogicalValueError {
 impl fmt::Display for LogicalValueError {
     /// A fixed message describes the bad plan without exposing input bytes.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("content policy is incompatible with padding direction")
+        f.write_str("la regola sul contenuto non è compatibile con il lato del riempimento")
     }
 }
 // No nested I/O/data error exists: the incompatible plan is the entire cause.

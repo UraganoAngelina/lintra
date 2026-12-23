@@ -132,7 +132,7 @@ impl Import {
                     }
                 }
                 self.start(move || {
-                    let pair = roots()?.ok_or("missing external catalog")?;
+                    let pair = roots()?.ok_or("manca il catalogo esterno")?;
                     let plan = book.prepare(&pair.0, &pair.1, &flow, &date, &choices)?;
                     Ok(Stage::Ready(Box::new(plan), pair))
                 })?;
@@ -152,7 +152,7 @@ impl Import {
                 };
                 self.start(move || {
                     if roots()?.as_ref() != Some(&pair) {
-                        return Err("catalog changed".into());
+                        return Err("il catalogo è cambiato".into());
                     }
                     plan.publish(confirmed)?;
                     Ok(Stage::Saved)

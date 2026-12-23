@@ -3,7 +3,10 @@
 //! never clinical rows; byte identity is supplied by the existing HMAC producer.
 use super::session::{CrossRunBinding, cross_run_binding};
 use crate::{
-    schema::{compiled::CrossRunTracePlan, raw::RawCrossRunMode},
+    schema::{
+        compiled::{CrossRunTracePlan, compiler::CanonicalKeyField},
+        raw::RawCrossRunMode,
+    },
     *,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -387,13 +390,19 @@ impl<'a> CrossRunEvaluator<'a> {
                 actual: None,
                 expected: None,
                 context: Vec::new(),
-                message:
+                message: format!(
+                    "{}.{}",
                     if trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen && !self.replay {
-                        "Primary key already belongs to a previous approved submission"
+                        "La chiave primaria appartiene già a un invio approvato in precedenza"
                     } else {
-                        "Historical primary key has different record content"
-                    }
-                    .into(),
+                        "La chiave primaria è già nello storico con un contenuto diverso"
+                    },
+                    self.profile
+                        .record_key_plans()
+                        .get(&trace.plan.trace_index)
+                        .map(CanonicalKeyField::checked)
+                        .unwrap_or_default()
+                ),
             });
         }
         Ok(())

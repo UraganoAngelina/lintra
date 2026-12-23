@@ -2,7 +2,9 @@
 use super::{
     error_factory::ErrorFactory,
     projected_context::ProjectedEvaluationContext,
-    rule_diagnostics::{RuleDiagnosticError, assertion_refs, condition_text, expression_refs},
+    rule_diagnostics::{
+        RuleDiagnosticError, assertion_refs, condition_text, expression_refs, name_fields,
+    },
 };
 use crate::{
     DiagnosticContextItem, FieldDiagnostic, FieldValueResolver, FieldViolation, ProjectedRecord,
@@ -106,6 +108,7 @@ impl ErrorFactory<'_> {
         }
         let mut references = Vec::new();
         expression_refs(&input.rule.when, schema, &mut references)?;
+        let conditions = references.len();
         if let Some(assertion) = assertion
             && !matches!(
                 assertion,
@@ -118,6 +121,74 @@ impl ErrorFactory<'_> {
         {
             assertion_refs(assertion, schema, &mut references)?;
         }
+        // What the rule checks, for the message: the failed assertion first.
+        let traces = input.flow.traces();
+        let spec = |trace: usize, field: usize| {
+            let trace = traces.get(trace).ok_or(RuleDiagnosticError::InvalidPlan)?;
+            let other = (trace.id() != schema.id()).then_some(trace.id());
+            let field = trace.fields().get(field);
+            Ok((field.ok_or(RuleDiagnosticError::InvalidPlan)?, other))
+        };
+        let joins = &input.flow.cross_record_plan().joins;
+        let target = |join: usize| {
+            let join = joins.get(join).ok_or(RuleDiagnosticError::InvalidPlan)?;
+            Ok(join.target_trace)
+        };
+        let own = |field: usize| {
+            let field = schema.fields().get(field);
+            Ok((field.ok_or(RuleDiagnosticError::InvalidPlan)?, None))
+        };
+        let mut involved = Vec::new();
+        match assertion {
+            _ if input.missing_join.is_some() => {}
+            Some(CompiledAssertion::IntervalExclusion(plan)) => {
+                let interval = target(plan.interval_join)?;
+                involved.push(own(plan.point_field)?);
+                involved.push(spec(interval, plan.start_field)?);
+                involved.push(spec(interval, plan.end_field)?);
+            }
+            Some(CompiledAssertion::AfterDateRestriction(plan)) => {
+                let conclusion = target(plan.conclusion_join)?;
+                involved.push(own(plan.restricted_field)?);
+                involved.push(own(plan.date_field)?);
+                involved.push(spec(conclusion, plan.conclusion_date_field)?);
+            }
+            Some(CompiledAssertion::InactivityWithPauses(plan)) => {
+                let evaluation = target(plan.evaluations_join)?;
+                involved.push(spec(evaluation, plan.conclusion_code_field)?);
+                involved.push(spec(evaluation, plan.conclusion_date_field)?);
+                involved.push(spec(target(plan.accesses_join)?, plan.access_date_field)?);
+            }
+            _ => {}
+        }
+        let missing = input.missing_join.or(match assertion {
+            Some(
+                CompiledAssertion::RecordExists { join_index }
+                | CompiledAssertion::SetExists { join_index, .. },
+            ) => Some(*join_index),
+            _ => None,
+        });
+        if let Some(index) = missing {
+            let join = joins.get(index).ok_or(RuleDiagnosticError::InvalidPlan)?;
+            for &field in &join.source_fields {
+                involved.push(own(field)?);
+            }
+        }
+        // `references` holds the condition first, then the assertion.
+        for reference in references[conditions..]
+            .iter()
+            .chain(&references[..conditions])
+        {
+            involved.push(match reference {
+                ResolvedFieldRef::Local { field_index, .. } => own(*field_index)?,
+                ResolvedFieldRef::External {
+                    trace_index,
+                    field_index,
+                    ..
+                } => spec(*trace_index, *field_index)?,
+            });
+        }
+        name_fields(&mut message, involved);
         let mut seen = BTreeSet::new();
         let mut context = Vec::new();
         for reference in references {
@@ -159,14 +230,7 @@ impl ErrorFactory<'_> {
                 });
             }
         }
-        let join_index = input.missing_join.or(match assertion {
-            Some(
-                CompiledAssertion::RecordExists { join_index }
-                | CompiledAssertion::SetExists { join_index, .. },
-            ) => Some(*join_index),
-            _ => None,
-        });
-        if let Some(index) = join_index {
+        if let Some(index) = missing {
             let join = input
                 .flow
                 .cross_record_plan()

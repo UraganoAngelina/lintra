@@ -46,9 +46,22 @@ pub struct CompiledPersistenceProfile {
 #[derive(Debug, Clone)]
 pub(crate) struct CanonicalKeyField {
     pub(crate) id: FieldId,
+    pub(crate) name: String,
     pub(crate) range: ByteRange,
     pub(crate) alignment: AlignmentRule,
     pub(crate) missing: MissingValuePolicy,
+}
+
+impl CanonicalKeyField {
+    /// " Campi controllati: 2.36 (Chiave progressivo record)." for the errors
+    /// against history, which have the profile and not the compiled schema.
+    pub(crate) fn checked<'a>(fields: impl IntoIterator<Item = &'a Self>) -> String {
+        let names: Vec<_> = fields
+            .into_iter()
+            .map(|field| format!("{} ({})", field.id.0, field.name))
+            .collect();
+        format!(" Campi controllati: {}.", names.join(", "))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -138,7 +151,7 @@ fn hash(raw: &RawFlowSchema) -> Result<Sha256Digest, Failure> {
     schema_fingerprint(raw).map_err(|_| {
         (
             Code::InternalCompilerInvariant,
-            "cannot fingerprint persistence profile source".into(),
+            "impossibile calcolare l’impronta dello schema per l’archivio".into(),
         )
     })
 }
@@ -151,21 +164,23 @@ fn namespace(raw: &RawFlowSchema, ids: &[String]) -> Result<Vec<usize>, Failure>
     if ids.is_empty() {
         return Err((
             Code::MissingParameterReference,
-            "persistence namespace requires at least one declared parameter".into(),
+            "l’organizzazione dell’archivio richiede almeno un parametro dichiarato".into(),
         ));
     }
     let mut seen = HashSet::new();
     ids.iter()
         .map(|id| {
             if !seen.insert(id) {
-                return Err(invalid("persistence namespace parameters must be unique"));
+                return Err(invalid(
+                    "i parametri dell’organizzazione dell’archivio devono essere unici",
+                ));
             }
             raw.parameters
                 .iter()
                 .position(|p| parameter_id(p) == id)
                 .ok_or((
                     Code::MissingParameterReference,
-                    "persistence namespace parameter is not declared".into(),
+                    "un parametro dell’organizzazione dell’archivio non è dichiarato".into(),
                 ))
         })
         .collect()
@@ -174,7 +189,7 @@ fn key_fields(trace: &RawRecordSchema) -> Result<Vec<usize>, Failure> {
     if trace.record_key.fields.is_empty() {
         return Err((
             Code::InvalidRecordKey,
-            "persistence key must contain at least one field".into(),
+            "la chiave dell’archivio richiede almeno un campo".into(),
         ));
     }
     trace
@@ -184,7 +199,7 @@ fn key_fields(trace: &RawRecordSchema) -> Result<Vec<usize>, Failure> {
         .map_err(|_| {
             (
                 Code::InvalidDiagnosticCode,
-                "invalid record-key error code".into(),
+                "codice di errore della chiave del record non valido".into(),
             )
         })?;
     let mut seen = HashSet::new();
@@ -196,12 +211,12 @@ fn key_fields(trace: &RawRecordSchema) -> Result<Vec<usize>, Failure> {
             if !seen.insert(id) {
                 return Err((
                     Code::InvalidRecordKey,
-                    "persistence record key contains a duplicate field".into(),
+                    "campo duplicato nella chiave dell’archivio".into(),
                 ));
             }
             trace.fields.iter().position(|f| &f.id == id).ok_or((
                 Code::MissingFieldReference,
-                "persistence record key references an undeclared field".into(),
+                "la chiave dell’archivio cita un campo non dichiarato".into(),
             ))
         })
         .collect()
@@ -216,13 +231,11 @@ fn keys(
         .iter()
         .map(|entry| {
             if !seen.insert(&entry.trace) {
-                return Err(invalid(
-                    "persistence policy repeats a trace within one control list",
-                ));
+                return Err(invalid("la regola di archiviazione ripete un tracciato"));
             }
             let index = raw.traces.iter().position(|t| t.id == entry.trace).ok_or((
                 Code::MissingTraceReference,
-                "persistence policy references an undeclared trace".into(),
+                "la regola di archiviazione cita un tracciato non dichiarato".into(),
             ))?;
             bindings.insert(index, key_fields(&raw.traces[index])?);
             Ok(PolicyKey { trace_index: index })
@@ -246,7 +259,10 @@ fn invariants(
         policy.version_compatibility,
         RawPersistenceVersionCompatibility::SameSchemaVersion {}
     ) {
-        return Err((Code::UnsupportedConstruct, "historical identity invariants require same_schema_version until their projection compatibility is qualified".into()));
+        return Err((
+            Code::UnsupportedConstruct,
+            "i controlli sull’identità storica richiedono same_schema_version".into(),
+        ));
     }
     let mut traces = HashSet::new();
     policy
@@ -256,7 +272,7 @@ fn invariants(
             if !entry.reactivate_same_event {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "this invariant implementation requires explicit same-event reactivation"
+                    "il controllo sull’identità richiede la riattivazione esplicita dello stesso evento"
                         .into(),
                 ));
             }
@@ -266,25 +282,25 @@ fn invariants(
                 .position(|trace| trace.id == entry.trace)
                 .ok_or((
                     Code::MissingTraceReference,
-                    "identity invariant references an undeclared trace".into(),
+                    "il controllo sull’identità cita un tracciato non dichiarato".into(),
                 ))?;
             if !traces.insert(trace_index) {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "multiple identity invariants on one trace are not supported".into(),
+                    "è ammesso un solo controllo sull’identità per tracciato".into(),
                 ));
             }
             let trace = &raw.traces[trace_index];
             let resolve = |ids: &[String]| -> Result<Vec<usize>, Failure> {
                 if ids.is_empty() {
-                    return Err(invalid("identity invariant tuples must not be empty"));
+                    return Err(invalid("i campi del controllo sull’identità non possono mancare"));
                 }
                 let mut seen = HashSet::new();
                 ids.iter()
                     .map(|id| {
                         if !label(id) || !seen.insert(id) {
                             return Err(invalid(
-                                "identity invariant fields must be unique and unpadded",
+                                "i campi del controllo sull’identità devono essere unici e senza spazi ai bordi",
                             ));
                         }
                         trace
@@ -293,7 +309,7 @@ fn invariants(
                             .position(|field| &field.id == id)
                             .ok_or((
                                 Code::MissingFieldReference,
-                                "identity invariant references an undeclared field".into(),
+                                "il controllo sull’identità cita un campo non dichiarato".into(),
                             ))
                     })
                     .collect()
@@ -306,7 +322,7 @@ fn invariants(
                 .map_err(|_| {
                     (
                         Code::InvalidDiagnosticCode,
-                        "identity invariant requires a valid declared error code".into(),
+                        "il controllo sull’identità richiede un codice di errore valido".into(),
                     )
                 })?;
             record_keys.insert(trace_index, key_fields(trace)?);
@@ -330,7 +346,7 @@ fn canonical_fields(
         .map(|&index| {
             let field = trace.fields.get(index).ok_or((
                 Code::InternalCompilerInvariant,
-                "identity projection index is inconsistent".into(),
+                "campo dell’identità non coerente".into(),
             ))?;
             let (start, length, alignment) = match &field.physical {
                 RawPhysical::Numeric {
@@ -362,9 +378,10 @@ fn canonical_fields(
                 ),
             };
             Ok(CanonicalKeyField {
+                name: field.name.clone(),
                 id: FieldId(field.id.clone()),
                 range: super::source_range(start, length)
-                    .map_err(|code| (code, "identity projection range is invalid".into()))?,
+                    .map_err(|code| (code, "posizione dell’identità non valida".into()))?,
                 alignment,
                 missing,
             })
@@ -405,7 +422,7 @@ fn identity_projections(
                     record_length: usize::try_from(trace.record_length).map_err(|_| {
                         (
                             Code::RangeOverflow,
-                            "identity record length overflows".into(),
+                            "lunghezza del record troppo grande per l’identità".into(),
                         )
                     })?,
                     record_key: canonical_fields(trace, fields)?,
@@ -461,9 +478,7 @@ fn compatibility(
     match &policy.version_compatibility {
         RawPersistenceVersionCompatibility::SameSchemaVersion {} => {
             if !other_versions.is_empty() {
-                return Err(invalid(
-                    "same-schema persistence does not accept additional schema versions",
-                ));
+                return Err(invalid("l’archivio accetta una sola versione dello schema"));
             }
             Ok((VersionCompatibility::SameSchemaVersion, fingerprints))
         }
@@ -480,7 +495,7 @@ fn compatibility(
                 || !versions.contains(raw.schema_version.as_str())
             {
                 return Err(invalid(
-                    "compatibility group requires an explicit ID and unique versions including the current schema",
+                    "il gruppo di compatibilità richiede un ID e versioni uniche, compresa quella corrente",
                 ));
             }
             let mut members = BTreeMap::new();
@@ -493,7 +508,7 @@ fn compatibility(
                         .is_some()
                 {
                     return Err(invalid(
-                        "compatibility group members must be distinct, declared versions of the same flow",
+                        "il gruppo di compatibilità ammette solo versioni distinte dello stesso flusso",
                     ));
                 }
             }
@@ -502,16 +517,16 @@ fn compatibility(
                     continue;
                 }
                 let member = members.get(version.as_str()).ok_or(invalid(
-                    "every declared compatibility version requires an explicit source schema",
+                    "ogni versione compatibile richiede il proprio schema",
                 ))?;
                 let member_policy = member.persistence_policy.as_ref().ok_or(invalid(
-                    "compatibility member has no declared persistence namespace",
+                    "una versione compatibile non dichiara l’organizzazione dell’archivio",
                 ))?;
                 if member_policy.namespace_bindings != policy.namespace_bindings
                     || member_policy.namespace_parameters != policy.namespace_parameters
                 {
                     return Err(invalid(
-                        "compatibility group changes the declared namespace projection",
+                        "una versione compatibile cambia l’organizzazione dell’archivio",
                     ));
                 }
                 let foreign_namespace = namespace(member, &policy.namespace_parameters)?;
@@ -523,7 +538,7 @@ fn compatibility(
                         != std::mem::discriminant(&member.parameters[foreign])
                     {
                         return Err(invalid(
-                            "compatibility group changes a namespace parameter type",
+                            "una versione compatibile cambia il tipo di un parametro dell’organizzazione",
                         ));
                     }
                 }
@@ -531,20 +546,25 @@ fn compatibility(
                 // semantics even if the bound field is not a selected PK.
                 for binding in &profile_bindings(raw)? {
                     let current = &raw.traces[binding.trace_index];
-                    let foreign = member
-                        .traces
-                        .iter()
-                        .find(|t| t.id == current.id)
-                        .ok_or(invalid("compatibility member lacks a binding trace"))?;
+                    let foreign =
+                        member
+                            .traces
+                            .iter()
+                            .find(|t| t.id == current.id)
+                            .ok_or(invalid(
+                                "a una versione compatibile manca un tracciato dell’organizzazione",
+                            ))?;
                     let field = &current.fields[binding.field_index];
                     let other = foreign
                         .fields
                         .iter()
                         .find(|f| f.id == field.id)
-                        .ok_or(invalid("compatibility member lacks a binding field"))?;
+                        .ok_or(invalid(
+                            "a una versione compatibile manca un campo dell’organizzazione",
+                        ))?;
                     if binding_value_signature(field) != binding_value_signature(other) {
                         return Err(invalid(
-                            "compatibility group changes namespace binding value semantics",
+                            "una versione compatibile cambia il significato del campo dell’organizzazione",
                         ));
                     }
                 }
@@ -552,11 +572,11 @@ fn compatibility(
                     let current = &raw.traces[index];
                     let foreign = member.traces.iter().find(|t| t.id == current.id).ok_or((
                         Code::MissingTraceReference,
-                        "compatibility member lacks a selected trace".into(),
+                        "a una versione compatibile manca un tracciato".into(),
                     ))?;
                     if signature(current)? != signature(foreign)? {
                         return Err(invalid(
-                            "compatibility group changes a selected record-key projection",
+                            "una versione compatibile cambia la chiave di un record",
                         ));
                     }
                 }
@@ -587,7 +607,7 @@ fn compile_snapshot(
         || !snapshot.missing_trace_policy.present_trace_is_complete
     {
         return Err(invalid(
-            "snapshot requires immutable explicit approval and complete present traces",
+            "le revisioni richiedono un’approvazione esplicita e tracciati completi",
         ));
     }
     if !raw
@@ -596,7 +616,7 @@ fn compile_snapshot(
     {
         return Err((
             Code::MissingCapability,
-            "snapshot declarations require persistence.snapshot.v1".into(),
+            "le revisioni richiedono persistence.snapshot.v1".into(),
         ));
     }
     let scope_parameters = namespace(raw, &snapshot.scope_parameters)?;
@@ -606,7 +626,7 @@ fn compile_snapshot(
             .position(|p| parameter_id(p) == id && matches!(p, RawParameter::Integer { .. }))
             .ok_or((
                 Code::MissingParameterReference,
-                "snapshot period requires declared integer parameters".into(),
+                "il periodo della revisione richiede parametri interi dichiarati".into(),
             ))
     };
     let year_parameter = find_integer(&snapshot.period.year_parameter)?;
@@ -616,7 +636,7 @@ fn compile_snapshot(
         || scope_parameters.contains(&quarter_parameter)
     {
         return Err(invalid(
-            "snapshot scope and period parameters must be distinct",
+            "i parametri di ambito e periodo della revisione devono essere distinti",
         ));
     }
     let warning = &snapshot.missing_trace_policy.warning_code;
@@ -628,7 +648,7 @@ fn compile_snapshot(
     {
         return Err((
             Code::InvalidDiagnosticCode,
-            "invalid snapshot warning code".into(),
+            "codice di avviso della revisione non valido".into(),
         ));
     }
     Ok(Some(SnapshotPlan {
@@ -688,11 +708,13 @@ impl SchemaCompiler {
                     .required_capabilities
                     .contains(&RawFlowSchemaRequiredCapabilitiesItem::PersistenceCrossRunV1)
                 {
-                    return Err(invalid("cross-run capability requires an explicit policy"));
+                    return Err(invalid(
+                        "il confronto fra invii richiede una regola esplicita",
+                    ));
                 }
                 if !other_versions.is_empty() {
                     return Err(invalid(
-                        "disabled persistence has no compatibility group to resolve",
+                        "senza archivio non esiste un gruppo di compatibilità",
                     ));
                 }
                 return Ok(profile);
@@ -710,7 +732,7 @@ impl SchemaCompiler {
             {
                 return Err((
                     Code::MissingCapability,
-                    "historical comparison declarations require persistence.audit.v1".into(),
+                    "il confronto con lo storico richiede persistence.audit.v1".into(),
                 ));
             }
             let namespace_parameters = namespace(raw, &policy.namespace_parameters)?;

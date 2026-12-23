@@ -95,7 +95,7 @@ impl Diagnostics<'_> {
                 SchemaIssueCode::InvalidIdentifier,
                 trace,
                 field,
-                "identifier must be nonempty and have no surrounding whitespace",
+                "l’identificativo non può essere vuoto o avere spazi ai bordi",
             );
         }
     }
@@ -113,14 +113,14 @@ impl Diagnostics<'_> {
             if field.id.is_empty() || field.id.trim() != field.id {
                 issues.push((
                     SchemaIssueCode::InvalidIdentifier,
-                    "field identifier must be nonempty and have no surrounding whitespace"
+                    "l’identificativo del campo non può essere vuoto o avere spazi ai bordi"
                         .to_owned(),
                 ));
             }
             if !ids.insert(field.id.as_str()) {
                 issues.push((
                     SchemaIssueCode::DuplicateFieldId,
-                    "duplicate field identifier in this trace".to_owned(),
+                    "identificativo del campo duplicato nel tracciato".to_owned(),
                 ));
             }
             let (start, length) = match &field.physical {
@@ -148,7 +148,7 @@ impl Diagnostics<'_> {
                             || lower.len() != lowercase_bytes.len()
                             || !lower.is_subset(&allowed)
                         {
-                            issues.push((SchemaIssueCode::InvalidTypeParameters, "byte sets must be unique, allowed_bytes nonempty, and lowercase_bytes a subset".to_owned()));
+                            issues.push((SchemaIssueCode::InvalidTypeParameters, "i byte ammessi devono essere unici, allowed_bytes non vuoto e lowercase_bytes un suo sottoinsieme".to_owned()));
                         }
                     }
                     (*start, *length)
@@ -162,13 +162,14 @@ impl Diagnostics<'_> {
                     if !(2..=3).contains(&self.raw.schema_format_version) {
                         issues.push((
                             SchemaIssueCode::UnsupportedConstruct,
-                            "Decimal requires schema_format_version 2 or 3".to_owned(),
+                            "il tipo decimale richiede schema_format_version 2 o 3".to_owned(),
                         ));
                     }
                     if *length < 4 || *scale != 2 {
                         issues.push((
                             SchemaIssueCode::InvalidTypeParameters,
-                            "monetary Decimal requires width >= 4 and explicit scale 2".to_owned(),
+                            "un importo decimale richiede almeno 4 byte e 2 cifre decimali"
+                                .to_owned(),
                         ));
                     }
                     (*start, *length)
@@ -177,7 +178,7 @@ impl Diagnostics<'_> {
                     if *length != 8 {
                         issues.push((
                             SchemaIssueCode::InvalidTypeParameters,
-                            "DDMMYYYY requires exactly eight bytes".to_owned(),
+                            "una data GGMMAAAA richiede esattamente otto byte".to_owned(),
                         ));
                     }
                     (*start, *length)
@@ -186,19 +187,19 @@ impl Diagnostics<'_> {
             if start == 0 {
                 issues.push((
                     SchemaIssueCode::InvalidPosition,
-                    "source start must be greater than zero".to_owned(),
+                    "la posizione iniziale deve essere maggiore di zero".to_owned(),
                 ));
             }
             if length == 0 {
                 issues.push((
                     SchemaIssueCode::ZeroLength,
-                    "field length must be greater than zero".to_owned(),
+                    "la lunghezza del campo deve essere maggiore di zero".to_owned(),
                 ));
             }
             if previous_start.is_some_and(|previous| start < previous) {
                 issues.push((
                     SchemaIssueCode::InvalidFieldOrder,
-                    "fields must be declared in physical source order".to_owned(),
+                    "i campi vanno dichiarati nell’ordine del tracciato".to_owned(),
                 ));
             }
             previous_start = Some(start);
@@ -210,7 +211,7 @@ impl Diagnostics<'_> {
                 if runtime_end.is_none() {
                     issues.push((
                         SchemaIssueCode::RangeOverflow,
-                        "field range cannot be represented by usize".to_owned(),
+                        "la posizione del campo supera il limite gestito".to_owned(),
                     ));
                 }
                 // Source coordinates stay one-based and inclusive. No ByteRange is
@@ -229,7 +230,7 @@ impl Diagnostics<'_> {
                 field_issues[index].push((
                     SchemaIssueCode::Gap,
                     format!(
-                        "undeclared bytes {}..={} before field",
+                        "byte non dichiarati da {} a {} prima del campo",
                         covered_end + 1,
                         start - 1
                     ),
@@ -238,7 +239,7 @@ impl Diagnostics<'_> {
             if start <= covered_end {
                 field_issues[index].push((
                     SchemaIssueCode::Overlap,
-                    "field overlaps an earlier source range".to_owned(),
+                    "il campo si sovrappone a uno precedente".to_owned(),
                 ));
             }
             covered_end = covered_end.max(end);
@@ -252,8 +253,15 @@ impl Diagnostics<'_> {
             || record.fields.is_empty()
             || covered_end != u64::from(record.record_length)
         {
-            self.error(SchemaIssueCode::RecordLengthMismatch, trace, None,
-                format!("record_length {} differs from nonempty physical coverage ending at {covered_end}", record.record_length));
+            self.error(
+                SchemaIssueCode::RecordLengthMismatch,
+                trace,
+                None,
+                format!(
+                    "record_length {} è diversa dalla fine dell’ultimo campo, {covered_end}",
+                    record.record_length
+                ),
+            );
         }
     }
 }
@@ -298,7 +306,7 @@ pub fn lint_raw_schema(raw: &RawFlowSchema) -> Vec<SchemaIssue> {
             SchemaIssueCode::EmptySchema,
             None,
             None,
-            "flow must contain at least one trace",
+            "il flusso deve contenere almeno un tracciato",
         );
     }
     let mut traces = HashSet::new();
@@ -309,7 +317,7 @@ pub fn lint_raw_schema(raw: &RawFlowSchema) -> Vec<SchemaIssue> {
                 SchemaIssueCode::DuplicateTraceId,
                 Some(&record.id),
                 None,
-                "duplicate trace identifier in this flow",
+                "identificativo del tracciato duplicato nel flusso",
             );
         }
         diagnostics.record(record);
@@ -348,7 +356,7 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                 emit(
                     SchemaIssueCode::InvalidImportedNoteReview,
                     SchemaIssueSeverity::Error,
-                    "Displayed source note disagrees with the imported original",
+                    "La nota mostrata non corrisponde all’originale importato",
                     Some(note),
                 );
             } else {
@@ -356,7 +364,7 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                     None => emit(
                         SchemaIssueCode::UnreviewedImportedNote,
                         SchemaIssueSeverity::Warning,
-                        "Imported source note awaits explicit classification; no rule was inferred",
+                        "La nota importata attende una classificazione; nessuna regola è stata dedotta",
                         Some(note),
                     ),
                     Some(value) => {
@@ -364,7 +372,7 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                             Ok(review) if review.note_sha256 != note_hash(note) => emit(
                                 SchemaIssueCode::UnreviewedImportedNote,
                                 SchemaIssueSeverity::Warning,
-                                "Source note changed after review; acknowledgement is stale",
+                                "La nota è cambiata dopo la revisione: va rivista di nuovo",
                                 Some(note),
                             ),
                             Ok(review) if valid_disposition(&review.disposition, &record.rules) => {
@@ -372,7 +380,7 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                             _ => emit(
                                 SchemaIssueCode::InvalidImportedNoteReview,
                                 SchemaIssueSeverity::Error,
-                                "Imported note review is malformed or references absent/ambiguous rules",
+                                "La revisione della nota è malformata o cita regole assenti o ambigue",
                                 Some(note),
                             ),
                         }
@@ -412,10 +420,10 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                     severity,
                     match target {
                         RawConstraintAllowedValuesTarget::Raw => {
-                            "Raw allowed-value constraints have no common present value"
+                            "I vincoli sui valori ammessi (campo intero) non hanno alcun valore in comune"
                         }
                         RawConstraintAllowedValuesTarget::Logical => {
-                            "Logical allowed-value constraints have no common present value"
+                            "I vincoli sui valori ammessi (valore logico) non hanno alcun valore in comune"
                         }
                     },
                     None,

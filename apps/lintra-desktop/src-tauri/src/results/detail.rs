@@ -1893,13 +1893,13 @@ mod tests {
                 "Synthetic numeric code",
                 "1",
                 "3",
-                "Numerico: cifre ASCII da 0 a 9, senza segno né separatori. Slot: byte 1–3 inclusi (3 byte). Contenuto a destra; posizioni residue a sinistra riempite con \"0\" (0x30); il valore logico esclude il riempimento iniziale; uno slot composto soltanto da fill produce un valore logico vuoto. Codifica: UTF-8.",
+                "Numerico: cifre ASCII da 0 a 9, senza segno né separatori. Posizione: byte 1–3 inclusi (3 byte). Contenuto a destra; posizioni residue a sinistra riempite con \"0\" (0x30); il valore logico esclude il riempimento iniziale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.",
             ),
             (
                 "Synthetic text code",
                 "4",
                 "6",
-                "Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Slot: byte 4–6 inclusi (3 byte). Contenuto a sinistra; posizioni residue a destra riempite con \"␠\" (0x20); il valore logico esclude il riempimento finale; uno slot composto soltanto da fill produce un valore logico vuoto. Codifica: UTF-8.",
+                "Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Posizione: byte 4–6 inclusi (3 byte). Contenuto a sinistra; posizioni residue a destra riempite con \"␠\" (0x20); il valore logico esclude il riempimento finale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.",
             ),
         ];
         assert_eq!(

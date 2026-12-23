@@ -225,7 +225,11 @@ fn lint_errors_and_unsupported_constructs_are_aggregated_with_context() {
         assert_eq!(SchemaCompiler.compile(raw.clone()).unwrap_err(), result);
     }
     let cause: &dyn std::error::Error = &result;
-    assert!(cause.to_string().contains("issue(s)"));
+    assert!(
+        cause
+            .to_string()
+            .contains(&format!("problemi: {}", result.issues.len()))
+    );
     assert!(cause.source().is_none());
 }
 
@@ -261,7 +265,16 @@ fn every_excluded_ast_collection_is_a_blocking_boundary() {
             "{name}"
         );
     }
-    for name in ["reference_data", "persistence_policy"] {
+    for (name, message) in [
+        (
+            "reference_data",
+            "gli attributi dei metadati di reference_data non sono supportati",
+        ),
+        (
+            "persistence_policy",
+            "persistence_policy non è supportato da questo compilatore",
+        ),
+    ] {
         let mut value = sample();
         value[name] = history[name].clone();
         assert!(!value[name].is_null());
@@ -269,7 +282,7 @@ fn every_excluded_ast_collection_is_a_blocking_boundary() {
             error(value)
                 .issues
                 .iter()
-                .any(|i| i.code == Code::UnsupportedConstruct && i.message.starts_with(name)),
+                .any(|i| i.code == Code::UnsupportedConstruct && i.message == message),
             "{name}"
         );
     }
@@ -458,14 +471,15 @@ fn format_range_is_enforced_by_the_compiler_without_a_fallback() {
         assert_eq!(failure.issues[0].code, Code::UnsupportedSchemaFormat);
         let message = &failure.issues[0].message;
         assert!(message.contains(&format!("schema_format_version {version}")));
-        assert!(message.contains(&format!("engine version {}", env!("CARGO_PKG_VERSION"))));
-        assert!(message.contains("supported schema formats 1..=3"));
-        assert!(message.contains("no compatible executable is declared"));
-        assert!(message.contains(
-            "minimum required executable version: not applicable to an undefined format"
-        ));
-        assert!(message.contains("defined format 1 minimum engine version: 0.1.0"));
-        assert!(message.contains("development baseline; verified compiler b658e05"));
+        assert!(message.contains(&format!(
+            "versione del motore {}",
+            env!("CARGO_PKG_VERSION")
+        )));
+        assert!(message.contains("formati supportati da 1 a 3"));
+        assert!(message.contains("nessuna versione del programma lo supporta"));
+        assert!(message.contains("formato non definito"));
+        assert!(message.contains("per il formato 1 la versione minima del motore è 0.1.0"));
+        assert!(message.contains("versione di sviluppo; compilatore verificato b658e05"));
     }
 }
 

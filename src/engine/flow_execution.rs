@@ -67,19 +67,21 @@ pub enum FlowValidationError {
 impl fmt::Display for FlowValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::UnknownTrace(_) => "bundle contains an unknown trace",
-            Self::DuplicateTrace(_) => "bundle contains a duplicate trace",
-            Self::MissingTrace(_) => "Full bundle lacks a required trace",
-            Self::EmptyPath(_) => "bundle contains an empty path",
+            Self::UnknownTrace(_) => "i file contengono un tracciato sconosciuto",
+            Self::DuplicateTrace(_) => "i file contengono un tracciato duplicato",
+            Self::MissingTrace(_) => "manca un tracciato obbligatorio",
+            Self::EmptyPath(_) => "un tracciato ha il percorso vuoto",
             Self::ReferencesNotConfigured => {
-                "Full execution requires prepared references and trace observers"
+                "l’analisi completa richiede dati di riferimento già preparati"
             }
-            Self::ReferenceObserver(_) => "Full reference observer failed",
-            Self::Trace(_) => "Full trace execution failed",
-            Self::Cross(_) => "Full cross-record execution failed",
-            Self::Summary(_) => "Full summary update failed",
-            Self::Inputs(_) => "Full runtime input binding failed",
-            Self::InvalidPlan => "Full plan is inconsistent",
+            Self::ReferenceObserver(_) => {
+                "registrazione dei controlli sui dati di riferimento non riuscita"
+            }
+            Self::Trace(_) => "analisi di un tracciato non riuscita",
+            Self::Cross(_) => "controlli fra tracciati non riusciti",
+            Self::Summary(_) => "aggiornamento del riepilogo non riuscito",
+            Self::Inputs(_) => "collegamento dei parametri ai file di input non riuscito",
+            Self::InvalidPlan => "il piano dell’analisi completa non è coerente",
         })
     }
 }
@@ -692,11 +694,16 @@ impl FullRecordCollector for ProjectionCollector<'_, '_, '_> {
                         trace_id: trace.id(),
                         encoding: self.flow.encoding(),
                     };
-                    let error = factory.duplicate_record_key_error(
+                    let mut error = factory.duplicate_record_key_error(
                         record.line_number,
                         &identity,
                         &trace.record_key().error_code,
                         *first,
+                    );
+                    let key_fields = trace.record_key().field_indexes.iter();
+                    super::rule_diagnostics::name_fields(
+                        &mut error.message,
+                        key_fields.map(|&index| (&trace.fields()[index], None)),
                     );
                     if deferred_duplicate {
                         self.state.deferred_duplicates.push(error);

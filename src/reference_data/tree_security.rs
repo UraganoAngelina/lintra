@@ -10,6 +10,16 @@ pub enum ReferenceTreeViolation {
     SecurityInspection,
     UnsupportedAcl,
 }
+impl std::fmt::Display for ReferenceTreeViolation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::UntrustedOwner => "la cartella dei dati di riferimento appartiene a un utente non attendibile",
+            Self::SharedMutation => "altri utenti possono modificare la cartella dei dati di riferimento: scegli una cartella locale protetta",
+            Self::SecurityInspection => "impossibile verificare proprietario e permessi della cartella dei dati di riferimento",
+            Self::UnsupportedAcl => "i permessi avanzati della cartella dei dati di riferimento non sono verificabili",
+        })
+    }
+}
 
 #[cfg(unix)]
 pub(super) fn check(_path: &Path, meta: &Metadata) -> Result<(), ReferenceTreeViolation> {

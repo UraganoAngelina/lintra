@@ -1,14 +1,17 @@
 {
-  "bundle_version": "operational-embedded-2026-12-22.1",
-  "schema_format_version": 3,
-  "files": {
-    "reference-data/data/icd10-categories-membership.json": "f492468d1b66a856558cf749d95a57d99f79c9618374c3e6eab3084a1735ae9f",
-    "reference-data/data/icd10-membership.json": "cde15169faf69d623677f053fd1eb9f74bb7bce8a4e1584d17d9bbef0db07c2d",
-    "reference-data/data/icd9-membership.json": "645ebe2d375842055ff579fcddac44343ca3843cf474697cb23448d87d14bff6",
-    "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
-    "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "7159edc14cbc1198362271a48206f301d22d530a8c8d16b41da598ca0e23ba51",
-    "schemas/CAD/2024-06.runtime-candidate.2/flow.json": "adb91f3f36bcfdbdefe23a41c6eefdcf71dc3b00ea02211afa49d942dc864652",
-    "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "db219e4939731369f2e2cf5567fd135ff291147ef650f56e6fa437e9a1157e1a",
-    "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
-  }
+ "bundle_version": "operational-embedded-2026-12-22.2",
+ "schema_format_version": 3,
+ "files": {
+  "reference-data/data/icd10-categories-membership.json": "fe01a6a94c5a8ce53fa20db2753c248c0c077da45399caf5c8a2371773b70588",
+  "reference-data/data/icd10-membership.json": "883c116d4bb1337bc9e83ce32cbf8516c892a6a36431457f36c1af947f79e055",
+  "reference-data/data/icd10-signs-membership.json": "793571971e405d10c2db2be7d1ea2c1afbb6ba47639084b5921b7e6938840cf7",
+  "reference-data/data/icd9-membership.json": "645ebe2d375842055ff579fcddac44343ca3843cf474697cb23448d87d14bff6",
+  "reference-data/data/icpc-membership.json": "e89676031b854325d87a5dd1ac76ebae0ce09a95b0d98cf4127388dadab03a1a",
+  "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
+  "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "d656e8a97855b7f45659da9b6ccd71358fadc1adb98649088226ba341451e6ed",
+  "schemas/CAD/2024-06.runtime-candidate.2/flow.json": "e5cf150f7d98f20be5be654e9ef928b39f96ad1954481320170362a05e1c11ec",
+  "schemas/CAD/2026-11.runtime-candidate.1/flow.json": "590cfe13ac112739916b4e330e8f91e17bcec944e8ae36e67871f7526b360a28",
+  "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json": "d13c626cfbaf4b4f62d81322d59e144f8af1247c123f2c03be9e0bed139e070f",
+  "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
+ }
 }

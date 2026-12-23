@@ -19,7 +19,7 @@ type Failure = Box<dyn Error>;
 fn invalid() -> Failure {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "invalid historical request or review",
+        "richiesta storica o conferma non valida",
     )
     .into()
 }
@@ -87,7 +87,7 @@ pub(super) fn initialize(args: ArchiveArgs) -> Result<(), Failure> {
     let archive = archive_path(&args)?;
     let _repository = SQLitePersistenceAdapter::create(&archive, Some(&args.key_id), &provider)?;
     json_line(
-        &mut io::stdout().lock(),
+        &mut super::italian::screen(io::stdout().lock()),
         &json!({"event":"local_archive_created","format_version":1}),
     )?;
     Ok(())
@@ -100,7 +100,7 @@ pub(super) fn check(args: ArchiveArgs) -> Result<(), Failure> {
     let archive = archive_path(&args)?;
     let repository = SQLitePersistenceAdapter::open(&archive, Some(&args.key_id), &provider)?;
     json_line(
-        &mut io::stdout().lock(),
+        &mut super::italian::screen(io::stdout().lock()),
         &json!({"event":"local_archive_key_verified",
         "storage_format":repository.settings()?.format_version,"new_commit":false}),
     )?;
@@ -169,13 +169,13 @@ impl Reports {
             errors,
             summary: reports
                 .next()
-                .expect("three mandatory report guards were constructed"),
+                .expect("i tre report obbligatori sono già stati preparati"),
             audit: reports
                 .next()
-                .expect("three mandatory report guards were constructed"),
+                .expect("i tre report obbligatori sono già stati preparati"),
             audit_summary: reports
                 .next()
-                .expect("three mandatory report guards were constructed"),
+                .expect("i tre report obbligatori sono già stati preparati"),
             csv: args.validation.csv.as_ref().and_then(|_| reports.next()),
             xlsx: reports.next(),
         })
@@ -223,14 +223,14 @@ pub(super) fn validate(args: HistoricalArgs) -> Result<RunStatus, Failure> {
     execute(
         args,
         &cancellation,
-        &mut io::stdout().lock(),
+        &mut super::italian::screen(io::stdout().lock()),
         |review, cancellation| {
             writeln!(
                 io::stderr().lock(),
-                "Per approvare digitare esattamente: {}\nOppure ABORT.",
-                review.confirmation()
+                "Per approvare digitare esattamente: {}\nOppure ANNULLA.",
+                super::italian::shown_confirmation(&review.confirmation())
             )?;
-            super::review_input::read(cancellation)
+            Ok(super::review_input::read(cancellation)?.map(super::italian::typed_confirmation))
         },
     )
 }
@@ -274,7 +274,7 @@ pub(super) fn execute(
     if args.review && service.text_runs_as_snapshot(&args.validation.request.schema_key) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "--review is not available for a snapshot profile (CAD): its history preview never commits",
+            "--review non è disponibile per CAD: la sua anteprima dello storico non registra mai un’approvazione",
         )
         .into());
     }
@@ -345,7 +345,7 @@ pub(super) fn execute(
                 // evidence still cannot satisfy the requested historical
                 // operation; exit1 never masquerades as a completed audit.
                 return Err(io::Error::other(
-                    "historical preview requires complete validation evidence",
+                    "l’anteprima dello storico richiede una validazione completa",
                 )
                 .into());
             }
@@ -415,7 +415,7 @@ pub(super) fn execute(
     let result = preview.approve_reviewed(&review, cancellation, |_, _, _| {
         match pending_reports
             .take()
-            .expect("FnOnce publishes owned guards once")
+            .expect("i report vengono pubblicati una sola volta")
             .publish(ReportCompletion {
                 run_status: RunStatus::CompletedValid,
                 truncated: false,

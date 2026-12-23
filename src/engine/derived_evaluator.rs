@@ -1,4 +1,4 @@
-//! Only the three ratified, read-only operations. No host date or function names.
+//! Only the four ratified, read-only operations. No host date or function names.
 use super::expression_evaluator::{
     EvaluationContext, FieldValueResolver, ResolvedFieldValue, TruthValue, UnknownReason,
 };

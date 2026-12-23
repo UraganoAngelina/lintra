@@ -150,7 +150,7 @@ impl<'de> Deserialize<'de> for UniqueValue {
                 let mut values = Map::new();
                 while let Some(key) = access.next_key::<String>()? {
                     if values.contains_key(&key) {
-                        return Err(de::Error::custom("duplicate JSON key"));
+                        return Err(de::Error::custom("chiave JSON duplicata"));
                     }
                     let UniqueValue(value) = access.next_value()?;
                     values.insert(key, value);
@@ -245,7 +245,9 @@ struct BoundedWriter(Vec<u8>);
 impl Write for BoundedWriter {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         if bytes.len() > MAX_BYTES - self.0.len() {
-            return Err(io::Error::other("IPC response exceeds byte limit"));
+            return Err(io::Error::other(
+                "la risposta interna supera il limite di byte",
+            ));
         }
         self.0.extend_from_slice(bytes);
         Ok(bytes.len())
@@ -261,7 +263,7 @@ pub(crate) fn error(request_id: Option<&str>, code: ErrorCode) -> Vec<u8> {
         &json!({"schemaVersion":1,"request_id":request_id,"kind":"error",
         "error":{"schemaVersion":1,"category":code.category(),"code":code.wire()}}),
     )
-    .expect("static bounded IPC error is serializable")
+    .expect("errore interno sempre serializzabile")
 }
 
 #[cfg(test)]

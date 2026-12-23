@@ -13,20 +13,20 @@ use std::{
 };
 
 const COLUMNS: [&str; 14] = [
-    "code",
-    "flow",
-    "schema_version",
-    "trace",
-    "line",
-    "record_id",
-    "fiscal_code",
-    "field_id",
-    "field_name",
-    "start",
-    "end",
-    "actual",
-    "expected",
-    "message",
+    "Codice",
+    "Flusso",
+    "Versione schema",
+    "Tracciato",
+    "Riga",
+    "ID record",
+    "Codice fiscale",
+    "ID campo",
+    "Nome campo",
+    "Inizio",
+    "Fine",
+    "Valore",
+    "Valore atteso",
+    "Messaggio",
 ];
 
 struct Run {

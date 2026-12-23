@@ -63,17 +63,17 @@
   {
    "id": "ICD10",
    "dataset_id": "icd-10-im",
-   "version": "2025-delta1.0.1",
+   "version": "2025-delta1.0-tr.1",
    "path": "data/icd10-membership.json",
-   "sha256": "cde15169faf69d623677f053fd1eb9f74bb7bce8a4e1584d17d9bbef0db07c2d",
+   "sha256": "883c116d4bb1337bc9e83ce32cbf8516c892a6a36431457f36c1af947f79e055",
    "metadata_attributes": []
   },
   {
    "id": "ICD10_CATEGORIES",
    "dataset_id": "icd-10-im-categories",
-   "version": "2025-delta1.0.1",
+   "version": "2025-delta1.0-tr.1",
    "path": "data/icd10-categories-membership.json",
-   "sha256": "f492468d1b66a856558cf749d95a57d99f79c9618374c3e6eab3084a1735ae9f",
+   "sha256": "fe01a6a94c5a8ce53fa20db2753c248c0c077da45399caf5c8a2371773b70588",
    "metadata_attributes": []
   }
  ],

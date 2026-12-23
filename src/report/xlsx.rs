@@ -43,20 +43,20 @@ pub enum XlsxReportError {
 impl fmt::Display for XlsxReportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Summary(_) => "XLSX summary is invalid",
+            Self::Summary(_) => "riepilogo XLSX non valido",
             Self::InvalidRowLimit => {
-                "XLSX sheet row limit must include a header and at least one data row"
+                "il limite di righe del foglio XLSX deve comprendere l’intestazione e almeno una riga"
             }
-            Self::CancelledRun => "cancelled validation cannot produce a final XLSX report",
-            Self::Read(_) => "cannot read canonical JSONL report",
-            Self::Write(_) => "cannot flush XLSX output",
-            Self::JsonLine { .. } => "canonical JSONL contains a malformed diagnostic line",
+            Self::CancelledRun => "una validazione annullata non può produrre il report XLSX",
+            Self::Read(_) => "impossibile leggere il report JSONL",
+            Self::Write(_) => "impossibile completare la scrittura del file XLSX",
+            Self::JsonLine { .. } => "il report JSONL contiene una riga malformata",
             Self::Diagnostic { .. } | Self::InvalidCode { .. } => {
-                "canonical JSONL contains an invalid diagnostic"
+                "il report JSONL contiene un errore non valido"
             }
-            Self::SummaryMismatch => "canonical JSONL differs from the supplied summary",
-            Self::CounterOverflow => "XLSX report counter overflow",
-            Self::Backend(_) => "XLSX workbook generation failed",
+            Self::SummaryMismatch => "il report JSONL non corrisponde al riepilogo",
+            Self::CounterOverflow => "i conteggi del report XLSX superano il limite",
+            Self::Backend(_) => "generazione del file XLSX non riuscita",
         })
     }
 }
@@ -239,36 +239,62 @@ fn summary_sheet(
     sheet.set_name("Riepilogo")?.set_freeze_panes(1, 0)?;
     sheet.set_column_width(0, 70.)?.set_column_width(1, 70.)?;
     sheet
-        .write_string(0, 0, "property")?
-        .write_string(0, 1, "value")?;
+        .write_string(0, 0, "Proprietà")?
+        .write_string(0, 1, "Valore")?;
     let mut row = 1u32;
-    summary_values(sheet, &mut row, "", document)?;
+    let terms: SummaryTerms = serde_json::from_str(include_str!("summary_terms.json"))
+        .map_err(|source| XlsxReportError::Summary(ReportError::Serialize(source)))?;
+    summary_values(sheet, &mut row, &terms, ("", ""), document)?;
     Ok(())
+}
+/// Italian wording of the summary sheet. Keys and values that are data, such as
+/// error codes, parameter names and file names, have no entry and stay as they are.
+#[derive(Deserialize)]
+struct SummaryTerms {
+    keys: BTreeMap<String, String>,
+    /// Keys whose text is one of `values`, never free text.
+    enumerated: Vec<String>,
+    values: BTreeMap<String, String>,
 }
 /// Flatten the canonical summary into deterministic JSON Pointer paths. Arrays
 /// retain order; empty arrays/objects remain explicit, never silently omitted.
 fn summary_values(
     sheet: &mut Worksheet,
     row: &mut u32,
-    path: &str,
+    terms: &SummaryTerms,
+    // Italian path, and the canonical key the value belongs to.
+    (path, key): (&str, &str),
     value: &serde_json::Value,
 ) -> Result<(), XlsxReportError> {
     match value {
         serde_json::Value::Object(map) if !map.is_empty() => {
+            // The keys of these three are data: a parameter may be called "flow".
+            let data = ["parameters", "errors_by_code", "reference_data_versions"].contains(&key);
             for (key, value) in map {
-                let key = key.replace('~', "~0").replace('/', "~1");
-                summary_values(sheet, row, &format!("{path}/{key}"), value)?;
+                let name = terms.keys.get(key).filter(|_| !data).unwrap_or(key);
+                let name = name.replace('~', "~0").replace('/', "~1");
+                summary_values(sheet, row, terms, (&format!("{path}/{name}"), key), value)?;
             }
         }
         serde_json::Value::Array(array) if !array.is_empty() => {
             for (index, value) in array.iter().enumerate() {
-                summary_values(sheet, row, &format!("{path}/{index}"), value)?;
+                summary_values(sheet, row, terms, (&format!("{path}/{index}"), key), value)?;
             }
         }
         value => {
             let text = match value {
-                serde_json::Value::String(text) => text.clone(),
-                _ => value.to_string(),
+                serde_json::Value::String(text) => terms
+                    .values
+                    .get(text)
+                    .filter(|_| terms.enumerated.iter().any(|name| name == key))
+                    .unwrap_or(text)
+                    .clone(),
+                serde_json::Value::Bool(true) => "sì".into(),
+                serde_json::Value::Bool(false) => "no".into(),
+                serde_json::Value::Number(number) => number.to_string(),
+                serde_json::Value::Null => "assente".into(),
+                // An empty list or object.
+                _ => "nessuno".into(),
             };
             sheet
                 .write_string(*row, 0, path)?

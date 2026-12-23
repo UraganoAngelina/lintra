@@ -41,6 +41,17 @@ fn field(
     schema: &CompiledFlowSchema,
     bytes: &[u8],
 ) -> (FieldPipelineResult, Vec<ValidationCode>, ValidationSummary) {
+    let (result, errors, summary) = errors(schema, bytes);
+    (
+        result,
+        errors.into_iter().map(|e| e.code).collect(),
+        summary,
+    )
+}
+fn errors(
+    schema: &CompiledFlowSchema,
+    bytes: &[u8],
+) -> (FieldPipelineResult, Vec<ValidationError>, ValidationSummary) {
     let trace = &schema.traces()[0];
     let record = RecordView::new(bytes);
     let local = LocalEvaluationContext {
@@ -67,7 +78,7 @@ fn field(
         .unwrap();
     (
         result,
-        sink.errors().iter().map(|e| e.code.clone()).collect(),
+        sink.errors().to_vec(),
         summary.finish(metadata()).unwrap(),
     )
 }
@@ -333,4 +344,67 @@ fn failed_pipeline_never_queries_another_context() {
         ),
         Err(FieldPipelineError::PreviousFailure)
     ));
+}
+
+/// The message names the condition that held, not the whole declaration.
+#[test]
+fn conditional_violations_say_which_condition_held() {
+    let eq = |value: &str| json!({"eq":{"ref":{"field":"F2"},"value":value}});
+    let ne = |value: &str| json!({"ne":{"ref":{"field":"F2"},"value":value}});
+    let present = json!({"is_present":{"ref":{"field":"F2"}}});
+    let missing = json!({"is_missing":{"ref":{"field":"F2"}}});
+    let set = json!({"in":{"ref":{"field":"F2"},"values":["A","B"]}});
+    for (required, forbidden, input, reason) in [
+        // The guard on the same field is not repeated.
+        (
+            json!([{"and":[present, ne("000")]}]),
+            json!([]),
+            b"   A  ",
+            "Obbligatorio perché F2 è diverso da \"000\".",
+        ),
+        // Only the condition, and the branch of the OR, that holds.
+        (
+            json!([eq("B"), {"or":[eq("C"), eq("A")]}]),
+            json!([]),
+            b"   A  ",
+            "Obbligatorio perché F2 è uguale a \"A\".",
+        ),
+        (
+            json!([]),
+            json!([set]),
+            b"001A  ",
+            "Vietato perché F2 è uno fra \"A\", \"B\".",
+        ),
+        // Negations are resolved, not printed.
+        (
+            json!([]),
+            json!([{"not":{"and":[present, set]}}]),
+            b"001C  ",
+            "Vietato perché F2 non è uno fra \"A\", \"B\".",
+        ),
+        (
+            json!([]),
+            json!([missing]),
+            b"001   ",
+            "Vietato perché F2 non è compilato.",
+        ),
+        (
+            json!([present]),
+            json!([]),
+            b"   A  ",
+            "Obbligatorio perché F2 è compilato.",
+        ),
+        // Nothing about the record to explain.
+        (json!([{"const":true}]), json!([]), b"   A  ", ""),
+    ] {
+        let schema = schema("optional", required, forbidden);
+        let (_, errors, _) = errors(&schema, input);
+        let messages: Vec<_> = errors.iter().map(|e| &e.message).collect();
+        assert_eq!(messages.len(), 1, "{messages:?}");
+        if reason.is_empty() {
+            assert!(!messages[0].contains("perché"), "{messages:?}");
+        } else {
+            assert!(messages[0].contains(reason), "{messages:?}");
+        }
+    }
 }

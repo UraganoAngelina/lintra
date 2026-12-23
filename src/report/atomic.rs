@@ -116,7 +116,10 @@ impl AtomicReportFile {
             .file_name()
             .ok_or_else(|| ReportError::Output {
                 operation: OutputOperation::Create,
-                source: io::Error::new(io::ErrorKind::InvalidInput, "output needs a filename"),
+                source: io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "manca il nome del file di output",
+                ),
             })?
             .to_os_string();
         name.push(".part");
@@ -309,7 +312,7 @@ fn publish_same_directory(source: &Path, destination: &Path) -> io::Result<()> {
                 .filter(|p| !p.as_os_str().is_empty())
                 .unwrap_or(Path::new("."));
             let name = path.file_name().ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "invalid output path")
+                io::Error::new(io::ErrorKind::InvalidInput, "percorso di output non valido")
             })?;
             fs::canonicalize(parent)?.join(name)
         } else {
@@ -319,7 +322,7 @@ fn publish_same_directory(source: &Path, destination: &Path) -> io::Result<()> {
         if value.contains(&0) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "invalid output path",
+                "percorso di output non valido",
             ));
         }
         value.push(0);

@@ -581,3 +581,20 @@ fn storico_trimestrale_con_approvazione() {
     let (_, codes, _) = archive.run("901", 1, &first, &[]).unwrap();
     assert!(!codes.is_empty() && codes.iter().all(|c| c == "E_NAMESPACE_VALUE_MISMATCH"));
 }
+
+/// Il messaggio nomina la condizione anche quando dipende da un valore calcolato.
+#[test]
+fn il_messaggio_spiega_il_passaggio_a_icd10() {
+    let (schema, plan) = (raw(), compiled());
+    let why = "perché 1.7 (Data apertura PIC, caratteri 5-8) è maggiore o uguale a \"2027\"";
+    for (field, value, text) in [
+        ("1.76", "", format!("Obbligatorio {why}")),
+        ("1.11", "43820", format!("Vietato {why}")),
+    ] {
+        let errors = local(&plan, "A", &variant(&schema, "A", &[(field, value)]));
+        let [error] = &errors[..] else {
+            panic!("{errors:#?}")
+        };
+        assert!(error.message.contains(&text), "{}", error.message);
+    }
+}

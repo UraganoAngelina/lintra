@@ -12,7 +12,7 @@ pub(super) fn compile(
     let fail = || {
         (
             Code::InvalidSchemaValue,
-            "invalid cross-run policy bindings".into(),
+            "regole di confronto fra invii non valide".into(),
         )
     };
     let declared = raw

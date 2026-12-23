@@ -46,12 +46,12 @@ test("a Full cross-trace detail shows Rust's guide, position and trace", () => {
     trace_ref: "trace_0", field_position: { schemaVersion: 1, start: "5", end: "6", units: "one_based_inclusive_bytes" },
     actual_visibility: "available", source_count: "0", components: [part("code", "E_CROSS_FIELD"),
       part("message", "Synthetic COMPARE: vero"), part("field_name", "Synthetic bytes"),
-      part("guide", "Alfanumerico. Slot: byte 5–6 inclusi (2 byte)."), part("actual", "NO")] };
+      part("guide", "Alfanumerico. Posizione: byte 5–6 inclusi (2 byte)."), part("actual", "NO")] };
   const html = renderToStaticMarkup(createElement(DetailPanel, {
     state: { status: "ready", selection: { query_ref: "q_1", ordinal: "1", diagnostic_ref: "d_1" }, detail },
     traces: TRACES, onRetry() {} }));
   assert.match(html, /<dt>Tracciato<\/dt><dd>S<\/dd>/);
-  assert.match(html, /Slot: byte 5–6 inclusi \(2 byte\)\./);
+  assert.match(html, /Posizione: byte 5–6 inclusi \(2 byte\)\./);
   assert.match(html, /Synthetic bytes/);
   assert.match(html, />Mostra il contesto</);
 });

@@ -296,17 +296,20 @@ mod tests {
         assert_eq!(rows[0]["flow_id"], "CAD");
         assert_eq!(rows[0]["default"], true);
         assert_eq!(rows[0]["provenance"]["bundle_source"], "embedded");
-        assert_eq!(rows[0]["schema_version"], "2024-06.runtime-candidate.2");
-        assert_eq!(rows[1]["schema_version"], "2024-06.runtime-candidate.1");
+        assert_eq!(rows[0]["schema_version"], "2026-11.runtime-candidate.1");
+        assert_eq!(rows[1]["schema_version"], "2024-06.runtime-candidate.2");
         assert_eq!(rows[1]["default"], false);
-        assert_eq!(rows[2]["flow_id"], "SIAR");
-        assert_eq!(rows[2]["default"], true);
-        assert_eq!(rows[3]["flow_id"], "SIOC");
-        assert_eq!(rows[4]["schema_version"], "v000");
+        assert_eq!(rows[2]["schema_version"], "2024-06.runtime-candidate.1");
+        assert_eq!(rows[2]["default"], false);
+        assert_eq!(rows[3]["flow_id"], "SIAR");
+        assert_eq!(rows[3]["default"], true);
+        assert_eq!(rows[4]["flow_id"], "SIOC");
+        assert_eq!(rows[4]["default"], true);
+        assert_eq!(rows[5]["schema_version"], "v000");
         // Out-of-convention versions are never the default (D-13).
-        assert_eq!(rows[4]["default"], false);
+        assert_eq!(rows[5]["default"], false);
         assert_eq!(
-            rows[4]["provenance"],
+            rows[5]["provenance"],
             json!({"schemaVersion":1,"bundle_source":"external","bundle_version":null,"bundle_manifest_status":"absent"})
         );
         assert_eq!(page["payload"]["next_offset"], "64");
@@ -317,17 +320,17 @@ mod tests {
         );
         let page = call(&mut state, ConfigurationRequest::Catalog { offset: 64 });
         let rows = page["payload"]["entries"].as_array().unwrap();
-        assert_eq!(rows.len(), 11);
-        assert_eq!(rows[10]["schema_version"], "v1");
-        assert_eq!(rows[10]["provenance"]["bundle_source"], "embedded");
+        assert_eq!(rows.len(), 12);
+        assert_eq!(rows[11]["schema_version"], "v1");
+        assert_eq!(rows[11]["provenance"]["bundle_source"], "embedded");
         assert_eq!(page["payload"]["next_offset"], Value::Null);
         assert_eq!(
-            call(&mut state, ConfigurationRequest::Catalog { offset: 75 })["payload"]["entries"],
+            call(&mut state, ConfigurationRequest::Catalog { offset: 76 })["payload"]["entries"],
             json!([])
         );
         assert_eq!(
             state.dispatch(
-                ConfigurationRequest::Catalog { offset: 76 },
+                ConfigurationRequest::Catalog { offset: 77 },
                 "test_1",
                 &no_picker
             ),
@@ -2297,7 +2300,7 @@ impl Configuration {
             return Err(ErrorCode::Busy);
         }
         self.publish_history_run()?;
-        if let Err(reason) = self.history_preflight.resolve_active(&key.flow_id.0) {
+        if let Err(reason) = self.history_preflight.resolve_active(&key) {
             return rejected(reason);
         }
         let archive_ref = self

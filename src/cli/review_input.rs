@@ -14,7 +14,7 @@ impl Line {
         if !byte.is_ascii() || byte < b' ' || self.0.len() >= 256 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "invalid or oversized historical review input",
+                "conferma dello storico non valida o troppo lunga",
             )
             .into());
         }
@@ -23,7 +23,7 @@ impl Line {
     }
     fn finish(&mut self) -> String {
         // push accepts only ASCII, so UTF-8 decoding has no external fallibility.
-        String::from_utf8(std::mem::take(&mut self.0)).expect("ASCII review input")
+        String::from_utf8(std::mem::take(&mut self.0)).expect("conferma in ASCII già verificata")
     }
     fn eof(&mut self) -> Option<String> {
         if self.0.is_empty() {
@@ -66,7 +66,7 @@ fn read_fd(
             continue;
         }
         if event.revents & (libc::POLLERR | libc::POLLNVAL) != 0 {
-            return Err(io::Error::other("historical review input is unavailable").into());
+            return Err(io::Error::other("impossibile leggere la conferma dello storico").into());
         }
         let mut bytes = [0u8; 256];
         // SAFETY: fd is the caller's live input, buffer is sized writable. poll
@@ -97,7 +97,7 @@ pub(super) fn read(cancellation: &CancellationToken) -> Result<Option<String>, F
     // transferred, and this function never closes the original standard input.
     let handle = unsafe { GetStdHandle(STD_INPUT_HANDLE) };
     if handle.is_null() || handle == INVALID_HANDLE_VALUE {
-        return Err(io::Error::other("historical review input is unavailable").into());
+        return Err(io::Error::other("impossibile leggere la conferma dello storico").into());
     }
     read_handle(handle, cancellation)
 }
@@ -139,13 +139,19 @@ fn read_handle(
             match unsafe { WaitForSingleObject(handle, 50) } {
                 WAIT_TIMEOUT => continue,
                 WAIT_OBJECT_0 => {}
-                _ => return Err(io::Error::other("historical console wait failed").into()),
+                _ => {
+                    return Err(
+                        io::Error::other("attesa della conferma da tastiera non riuscita").into(),
+                    );
+                }
             }
             let mut record = INPUT_RECORD::default();
             let mut count = 0;
             // SAFETY: readiness established; correctly sized initialized output.
             if unsafe { ReadConsoleInputW(handle, &mut record, 1, &mut count) } == 0 {
-                return Err(io::Error::other("historical console read failed").into());
+                return Err(
+                    io::Error::other("lettura della conferma da tastiera non riuscita").into(),
+                );
             }
             if count == 0 || u32::from(record.EventType) != KEY_EVENT {
                 continue;
@@ -161,7 +167,7 @@ fn read_handle(
                 continue;
             }
             if character > 127 {
-                return Err(io::Error::other("historical confirmation requires ASCII").into());
+                return Err(io::Error::other("la conferma accetta solo caratteri ASCII").into());
             }
             for _ in 0..key.wRepeatCount {
                 if character == 8 {
@@ -202,7 +208,10 @@ fn read_handle(
                 if unsafe { GetLastError() } == ERROR_BROKEN_PIPE {
                     return Ok(line.eof());
                 }
-                return Err(io::Error::other("historical pipe read failed").into());
+                return Err(io::Error::other(
+                    "lettura della conferma dal canale di input non riuscita",
+                )
+                .into());
             }
             if bytes == 0 {
                 std::thread::sleep(std::time::Duration::from_millis(50));
@@ -212,7 +221,10 @@ fn read_handle(
         } else if kind == FILE_TYPE_DISK {
             256
         } else {
-            return Err(io::Error::other("unsupported historical review input").into());
+            return Err(io::Error::other(
+                "canale di input non supportato per la conferma dello storico",
+            )
+            .into());
         };
         let mut bytes = [0u8; 256];
         let count = input.read(&mut bytes[..available])?;

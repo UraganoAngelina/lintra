@@ -24,16 +24,16 @@ pub enum CanonicalReplayError {
 impl fmt::Display for CanonicalReplayError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::IncompleteRun => "incomplete validation cannot produce a complete export",
-            Self::Cancelled => "report export was cancelled",
-            Self::InvalidFraming => {
-                "canonical report requires one UTF-8 JSON diagnostic per LF-terminated line"
+            Self::IncompleteRun => {
+                "una validazione incompleta non può produrre un’esportazione completa"
             }
-            Self::Read(_) => "cannot read canonical report",
-            Self::Decode(_) => "canonical report contains an invalid diagnostic",
-            Self::Report(_) => "cannot write exported report",
-            Self::SummaryMismatch => "canonical report does not match its validation summary",
-            Self::CounterOverflow => "report diagnostic counter overflow",
+            Self::Cancelled => "esportazione del report annullata",
+            Self::InvalidFraming => "il report deve contenere un errore JSON in UTF-8 per riga",
+            Self::Read(_) => "impossibile leggere il report",
+            Self::Decode(_) => "il report contiene un errore non valido",
+            Self::Report(_) => "impossibile scrivere il report esportato",
+            Self::SummaryMismatch => "il report non corrisponde al suo riepilogo",
+            Self::CounterOverflow => "il numero di errori del report supera il limite",
         })
     }
 }

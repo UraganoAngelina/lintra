@@ -5,7 +5,7 @@ type Issue = (Code, String);
 fn invariant() -> Issue {
     (
         Code::InternalCompilerInvariant,
-        "projection dependency is inconsistent".into(),
+        "dipendenza fra campi non coerente".into(),
     )
 }
 fn select(fields: &mut [bool], index: usize) -> Result<(), Issue> {
@@ -17,7 +17,7 @@ fn field(fields: &mut [bool], reference: &ResolvedFieldRef) -> Result<(), Issue>
         ResolvedFieldRef::Local { field_index, .. } => select(fields, *field_index),
         ResolvedFieldRef::External { .. } => Err((
             Code::UnsupportedConstruct,
-            "external projection dependencies require cross-rule lowering".into(),
+            "i campi di altri tracciati richiedono una regola fra tracciati".into(),
         )),
     }
 }

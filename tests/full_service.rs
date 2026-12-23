@@ -91,8 +91,8 @@ fn incomplete_context_is_explicit_in_summary_audit_and_human_report() {
     let mut human = HumanReadableSink::new(Vec::new());
     human.on_summary(&out.summary).unwrap();
     let text = String::from_utf8(human.finish().unwrap()).unwrap();
-    assert!(text.contains("Completeness: Partial"));
-    assert!(text.contains("inconclusive 1"));
+    assert!(text.contains("Completezza: parziale"));
+    assert!(text.contains("non conclusi 1"));
     let mut bad = out.summary.clone();
     bad.full_validation.as_mut().unwrap().completeness = ValidationCompleteness::Complete;
     assert!(bad.validate().is_err());

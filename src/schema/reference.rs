@@ -11,14 +11,19 @@ impl Checks<'_> {
         field: Option<&str>,
     ) {
         if !metadata.is_empty() {
-            self.unsupported(true, trace, field, "reference metadata binding");
+            self.unsupported(
+                true,
+                trace,
+                field,
+                "collegamento ai metadati di riferimento",
+            );
         }
         if datasets.is_empty() || datasets.iter().collect::<HashSet<_>>().len() != datasets.len() {
             self.error(
                 Code::InvalidSchemaValue,
                 trace,
                 field,
-                "reference union requires nonempty unique declaration IDs",
+                "l’elenco delle tabelle di riferimento richiede ID unici e non vuoti",
             );
         }
         for id in datasets {
@@ -32,7 +37,7 @@ impl Checks<'_> {
                     Code::MissingReferenceDatasetDeclaration,
                     trace,
                     field,
-                    "reference dataset declaration does not exist",
+                    "la tabella di riferimento non è dichiarata",
                 );
             }
         }
@@ -49,7 +54,7 @@ pub(super) fn compile_dependencies(
             let invalid = || {
                 (
                     Code::InvalidSchemaValue,
-                    "invalid or duplicate reference dataset declaration".into(),
+                    "dichiarazione della tabella di riferimento non valida o duplicata".into(),
                 )
             };
             if [&dependency.id, &dependency.dataset_id, &dependency.version]
@@ -63,7 +68,7 @@ pub(super) fn compile_dependencies(
             if !dependency.metadata_attributes.is_empty() {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "reference_data metadata attributes are not supported".into(),
+                    "gli attributi dei metadati di reference_data non sono supportati".into(),
                 ));
             }
             // Authoring path syntax is lexical. Filesystem boundary/symlink checks

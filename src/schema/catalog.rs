@@ -25,19 +25,30 @@ impl fmt::Display for SchemaCatalogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io { path, .. } => {
-                write!(f, "cannot inspect schema catalog path {}", path.display())
+                write!(
+                    f,
+                    "impossibile controllare il percorso del catalogo degli schemi {}",
+                    path.display()
+                )
             }
             Self::InvalidComponent { path } => {
-                write!(f, "invalid schema catalog component {}", path.display())
+                write!(
+                    f,
+                    "elemento non valido nel catalogo degli schemi: {}",
+                    path.display()
+                )
             }
             Self::Symlink { path } => write!(
                 f,
-                "schema catalog symlink is not allowed: {}",
+                "collegamento non ammesso nel catalogo degli schemi: {}",
                 path.display()
             ),
-            Self::Load(error) => write!(f, "schema catalog acquisition failed: {error}"),
+            Self::Load(error) => write!(
+                f,
+                "caricamento del catalogo degli schemi non riuscito: {error}"
+            ),
             Self::InvalidTraces { .. } => {
-                f.write_str("schema catalog requires nonempty unique trace IDs")
+                f.write_str("gli ID dei tracciati nel catalogo devono essere presenti e unici")
             }
         }
     }
@@ -151,7 +162,7 @@ impl SchemaCatalog for FileSystemSchemaRepository {
                                 &candidate,
                                 io::Error::new(
                                     io::ErrorKind::InvalidData,
-                                    "schema candidate must be a regular file",
+                                    "lo schema deve essere un file regolare",
                                 ),
                             ));
                         }

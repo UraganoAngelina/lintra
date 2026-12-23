@@ -6,20 +6,20 @@ use std::{collections::BTreeSet, fs, io::Cursor, sync::Arc};
 
 // Literal oracle: do not reuse the writer's column descriptors or projection.
 const HEADERS: [&str; 14] = [
-    "code",
-    "flow",
-    "schema_version",
-    "trace",
-    "line",
-    "record_id",
-    "fiscal_code",
-    "field_id",
-    "field_name",
-    "start",
-    "end",
-    "actual",
-    "expected",
-    "message",
+    "Codice",
+    "Flusso",
+    "Versione schema",
+    "Tracciato",
+    "Riga",
+    "ID record",
+    "Codice fiscale",
+    "ID campo",
+    "Nome campo",
+    "Inizio",
+    "Fine",
+    "Valore",
+    "Valore atteso",
+    "Messaggio",
 ];
 
 struct Run {
@@ -201,11 +201,27 @@ fn assert_summary(book: &mut Xlsx<Cursor<Vec<u8>>>, summary: &ValidationSummary)
     let mut rows = range.rows();
     assert_eq!(
         rows.next().unwrap().iter().map(text).collect::<Vec<_>>(),
-        ["property", "value"]
+        ["Proprietà", "Valore"]
     );
+    // The Italian names go back to the canonical keys one to one.
+    let terms: Value =
+        serde_json::from_str(include_str!("../src/report/summary_terms.json")).unwrap();
+    let canonical_key = |name: &str| {
+        let keys = terms["keys"].as_object().unwrap();
+        let found: Vec<_> = keys.iter().filter(|(_, it)| *it == name).collect();
+        assert!(found.len() < 2, "ambiguous {name}");
+        found
+            .first()
+            .map_or(name.to_owned(), |(key, _)| (*key).clone())
+    };
     let mut paths = BTreeSet::new();
     for row in rows {
-        let path = text(&row[0]);
+        let shown = text(&row[0]);
+        let path = &shown
+            .split('/')
+            .map(canonical_key)
+            .collect::<Vec<_>>()
+            .join("/");
         assert!(
             paths.insert(path.to_owned()),
             "duplicate summary property {path}"
@@ -213,9 +229,19 @@ fn assert_summary(book: &mut Xlsx<Cursor<Vec<u8>>>, summary: &ValidationSummary)
         let expected = canonical
             .pointer(path)
             .unwrap_or_else(|| panic!("unknown property {path}"));
+        let key = path.rsplit('/').find(|part| part.parse::<usize>().is_err());
+        let worded = terms["enumerated"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|k| k.as_str() == key);
         let expected_text = match expected {
+            Value::String(value) if worded => terms["values"][value].as_str().unwrap().to_owned(),
             Value::String(value) => value.clone(),
-            other => other.to_string(),
+            Value::Bool(value) => if *value { "sì" } else { "no" }.to_owned(),
+            Value::Number(number) => number.to_string(),
+            Value::Null => "assente".to_owned(),
+            _ => "nessuno".to_owned(),
         };
         assert_eq!(text(&row[1]), expected_text, "summary property {path}");
     }

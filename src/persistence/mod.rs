@@ -130,38 +130,44 @@ pub enum PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::NamespaceMismatch => "persistence namespace mismatch",
-            Self::DuplicateIdentity => "duplicate identity in staged snapshot",
-            Self::DuplicateSubmission => "submission identifier already committed",
-            Self::InvalidRevision => "snapshot revision must follow the expected generation",
-            Self::RevisionOverflow => "snapshot revision exhausted",
-            Self::GenerationConflict { .. } => "persistence generation conflict",
-            Self::NothingStaged => "no snapshot staged",
-            Self::StorageUnavailable => "persistence storage unavailable",
-            Self::StorageUninitialized => "local persistence storage is not initialized",
-            Self::StorageAlreadyExists => "local persistence storage already exists",
-            Self::UnsupportedStorageVersion { .. } => "unsupported persistence storage version",
+            Self::NamespaceMismatch => "l’organizzazione non corrisponde a quella dell’archivio",
+            Self::DuplicateIdentity => "identità duplicata nella revisione in preparazione",
+            Self::DuplicateSubmission => "identificativo di invio già registrato",
+            Self::InvalidRevision => "la revisione deve seguire l’ultima approvata",
+            Self::RevisionOverflow => "numeri di revisione esauriti",
+            Self::GenerationConflict { .. } => {
+                "l’archivio è stato aggiornato da un’altra operazione"
+            }
+            Self::NothingStaged => "nessuna revisione in preparazione",
+            Self::StorageUnavailable => "archivio non disponibile",
+            Self::StorageUninitialized => "l’archivio locale non è stato creato",
+            Self::StorageAlreadyExists => "l’archivio locale esiste già",
+            Self::UnsupportedStorageVersion { .. } => "versione dell’archivio non supportata",
             Self::StorageUpgradeRequired { .. } => {
-                "explicit storage upgrade is required for these metadata"
+                "questi dati richiedono l’aggiornamento esplicito dell’archivio"
             }
             Self::StorageUpgradeOutcomeUnknown => {
-                "storage upgrade outcome requires reopening and verification"
+                "l’esito dell’aggiornamento va verificato riaprendo l’archivio"
             }
-            Self::BackupRequired => "a verified backup of the current archive is required first",
-            Self::BackupUnverified => "the archive backup could not be verified and was removed",
-            Self::UnrecognizedStorage => "unrecognized local persistence storage",
-            Self::CorruptStorage => "local persistence storage is corrupt or inconsistent",
+            Self::BackupRequired => "serve prima una copia di sicurezza verificata dell’archivio",
+            Self::BackupUnverified => {
+                "la copia di sicurezza dell’archivio non è verificabile ed è stata eliminata"
+            }
+            Self::UnrecognizedStorage => "archivio locale non riconosciuto",
+            Self::CorruptStorage => "l’archivio locale è danneggiato o non coerente",
             Self::UnsafeStorageLocation => {
-                "unsafe persistence root, permissions, or filesystem boundary"
+                "cartella, permessi o posizione dell’archivio non sicuri"
             }
-            Self::UnsupportedStorageFilesystem => "unsupported local persistence filesystem",
+            Self::UnsupportedStorageFilesystem => {
+                "il disco scelto non è supportato per l’archivio locale"
+            }
             Self::UnsupportedStorageConfiguration => {
-                "required persistence durability configuration is unavailable"
+                "il sistema non garantisce la scrittura sicura dell’archivio"
             }
-            Self::StorageBusy => "local persistence storage is busy",
-            Self::Protection(_) => "persistence protection preflight or provenance failed",
+            Self::StorageBusy => "l’archivio locale è in uso",
+            Self::Protection(_) => "controllo della protezione dell’archivio non riuscito",
             Self::CommitOutcomeUnknown { .. } => {
-                "commit outcome requires verification; rollback is not confirmed"
+                "l’esito della registrazione va verificato: l’annullamento non è confermato"
             }
         })
     }

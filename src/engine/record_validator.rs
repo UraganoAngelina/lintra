@@ -7,7 +7,7 @@ use super::{
     },
     field_pipeline::{FieldPipeline, FieldPipelineError, FieldPipelineResult},
     identity_extractor::{IdentityExtractionError, IdentityExtractor},
-    presence::{PresenceState, resolve_presence},
+    presence::{PresenceState, resolve_presence, validate_presence_state},
     rule_diagnostics::{RuleDiagnosticError, RuleDiagnosticInput},
     rule_validator::{RuleValidationResult, evaluate_local_rule},
 };
@@ -85,24 +85,26 @@ impl fmt::Display for RecordValidationError {
     /// schema context for the caller without inventing generic string errors.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Reference(_) => "reference record validation failed",
-            Self::TraceNotFound(_) => "local validation trace does not exist",
-            Self::UnsupportedLocalPlan { .. } => "required local plan is not supported",
+            Self::Reference(_) => "controllo del record sui dati di riferimento non riuscito",
+            Self::TraceNotFound(_) => "il tracciato da validare non esiste",
+            Self::UnsupportedLocalPlan { .. } => "un controllo locale richiesto non è supportato",
             Self::UndeterminedPresence { .. } => {
-                "local presence cannot be determined from available values"
+                "impossibile stabilire se il campo è obbligatorio con i valori disponibili"
             }
-            Self::InvalidLineNumber => "record line number must be one-based",
-            Self::FieldOutOfBounds { .. } => "record field range is outside source bytes",
-            Self::Identity(_) => "record identity extraction failed",
-            Self::Pipeline(_) => "record field pipeline failed",
-            Self::Report(_) => "record diagnostic emission failed",
-            Self::Summary(_) => "record counter update failed",
+            Self::InvalidLineNumber => "il numero di riga del record deve partire da 1",
+            Self::FieldOutOfBounds { .. } => "un campo è fuori dal record",
+            Self::Identity(_) => "estrazione dell’identità del record non riuscita",
+            Self::Pipeline(_) => "controllo dei campi del record non riuscito",
+            Self::Report(_) => "scrittura dell’errore del record non riuscita",
+            Self::Summary(_) => "aggiornamento dei conteggi del record non riuscito",
             Self::UndeterminedRule { .. } => {
-                "local rule cannot be determined from available values"
+                "impossibile valutare una regola locale con i valori disponibili"
             }
-            Self::RuleDiagnostic(_) => "local rule diagnostic construction failed",
-            Self::NamespaceContext(_) => "record namespace context is incompatible",
-            Self::PreviousFailure => "record validator cannot resume after a technical failure",
+            Self::RuleDiagnostic(_) => "preparazione dell’errore di una regola locale non riuscita",
+            Self::NamespaceContext(_) => "l’organizzazione del record non è compatibile",
+            Self::PreviousFailure => {
+                "il controllo dei record non può riprendere dopo un errore tecnico"
+            }
         })
     }
 }
@@ -345,17 +347,25 @@ impl<'schema> RecordValidator<'schema> {
                         field_id: field.id().clone(),
                     })?;
             let state = resolve_presence(field.presence_policy(), &ctx);
+            let presence = validate_presence_state(
+                state,
+                field,
+                value,
+                &ctx,
+                Some(self.schema),
+                self.factory.encoding,
+            );
             let result = if let Some(execution) = references.as_deref_mut() {
                 pipeline.run_with_reference_presence(
                     field,
                     value,
                     record.line_number,
                     &identity,
-                    state,
+                    presence,
                     execution,
                 )
             } else {
-                pipeline.run_with_presence(field, value, record.line_number, &identity, state)
+                pipeline.run_with_presence(field, value, record.line_number, &identity, presence)
             }
             .map_err(RecordValidationError::Pipeline)?;
             self.operand_validity[field_index] = match result {

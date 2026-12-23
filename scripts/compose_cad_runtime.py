@@ -96,26 +96,26 @@ violation=lambda code,msg: {'policy':'violation','error_code':code,'diagnostic':
 def relation(id,target,src,dst,card='zero_or_many',consensus=None):
  """Declare namespace-scoped evidence; unavailable input is explicitly Unknown."""
  j={'id':id,'target_trace':target,'source_fields':src,'target_fields':dst,'cardinality':card,'scope':'current_submission','namespace_parameters':['sending_ulss'],
- 'on_missing_record':violation('E_CAD_RELATED_RECORD_MISSING','Required related record is absent.'),
- 'on_missing_trace':missing('W_CAD_RELATED_TRACE_UNAVAILABLE','Required input is unavailable.')}
+ 'on_missing_record':violation('E_CAD_RELATED_RECORD_MISSING','Record collegato obbligatorio assente.'),
+ 'on_missing_trace':missing('W_CAD_RELATED_TRACE_UNAVAILABLE','Tracciato necessario non disponibile.')}
  if consensus is not None:j['reduction']={'kind':'consensus','on_conflict':'unknown',**consensus}
  return j
 def rule(id,when,assertions,code,message):return {'id':id,'when':when,'assertions':assertions,'error_code':code,'message_template':message}
 by={t['id']:t for t in flow['traces']}
 for trace,event in [('B1','2.1'),('B2','3.1'),('C','4.1'),('D','5.1')]:
  j=relation(f'{trace}_TO_A_EVENT','A',[event],['1.23'],'exactly_one');by[trace]['joins'].append(j)
- by[trace]['rules'].append(rule(f'CAD-{trace}-PARENT-EVENT',{'const':True},[{'kind':'record_exists','join':j['id']}],'E_CAD_EVENT_PARENT_MISSING','Record has no parent event in its namespace.'))
+ by[trace]['rules'].append(rule(f'CAD-{trace}-PARENT-EVENT',{'const':True},[{'kind':'record_exists','join':j['id']}],'E_CAD_EVENT_PARENT_MISSING','Evento assistenziale assente nel tracciato A dell’invio.'))
 j=relation('D_TO_C_ACCESS','C',['5.1','5.2','5.3','5.4'],['4.1','4.2','4.4','4.5']);by['D']['joins'].append(j)
-by['D']['rules'].append(rule('CAD-PROVISION-ACCESS',{'const':True},[{'kind':'set_exists','join':j['id'],'predicate':{'const':True}}],'E_CAD_MISSING_ACCESS_FOR_PROVISION','Provision has no related access.'))
+by['D']['rules'].append(rule('CAD-PROVISION-ACCESS',{'const':True},[{'kind':'set_exists','join':j['id'],'predicate':{'const':True}}],'E_CAD_MISSING_ACCESS_FOR_PROVISION','Prestazione senza un accesso corrispondente nel tracciato C.'))
 j=relation('B1_INITIAL_HISTORY','B1',['2.1'],['2.1']);j['scope']='history_including_current';by['B1']['joins'].append(j)
-by['B1']['rules'].append(rule('CAD-INITIAL-HISTORY',{'eq':{'ref':{'field':'2.8'},'value':'2'}},[{'kind':'set_exists','join':j['id'],'predicate':{'eq':{'ref':{'field':'2.8'},'value':'1'}}}],'E_CAD_INITIAL_EVALUATION_REQUIRED','A reevaluation requires a valid initial evaluation in approved history or current input.'))
+by['B1']['rules'].append(rule('CAD-INITIAL-HISTORY',{'eq':{'ref':{'field':'2.8'},'value':'2'}},[{'kind':'set_exists','join':j['id'],'predicate':{'eq':{'ref':{'field':'2.8'},'value':'1'}}}],'E_CAD_INITIAL_EVALUATION_REQUIRED','Una rivalutazione richiede una valutazione iniziale valida nello storico approvato o nell’invio corrente.'))
 # The professional-code rule is a declarative comparison with a qualified
 # consensus start, never a first B1 row or an engine branch on a clinical ID.
 for trace,professional,event in [('C','4.5','4.1'),('D','5.4','5.1')]:
- j=relation(f'{trace}_TO_B1_START','B1',[event],['2.1'],consensus={'fields':['2.4'],'include_if':{'const':True},'diagnostic':{'code':'W_CAD_CARE_START_AMBIGUOUS','message_template':'Care start dates disagree.'}})
- j['on_missing_record']=missing('W_CAD_CARE_START_UNAVAILABLE','Care start is unavailable.');by[trace]['joins'].append(j)
+ j=relation(f'{trace}_TO_B1_START','B1',[event],['2.1'],consensus={'fields':['2.4'],'include_if':{'const':True},'diagnostic':{'code':'W_CAD_CARE_START_AMBIGUOUS','message_template':'Date di inizio dell’assistenza discordanti per lo stesso evento.'}})
+ j['on_missing_record']=missing('W_CAD_CARE_START_UNAVAILABLE','Data di inizio dell’assistenza non disponibile.');by[trace]['joins'].append(j)
  pattern=r'\A[0-9]{4}(?:202[5-9]|20[3-9][0-9]|2[1-9][0-9]{2}|[3-9][0-9]{3})\z'
- by[trace]['rules'].append(rule(f'CAD-{professional}-15',{'eq':{'ref':{'field':professional},'value':'15'}},[{'kind':'constraint','field':{'trace':'B1','field':'2.4','join':j['id']},'constraint':{'kind':'regex','match':'forbidden','target':'raw','pattern':pattern}}],'E_CAD_PROFESSIONAL_15_AFTER_2024','Professional code 15 is forbidden for care episodes starting in 2025 or later.'))
+ by[trace]['rules'].append(rule(f'CAD-{professional}-15',{'eq':{'ref':{'field':professional},'value':'15'}},[{'kind':'constraint','field':{'trace':'B1','field':'2.4','join':j['id']},'constraint':{'kind':'regex','match':'forbidden','target':'raw','pattern':pattern}}],'E_CAD_PROFESSIONAL_15_AFTER_2024','La figura professionale 15 non è ammessa per le assistenze iniziate dal 2025 in poi.'))
 resolved={
  'CAD-AGE-UNDER18':['A.rules.CAD-AGE-GUARDIAN'],
  'CAD-AGE-3-6':['B1.rules.CAD-AGE-MOBILITY','B1.rules.CAD-AGE-FUNCTION'],

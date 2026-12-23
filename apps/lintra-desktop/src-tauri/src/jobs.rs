@@ -252,7 +252,7 @@ fn soft_budget_gate(
     // Trace of the decision with the CLI's aggregate counters only (no path,
     // digest, measurement-source text or record) on the process stderr.
     if let Ok(line) = serde_json::to_string(&audit) {
-        eprintln!("lintra-desktop resource budget: {line}");
+        eprintln!("lintra-desktop, limiti di risorse: {line}");
     }
     set(if audit.proceeded_over_budget {
         Gate::Proceeded(audit)

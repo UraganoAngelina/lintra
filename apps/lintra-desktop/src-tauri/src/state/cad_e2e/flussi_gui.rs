@@ -39,13 +39,6 @@ fn fixture(flow: &str, trace: &str) -> PathBuf {
 /// Every native dialog of `probe.ts`, in its order.
 fn dialogs(files: &Files) -> Vec<Dialog> {
     let mut script = Vec::new();
-    for trace in CAD_TRACES {
-        script.push(Dialog::Input(fixture("CAD", trace)));
-    }
-    for trace in SIOC_TRACES {
-        script.push(Dialog::Input(fixture("SIOC", trace)));
-    }
-    script.push(Dialog::Key(files.key.clone()));
     let inputs = files.dir.path().join("flussi-gui-inputs");
     let write = |name: String, records: &[Vec<u8>]| {
         fs::create_dir_all(&inputs).unwrap();
@@ -58,12 +51,24 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
         fs::write(&path, bytes).unwrap();
         Dialog::Input(path)
     };
+    // The first quarter of ULSS 501, in the layout of the default version.
+    let rows = cad83::adi_rows(&cad83::rows("501", 1));
+    for trace in CAD_TRACES {
+        // The CAD fixtures have the 2024-06 layout, where only B1 differs.
+        script.push(match trace {
+            "B1" => write("cad-local-B1.dat".into(), &rows[trace]),
+            _ => Dialog::Input(fixture("CAD", trace)),
+        });
+    }
+    for trace in SIOC_TRACES {
+        script.push(Dialog::Input(fixture("SIOC", trace)));
+    }
+    script.push(Dialog::Key(files.key.clone()));
     // SIOC Full: the empty January (DEC-SIOC-HIST-02-A01).
     for trace in SIOC_TRACES {
         script.push(write(format!("sioc-{trace}.dat"), &[]));
     }
-    // CAD Full: the first quarter of ULSS 501.
-    let rows = cad83::rows("501", 1);
+    // CAD Full.
     for trace in CAD_TRACES {
         script.push(write(format!("cad-{trace}.dat"), &rows[trace]));
     }

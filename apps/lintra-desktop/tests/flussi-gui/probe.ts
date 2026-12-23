@@ -108,6 +108,10 @@ async function localOnly(id: string, trace: string): Promise<string> {
   return title;
 }
 
+/** The default archive folder: the November 2026 version of CAD, the default, has
+ * its own. */
+const folder = (id: string) => `storico-${id.toLowerCase()}${id === "CAD" ? "-2026-11" : ""}`;
+
 /** Storico: the key once, then the flow's archive created if missing. */
 async function archive(id: string, firstKey: boolean) {
   await view("Storico");
@@ -120,7 +124,7 @@ async function archive(id: string, firstKey: boolean) {
   await choose("history-schema", option.value);
   await until(() => text().includes("non ha ancora un archivio storico"), `${id} archive missing`);
   await press("Crea l’archivio del flusso");
-  await until(() => text().includes(`Archivio storico attivo: storico-${id.toLowerCase()} (predefinito del flusso)`), `${id} archive active`);
+  await until(() => text().includes(`Archivio storico attivo: ${folder(id)} (predefinito del flusso)`), `${id} archive active`);
 }
 
 /** Types a Full parameter by its ID and commits it with Invio. */
@@ -137,7 +141,7 @@ async function parameter(id: string, value: string) {
 async function full(id: string, traces: string[], parameters: [string, string][]): Promise<string> {
   await flow(id);
   await mode("full");
-  await until(() => text().includes(`Archivio storico attivo: storico-${id.toLowerCase()}`), `${id} archive in Analisi`);
+  await until(() => text().includes(`Archivio storico attivo: ${folder(id)}`), `${id} archive in Analisi`);
   for (const [name, value] of parameters) await parameter(name, value);
   for (const [index, trace] of traces.entries()) {
     if (index === traces.length - 1) {
@@ -195,7 +199,7 @@ try {
   // again on entry, finds its CAD schema by key and resolves its archive.
   await view("Storico");
   await until(() => [...((document.getElementById("history-schema") as HTMLSelectElement | null)?.options ?? [])].some(o => text(o).startsWith("ZZTEST")), "Storico list read again");
-  await until(() => text().includes("Archivio storico attivo: storico-cad (predefinito del flusso)"), "Storico CAD chosen again");
+  await until(() => text().includes("Archivio storico attivo: storico-cad-2026-11 (predefinito del flusso)"), "Storico CAD chosen again");
   const siocSchema = await optionByText("history-schema", "SIOC ·");
   await choose("history-schema", siocSchema.value);
   await until(() => text().includes("Archivio storico attivo: storico-sioc (predefinito del flusso)"), "Storico SIOC after the rescan");

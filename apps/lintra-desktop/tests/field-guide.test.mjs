@@ -18,8 +18,8 @@ const RUN = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "1" };
 const preview = (text, complete = true) => ({ schemaVersion: 1, text, complete });
 const part = (kind, text, complete = true) => ({ schemaVersion: 1, component_ref: "x_" + kind, kind, preview: preview(text, complete) });
 const SELECTION = { query_ref: "q_" + "0".repeat(32), ordinal: "0", diagnostic_ref: "d_" + "1".repeat(32) };
-const GUIDE_F1 = "Numerico: cifre ASCII da 0 a 9, senza segno né separatori. Slot: byte 1–3 inclusi (3 byte). Contenuto a destra; posizioni residue a sinistra riempite con \"0\" (0x30); il valore logico esclude il riempimento iniziale; uno slot composto soltanto da fill produce un valore logico vuoto. Codifica: UTF-8.";
-const GUIDE_F2 = "Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Slot: byte 4–6 inclusi (3 byte). Contenuto a sinistra; posizioni residue a destra riempite con \"␠\" (0x20); il valore logico esclude il riempimento finale; uno slot composto soltanto da fill produce un valore logico vuoto. Codifica: UTF-8.";
+const GUIDE_F1 = "Numerico: cifre ASCII da 0 a 9, senza segno né separatori. Posizione: byte 1–3 inclusi (3 byte). Contenuto a destra; posizioni residue a sinistra riempite con \"0\" (0x30); il valore logico esclude il riempimento iniziale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.";
+const GUIDE_F2 = "Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Posizione: byte 4–6 inclusi (3 byte). Contenuto a sinistra; posizioni residue a destra riempite con \"␠\" (0x20); il valore logico esclude il riempimento finale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.";
 
 /** The 256-byte UTF-8 preview Rust sends for a longer text (char boundary). */
 function cut(text) {
@@ -41,7 +41,7 @@ const position = (start, end) => ({ schemaVersion: 1, start, end, units: "one_ba
 
 test("snapshot: a guide within the preview is shown whole, with the byte position", () => {
   // A short guide (a date field) fits the 256-byte preview: it is complete.
-  const short = "Data: GGMMAAAA, con giorno, mese e anno validi. Slot: byte 7–14 inclusi (8 byte).";
+  const short = "Data: GGMMAAAA, con giorno, mese e anno validi. Posizione: byte 7–14 inclusi (8 byte).";
   const html = render(detail("Data sintetica", short, position("7", "14")));
   assert.match(html, /<div><dt>Posizione in byte<\/dt><dd>7–14<\/dd><\/div>/);
   assert.equal(section(html),

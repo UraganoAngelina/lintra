@@ -55,12 +55,13 @@ Con `--review` gli output rimangono in staging mentre lo stdout presenta il
 candidato reale e i suoi conteggi. La conferma richiesta ha questa forma:
 
 ```text
-APPROVE <revisione> <fingerprint-del-candidato>
+APPROVA <revisione> <fingerprint-del-candidato>
 ```
 
 La stringa esatta viene generata dalla preview, non scelta prima dell'analisi.
 Non è una password, un'autenticazione multiutente o un segreto operativo: lega
-la decisione umana al candidato presentato. `ABORT`, EOF o cancellazione
+la decisione umana al candidato presentato. Nel JSON e nel contratto IPC la stessa
+conferma inizia con `APPROVE`; la CLI accetta entrambe le forme. `ANNULLA` (o `ABORT`), EOF o cancellazione
 interrompono senza commit; un'altra conferma è un errore tecnico. Non vengono
 ignorati spazi o normalizzate conferme diverse. Input massimo256byte ASCII.
 

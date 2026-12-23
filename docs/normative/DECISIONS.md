@@ -306,8 +306,9 @@ Ordine/runtime invariati; nessuna chiusura implicita CAD12/P18-04/M9.
 L'autore aggiunge alle ULSS 501-509 i codici 901 (Azienda Ospedaliera di Padova,
 AOPD), 912 (Azienda Ospedaliera di Verona, AOUIVR) e 952 (Istituto Oncologico
 Veneto, IOV). CAD: nuovo profilo `2024-06.runtime-candidate.2`, campo A 1.1 e
-parametro `sending_ulss`; il candidato 1 resta invariato perché lo storico
-approvato è legato al suo hash. SIAR: decisione D-17 in
+parametro `sending_ulss`; il candidato 1 conserva le sue regole. Il 23 dicembre 2026
+l'autore ne ha fatto tradurre i messaggi, quindi l'hash è cambiato: nessun invio era
+stato approvato. SIAR: decisione D-17 in
 [siar/decisions.md](siar/decisions.md). Le fonti e i componenti CAD ricevuti non
 sono modificati. Entrambi i profili CAD sono nel bundle; il candidato 2 è predefinito, perché
 nessun invio è stato ancora approvato. Anche SIAR è nel bundle, con lo stesso
@@ -318,3 +319,13 @@ file, con `unique_keys`. Prima la ripetizione nello stesso evento, con un'altra 
 di accesso, bloccava l'invio con un errore tecnico senza riga. Più accessi dello
 stesso evento restano validi, ognuno con il proprio progressivo. In B1 e B2 basta
 la chiave, composta da evento e progressivo.
+
+
+## ADI novembre 2026, 2026-12-23
+
+Nuovo profilo `CAD/2026-11.runtime-candidate.1`, predefinito, con ICD-10 dal primo
+trimestre 2027. Il candidato 2 del 2024-06 resta per il 2026 e cambia senza una nuova
+versione, perché nessun archivio contiene invii approvati: ammette il motivo di
+conclusione 96 e non si ferma più per un campo di controllo vuoto. I due formati usano
+archivi storici separati. Decisioni ADI-01…ADI-09 in
+[cad/adi-2026-11.md](cad/adi-2026-11.md).

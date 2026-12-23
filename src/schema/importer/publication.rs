@@ -159,14 +159,6 @@ pub fn structural_import_error(error: &(dyn Error + 'static)) -> String {
             reason,
         } = e
         {
-            let reason = match *reason {
-                "formula in a text cell" => "formula non ammessa in una cella di testo",
-                "expected original text, not a numeric or converted value" => {
-                    "è richiesto un valore testuale"
-                }
-                "required text is missing" => "testo obbligatorio mancante",
-                other => other,
-            };
             return format!("Foglio «{sheet}», riga {row}, colonna {column}. {reason}.");
         }
         if matches!(e, ImportError::MacroWorkbook) {

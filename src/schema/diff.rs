@@ -38,11 +38,21 @@ pub enum SchemaDiffError {
 impl fmt::Display for SchemaDiffError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DifferentFlows { .. } => f.write_str("schema diff requires the same flow ID"),
-            Self::DuplicateTraceId { .. } => f.write_str("schema diff has ambiguous trace IDs"),
-            Self::DuplicateFieldId { .. } => f.write_str("schema diff has ambiguous field IDs"),
-            Self::Canonical(_) => f.write_str("schema diff fingerprint failed"),
-            Self::Serialization(_) => f.write_str("schema diff serialization failed"),
+            Self::DifferentFlows { .. } => {
+                f.write_str("il confronto fra schemi richiede lo stesso flusso")
+            }
+            Self::DuplicateTraceId { .. } => {
+                f.write_str("ID dei tracciati ambigui nel confronto fra schemi")
+            }
+            Self::DuplicateFieldId { .. } => {
+                f.write_str("ID dei campi ambigui nel confronto fra schemi")
+            }
+            Self::Canonical(_) => {
+                f.write_str("calcolo dell’impronta non riuscito nel confronto fra schemi")
+            }
+            Self::Serialization(_) => {
+                f.write_str("scrittura del confronto fra schemi non riuscita")
+            }
         }
     }
 }
@@ -172,7 +182,7 @@ fn by_id(values: &[Value]) -> BTreeMap<&str, (usize, &Value)> {
             (
                 value["id"]
                     .as_str()
-                    .expect("typed schema entity has a string ID"),
+                    .expect("ogni elemento dello schema ha un ID testuale"),
                 (index, value),
             )
         })
@@ -232,7 +242,7 @@ fn identified(
                 field: Some(id),
                 ..context
             },
-            _ => unreachable!("only trace/field collections have identity pairing"),
+            _ => unreachable!("solo tracciati e campi si abbinano per ID"),
         };
         let old = left
             .get(id)

@@ -41,20 +41,20 @@ pub const ERROR_COLUMNS: [ErrorColumn; 14] = [
 impl ErrorColumn {
     pub const fn header(self) -> &'static str {
         match self {
-            Self::Code => "code",
-            Self::Flow => "flow",
-            Self::SchemaVersion => "schema_version",
-            Self::Trace => "trace",
-            Self::Line => "line",
-            Self::RecordId => "record_id",
-            Self::FiscalCode => "fiscal_code",
-            Self::FieldId => "field_id",
-            Self::FieldName => "field_name",
-            Self::Start => "start",
-            Self::End => "end",
-            Self::Actual => "actual",
-            Self::Expected => "expected",
-            Self::Message => "message",
+            Self::Code => "Codice",
+            Self::Flow => "Flusso",
+            Self::SchemaVersion => "Versione schema",
+            Self::Trace => "Tracciato",
+            Self::Line => "Riga",
+            Self::RecordId => "ID record",
+            Self::FiscalCode => "Codice fiscale",
+            Self::FieldId => "ID campo",
+            Self::FieldName => "Nome campo",
+            Self::Start => "Inizio",
+            Self::End => "Fine",
+            Self::Actual => "Valore",
+            Self::Expected => "Valore atteso",
+            Self::Message => "Messaggio",
         }
     }
 

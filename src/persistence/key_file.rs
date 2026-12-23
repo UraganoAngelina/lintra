@@ -22,12 +22,12 @@ pub enum FileKeyError {
 impl fmt::Display for FileKeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidKeyId => "invalid persistence key identifier",
-            Self::InvalidSource => "invalid explicit persistence key source",
-            Self::Unavailable => "persistence key file is unavailable",
-            Self::UnsafeSource => "persistence key file access boundary is unsafe",
-            Self::ChangedSource => "persistence key file changed during loading",
-            Self::InvalidLength => "persistence key file must contain exactly 32 binary bytes",
+            Self::InvalidKeyId => "identificativo della chiave non valido",
+            Self::InvalidSource => "origine della chiave non valida",
+            Self::Unavailable => "il file della chiave non è disponibile",
+            Self::UnsafeSource => "i permessi del file della chiave non sono sicuri",
+            Self::ChangedSource => "il file della chiave è cambiato durante la lettura",
+            Self::InvalidLength => "il file della chiave deve contenere esattamente 32 byte",
         })
     }
 }

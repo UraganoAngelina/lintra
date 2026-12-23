@@ -96,7 +96,7 @@ L'autore ha fornito tre tabelle, lette da `docs/verification/build_icd10_members
 
 | Tabella | Codici ICD-10-IM | Uso in SIAR |
 |---|---|---|
-| ICD-9-CM → ICD-10-IM, versione 2025 Delta 1.0 | 12.735 | tutti e quattro i campi, che sono patologie |
+| ICD-9-CM → ICD-10-IM, versione 2025 Delta 1.0, Testo Revisionato | 12.735 | tutti e quattro i campi, che sono patologie |
 | ICPC → ICD-10-IM | 229, tutti già nella prima | nessun campo SIAR ammette codici ICPC |
 | Segni e sintomi clinici | 103, tutti già nella prima | nessun campo SIAR è un segno o sintomo |
 
@@ -115,6 +115,11 @@ Codice assente: `E_REFERENCE_DATA`. Un aggiornamento della tabella cambia l'hash
 dello schema e richiede una nuova versione. La tabella dichiara validità dal
 01/01/2027 al 31/12/2028 e licenza CC BY-NC-ND 4.0: nel progetto entrano solo i
 codici, senza titoli.
+
+Il 23 dicembre 2026 l'autore ha approvato il passaggio al Testo Revisionato, che corregge
+Z58.30, Z58.31 e Z58.39 in Z85.30, Z85.31 e Z85.39. La versione dello schema resta la
+stessa perché non è stata distribuita. Il passaggio non è stato provato su un archivio
+con invii già approvati.
 
 ### D-18, evento e progressivo record (22 dicembre 2026)
 

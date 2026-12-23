@@ -29,6 +29,11 @@ L'export è integrale, non una riscrittura dei soli risultati filtrati. La
 receipt distingue i singoli output riusciti e gli errori: report e summary
 non costituiscono una sola transazione di filesystem.
 
+Le intestazioni di CSV e XLSX e il foglio «Riepilogo» sono in italiano dal 23 dicembre
+2026: le parole del riepilogo sono in `src/report/summary_terms.json`. JSONL e summary
+JSON tengono le chiavi originali, perché l'app e gli script li rileggono. Le righe JSON
+della CLI restano tali se l'output è rediretto; su un terminale compaiono in italiano.
+
 Prove automatizzate sintetiche: tests/csv_sink.rs verifica byte RFC4180, UTF-8,
 zeri, valori formula e fallimenti tecnici; tests/xlsx.rs rilegge con un reader
 indipendente i testi e l'assenza di formule; tests/xlsx_writer.rs ispeziona

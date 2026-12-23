@@ -231,8 +231,8 @@ fn degraded_matches_are_provisional_negatives_inconclusive_and_independent_error
     let mut human = HumanReadableSink::new(Vec::new());
     human.on_summary(&out.summary).unwrap();
     let text = String::from_utf8(human.finish().unwrap()).unwrap();
-    assert!(text.contains("Completeness: Partial"));
-    assert!(text.contains("does not establish full conformance"));
+    assert!(text.contains("Completezza: parziale"));
+    assert!(text.contains("non dimostra la piena conformità"));
 }
 #[test]
 fn all_missing_continues_without_normative_errors_or_false_full_conformance() {
@@ -574,7 +574,7 @@ fn cli_wires_reference_root_and_publishes_partial_summary_with_no_error_jsonl() 
     assert!(
         String::from_utf8(result.stdout)
             .unwrap()
-            .contains("Completeness: Partial")
+            .contains("Completezza: parziale")
     );
     let old = fs::read(&summary).unwrap();
     let result = args("strict");

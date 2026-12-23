@@ -28,7 +28,7 @@ impl Checks<'_> {
                     Code::InvalidSchemaValue,
                     Some(&record.id),
                     None,
-                    "rules require unique nonempty unpadded IDs",
+                    "gli ID delle regole devono essere presenti, unici e senza spazi ai bordi",
                 );
             }
             // Reuse exactly the field constraint checks and regex cache. A rule
@@ -78,7 +78,7 @@ fn compile_rule(
     if rule.assertions.is_empty() {
         return Err((
             Code::InvalidSchemaValue,
-            "rule assertions must be nonempty".into(),
+            "la regola richiede almeno un controllo".into(),
         ));
     }
     let when = compile_expr(&rule.when, bindings)?;
@@ -98,7 +98,7 @@ fn compile_rule(
     {
         return Err((
             Code::InvalidSchemaValue,
-            "field placeholders require a primary field in every assertion".into(),
+            "i segnaposto del campo richiedono un campo principale in ogni controllo".into(),
         ));
     }
     Ok(CompiledRule {
@@ -108,7 +108,7 @@ fn compile_rule(
         error_code: rule.error_code.parse().map_err(|_| {
             (
                 Code::InvalidDiagnosticCode,
-                "invalid rule diagnostic symbol".into(),
+                "codice di errore della regola non valido".into(),
             )
         })?,
         message_template: rule.message_template.clone().into(),
@@ -130,14 +130,18 @@ fn compile_assertion(
         }
         RawAssertion::Constraint { field, constraint } => CompiledAssertion::Constraint {
             field: bindings.resolve(field)?,
-            constraint: compile_constraint(constraint, regexes, dependencies)
-                .map_err(|code| (code, "rule constraint is not supported or valid".into()))?,
+            constraint: compile_constraint(constraint, regexes, dependencies).map_err(|code| {
+                (
+                    code,
+                    "vincolo della regola non supportato o non valido".into(),
+                )
+            })?,
         },
         RawAssertion::EqualsConcat { field, parts } => {
             if parts.is_empty() {
                 return Err((
                     Code::InvalidSchemaValue,
-                    "concat requires nonempty parts".into(),
+                    "concat richiede almeno una parte".into(),
                 ));
             }
             CompiledAssertion::EqualsConcat {
@@ -188,14 +192,14 @@ fn compile_assertion(
         } => {
             let field = bindings.resolve(field)?;
             let range = source_range(*start, *length)
-                .map_err(|code| (code, "invalid year assertion substring range".into()))?;
+                .map_err(|code| (code, "intervallo non valido nel controllo dell’anno".into()))?;
             let year_digits = match year_digits {
                 2 => YearDigits::Two,
                 4 => YearDigits::Four,
                 _ => {
                     return Err((
                         Code::InvalidTypeParameters,
-                        "year_digits must be 2 or 4".into(),
+                        "year_digits deve essere 2 o 4".into(),
                     ));
                 }
             };
@@ -212,12 +216,15 @@ fn compile_assertion(
             if range.len() != digits
                 || range.end_exclusive()
                     > usize::try_from(width).map_err(|_| {
-                        (Code::RangeOverflow, "year assertion width overflow".into())
+                        (
+                            Code::RangeOverflow,
+                            "lunghezza troppo grande nel controllo dell’anno".into(),
+                        )
                     })?
             {
                 return Err((
                     Code::InvalidTypeParameters,
-                    "year assertion range must fit target and year_digits".into(),
+                    "l’intervallo del controllo dell’anno deve corrispondere al campo e a year_digits".into(),
                 ));
             }
             CompiledAssertion::SubstringEqualsDerivedYear {
@@ -228,7 +235,7 @@ fn compile_assertion(
                     if !matches!(bindings.field(&source)?.physical, RawPhysical::Date { .. }) {
                         return Err((
                             Code::ConstraintTypeMismatch,
-                            "year assertion source requires a date field".into(),
+                            "il controllo dell’anno richiede un campo data".into(),
                         ));
                     }
                     source
@@ -250,7 +257,7 @@ fn compile_assertion(
             if !crate::schema::derived::expression_is_local(&predicate, &plans)? {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "set predicates require local derived sources".into(),
+                    "le condizioni su più record richiedono valori calcolati dello stesso tracciato".into(),
                 ));
             }
             CompiledAssertion::SetExists {
@@ -268,7 +275,7 @@ fn operand(
     let mismatch = || {
         (
             Code::ConstraintTypeMismatch,
-            "rule operand is incompatible with its declared value_type".into(),
+            "un operando della regola non è compatibile con value_type".into(),
         )
     };
     Ok(match raw {
@@ -300,7 +307,7 @@ fn operand(
                 DateLiteral::from_ddmmyyyy(value.as_bytes()).ok_or_else(|| {
                     (
                         Code::InvalidSchemaValue,
-                        "invalid DDMMYYYY rule literal".into(),
+                        "data GGMMAAAA non valida nella regola".into(),
                     )
                 })?,
             ),

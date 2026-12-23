@@ -137,7 +137,7 @@ fn source_equivalent_rule_reports_target_trigger_raw_context_and_controlled_mess
     );
     assert_eq!(
         error.message,
-        "Il campo DETAIL (Synthetic detail) è obbligatorio perché ORIGIN NOT IN [\"01\", \"02\"]. Regola R-PRESENCE."
+        "Il campo DETAIL (Synthetic detail) è obbligatorio perché ORIGIN NON IN [\"01\", \"02\"]. Regola R-PRESENCE. Campi controllati: ORIGIN (Synthetic text code)."
     );
 }
 #[test]
@@ -152,8 +152,8 @@ fn rule_order_and_actual_failed_assertion_are_preserved() {
     assert_eq!(errors.len(), 2);
     assert_eq!(summary.records_processed, 1);
     assert_eq!(summary.invalid_records, 1);
-    assert!(errors[0].message.ends_with("Regola Z."));
-    assert!(errors[1].message.ends_with("Regola A."));
+    assert!(errors[0].message.contains("Regola Z."));
+    assert!(errors[1].message.contains("Regola A."));
     assert!(
         errors
             .iter()

@@ -30,7 +30,7 @@ impl TryFrom<Number> for RawInteger {
         if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
             Ok(Self(number))
         } else {
-            Err("expected a JSON integer without fraction or exponent")
+            Err("è richiesto un intero JSON senza decimali né esponente")
         }
     }
 }
@@ -55,13 +55,13 @@ fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     impl<'de, T: Deserialize<'de>> Visitor<'de> for Unique<T> {
         type Value = BTreeMap<String, T>;
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("an object with unique keys")
+            f.write_str("un oggetto con chiavi uniche")
         }
         fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
             let mut values = BTreeMap::new();
             while let Some((key, value)) = map.next_entry::<String, T>()? {
                 if values.insert(key, value).is_some() {
-                    return Err(A::Error::custom("duplicate map key"));
+                    return Err(A::Error::custom("chiave duplicata"));
                 }
             }
             Ok(values)

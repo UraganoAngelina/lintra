@@ -27,11 +27,9 @@ impl fmt::Display for DatatypeError {
     /// Fixed descriptions keep actual field bytes out of technical messages.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::UnsupportedType(_) => {
-                "datatype is outside this lexical validator's supported subset"
-            }
-            Self::UnsupportedEncoding(_) => "encoding is not supported by the lexical validator",
-            Self::MissingLexicalPlan => "compiled field has no lexical plan",
+            Self::UnsupportedType(_) => "tipo di dato non supportato",
+            Self::UnsupportedEncoding(_) => "codifica non supportata",
+            Self::MissingLexicalPlan => "il campo non ha un controllo del tipo di dato",
         })
     }
 }
@@ -80,7 +78,7 @@ pub fn validate_datatype(
     let encoded = is_valid_encoded_text(bytes, encoding)
         .ok_or_else(|| DatatypeError::UnsupportedEncoding(encoding.clone()))?;
     if !encoded {
-        return Ok(invalid("testo valido per il profilo di encoding esplicito"));
+        return Ok(invalid("testo valido nella codifica dichiarata"));
     }
     // ASCII digits only, with at least one byte. No integer-size bound and no
     // accidental acceptance of signs, separators or Unicode numeric symbols.

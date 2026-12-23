@@ -13,6 +13,18 @@ pub enum SummaryCounter {
     ErrorsByCode,
     SkippedRules,
 }
+impl fmt::Display for SummaryCounter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Processed => "record elaborati",
+            Self::Valid => "record validi",
+            Self::Invalid => "record non validi",
+            Self::Errors => "errori",
+            Self::ErrorsByCode => "errori per codice",
+            Self::SkippedRules => "regole saltate",
+        })
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SummaryBuildError {
     CounterOverflow(SummaryCounter),
@@ -35,34 +47,46 @@ impl fmt::Display for SummaryBuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InconsistentFullAudit => {
-                f.write_str("Full evidence is inconsistent with the run")
+                f.write_str("gli esiti dell’analisi completa non corrispondono all’esecuzione")
             }
             Self::UnreportedFullEvidence => {
-                f.write_str("Full execution requires an explicit evidence summary contract")
+                f.write_str("l’analisi completa richiede un riepilogo esplicito degli esiti")
             }
             Self::InconsistentReferenceAudit => {
-                f.write_str("reference audit is inconsistent with the run")
+                f.write_str("gli esiti sui dati di riferimento non corrispondono all’esecuzione")
             }
-            Self::UnreportedReferenceEvidence => {
-                f.write_str("reference completeness requires an explicit summary contract")
+            Self::UnreportedReferenceEvidence => f.write_str(
+                "la completezza dei dati di riferimento richiede un riepilogo esplicito",
+            ),
+            Self::CounterOverflow(counter) => {
+                write!(f, "un conteggio del riepilogo supera il limite: {counter}")
             }
-            Self::CounterOverflow(counter) => write!(f, "summary counter overflow: {counter:?}"),
-            Self::PreviousFailure => f.write_str("summary builder cannot resume after failure"),
-            Self::InconsistentRecordCounts => f.write_str("summary record counts are inconsistent"),
-            Self::InconsistentErrorCounts => f.write_str("summary error counts are inconsistent"),
+            Self::PreviousFailure => f.write_str("il riepilogo non può riprendere dopo un errore"),
+            Self::InconsistentRecordCounts => {
+                f.write_str("i conteggi dei record nel riepilogo non sono coerenti")
+            }
+            Self::InconsistentErrorCounts => {
+                f.write_str("i conteggi degli errori nel riepilogo non sono coerenti")
+            }
             Self::InconsistentStatus => {
-                f.write_str("summary status disagrees with validation counts")
+                f.write_str("l’esito del riepilogo non corrisponde ai conteggi")
             }
-            Self::InvalidCode(_) => f.write_str("summary has an invalid validation code"),
-            Self::InvalidInputAudit(_) => f.write_str("summary has invalid input audit metadata"),
-            Self::IncompleteInput => {
-                f.write_str("normally completed run has an incomplete input audit")
+            Self::InvalidCode(_) => {
+                f.write_str("il riepilogo contiene un codice di errore non valido")
             }
-            Self::MissingInputAudit => f.write_str("processed records have no input audit"),
+            Self::InvalidInputAudit(_) => {
+                f.write_str("il riepilogo contiene dati non validi sui file di input")
+            }
+            Self::IncompleteInput => f.write_str(
+                "l’esecuzione è terminata ma un file di input non è stato letto per intero",
+            ),
+            Self::MissingInputAudit => {
+                f.write_str("mancano i dati del file da cui provengono i record")
+            }
             Self::InputOutsideScope => {
-                f.write_str("summary input audit is outside the selected scope")
+                f.write_str("il riepilogo contiene un file estraneo all’analisi")
             }
-            Self::EmptyMetadata => f.write_str("summary metadata is empty"),
+            Self::EmptyMetadata => f.write_str("i metadati del riepilogo sono vuoti"),
         }
     }
 }
@@ -213,7 +237,7 @@ impl ValidationSummaryBuilder {
             SummaryCounter::Valid => &mut self.valid,
             SummaryCounter::Invalid => &mut self.invalid,
             SummaryCounter::SkippedRules => &mut self.skipped,
-            _ => unreachable!("only independent counters use increment"),
+            _ => unreachable!("solo i conteggi indipendenti si incrementano"),
         };
         match value.checked_add(1) {
             Some(next) => {

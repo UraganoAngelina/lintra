@@ -5,7 +5,7 @@ use std::{
     io::{self, Write},
 };
 
-const HEADER: &str = "code,flow,schema_version,trace,line,record_id,fiscal_code,field_id,field_name,start,end,actual,expected,message\r\n";
+const HEADER: &str = "Codice,Flusso,Versione schema,Tracciato,Riga,ID record,Codice fiscale,ID campo,Nome campo,Inizio,Fine,Valore,Valore atteso,Messaggio\r\n";
 fn diagnostic() -> ValidationError {
     ValidationError {
         code: ValidationCode::InvalidDomain,
@@ -40,7 +40,7 @@ fn exact_rfc4180_bytes_quote_commas_quotes_and_both_newline_bytes() {
     sink.on_error(&diagnostic()).unwrap();
     let bytes = sink.finish().unwrap();
     let expected = concat!(
-        "code,flow,schema_version,trace,line,record_id,fiscal_code,field_id,field_name,start,end,actual,expected,message\r\n",
+        "Codice,Flusso,Versione schema,Tracciato,Riga,ID record,Codice fiscale,ID campo,Nome campo,Inizio,Fine,Valore,Valore atteso,Messaggio\r\n",
         "E_INVALID_DOMAIN,SYNTHETIC,v1,T,7,00123,SYNTHETIC_ONLY,F,Campo à,2,6,\"00,\"\"é\"\"\r\nX\",=00123,\"errore\nriga\rfine\"\r\n"
     );
     assert_eq!(bytes, expected.as_bytes());

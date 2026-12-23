@@ -21,7 +21,7 @@ pub(crate) fn validate_date(
     } else {
         Err(FieldViolation {
             code: ValidationCode::InvalidDate,
-            expected: Some("data DDMMYYYY valida, anno da 0001 a 9999".into()),
+            expected: Some("data GGMMAAAA valida, anno da 0001 a 9999".into()),
             reason: String::new(),
             diagnostic_context: vec![],
         })

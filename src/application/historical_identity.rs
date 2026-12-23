@@ -30,13 +30,13 @@ pub enum HistoricalProjectionError {
 impl fmt::Display for HistoricalProjectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::NotDeclared => "no supported historical identity projection is declared",
+            Self::NotDeclared => "lo schema non dichiara un’identità storica supportata",
             Self::InvalidRecord => {
-                "historical projection requires a full-width record and a positive source line"
+                "il confronto storico richiede un record a lunghezza piena e un numero di riga positivo"
             }
-            Self::Key(_) => "historical key extraction failed",
-            Self::Protection(_) => "historical identity protection failed",
-            Self::KeyComponent { .. } => "typed key component does not fit its declared field",
+            Self::Key(_) => "estrazione della chiave storica non riuscita",
+            Self::Protection(_) => "protezione dell’identità storica non riuscita",
+            Self::KeyComponent { .. } => "un componente della chiave non rispetta il campo dichiarato",
         })
     }
 }
@@ -490,10 +490,11 @@ pub(crate) fn reassignment_error(
         record_identity: RecordIdentity::default(),
         field: None,
         actual: None,
-        expected: Some(
-            "The declared progressive tuple must retain its original event tuple.".into(),
-        ),
+        expected: Some("lo stesso evento a cui l’identificativo è già associato".into()),
         context: vec![],
-        message: "Persistent identity is already associated with a different event.".into(),
+        message: format!(
+            "Identificativo già associato a un evento diverso.{}",
+            CanonicalKeyField::checked(plan.progressive.iter().chain(&plan.event))
+        ),
     }))
 }

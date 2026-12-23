@@ -14,11 +14,11 @@ pub enum ReferencePreparationError {
 impl fmt::Display for ReferencePreparationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::NotConfigured => "required reference preparation is not configured",
+            Self::NotConfigured => "preparazione dei dati di riferimento non configurata",
             Self::InconsistentEvidence => {
-                "prepared reference evidence differs from the requested bindings"
+                "i dati di riferimento preparati non corrispondono a quelli richiesti"
             }
-            Self::Provider(_) => "reference preparation failed",
+            Self::Provider(_) => "preparazione dei dati di riferimento non riuscita",
         })
     }
 }

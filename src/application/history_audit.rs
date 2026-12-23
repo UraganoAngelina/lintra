@@ -32,18 +32,18 @@ pub enum HistoricalAuditError {
 impl fmt::Display for HistoricalAuditError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::AuditNotDeclared => "the compiled profile declares no cross-run audit",
-            Self::InvalidBinding => "historical audit namespace, trace or identity binding is invalid",
-            Self::IncompatibleSchema => "historical schema version/hash is not qualified by the compiled profile",
-            Self::IncompatibleProjection => "historical fingerprints use incompatible projection definitions or protection contexts",
-            Self::InconsistentHistory => "historical provenance, metadata or snapshot contents disagree",
-            Self::NoComparableBaseline => "a historical identity is stored, but no present-file baseline is available for comparison",
-            Self::Cancelled => "historical audit was cancelled",
-            Self::CountOverflow => "historical audit count overflow",
-            Self::Persistence(_) => "historical audit storage read failed",
-            Self::Protection(_) => "historical audit identity or source protection verification failed",
-            Self::Diff(_) => "historical audit diff is structurally inconsistent",
-            Self::Report(_) => "historical audit output failed; no complete comparison is available",
+            Self::AuditNotDeclared => "lo schema non prevede il confronto fra invii",
+            Self::InvalidBinding => "organizzazione, tracciato o identità non validi per la verifica storica",
+            Self::IncompatibleSchema => "la versione o l’hash dello schema storico non è ammessa dallo schema in uso",
+            Self::IncompatibleProjection => "le impronte storiche usano definizioni o protezioni non compatibili",
+            Self::InconsistentHistory => "provenienza, metadati o contenuto dell’archivio storico non coincidono",
+            Self::NoComparableBaseline => "l’identità è presente nello storico, ma manca un file precedente con cui confrontarla",
+            Self::Cancelled => "verifica storica annullata",
+            Self::CountOverflow => "i conteggi della verifica storica superano il limite",
+            Self::Persistence(_) => "lettura dell’archivio per la verifica storica non riuscita",
+            Self::Protection(_) => "controllo delle identità o della protezione dello storico non riuscito",
+            Self::Diff(_) => "le differenze rilevate dalla verifica storica non sono coerenti",
+            Self::Report(_) => "scrittura della verifica storica non riuscita; manca un confronto completo",
         })
     }
 }

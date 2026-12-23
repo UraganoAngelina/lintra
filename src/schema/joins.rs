@@ -10,7 +10,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
             let invalid = |message: &str| (Code::InvalidSchemaValue, message.to_owned());
             if join.id.is_empty() || join.id.trim() != join.id || !ids.insert(&join.id) {
                 return Err(invalid(
-                    "join IDs must be nonempty, unpadded and flow-unique",
+                    "gli ID dei collegamenti devono essere presenti, senza spazi ai bordi e unici nel flusso",
                 ));
             }
             if !matches!(join.scope, RawJoinSpecScope::CurrentSubmission)
@@ -21,7 +21,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
             {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "join history requires explicit format3 and the persistent execution contract"
+                    "il collegamento allo storico richiede il formato 3 e l’esecuzione con archivio"
                         .into(),
                 ));
             }
@@ -32,7 +32,9 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                 .len()
                 != join.namespace_parameters.len()
             {
-                return Err(invalid("join namespace parameters must be unique"));
+                return Err(invalid(
+                    "i parametri dell’organizzazione nel collegamento devono essere unici",
+                ));
             }
             let namespace_parameters = join
                 .namespace_parameters
@@ -50,7 +52,8 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                         })
                         .ok_or((
                             Code::MissingParameterReference,
-                            "join namespace parameter is not declared".into(),
+                            "un parametro dell’organizzazione nel collegamento non è dichiarato"
+                                .into(),
                         ))
                 })
                 .collect::<Result<Vec<_>, _>>()?;
@@ -60,7 +63,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                 .position(|target| target.id == join.target_trace)
                 .ok_or((
                     Code::MissingTraceReference,
-                    "join target trace does not exist".into(),
+                    "il tracciato di destinazione del collegamento non esiste".into(),
                 ))?;
             let target = &raw.traces[target_index];
             if join.source_fields.is_empty()
@@ -71,7 +74,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                     != join.target_fields.len()
             {
                 return Err(invalid(
-                    "join fields must be nonempty ordered unique lists of equal arity",
+                    "i campi del collegamento devono essere elenchi unici e di pari lunghezza",
                 ));
             }
             let source_fields = join
@@ -99,7 +102,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                 || matches!(on_missing_trace, RelatedPolicy::NotApplicable { .. }))
             {
                 return Err(invalid(
-                    "minimum-one join cannot make a missing required relation not applicable",
+                    "un collegamento obbligatorio non può ignorare un record mancante",
                 ));
             }
             if !raw
@@ -108,7 +111,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
             {
                 return Err((
                     Code::MissingCapability,
-                    "join declaration requires joins.v1".into(),
+                    "il collegamento richiede joins.v1".into(),
                 ));
             }
             if matches!(
@@ -120,7 +123,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
             {
                 return Err((
                     Code::MissingCapability,
-                    "set cardinality requires joins.sets.v1".into(),
+                    "un collegamento a più record richiede joins.sets.v1".into(),
                 ));
             }
             let consensus = join
@@ -133,14 +136,16 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                     {
                         return Err((
                             Code::MissingCapability,
-                            "consensus requires joins.consensus.v1".into(),
+                            "il consenso richiede joins.consensus.v1".into(),
                         ));
                     }
                     if reduction.fields.is_empty()
                         || reduction.fields.iter().collect::<HashSet<_>>().len()
                             != reduction.fields.len()
                     {
-                        return Err(invalid("consensus fields must be nonempty and unique"));
+                        return Err(invalid(
+                            "i campi del consenso devono essere presenti e unici",
+                        ));
                     }
                     Ok(ConsensusPlan {
                         fields: reduction
@@ -184,7 +189,7 @@ pub(super) fn policy(raw: &RawRelatedPolicy) -> Result<RelatedPolicy, (Code, Str
             error_code: code.parse().map_err(|_| {
                 (
                     Code::InvalidDiagnosticCode,
-                    "invalid related violation code".into(),
+                    "codice di errore del collegamento non valido".into(),
                 )
             })?,
         },
@@ -195,7 +200,7 @@ pub(super) fn policy(raw: &RawRelatedPolicy) -> Result<RelatedPolicy, (Code, Str
         _ => {
             return Err((
                 Code::InvalidSchemaValue,
-                "only violation requires an error_code; other policies forbid it".into(),
+                "error_code è ammesso solo con violation".into(),
             ));
         }
     })
@@ -205,7 +210,7 @@ fn diagnostic(raw: &RawDiagnostic) -> Result<RelatedDiagnostic, (Code, String)> 
     if raw.code.is_empty() || raw.code.trim() != raw.code || raw.message_template.is_empty() {
         return Err((
             Code::InvalidSchemaValue,
-            "related diagnostic requires explicit code and message".into(),
+            "il messaggio del collegamento richiede codice e testo".into(),
         ));
     }
     crate::schema::rule_template::parse(&raw.message_template)
@@ -228,7 +233,8 @@ pub(super) fn compile_parameters(
             if id.is_empty() || id.trim() != id || !ids.insert(id) {
                 return Err((
                     Code::InvalidSchemaValue,
-                    "parameter IDs must be nonempty, unpadded and unique".into(),
+                    "gli ID dei parametri devono essere presenti, senza spazi ai bordi e unici"
+                        .into(),
                 ));
             }
             Ok(match parameter {
@@ -236,7 +242,7 @@ pub(super) fn compile_parameters(
                     if allowed_values.iter().collect::<HashSet<_>>().len() != allowed_values.len() {
                         return Err((
                             Code::InvalidSchemaValue,
-                            "parameter allowed_values must be unique".into(),
+                            "i valori ammessi del parametro devono essere unici".into(),
                         ));
                     }
                     ParameterDefinition::String {
@@ -251,7 +257,7 @@ pub(super) fn compile_parameters(
                     let invalid = || {
                         (
                             Code::InvalidSchemaValue,
-                            "integer parameter requires min <= max".into(),
+                            "il parametro intero richiede min <= max".into(),
                         )
                     };
                     let min = min

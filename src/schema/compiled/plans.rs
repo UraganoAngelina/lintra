@@ -17,7 +17,7 @@ pub struct InvalidIntegerLiteral;
 
 impl fmt::Display for InvalidIntegerLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("expected a decimal integer literal")
+        f.write_str("è richiesto un numero intero decimale")
     }
 }
 impl Error for InvalidIntegerLiteral {}

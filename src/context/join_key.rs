@@ -31,13 +31,13 @@ pub enum JoinKeyError {
 impl fmt::Display for JoinKeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::EmptyFields => "join key requires at least one field",
-            Self::InvalidFieldIndex(_) => "join key field index is invalid",
-            Self::FieldUnavailable(_) => "join key component is unavailable",
-            Self::MissingComponent(_) => "join key component is missing under its declared policy",
-            Self::Logical(_) => "join key logical extraction failed",
-            Self::LengthOverflow => "join key encoded length overflows",
-            Self::Allocation(_) => "join key allocation failed",
+            Self::EmptyFields => "la chiave di collegamento richiede almeno un campo",
+            Self::InvalidFieldIndex(_) => "campo non valido nella chiave di collegamento",
+            Self::FieldUnavailable(_) => "componente della chiave di collegamento non disponibile",
+            Self::MissingComponent(_) => "componente della chiave di collegamento mancante",
+            Self::Logical(_) => "estrazione della chiave di collegamento non riuscita",
+            Self::LengthOverflow => "chiave di collegamento troppo lunga",
+            Self::Allocation(_) => "memoria insufficiente per la chiave di collegamento",
         })
     }
 }

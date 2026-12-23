@@ -370,7 +370,7 @@
           "policy": "unknown",
           "diagnostic": {
             "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-            "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+            "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
           }
         },
         "error_code": "E_CAD_HOME_ACCESS_DURING_SUSPENSION"
@@ -660,12 +660,23 @@
             "base": "optional",
             "required_if": [
               {
-                "eq": {
-                  "ref": {
-                    "field": "1.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "1.3"
+                      }
+                    }
                   },
-                  "value": "4"
-                }
+                  {
+                    "eq": {
+                      "ref": {
+                        "field": "1.3"
+                      },
+                      "value": "4"
+                    }
+                  }
+                ]
               }
             ],
             "forbidden_if": []
@@ -702,12 +713,23 @@
             "base": "optional",
             "required_if": [
               {
-                "eq": {
-                  "ref": {
-                    "field": "1.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "1.3"
+                      }
+                    }
                   },
-                  "value": "4"
-                }
+                  {
+                    "eq": {
+                      "ref": {
+                        "field": "1.3"
+                      },
+                      "value": "4"
+                    }
+                  }
+                ]
               }
             ],
             "forbidden_if": []
@@ -840,12 +862,23 @@
             "base": "optional",
             "required_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "1.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "1.3"
+                      }
+                    }
                   },
-                  "value": "1"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "1.3"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ]
               }
             ],
             "forbidden_if": []
@@ -886,12 +919,23 @@
             "base": "optional",
             "required_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "1.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "1.3"
+                      }
+                    }
                   },
-                  "value": "1"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "1.3"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ]
               }
             ],
             "forbidden_if": []
@@ -2040,12 +2084,23 @@
             ],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -2164,6 +2219,7 @@
                 "80",
                 "82",
                 "88",
+                "96",
                 "97",
                 "98",
                 "99"
@@ -2186,7 +2242,8 @@
             "source": "2025-05-14_FLUSSO_ADI.pdf",
             "source_key_marker": false,
             "source_note": "Il campo ha dominio condizionato dal tipo presa in carico.\nValori ammessi sono:\n1 - Completamento del programma assistenziale, 2 - Ricoveri in ospedale, 3 - Decesso a domicilio, 4 - Decesso in ospedale, 5 - Trasferimento in\nstruttura residenziale, 6 - Trasferimento in Hospice, 7 - Decesso in Hospice, 8 - Trasferimento in altra tipologia di cure domiciliari, 9 - Cambio\nresidenza, 10 - Cambio medico, 11 - Volont\u00e0 dell\u2019utente, 12 - Chiusura amministrativa (in assenza di sospensione, qualora non vi siano\nprestazioni per 3 mesi), 13 - Passaggio dalla rete pediatrica alla rete adulti e viceversa, 80 - trasferimento in altra struttura\nresidenziale/intermedia, 82 \u2013 Decesso (se non rientra nei casi precedenti), 88 \u2013 Trasferimento (se non rientra nei casi precedenti), 97 -\nChiusura amministrativa per riassetto territoriale ASL, 98 - Chiusura amministrativa con riapertura nell\u2019anno successivo in assenza di\nsospensione, 99 - altro\nNBB: obbligatorio se DATA_CONCLUSIONE valorizzata\nCodice 10 non valido per prese in carico di tipo UCPDOM\nCodice 13 non valido per prese in carico di tipo Cure Domiciliari",
-            "source_note_extraction": "PDF_table_cell_PyMuPDF_review_required_for_layout_sensitive_passages"
+            "source_note_extraction": "PDF_table_cell_PyMuPDF_review_required_for_layout_sensitive_passages",
+            "source_change": "96 \u2013 Chiusura per aggiornamento codifica informazioni cliniche (ADI-07: ammesso anche nel formato 2024-06)"
           }
         },
         {
@@ -3115,12 +3172,23 @@
             ],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3181,16 +3249,42 @@
             ],
             "forbidden_if": [
               {
-                "not": {
-                  "and": [
-                    {
-                      "condition": "is_ucpdom"
-                    },
-                    {
-                      "condition": "belongs_to_network"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
                     }
-                  ]
-                }
+                  },
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
+              },
+              {
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.27"
+                      }
+                    }
+                  },
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.27"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3246,12 +3340,23 @@
             ],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3302,12 +3407,23 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3358,12 +3474,23 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3414,12 +3541,23 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3470,12 +3608,23 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3529,12 +3678,23 @@
             ],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3594,12 +3754,23 @@
             ],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "2.3"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "2.3"
+                      }
+                    }
                   },
-                  "value": "2"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "2.3"
+                      },
+                      "value": "2"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -3735,14 +3906,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -3765,14 +3936,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         }
@@ -3780,20 +3951,42 @@
       "identity": [],
       "named_conditions": {
         "is_ucpdom": {
-          "eq": {
-            "ref": {
-              "field": "2.3"
+          "and": [
+            {
+              "is_present": {
+                "ref": {
+                  "field": "2.3"
+                }
+              }
             },
-            "value": "2"
-          }
+            {
+              "eq": {
+                "ref": {
+                  "field": "2.3"
+                },
+                "value": "2"
+              }
+            }
+          ]
         },
         "belongs_to_network": {
-          "eq": {
-            "ref": {
-              "field": "2.27"
+          "and": [
+            {
+              "is_present": {
+                "ref": {
+                  "field": "2.27"
+                }
+              }
             },
-            "value": "1"
-          }
+            {
+              "eq": {
+                "ref": {
+                  "field": "2.27"
+                },
+                "value": "1"
+              }
+            }
+          ]
         },
         "has_conclusion": {
           "is_present": {
@@ -3864,6 +4057,13 @@
           "when": {
             "and": [
               {
+                "is_present": {
+                  "ref": {
+                    "field": "2.3"
+                  }
+                }
+              },
+              {
                 "eq": {
                   "ref": {
                     "field": "2.3"
@@ -3902,6 +4102,13 @@
           "id": "CAD-R-2.7-CD-13",
           "when": {
             "and": [
+              {
+                "is_present": {
+                  "ref": {
+                    "field": "2.3"
+                  }
+                }
+              },
               {
                 "eq": {
                   "ref": {
@@ -3949,7 +4156,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-INITIAL-HISTORY",
@@ -3976,7 +4183,7 @@
             }
           ],
           "error_code": "E_CAD_INITIAL_EVALUATION_REQUIRED",
-          "message_template": "A reevaluation requires a valid initial evaluation in approved history or current input."
+          "message_template": "Una rivalutazione richiede una valutazione iniziale valida nello storico approvato o nell\u2019invio corrente."
         }
       ],
       "documented_non_executable_rules": [
@@ -4246,14 +4453,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         }
@@ -4275,7 +4482,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         }
       ],
       "documented_non_executable_rules": []
@@ -4715,12 +4922,23 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "ne": {
-                  "ref": {
-                    "field": "4.5"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "4.5"
+                      }
+                    }
                   },
-                  "value": "04"
-                }
+                  {
+                    "ne": {
+                      "ref": {
+                        "field": "4.5"
+                      },
+                      "value": "04"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -4767,15 +4985,26 @@
             "required_if": [],
             "forbidden_if": [
               {
-                "not_in": {
-                  "ref": {
-                    "field": "4.5"
+                "and": [
+                  {
+                    "is_present": {
+                      "ref": {
+                        "field": "4.5"
+                      }
+                    }
                   },
-                  "values": [
-                    "60",
-                    "61"
-                  ]
-                }
+                  {
+                    "not_in": {
+                      "ref": {
+                        "field": "4.5"
+                      },
+                      "values": [
+                        "60",
+                        "61"
+                      ]
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -4883,14 +5112,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           }
         },
@@ -4961,14 +5190,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -4990,14 +5219,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_CARE_START_UNAVAILABLE",
-              "message_template": "Care start is unavailable."
+              "message_template": "Data di inizio dell\u2019assistenza non disponibile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           },
           "reduction": {
@@ -5011,7 +5240,7 @@
             },
             "diagnostic": {
               "code": "W_CAD_CARE_START_AMBIGUOUS",
-              "message_template": "Care start dates disagree."
+              "message_template": "Date di inizio dell\u2019assistenza discordanti per lo stesso evento."
             }
           }
         }
@@ -5033,7 +5262,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-4.5-15",
@@ -5062,7 +5291,7 @@
             }
           ],
           "error_code": "E_CAD_PROFESSIONAL_15_AFTER_2024",
-          "message_template": "Professional code 15 is forbidden for care episodes starting in 2025 or later."
+          "message_template": "La figura professionale 15 non \u00e8 ammessa per le assistenze iniziate dal 2025 in poi."
         }
       ],
       "documented_non_executable_rules": []
@@ -5449,14 +5678,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -5485,14 +5714,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -5514,14 +5743,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_CARE_START_UNAVAILABLE",
-              "message_template": "Care start is unavailable."
+              "message_template": "Data di inizio dell\u2019assistenza non disponibile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           },
           "reduction": {
@@ -5535,7 +5764,7 @@
             },
             "diagnostic": {
               "code": "W_CAD_CARE_START_AMBIGUOUS",
-              "message_template": "Care start dates disagree."
+              "message_template": "Date di inizio dell\u2019assistenza discordanti per lo stesso evento."
             }
           }
         }
@@ -5557,7 +5786,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-PROVISION-ACCESS",
@@ -5574,7 +5803,7 @@
             }
           ],
           "error_code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
-          "message_template": "Provision has no related access."
+          "message_template": "Prestazione senza un accesso corrispondente nel tracciato C."
         },
         {
           "id": "CAD-5.4-15",
@@ -5603,7 +5832,7 @@
             }
           ],
           "error_code": "E_CAD_PROFESSIONAL_15_AFTER_2024",
-          "message_template": "Professional code 15 is forbidden for care episodes starting in 2025 or later."
+          "message_template": "La figura professionale 15 non \u00e8 ammessa per le assistenze iniziate dal 2025 in poi."
         }
       ],
       "documented_non_executable_rules": []

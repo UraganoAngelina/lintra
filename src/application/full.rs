@@ -88,7 +88,7 @@ impl FlowReferenceObservers for FlowReferences {
         match self.collectors.iter_mut().find(|(id, _)| id == trace) {
             Some((_, collector)) => Ok(collector),
             None => Err(Box::new(io::Error::other(
-                "reference observer trace not prepared",
+                "dati di riferimento non preparati per il tracciato richiesto",
             ))),
         }
     }

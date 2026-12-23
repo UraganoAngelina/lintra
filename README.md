@@ -40,7 +40,8 @@ aperte per i dati reali sono descritti nelle [operazioni sullo storico](docs/PER
 
 Scaricare ed estrarre l’archivio nativo dalla release privata autorizzata.
 Non serve Rust sulla macchina che esegue il binario. Il binario incorpora i
-profili operativi CAD (`2024-06.runtime-candidate.1`) e SIOC
+profili operativi CAD (`2026-11.runtime-candidate.1`, predefinito, e i due candidati
+`2024-06`), SIAR (`2026-11-03.runtime-candidate.1`) e SIOC
 (`2026-04-20.cross-run-monthly.1`). L’esempio valida in LocalOnly un record
 sintetico del tracciato 1 SIOC: `E001`, spazi fino alla colonna 194, poi
 `050001STS001` (206 byte). Eseguire l’esempio in una cartella nuova contenente il

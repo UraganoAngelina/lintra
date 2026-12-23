@@ -2,7 +2,7 @@
 use super::{
     error_factory::ErrorFactory,
     expression_evaluator::EvaluationContext,
-    presence::{PresenceState, resolve_presence, validate_presence_state},
+    presence::{resolve_presence, validate_presence_state},
 };
 use crate::{
     domain::{FieldId, RecordIdentity, SummaryBuildError, ValidationSummaryBuilder},
@@ -51,13 +51,15 @@ impl fmt::Display for FieldPipelineError {
     /// Fixed text avoids putting record values/paths into technical messages.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Logical(_) => "field logical extraction failed",
-            Self::Datatype(_) => "field datatype plan failed",
-            Self::UnsupportedConstraint { .. } => "field constraint plan is not supported",
-            Self::Reference(_) => "field reference evidence failed",
-            Self::Report(_) => "field diagnostic emission failed",
-            Self::Summary(_) => "field error counter update failed",
-            Self::PreviousFailure => "field pipeline cannot resume after a technical failure",
+            Self::Logical(_) => "estrazione del valore del campo non riuscita",
+            Self::Datatype(_) => "controllo del tipo di dato non riuscito",
+            Self::UnsupportedConstraint { .. } => "vincolo del campo non supportato",
+            Self::Reference(_) => "controllo del campo sui dati di riferimento non riuscito",
+            Self::Report(_) => "scrittura dell’errore del campo non riuscita",
+            Self::Summary(_) => "aggiornamento del conteggio degli errori non riuscito",
+            Self::PreviousFailure => {
+                "il controllo dei campi non può riprendere dopo un errore tecnico"
+            }
         })
     }
 }
@@ -160,6 +162,7 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
 
     /// Evaluate against the immutable record context, then execute the common
     /// primary-error pipeline. The base-only run API remains compatible.
+    /// Without the record schema, field names and calculated values are not explained.
     pub fn run_with_context(
         &mut self,
         field: &CompiledFieldSpec,
@@ -172,7 +175,8 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
             return Err(FieldPipelineError::PreviousFailure);
         }
         let state = resolve_presence(field.presence_policy(), ctx);
-        self.run_with_presence(field, raw, line_number, identity, state)
+        let presence = validate_presence_state(state, field, raw, ctx, None, self.factory.encoding);
+        self.run_with_presence(field, raw, line_number, identity, presence)
     }
 
     /// RecordValidator shares this exact decision to retain Unknown's reason.
@@ -182,12 +186,11 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
         raw: FieldSlice<'_>,
         line_number: u64,
         identity: &RecordIdentity,
-        state: PresenceState,
+        presence: Result<PresenceValidationResult, FieldViolation>,
     ) -> Result<FieldPipelineResult, FieldPipelineError> {
         if self.failed {
             return Err(FieldPipelineError::PreviousFailure);
         }
-        let presence = validate_presence_state(state, field, raw);
         let result = self.after_presence(presence, field, raw, line_number, identity, None);
         if result.is_err() {
             self.failed = true;
@@ -201,13 +204,12 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
         raw: FieldSlice<'_>,
         line_number: u64,
         identity: &RecordIdentity,
-        state: PresenceState,
+        presence: Result<PresenceValidationResult, FieldViolation>,
         references: &mut super::reference_execution::ReferenceExecution<'_>,
     ) -> Result<FieldPipelineResult, FieldPipelineError> {
         if self.failed {
             return Err(FieldPipelineError::PreviousFailure);
         }
-        let presence = validate_presence_state(state, field, raw);
         let result = self.after_presence(
             presence,
             field,

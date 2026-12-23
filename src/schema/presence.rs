@@ -40,7 +40,7 @@ pub(crate) fn compile_presence(
     if required && forbidden {
         return Err((
             SchemaIssueCode::PresenceConflict,
-            "presence is unconditionally both required and forbidden".into(),
+            "il campo risulta sempre sia obbligatorio sia vietato".into(),
         ));
     }
     Ok(compiled)

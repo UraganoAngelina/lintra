@@ -59,10 +59,12 @@ pub enum TraceValidationError {
 impl fmt::Display for TraceValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Collection(_) => "flow projection collection failed",
-            Self::Input(_) => "trace input failed",
-            Self::Record(_) => "trace record processing failed",
-            Self::PreviousFailure => "trace validator cannot resume after technical failure",
+            Self::Collection(_) => "raccolta dei record collegati non riuscita",
+            Self::Input(_) => "lettura del tracciato non riuscita",
+            Self::Record(_) => "elaborazione di un record del tracciato non riuscita",
+            Self::PreviousFailure => {
+                "il controllo del tracciato non può riprendere dopo un errore tecnico"
+            }
         })
     }
 }
