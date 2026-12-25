@@ -242,7 +242,16 @@ impl ReferenceValidationSummary {
                 {
                     return false;
                 }
-                DatasetAvailability::Unavailable if dataset.diagnostics.is_empty() => return false,
+                // A mismatch is found by comparing the digest that was read.
+                DatasetAvailability::Unavailable
+                    if dataset.diagnostics.is_empty()
+                        || (dataset.actual_sha256.is_none()
+                            && dataset
+                                .diagnostics
+                                .contains(&ReferenceDatasetDiagnostic::IntegrityMismatch)) =>
+                {
+                    return false;
+                }
                 _ => {}
             }
             if self.policy == DatasetPreparationPolicy::Strict
@@ -284,6 +293,9 @@ impl ReferenceValidationSummary {
                 return false;
             }
 
+            // A match selects one source, and a degraded source proves nothing
+            // definitive: its matches are exactly the provisional ones.
+            let (mut verified, mut degraded) = (0u64, 0u64);
             let mut sources = std::collections::HashSet::new();
             for source in &control.sources {
                 let Some(dataset) = self.datasets.get(source.dataset_index) else {
@@ -297,6 +309,16 @@ impl ReferenceValidationSummary {
                 {
                     return false;
                 }
+                let selected = match dataset.availability {
+                    DatasetAvailability::Verified => &mut verified,
+                    _ => &mut degraded,
+                };
+                *selected = selected.saturating_add(source.selected_matches);
+            }
+            if degraded != control.evaluations.provisional_present
+                || verified > control.evaluations.definitive_satisfied
+            {
+                return false;
             }
         }
         true

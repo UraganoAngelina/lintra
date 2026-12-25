@@ -234,6 +234,41 @@ fn degraded_matches_are_provisional_negatives_inconclusive_and_independent_error
     assert!(text.contains("Completeness: Partial"));
     assert!(text.contains("does not establish full conformance"));
 }
+/// T-UR-087: an audit cannot call definitive a match found only in a degraded
+/// source, or report a mismatch with no digest to compare.
+#[test]
+fn contradictory_reference_audits_are_refused_before_a_report_is_written() {
+    let f = Fixture::new(b"AAOK\n");
+    let raw = f.schema([true, false, false], true, false);
+    let (mut out, _) = run(&f.service(raw, CONTINUE), &f.input);
+    assert_eq!(out.summary.completeness(), ValidationCompleteness::Partial);
+    let written = |summary: &ValidationSummary| {
+        let mut bytes = Vec::new();
+        let result = write_run_summary(&mut bytes, summary).map(drop);
+        assert_eq!(result.is_ok(), !bytes.is_empty());
+        result.is_ok()
+    };
+    assert!(written(&out.summary));
+    let audit = out.summary.reference_validation.as_mut().unwrap();
+    audit.controls[0].evaluations = ReferenceEvaluationCounts {
+        definitive_satisfied: 1,
+        ..Default::default()
+    };
+    audit.completeness = ValidationCompleteness::Complete;
+    assert!(!written(&out.summary));
+
+    let f = Fixture::new(b"QQOK\n");
+    let raw = f.schema([false; 3], false, false);
+    let (mut out, _) = run(&f.service(raw, CONTINUE), &f.input);
+    assert!(written(&out.summary));
+    let audit = out.summary.reference_validation.as_mut().unwrap();
+    audit.datasets[0].diagnostics = vec![ReferenceDatasetDiagnostic::IntegrityMismatch];
+    assert!(!written(&out.summary));
+    // With the digest that was read, the same source is coherent.
+    let audit = out.summary.reference_validation.as_mut().unwrap();
+    audit.datasets[0].actual_sha256 = Some(Sha256Digest([1; 32]));
+    assert!(written(&out.summary));
+}
 #[test]
 fn all_missing_continues_without_normative_errors_or_false_full_conformance() {
     let f = Fixture::new(b"QQOK\n");
