@@ -168,6 +168,7 @@ pub struct ValidationSummaryBuilder {
     invalid: u64,
     errors: u64,
     skipped: u64,
+    skipped_bindings: u64,
     by_code: BTreeMap<ValidationCode, u64>,
     cancelled: bool,
     truncated: bool,
@@ -188,6 +189,7 @@ impl ValidationSummaryBuilder {
             invalid: 0,
             errors: 0,
             skipped: 0,
+            skipped_bindings: 0,
             by_code: BTreeMap::new(),
             cancelled: false,
             truncated: false,
@@ -245,6 +247,13 @@ impl ValidationSummaryBuilder {
     }
     pub fn rule_skipped(&mut self) -> Result<(), SummaryBuildError> {
         self.increment(SummaryCounter::SkippedRules)
+    }
+    /// A namespace binding left unevaluated, kept apart from the cross rules
+    /// whose own summaries account for the rest of a Full run's skips.
+    pub(crate) fn binding_skipped(&mut self) -> Result<(), SummaryBuildError> {
+        self.rule_skipped()?;
+        self.skipped_bindings += 1; // never above the checked total
+        Ok(())
     }
     /// Batch known omitted physical record/rule evaluations without an O(n)
     /// loop when cancellation leaves a large projected context unevaluated.
@@ -416,6 +425,13 @@ impl ValidationSummaryBuilder {
                     .iter()
                     .map(|control| (&control.trace_id, control.rule_id.as_str())))
             || expected.cross_run != audit.cross_run_validation.is_some()
+            || audit
+                .controls
+                .iter()
+                .try_fold(self.skipped_bindings, |sum, control| {
+                    sum.checked_add(control.skipped)
+                })
+                != Some(self.skipped)
         {
             return Err(SummaryBuildError::InconsistentFullAudit);
         }
@@ -500,6 +516,7 @@ mod tests {
     use super::*;
     #[test]
     fn full_summary_requires_exactly_the_cross_run_evidence_of_its_plan() {
+        let trace = crate::TraceId("A".into());
         let evidence = super::super::CrossRunValidationSummary {
             format_version: 1,
             namespace_generation: None,
@@ -527,7 +544,6 @@ mod tests {
             };
             let mut b = ValidationSummaryBuilder::new(
                 key.clone(),
-        let trace = crate::TraceId("A".into());
                 ScopeSummary::Flow { trace_ids: vec![] },
             );
             b.begin_full(&key, &[], vec![trace.clone()], vec![], expected)

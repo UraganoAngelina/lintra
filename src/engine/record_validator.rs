@@ -317,7 +317,7 @@ impl<'schema> RecordValidator<'schema> {
             // remain unevaluated, exactly as on a full-width record.
             for _ in 0..self.missing_bindings() {
                 summary
-                    .rule_skipped()
+                    .binding_skipped()
                     .map_err(RecordValidationError::Summary)?;
             }
             return Ok(LocalRecordValidationArtifacts {

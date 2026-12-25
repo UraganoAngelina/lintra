@@ -300,7 +300,7 @@ impl<'schema> TraceValidator<'schema> {
                 // Empty input is not proof that an unavailable binding ran.
                 if count == 0 {
                     for _ in 0..self.missing_bindings() {
-                        summary.rule_skipped().map_err(|e| {
+                        summary.binding_skipped().map_err(|e| {
                             TraceValidationError::Record(RecordValidationError::Summary(e))
                         })?;
                     }

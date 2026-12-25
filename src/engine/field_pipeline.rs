@@ -132,7 +132,7 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
     }
     pub(crate) fn namespace_skipped(&mut self) -> Result<(), FieldPipelineError> {
         self.summary
-            .rule_skipped()
+            .binding_skipped()
             .map_err(FieldPipelineError::Summary)
     }
 

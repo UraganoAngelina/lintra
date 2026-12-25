@@ -324,7 +324,11 @@ impl FullValidationSummary {
                 .reference_validation
                 .as_ref()
                 .is_some_and(|audit| audit.has_non_definitive_evaluations());
-        if skipped != summary.skipped_rules
+        // Beyond the cross rules, Full only skips namespace bindings, and such a
+        // record always leaves its key unproven.
+        if skipped > summary.skipped_rules
+            || (skipped < summary.skipped_rules
+                && self.traces.iter().all(|t| t.inconclusive_record_keys == 0))
             || normative
                 > match summary.total_errors.checked_add(if interrupted {
                     self.cross_run_validation

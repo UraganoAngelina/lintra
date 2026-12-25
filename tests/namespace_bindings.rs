@@ -775,3 +775,49 @@ fn validation_and_storage_share_namespace_structural_validity() {
         }
     }
 }
+/// T-UR-006: an absent optional binding field leaves membership unproven, so
+/// Full ends Partial with that skip accounted next to the cross-rule ones.
+#[test]
+fn full_with_an_absent_optional_namespace_field_is_partial_and_coherent() {
+    let mut v = model();
+    v["traces"][0]["fields"][0]["presence"]["base"] = json!("optional");
+    let (out, sink) = run(
+        v.clone(),
+        b"   A  \n501A  ",
+        ValidationMode::Full,
+        values("501"),
+    );
+    assert!(sink.errors().is_empty());
+    assert_eq!(out.status, RunStatus::CompletedValid);
+    assert_eq!(out.summary.completeness(), ValidationCompleteness::Partial);
+    assert_eq!(
+        (out.summary.valid_records, out.summary.skipped_rules),
+        (2, 1)
+    );
+    let trace = &out.summary.full_validation.as_ref().unwrap().traces[0];
+    assert_eq!(trace.coverage, ContextCoverage::Partial);
+    assert_eq!(
+        (
+            trace.unprojectable_records,
+            trace.record_keys_checked,
+            trace.inconclusive_record_keys
+        ),
+        (1, 1, 1)
+    );
+    write_run_summary(Vec::new(), &out.summary).unwrap();
+
+    // The same skip without any record whose membership stayed unproven is
+    // still an incoherent audit.
+    let (proven, _) = run(v, b"501A  ", ValidationMode::Full, values("501"));
+    assert_eq!(
+        proven.summary.completeness(),
+        ValidationCompleteness::Complete
+    );
+    let mut forged = proven.summary;
+    forged.skipped_rules = 1;
+    forged.full_validation.as_mut().unwrap().completeness = ValidationCompleteness::Partial;
+    assert_eq!(
+        forged.validate(),
+        Err(SummaryBuildError::InconsistentFullAudit)
+    );
+}
