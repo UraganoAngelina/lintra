@@ -30,6 +30,7 @@ impl MissingTraceProceedConsent {
         if traces.is_empty() {
             return Err(PersistenceTypeError::InvalidOmissionConsent);
         }
+        super::timestamp(&recorded_at)?;
         for trace in &traces {
             label(&trace.0)?;
         }

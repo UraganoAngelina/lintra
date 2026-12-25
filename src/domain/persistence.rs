@@ -4,7 +4,7 @@ use super::{
     DatasetId, DatasetVersion, FlowId, RunStatus, SchemaKey, SchemaVersion, Sha256Digest, TraceId,
     ValidationMode,
 };
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Datelike, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
 
@@ -47,6 +47,7 @@ pub enum PersistenceTypeError {
     RevisionOverflow,
     InconsistentDiff,
     InvalidOmissionConsent,
+    UnsupportedTimestamp,
 }
 impl fmt::Display for PersistenceTypeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -63,6 +64,7 @@ impl fmt::Display for PersistenceTypeError {
             Self::RevisionOverflow => "snapshot revision overflows",
             Self::InconsistentDiff => "historical diff payload contradicts its declared change",
             Self::InvalidOmissionConsent => "invalid recorded consent for absent traces",
+            Self::UnsupportedTimestamp => "la data e ora UTC deve essere fra gli anni 0 e 9999",
         })
     }
 }
@@ -72,6 +74,15 @@ fn label(value: &str) -> Result<(), PersistenceTypeError> {
         Err(PersistenceTypeError::InvalidLabel)
     } else {
         Ok(())
+    }
+}
+/// RFC 3339 writes the year in four digits: any other is stored in a form its
+/// own reader refuses.
+fn timestamp(value: &DateTime<Utc>) -> Result<(), PersistenceTypeError> {
+    if (0..=9999).contains(&value.year()) {
+        Ok(())
+    } else {
+        Err(PersistenceTypeError::UnsupportedTimestamp)
     }
 }
 
@@ -423,6 +434,7 @@ impl SourceSubmission {
         label(&p.schema_key.flow_id.0)?;
         label(&p.schema_key.version.0)?;
         label(&p.validator_version)?;
+        timestamp(&p.created_at)?;
         if let Some(period) = &p.period {
             label(period)?;
         }

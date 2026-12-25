@@ -368,3 +368,42 @@ fn pk_normalization_reuses_actual_compiled_projection_without_persistence_or_has
     // No raw JoinKey is accepted as a persistable identity; protected tokens
     // above are deliberately separate synthetic metadata, never a SHA fallback.
 }
+
+/// T-UR-056: only an instant its own stored form can be read back from is
+/// accepted, wherever the offset puts it.
+#[test]
+fn timestamps_outside_the_stored_range_are_refused() {
+    let at = |text: &str| {
+        chrono::DateTime::parse_from_rfc3339(text)
+            .unwrap()
+            .with_timezone(&Utc)
+    };
+    let consent = |time| MissingTraceProceedConsent::new(vec![TraceId("T2".into())], time);
+    let refused = Some(PersistenceTypeError::UnsupportedTimestamp);
+    let last = at("9999-12-31T23:59:59.999999999Z");
+    for time in [
+        last + chrono::TimeDelta::nanoseconds(1),
+        at("9999-12-31T23:59:59-01:00"),
+        at("0000-01-01T00:00:00+01:00"),
+    ] {
+        let mut parts = source_parts();
+        parts.created_at = time;
+        assert_eq!(SourceSubmission::new(parts).err(), refused);
+        assert_eq!(consent(time).err(), refused);
+    }
+    for time in [at("0000-01-01T00:00:00Z"), last] {
+        let mut parts = source_parts();
+        parts.created_at = time;
+        let source =
+            SourceSubmission::new_with_missing_trace_consent(parts, consent(time).unwrap())
+                .unwrap();
+        let text = serde_json::to_string(&source).unwrap();
+        assert_eq!(
+            serde_json::from_str::<SourceSubmission>(&text).unwrap(),
+            source
+        );
+    }
+    let mut stored = serde_json::to_value(SourceSubmission::new(source_parts()).unwrap()).unwrap();
+    stored["created_at"] = json!("9999-12-31T23:59:59-01:00");
+    assert!(serde_json::from_value::<SourceSubmission>(stored).is_err());
+}
