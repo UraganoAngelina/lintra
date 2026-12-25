@@ -21,6 +21,8 @@ pub struct StructuralPlan {
 }
 
 fn versions(schemas: &Path, references: &Path, flow: &str) -> Result<Vec<String>, Failure> {
+    // The pair must be one the ordinary use of the new version can select.
+    crate::bundle_resolution::external_pair(schemas, references)?;
     // A manifest-bound bundle cannot acquire an unlisted file. Never edit
     // the manifest or silently choose a different external source.
     if external_bundle_manifest_path(None, schemas, references)?.is_some() {
@@ -206,6 +208,9 @@ pub fn structural_import_error(error: &(dyn Error + 'static)) -> String {
             return "Il file contiene macro. Scegli un file XLSX senza macro.".into();
         }
         return "Impossibile leggere il file XLSX. Controlla i permessi.".into();
+    }
+    if error.is::<crate::BundleResolveError>() {
+        return "La cartella degli schemi o quella dei dati di riferimento non esiste o non è una cartella.".into();
     }
     if let Some(io) = error.downcast_ref::<std::io::Error>() {
         return match io.kind() {

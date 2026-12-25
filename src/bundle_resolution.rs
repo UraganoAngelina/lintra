@@ -141,6 +141,11 @@ fn selected_pair(
         })),
     }
 }
+/// An explicit pair the resolver would accept: both roots are directories.
+pub(crate) fn external_pair(schemas: &Path, references: &Path) -> Result<(), BundleResolveError> {
+    directory(schemas.to_owned(), DirectoryKind::Schemas)?;
+    directory(references.to_owned(), DirectoryKind::ReferenceData).map(drop)
+}
 /// Probe only executable-adjacent defaults. Only NotFound means absent; access
 /// errors and wrong types remain explicit, so corruption never enables fallback.
 fn adjacent(path: PathBuf, kind: DirectoryKind) -> Result<Option<PathBuf>, BundleResolveError> {

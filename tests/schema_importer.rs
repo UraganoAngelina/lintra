@@ -728,3 +728,24 @@ fn original_sioc_workbook_is_imported_through_the_production_adapter() {
         "Real SIOC:135 fields,130 cached formulas,8 exact original-note updates; unsupported full capability still rejected"
     );
 }
+
+/// T-UR-036: a pipe without a writer is refused instead of awaited. Only the
+/// harness has a timeout.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_named_pipe_workbook_is_refused_without_waiting() {
+    use std::os::unix::ffi::OsStrExt;
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("spec.xlsx");
+    let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+    // SAFETY: a valid NUL-terminated path inside this test's own directory.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let (done, answer) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        done.send(matches!(importer().import(&path), Err(ImportError::Io(_))))
+    });
+    assert_eq!(
+        answer.recv_timeout(std::time::Duration::from_secs(10)),
+        Ok(true)
+    );
+}

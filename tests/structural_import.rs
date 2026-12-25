@@ -639,3 +639,134 @@ fn a_catalog_beside_the_program_accepts_imports_unless_it_is_installed() {
             .is_file()
     );
 }
+
+/// T-UR-035: the last byte of a record may be u32::MAX, never beyond it.
+#[test]
+fn the_last_byte_of_a_trace_may_be_the_largest_coordinate() {
+    const MAX: u32 = u32::MAX;
+    let read = |rows: &[(u32, u32)]| {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("spec.xlsx");
+        let mut book = Workbook::new();
+        let sheet = book.add_worksheet();
+        sheet.write(0, 0, "1. TRACCIATO Limite").unwrap();
+        for (i, h) in [
+            "N",
+            "Chiave",
+            "Descrizione Campo",
+            "LUNGH.",
+            "POS. INIZ.",
+            "TIPO",
+            "OBB",
+        ]
+        .iter()
+        .enumerate()
+        {
+            sheet.write(1, i as u16, *h).unwrap();
+        }
+        for (i, (length, start)) in rows.iter().enumerate() {
+            let r = i as u32 + 2;
+            sheet.write(r, 0, (i + 1).to_string()).unwrap();
+            if i == 0 {
+                sheet.write(r, 1, "X").unwrap();
+            }
+            sheet.write(r, 2, format!("Campo {i}")).unwrap();
+            sheet.write(r, 3, *length).unwrap();
+            sheet.write(r, 4, *start).unwrap();
+            sheet.write(r, 5, "AN").unwrap();
+            sheet.write(r, 6, "OBB").unwrap();
+        }
+        book.save(&path).unwrap();
+        StructuralWorkbook::read(&path)
+    };
+    for rows in [vec![(MAX, 1)], vec![(3, 1), (MAX - 3, 4)], vec![(5, 1)]] {
+        let book = read(&rows).unwrap();
+        let last = rows.iter().map(|(length, _)| length).sum::<u32>();
+        assert_eq!(book.traces()[0].fields.last().unwrap().last_byte(), last);
+        let mut raw = book
+            .compile("LIMITE", "2026-03", &[], &BTreeMap::new())
+            .unwrap();
+        assert_eq!(raw.traces[0].record_length, last);
+        raw.encoding.resolved = Some(lintra::RawResolvedEncoding::Utf8);
+        lintra::SchemaCompiler.compile(raw).unwrap();
+    }
+    for (rows, at) in [
+        (vec![(3, 1), (MAX - 2, 4)], (4, 4)),
+        (vec![(MAX, 1), (1, MAX)], (4, 5)),
+        (vec![(MAX, 1), (1, 1)], (4, 5)),
+        (vec![(3, 0)], (3, 5)),
+        (vec![(3, 1), (1, 5)], (4, 5)),
+    ] {
+        assert!(
+            matches!(read(&rows), Err(ImportError::Cell { row, column, .. }) if (row, column) == at),
+            "{rows:?}"
+        );
+    }
+}
+
+/// T-UR-037: a catalog whose reference folder is missing, or is a file, could
+/// not be used afterwards, so nothing is proposed or saved in it.
+#[test]
+fn the_external_pair_is_checked_before_the_import() {
+    for file in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let schemas = root.path().join("schemas");
+        let refs = root.path().join("reference-data");
+        fs::create_dir(&schemas).unwrap();
+        if file {
+            fs::write(&refs, b"").unwrap();
+        }
+        let path = root.path().join("spec.xlsx");
+        fixture(&path, "");
+        for save in [false, true] {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_lintra"));
+            command
+                .args(["schema", "import-structure", "--flow", "ESEMPIO"])
+                .args(["--date", "2026-03", "--input"])
+                .arg(&path)
+                .arg("--schema-dir")
+                .arg(&schemas)
+                .arg("--reference-data-dir")
+                .arg(&refs);
+            if save {
+                command.arg("--save");
+            }
+            let out = command.output().unwrap();
+            assert_eq!(out.status.code(), Some(1));
+            assert!(out.stdout.is_empty());
+            assert!(
+                String::from_utf8_lossy(&out.stderr).contains("quella dei dati di riferimento")
+            );
+            assert_eq!(fs::read_dir(&schemas).unwrap().count(), 0);
+        }
+        // The folder can also go away between the proposal and the saving.
+        let _ = fs::remove_file(&refs);
+        fs::create_dir(&refs).unwrap();
+        let plan = StructuralWorkbook::read(&path)
+            .unwrap()
+            .prepare(&schemas, &refs, "ESEMPIO", "2026-03", &BTreeMap::new())
+            .unwrap();
+        fs::remove_dir(&refs).unwrap();
+        assert!(plan.publish(true).is_err());
+        assert_eq!(fs::read_dir(&schemas).unwrap().count(), 0);
+    }
+}
+
+/// T-UR-036: a pipe without a writer is refused instead of awaited. Only the
+/// harness has a timeout.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_named_pipe_workbook_is_refused_without_waiting() {
+    use std::os::unix::ffi::OsStrExt;
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("spec.xlsx");
+    let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+    // SAFETY: a valid NUL-terminated path inside this test's own directory.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let (done, answer) = std::sync::mpsc::channel();
+    std::thread::spawn(move || done.send(StructuralWorkbook::read(&path).is_err()));
+    assert_eq!(
+        answer.recv_timeout(std::time::Duration::from_secs(10)),
+        Ok(true)
+    );
+}

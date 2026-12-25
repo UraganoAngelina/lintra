@@ -8,7 +8,7 @@ use calamine::{Data, Range, Reader, Xlsx, XlsxError};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, error::Error, fmt, fs, io::Cursor, path::Path};
+use std::{collections::BTreeSet, error::Error, fmt, io::Cursor, path::Path};
 pub use structural::{StructuralField, StructuralTrace, StructuralWorkbook};
 
 pub trait SchemaImporter {
@@ -329,7 +329,7 @@ fn absolute(start: (u32, u32), row: usize, column: usize) -> Result<(u32, u32), 
 impl SchemaImporter for XlsxSchemaImporter {
     fn import(&self, source: &Path) -> Result<RawFlowSchema, ImportError> {
         // One snapshot binds the recorded digest to the exact bytes parsed.
-        let bytes = fs::read(source).map_err(ImportError::Io)?;
+        let bytes = crate::schema::repository::read_regular(source).map_err(ImportError::Io)?;
         let mut workbook = Xlsx::new(Cursor::new(&bytes)).map_err(ImportError::Workbook)?;
         if workbook
             .vba_project()
