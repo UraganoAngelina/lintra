@@ -313,6 +313,13 @@ impl<'schema> RecordValidator<'schema> {
             summary
                 .record_invalid()
                 .map_err(RecordValidationError::Summary)?;
+            // The record never reaches its bindings: without the parameter they
+            // remain unevaluated, exactly as on a full-width record.
+            for _ in 0..self.missing_bindings() {
+                summary
+                    .rule_skipped()
+                    .map_err(RecordValidationError::Summary)?;
+            }
             return Ok(LocalRecordValidationArtifacts {
                 identity: None,
                 valid: false,
@@ -402,7 +409,8 @@ impl<'schema> RecordValidator<'schema> {
                         }
                     }
                     // A primary violation still counts as Invalid; no cascade.
-                    (FieldPipelineResult::Invalid, _) => {
+                    // Without the parameter the binding is skipped as well.
+                    (FieldPipelineResult::Invalid, Some(_)) => {
                         self.namespace_compatible = false;
                     }
                     _ => {

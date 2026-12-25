@@ -141,6 +141,72 @@ fn local_without_namespace_is_diagnostic_including_empty_input() {
         assert_eq!(out.summary.completeness(), ValidationCompleteness::Partial);
     }
 }
+/// Without the namespace parameter every record leaves its binding unevaluated,
+/// also when a primary violation or a wrong width stops it first.
+#[test]
+fn local_without_namespace_stays_partial_when_no_record_reaches_the_binding() {
+    let cases: [(&[u8], &[&str], u64); 4] = [
+        (b"999A  ", &["E_INVALID_DOMAIN"], 1),
+        (b"x", &["E_RECORD_LENGTH"], 1),
+        (b"999A  \nx", &["E_INVALID_DOMAIN", "E_RECORD_LENGTH"], 2),
+        (
+            b"501A  \n999A  \nx",
+            &["E_INVALID_DOMAIN", "E_RECORD_LENGTH"],
+            3,
+        ),
+    ];
+    for (bytes, codes, skipped) in cases {
+        let (out, sink) = run(model(), bytes, ValidationMode::LocalOnly, BTreeMap::new());
+        assert_eq!(out.status, RunStatus::CompletedInvalid);
+        assert_eq!(
+            sink.errors()
+                .iter()
+                .map(|e| e.code.as_symbol().unwrap())
+                .collect::<Vec<_>>(),
+            codes
+        );
+        assert_eq!(out.summary.skipped_rules, skipped);
+        assert_eq!(out.summary.completeness(), ValidationCompleteness::Partial);
+    }
+    // With the parameter the same primary violations leave nothing skipped.
+    let (out, sink) = run(
+        model(),
+        b"999A  \nx",
+        ValidationMode::LocalOnly,
+        values("501"),
+    );
+    assert_eq!((sink.errors().len(), out.summary.skipped_rules), (2, 0));
+    assert_eq!(out.summary.completeness(), ValidationCompleteness::Complete);
+}
+#[test]
+fn cli_summary_reports_the_skipped_binding_when_no_record_reaches_the_binding() {
+    for bytes in [b"999A  ".as_slice(), b"x".as_slice()] {
+        let f = Fixture::new(bytes);
+        let dir = f.dir.path();
+        fs::create_dir_all(dir.join("schemas/SYNTHETIC/v1")).unwrap();
+        fs::create_dir(dir.join("reference-data")).unwrap();
+        fs::write(
+            dir.join("schemas/SYNTHETIC/v1/flow.json"),
+            serde_json::to_vec(&model()).unwrap(),
+        )
+        .unwrap();
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+            .current_dir(dir)
+            .env_remove("LINTRA_SCHEMA_DIR")
+            .env_remove("LINTRA_REFERENCE_DATA_DIR")
+            .args(["validate", "--flow", "SYNTHETIC", "--schema-version", "v1"])
+            .args(["--trace", "T1", "--encoding", "utf8"])
+            .args(["--input", "input.txt", "--schema-dir", "schemas"])
+            .args(["--reference-data-dir", "reference-data"])
+            .args(["--output", "errors.jsonl", "--summary", "summary.json"])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "{out:?}");
+        let summary: Value =
+            serde_json::from_slice(&fs::read(dir.join("summary.json")).unwrap()).unwrap();
+        assert_eq!(summary["skipped_rules"], 1, "{summary}");
+    }
+}
 #[test]
 fn full_missing_and_supplied_invalid_parameters_fail_before_input_or_callbacks() {
     let f = Fixture::new(b"501A  ");
