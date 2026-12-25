@@ -67,10 +67,12 @@ struct Inner {
     _database: Option<File>,
     root: security::RootGuard,
     /// Namespace, revision and database state `check_earlier_identities` passed.
-    checked_identities: Mutex<Option<(Vec<u8>, i64, i64, u64)>>,
+    checked_identities: Mutex<Option<CheckedView>>,
     #[cfg(test)]
     fault: Mutex<Option<TestFault>>,
 }
+/// Namespace, revision, data version and own changes of one reading.
+type CheckedView = (Vec<u8>, i64, i64, u64);
 #[derive(Clone)]
 pub struct SQLitePersistenceAdapter {
     inner: Arc<Inner>,

@@ -197,6 +197,7 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
         result
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn run_with_reference_presence(
         &mut self,
         field: &CompiledFieldSpec,
