@@ -405,8 +405,12 @@ impl<'schema> RecordValidator<'schema> {
                             == FieldPipelineResult::Invalid
                         {
                             valid = false;
-                            self.namespace_compatible = false;
                             self.operand_validity[field_index] = OperandValidity::Invalid;
+                        }
+                        // Equal text proves membership only on a field that is
+                        // itself proven: not on one its dataset left undecided.
+                        if self.operand_validity[field_index] != OperandValidity::Valid {
+                            self.namespace_compatible = false;
                         }
                     }
                     // A primary violation still counts as Invalid; no cascade.

@@ -864,3 +864,83 @@ fn text_parameters_without_usable_values_do_not_compile() {
         SchemaCompiler.compile(raw(v)).unwrap();
     }
 }
+
+/// T-UR-042: equal text proves membership only when the field itself is
+/// proven. A dataset that cannot answer leaves the parent out, not in.
+#[test]
+fn a_binding_on_a_field_its_dataset_left_undecided_proves_nothing() {
+    use sha2::{Digest, Sha256};
+    let dataset = |keys: &[&str]| {
+        let keys: Vec<String> = keys
+            .iter()
+            .map(|key| key.bytes().map(|b| format!("{b:02x}")).collect())
+            .collect();
+        json!({"dataset_format_version":1,"dataset_id":"units","version":"1","keys_hex":keys})
+            .to_string()
+    };
+    let listed = dataset(&["501", "502"]);
+    let other = dataset(&["502"]);
+    // (bytes on disk, bytes declared, satisfied, unknown, errors)
+    for (stored, declared, satisfied, unknown, errors) in [
+        (Some(&listed), &listed, 1, 0, 0),
+        (None, &listed, 0, 1, 0),
+        // Not the declared file: its answer is provisional.
+        (Some(&listed), &other, 0, 1, 0),
+        (Some(&other), &other, 0, 1, 1),
+    ] {
+        let f = Fixture::new(b"501A  ");
+        let root = f.dir.path().join("reference");
+        fs::create_dir(&root).unwrap();
+        if let Some(bytes) = stored {
+            fs::write(root.join("units.json"), bytes).unwrap();
+        }
+        let mut v = parent_model();
+        let hash: String = Sha256::digest(declared)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        v["reference_data"] = json!([{"id":"U","dataset_id":"units","version":"1",
+            "path":"units.json","sha256":hash,"metadata_attributes":[]}]);
+        v["traces"][0]["fields"][0]["constraints"]
+            .as_array_mut()
+            .unwrap()
+            .push(
+                json!({"kind":"reference_data","datasets":["U"],"fallback_values":[],
+                "metadata_bindings":[]}),
+            );
+        let child = f.dir.path().join("child.txt");
+        fs::write(&child, b"501A  ").unwrap();
+        let mut request = f.request(ValidationMode::Full);
+        let ValidationScope::Flow(ref mut input) = request.scope else {
+            unreachable!()
+        };
+        input.traces.push(TraceValidationInput {
+            trace_id: TraceId("T2".into()),
+            source: InputSource::Path(child),
+        });
+        let mut sink = VecSink::default();
+        let out = service(v)
+            .with_reference_data(
+                Arc::new(FileSystemReferenceDataPreparer::new(root).unwrap()),
+                DatasetPreparationPolicy::ContinueWithAvailableEvidence,
+            )
+            .validate_with_typed_parameters(
+                request,
+                values("501"),
+                &mut sink,
+                &mut |_| {},
+                &CancellationToken::default(),
+            )
+            .unwrap();
+        assert_eq!(sink.errors().len(), errors, "{:?}", sink.errors());
+        write_run_summary(Vec::new(), &out.summary).unwrap();
+        let full = out.summary.full_validation.as_ref().unwrap();
+        let control = &full.controls[0];
+        assert_eq!((control.satisfied, control.unknown), (satisfied, unknown));
+        assert_eq!(full.traces[0].inconclusive_record_keys, unknown);
+        assert_eq!(
+            out.summary.completeness() == ValidationCompleteness::Complete,
+            unknown == 0
+        );
+    }
+}
