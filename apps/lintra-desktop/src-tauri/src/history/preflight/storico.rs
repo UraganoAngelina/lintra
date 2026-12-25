@@ -396,8 +396,9 @@ impl Preflight {
             // a very large archive freezes the window until its history is
             // verified twice (restore, then the lines). Move to a backend job
             // if archives grow.
+            // The core refuses links on the path as chosen, so it must see it.
             let (repository, _) = SQLitePersistenceAdapter::restore(
-                &canonical,
+                &backup,
                 &staging,
                 Some(&key.key_id),
                 &key.provider,

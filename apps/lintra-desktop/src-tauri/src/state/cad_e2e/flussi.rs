@@ -480,6 +480,21 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
             .starts_with('.')),
         "no staging left"
     );
+    // T-UR-086: a folder reached through a link is refused before the question.
+    #[cfg(unix)]
+    {
+        let alias = files.dir.path().join("alias");
+        std::os::unix::fs::symlink(&backup, &alias).unwrap();
+        let parent = files.dir.path().join("alias-parent");
+        std::os::unix::fs::symlink(backup.parent().unwrap(), &parent).unwrap();
+        for link in [alias, parent.join(backup.file_name().unwrap())] {
+            other.operator.expect([Dialog::Archive(link)]);
+            let refused = other.flow_archive("history_archive_import");
+            assert_eq!(refused["state"]["rejection"], "archive_unsafe", "{refused}");
+            assert_eq!(refused["imported"], Value::Null);
+        }
+        assert!(!other_storico.join("storico-sioc").exists());
+    }
     // Declined: nothing is written.
     other
         .operator
