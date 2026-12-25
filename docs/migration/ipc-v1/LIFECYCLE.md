@@ -70,6 +70,9 @@ outcome. Idle ha run/outcome null. Gli outcome sono DTO schemaVersion1:
 Non si introduce un boolean globale “conforme”. CompletedValid con completezza
 Partial non è una conformità Full completa; Unknown rimane evaluation non
 definitiva nella sorgente Rust, non viene ridotta a false o cancellata dal DTO.
+Dopo un reload la sezione Analisi rilegge lo stato corrente e si riaggancia al
+job ordinario, in qualunque stato (T-UR-099); una run storica è recuperata
+dalla sezione Storico.
 Report disponibile non equivale ad approvazione di uno snapshot persistente.
 
 ## Macchina degli stati

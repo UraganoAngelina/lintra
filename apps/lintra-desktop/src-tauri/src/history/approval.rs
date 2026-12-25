@@ -83,8 +83,19 @@ impl AuditSpool {
         }))
     }
 }
+#[cfg(test)]
+thread_local! {
+    /// Tests only: called once by this worker at its next audit diff, after
+    /// the validation is complete and before the preview exists.
+    pub(crate) static AT_DIFF: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
+}
 impl HistoricalAuditSink for AuditSpool {
     fn on_diff(&mut self, diff: &HistoricalDiff) -> Result<(), ReportError> {
+        #[cfg(test)]
+        if let Some(call) = AT_DIFF.take() {
+            call();
+        }
         serde_json::to_writer(&mut self.diffs, diff).map_err(ReportError::Serialize)?;
         self.diffs.write_all(b"\n").map_err(ReportError::Write)
     }

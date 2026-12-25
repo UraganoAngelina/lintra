@@ -67,6 +67,15 @@ rename riuscito seguito da sync fallito. Pubblicazione parziale, cancellazione
 e cleanup fallito restano espliciti; non si reinterpretano come zero file o
 successo. In un guasto inatteso dell’adapter o perdita di risposta IPC,
 l’errore tecnico non attesta assenza di pubblicazione: nessun retry cieco.
+`published_roles` è `null`, con state `failed`, quando il worker è terminato
+senza ricevuta: i file pubblicati non sono noti e l’interfaccia lo dice
+(T-UR-114). Un avvio rifiutato prima di registrare la job (destinazione
+cambiata, thread non creato) consuma il piano: `export_state` di quel
+`export_ref` risponde `IPC_STALE_CONTEXT`, che per l’ultimo riferimento
+confermato prova che nessuna scrittura è iniziata, e consente un nuovo
+salvataggio (T-UR-113). Ogni altro errore lascia l’esito sconosciuto.
+Un report sostituito rilascia subito indice e spool; restano solo per un
+piano confermato o un export in corso (T-UR-112).
 Il broker mantiene la job/receipt nativa per riconciliare l’esito e riaprire
 una selezione nativa se serve. Dettagli I/O contenenti path restano nel
 contesto nativo controllato, senza raw Error::to_string in IPC/console.

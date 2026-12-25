@@ -798,6 +798,57 @@ fn a_cancel_before_the_historical_body_ends_the_run() {
     assert_eq!(state["terminal"], Value::Null);
 }
 
+/// T-UR-100: a cancel accepted after the evaluation, while the audit of the
+/// candidate is written, ends as a cancelled validation and never as a run
+/// that did not start.
+#[test]
+fn a_cancel_after_the_evaluation_is_not_a_run_never_started() {
+    use lintra::{ProgressEvent, ValidationPhase};
+    let mut h = Harness::synthetic();
+    h.choose("O", b"E01\n").unwrap();
+    h.choose("T", INITIAL).unwrap();
+    let (reached, wait) = std::sync::mpsc::channel();
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    let ends = std::sync::Mutex::new(Some((reached, held)));
+    // The last event comes from the worker's thread, which writes the audit.
+    h.config
+        .jobs_mut()
+        .set_probe(std::sync::Arc::new(move |event| {
+            if *event == ProgressEvent::PhaseStarted(ValidationPhase::FinalizingReport)
+                && let Some((reached, held)) = ends.lock().unwrap().take()
+            {
+                crate::history::approval::AT_DIFF.set(Some(Box::new(move || {
+                    reached.send(()).unwrap();
+                    let _ = held.recv();
+                })));
+            }
+        }));
+    let run = h.start_run();
+    wait.recv_timeout(Duration::from_secs(30)).unwrap();
+    let progress = h.job(JobRequest::Progress { run: run.clone() }).unwrap();
+    assert_eq!(progress["phase"], "finalizing_report");
+    let cancel = h.job(JobRequest::Cancel { run }).unwrap();
+    assert_eq!(cancel["disposition"], "requested");
+    release.send(()).unwrap();
+    let state = h.wait("finished");
+    assert_eq!(
+        state["terminal"],
+        json!({"schemaVersion":1,"kind":"validation","status":"cancelled",
+            "completeness":"partial","truncated":false,"report_available":false})
+    );
+    // The core returned no summary: no outcome is made up, no candidate.
+    assert_eq!(state["outcome"], Value::Null);
+    assert_eq!(state["decision"], Value::Null);
+    assert_eq!(h.terminal()["outcome"], state["terminal"]);
+    assert_eq!(h.config.published_run(), None);
+    // The archive was not written: the same submission starts again.
+    h.start_run();
+    let state = h.wait("awaiting_decision");
+    assert_eq!(state["outcome"]["approvable"], true, "{state}");
+    h.abandon();
+    h.wait("finished");
+}
+
 #[test]
 fn the_soft_budget_gates_the_historical_run() {
     // R1-02: D09 on the historical path, with the inputs of the request.

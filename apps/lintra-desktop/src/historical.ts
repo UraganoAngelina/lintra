@@ -243,13 +243,14 @@ export function approvalText(approval: HistoryApproval): { text: string; alert: 
   return { text, alert: approval.outcome !== "committed" && approval.resolution !== "published", files };
 }
 
-/** The job's terminal when it is not an evaluation: technical failure or a
- * run that never reached the evaluation. Never a result or a candidate. */
+/** The job's terminal when it is not a finished evaluation: technical failure,
+ * a run that never reached the evaluation or was stopped in it. Never a result or a candidate. */
 export function terminalText(terminal: RunOutcome): { text: string; alert: boolean } | null {
   if (terminal.kind === "technical_failure") return { alert: true, text: "La run si è fermata per un errore tecnico: "
     + "nessun esito e nessun candidato. Con la politica «Rigorosa» succede anche quando le evidenze di riferimento non sono complete. "
     + "Il report precedente, se c’è, resta in Risultati." };
   if (terminal.kind === "not_started") return { alert: false, text: "Run annullata prima della valutazione: nessun esito e nessun candidato." };
+  if (terminal.status === "cancelled") return { alert: false, text: "Run interrotta durante la valutazione: nessun report e nessun candidato." };
   return null;
 }
 

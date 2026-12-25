@@ -306,7 +306,10 @@ impl Job {
             ),
             None => ("failed", Vec::new(), false, false),
         };
-        let succeeded = state == "succeeded" && published.len() == 2;
+        // No receipt: which files were published is not known (T-UR-114).
+        let published = outcome.is_some().then_some(published);
+        let succeeded =
+            state == "succeeded" && published.as_ref().is_some_and(|roles| roles.len() == 2);
         let state = if state == "succeeded" && !succeeded {
             "failed"
         } else {
@@ -351,6 +354,13 @@ impl Exports {
             job.poll();
         }
         self.job.as_ref().is_some_and(|job| job.result.is_none())
+    }
+
+    /// A newer report was published: the handle of the previous one is stale,
+    /// so its index and spool are released now, not at the next consultation
+    /// (T-UR-112). A confirmed plan and a running export keep their own.
+    pub(crate) fn replaced(&mut self) {
+        self.report = None;
     }
 
     pub(crate) fn cancel_on_close(&self) {
@@ -1319,6 +1329,107 @@ mod tests {
             assert_eq!(fs::read_dir(&locked).unwrap().count(), 0, "{format}");
         }
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    /// T-UR-112: the report a newer one replaces is released at once, also
+    /// after its provenance was read; a running export keeps its own copy.
+    #[test]
+    fn a_replaced_report_is_released_unless_an_export_still_reads_it() {
+        for exporting in [false, true] {
+            let (_inputs, intent, refs) = fixture();
+            let (mut jobs, run) = published(intent.clone(), refs.clone());
+            let report_ref = about(&mut jobs, &run)["report_ref"].clone();
+            let (spool, old) = {
+                let report = jobs.published().unwrap().1;
+                (report.spool(), Arc::downgrade(&report))
+            };
+            let out = tempfile::tempdir().unwrap();
+            let path = out.path().join("report.jsonl");
+            let dialogs = Dialogs::saving(Some(&path));
+            let (release, hold) = std::sync::mpsc::channel();
+            let mut export_ref = Value::Null;
+            if exporting {
+                jobs.exports_mut().hold = Some(hold);
+                export_ref =
+                    prepare(&mut jobs, &report_ref, "jsonl", &dialogs, &[]).unwrap()["export_ref"]
+                        .clone();
+                let payload = json!({"schemaVersion":1,"export_ref":export_ref});
+                call(&mut jobs, "export_execute", payload, &none(), &[]).unwrap();
+            }
+            jobs.dispatch(JobRequest::Acknowledge { run: run.clone() }, "ack")
+                .unwrap();
+            jobs.start(INSTANCE, "start_2", "plan_1".into(), intent, refs)
+                .unwrap();
+            let deadline = Instant::now() + Duration::from_secs(30);
+            while jobs.published().unwrap().0 == run {
+                assert!(Instant::now() < deadline);
+                thread::yield_now();
+            }
+            assert_eq!(old.upgrade().is_some(), exporting);
+            assert_eq!(spool.exists(), exporting);
+            if exporting {
+                release.send(()).unwrap();
+                let state = json!({"schemaVersion":1,"export_ref":export_ref});
+                let receipt = loop {
+                    let state = call(&mut jobs, "export_state", state.clone(), &none(), &[]);
+                    let state = state.unwrap();
+                    if state["state"] != "writing" {
+                        break state;
+                    }
+                    assert!(Instant::now() < deadline);
+                    thread::yield_now();
+                };
+                assert_eq!(receipt["state"], "succeeded", "{receipt}");
+                assert!(old.upgrade().is_none() && !spool.exists());
+            }
+            assert_eq!(
+                prepare(&mut jobs, &report_ref, "jsonl", &none(), &[]),
+                Err(ErrorCode::StaleContext)
+            );
+        }
+    }
+
+    /// T-UR-113, T-UR-114: an export that never started has no state, so the
+    /// next one can be saved; one whose worker died without a receipt does
+    /// not say what it published.
+    #[test]
+    fn an_export_never_started_and_one_without_receipt_are_told_apart() {
+        let (_inputs, intent, refs) = fixture();
+        let (mut jobs, run) = published(intent, refs);
+        let report_ref = about(&mut jobs, &run)["report_ref"].clone();
+        let out = tempfile::tempdir().unwrap();
+        let path = out.path().join("report.jsonl");
+        let dialogs = Dialogs::saving(Some(&path));
+        let ready = prepare(&mut jobs, &report_ref, "jsonl", &dialogs, &[]).unwrap();
+        // Someone else writes there after the confirmation: refused.
+        fs::write(&path, b"other").unwrap();
+        for operation in ["export_execute", "export_state"] {
+            let payload = json!({"schemaVersion":1,"export_ref":ready["export_ref"]});
+            assert_eq!(
+                call(&mut jobs, operation, payload, &none(), &[]),
+                Err(ErrorCode::StaleContext),
+                "{operation}"
+            );
+        }
+        assert_eq!(fs::read(&path).unwrap(), b"other");
+        fs::remove_file(&path).unwrap();
+        let dialogs = Dialogs::saving(Some(&path));
+        let ready = prepare(&mut jobs, &report_ref, "jsonl", &dialogs, &[]).unwrap();
+        let payload = json!({"schemaVersion":1,"export_ref":ready["export_ref"]});
+        call(&mut jobs, "export_execute", payload.clone(), &none(), &[]).unwrap();
+        let job = jobs.exports_mut().job.as_mut().unwrap();
+        let _ = job.thread.take().unwrap().join().unwrap();
+        let lost = thread::spawn(|| -> Outcome { panic!("simulated export worker") });
+        while !lost.is_finished() {
+            thread::yield_now();
+        }
+        job.thread = Some(lost);
+        let receipt = call(&mut jobs, "export_state", payload, &none(), &[]).unwrap();
+        assert_eq!(receipt["state"], "failed", "{receipt}");
+        assert_eq!(receipt["published_roles"], Value::Null);
+        assert_eq!(receipt["durability_confirmed"], false);
+        // The files are there: the receipt could not have denied them.
+        assert!(path.exists());
     }
 
     /// Handles are bound to the published report and plans are consumed:

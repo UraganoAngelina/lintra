@@ -404,3 +404,11 @@ test("only an empty first January is offered as the initial baseline", () => {
   assert.match(rejected, /Non approvabile/);
   assert.doesNotMatch(rejected, invite);
 });
+
+test("T-UR-100: a run stopped in the evaluation is not called one that never started", async () => {
+  const { terminalText } = await import("../src/historical.ts");
+  const cancelled = { schemaVersion: 1, kind: "validation", status: "cancelled", completeness: "partial", truncated: false, report_available: false };
+  assert.deepEqual(terminalText(cancelled), { alert: false, text: "Run interrotta durante la valutazione: nessun report e nessun candidato." });
+  assert.match(terminalText({ schemaVersion: 1, kind: "not_started", reason: "cancelled" }).text, /prima della valutazione/);
+  assert.equal(terminalText({ ...cancelled, status: "completed_valid", completeness: "complete", report_available: true }), null);
+});

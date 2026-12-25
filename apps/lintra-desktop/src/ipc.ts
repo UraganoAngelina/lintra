@@ -954,7 +954,9 @@ export type ExportPlan =
 export type ExportResult =
   | { schemaVersion: 1; export_ref: string; state: "writing" }
   | { schemaVersion: 1; export_ref: string; report_ref: string; run: RunRef; format: ExportFormat;
-      state: "succeeded" | "failed" | "cancelled"; published_roles: ("report" | "summary")[];
+      state: "succeeded" | "failed" | "cancelled";
+      /** null: the worker ended without a receipt, so what it published is not known (T-UR-114). */
+      published_roles: ("report" | "summary")[] | null;
       cleanup_failed: boolean; durability_confirmed: boolean; destination: DestinationCounts;
       error: { schemaVersion: 1; category: "technical"; code: "IPC_TECHNICAL_FAILURE" } | null };
 
@@ -1059,11 +1061,12 @@ function readExportResult(dto: ObjectDto, exportRef: string): ExportResult {
   }
   exact(dto, ["schemaVersion", "export_ref", "report_ref", "run", "format", "state", "published_roles", "cleanup_failed", "durability_confirmed", "destination", "error"]);
   const state = oneOf(dto.state, ["succeeded", "failed", "cancelled"] as const);
-  if (!Array.isArray(dto.published_roles) || typeof dto.cleanup_failed !== "boolean" || typeof dto.durability_confirmed !== "boolean") invalid();
-  const roles = dto.published_roles.map(role => oneOf(role, ["report", "summary"] as const));
-  if (new Set(roles).size !== roles.length) invalid();
+  const known = dto.published_roles !== null;
+  if ((known ? !Array.isArray(dto.published_roles) : state !== "failed" || dto.durability_confirmed !== false) || typeof dto.cleanup_failed !== "boolean" || typeof dto.durability_confirmed !== "boolean") invalid();
+  const roles = known ? (dto.published_roles as unknown[]).map(role => oneOf(role, ["report", "summary"] as const)) : null;
+  if (roles !== null && new Set(roles).size !== roles.length) invalid();
   // Success means both files published and durable, with nothing left over.
-  if (state === "succeeded" && (roles.length !== 2 || dto.cleanup_failed || !dto.durability_confirmed || dto.error !== null)) invalid();
+  if (state === "succeeded" && (roles?.length !== 2 || dto.cleanup_failed || !dto.durability_confirmed || dto.error !== null)) invalid();
   let error: { schemaVersion: 1; category: "technical"; code: "IPC_TECHNICAL_FAILURE" } | null = null;
   if (state === "failed") {
     const item = versioned(dto.error, ["schemaVersion", "category", "code"]);

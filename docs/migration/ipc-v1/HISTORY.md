@@ -535,6 +535,10 @@ campi `null` se non ce n'è:
   budget rifiutato).
 - `terminal`: l'esito terminale del job nella forma di `outcome` di
   `validation_state` (`validation`, `technical_failure`, `not_started`).
+  `not_started` vale solo per un annullamento prima della valutazione. Se il
+  core si ferma dopo, senza restituire una summary, il terminale è
+  `validation` con `cancelled`, `partial` e senza report, e `outcome` resta
+  `null` (T-UR-100).
   Resta anche dopo l'ack e dopo un'altra run nello slot. Con la politica
   `strict` e le evidenze di riferimento incomplete l'esito è
   `technical_failure`, con `rejection`, `outcome` e `decision` a `null`;

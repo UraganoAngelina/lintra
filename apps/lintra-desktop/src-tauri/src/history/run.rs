@@ -824,7 +824,7 @@ fn execute(
     );
     let (outcome, report) = match result {
         Ok(done) => done,
-        Err(_) if cancelled => return Ok(Completion::NotStarted),
+        Err(_) if cancelled => return Ok(Completion::Cancelled),
         Err(code) => return Err(code),
     };
     let dto = outcome_dto(

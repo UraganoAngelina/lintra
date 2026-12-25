@@ -392,6 +392,9 @@ pub(crate) enum Completion {
         report: Option<Arc<Report>>,
     },
     NotStarted,
+    /// The historical service was entered and stopped on the cancel: the core
+    /// returns no summary, so there is no outcome and no report to show.
+    Cancelled,
 }
 pub(crate) type WorkerResult = Result<Completion, ErrorCode>;
 /// Evidence the capturing preparer recorded during one run.
@@ -701,6 +704,11 @@ impl Job {
             Some(Ok(Completion::NotStarted)) => {
                 json!({"schemaVersion":1,"kind":"not_started","reason":"cancelled"})
             }
+            // LIFECYCLE.md: `not_started` is only a cancel before the service;
+            // a cancelled validation is always partial and without a report.
+            Some(Ok(Completion::Cancelled)) => {
+                json!({"schemaVersion":1,"kind":"validation","status":"cancelled","completeness":"partial","truncated":false,"report_available":false})
+            }
             Some(Ok(Completion::Validation { outcome, report })) => {
                 json!({"schemaVersion":1,"kind":"validation","status":outcome.status,"completeness":outcome.summary.completeness(),"truncated":outcome.summary.truncated,"report_available":report.is_some()})
             }
@@ -785,6 +793,7 @@ impl Jobs {
                 .is_none_or(|(run, _)| run != &job.run)
         {
             self.results.reset();
+            self.exports.replaced();
             self.last_report = Some((job.run.clone(), report.clone()));
         }
     }
@@ -822,6 +831,11 @@ impl Jobs {
     /// or in tests a directory whose spools they count (T-MIG-P7-05).
     pub(crate) fn set_spool_root(&mut self, root: std::path::PathBuf) {
         self.spool_root = Some(root);
+    }
+    /// Called by the worker after each progress event (tests only).
+    #[cfg(test)]
+    pub(crate) fn set_probe(&mut self, probe: Probe) {
+        self.probe = Some(probe);
     }
     /// Provenance and native export of the published report (P4-10).
     /// Whether an export worker may still write; see `Exports::writing`.
@@ -1759,7 +1773,7 @@ pub(crate) mod tests {
                 );
                 assert!(report.is_none());
             }
-            Completion::NotStarted => panic!("service was entered"),
+            _ => panic!("service was entered"),
         }
     }
     #[test]
@@ -1781,7 +1795,7 @@ pub(crate) mod tests {
                 );
                 assert!(report.is_none());
             }
-            Completion::NotStarted => panic!("service was entered"),
+            _ => panic!("service was entered"),
         }
     }
     #[test]
@@ -1955,7 +1969,7 @@ pub(crate) mod tests {
                     );
                     assert!(report.is_none(), "{phase:?}");
                 }
-                Completion::NotStarted => panic!("service was entered"),
+                _ => panic!("service was entered"),
             }
         }
         let (_directory, intent, refs) = full_fixture(b"01AAOK\n", b"11AAOK\n");
@@ -1990,7 +2004,7 @@ pub(crate) mod tests {
                 );
                 assert!(report.is_none());
             }
-            Completion::NotStarted => panic!("service was entered"),
+            _ => panic!("service was entered"),
         }
     }
 }

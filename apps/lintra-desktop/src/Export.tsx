@@ -5,7 +5,7 @@
 // separate files (EXPORT.md). Here: the format choice, the job lifecycle as
 // Rust reports it and its receipt, never a path or report content.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { exportCancel, exportExecute, exportPrepare, exportState, type ExportFormat, type ExportResult, type ReportAbout } from "./ipc";
+import { IpcError, exportCancel, exportExecute, exportPrepare, exportState, type ExportFormat, type ExportResult, type ReportAbout } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
 import { Button, Card } from "./ui";
 
@@ -19,6 +19,8 @@ export type ExportView =
   | { status: "closed"; reason: "native_selection_cancelled" | "native_confirmation_declined" }
   | { status: "rejected" }
   | { status: "prepare_failed" }
+  // Rust holds no job for the confirmed export: it never started (T-UR-113).
+  | { status: "not_started" }
   | { status: "writing"; exportRef: string; cancel: "none" | "requested" | "failed" }
   | { status: "done"; result: Terminal }
   // The reply was lost: files may already be published, so no blind retry;
@@ -37,6 +39,8 @@ export function receiptText(result: Terminal): { tone: "status" | "alert"; lines
     `Report salvato in formato ${format}, riepilogo in formato JSON.`,
     "Sono due file pubblicati uno dopo l'altro, non un'unica scrittura.", ...confirmed] };
   const roles = result.published_roles;
+  if (roles === null) return { tone: "alert", lines: ["Salvataggio interrotto da un errore del servizio: non si sa quali file siano stati pubblicati.",
+    "Controlla la destinazione: potrebbero esserci il report, il riepilogo o file temporanei incompleti.", ...confirmed] };
   const [only] = roles;
   const lines = [result.state === "cancelled"
     ? roles.length === 0 ? "Salvataggio annullato prima della pubblicazione dei file." : "Salvataggio annullato."
@@ -64,13 +68,16 @@ type Set = (view: ExportView) => void;
 type Update = (change: (view: ExportView) => ExportView) => void;
 
 /** Reads a running export until Rust reports its terminal state. A lost
- * reply leaves the outcome unknown, never "nothing written". */
+ * reply leaves the outcome unknown, never "nothing written"; only Rust's
+ * answer that no such export exists proves it never started (EXPORT.md). */
 export function followExport(api: ExportApi, exportRef: string, live: () => boolean, set: Set): void {
   const read = () => api.exportState(exportRef).then(result => {
     if (!live()) return;
     if (result.state === "writing") { setTimeout(() => { if (live()) read(); }, EXPORT_POLL_MS); return; }
     set({ status: "done", result });
-  }, () => { if (live()) set({ status: "unknown", exportRef }); });
+  }, reason => {
+    if (live()) set(reason instanceof IpcError && reason.code === "IPC_STALE_CONTEXT" ? { status: "not_started" } : { status: "unknown", exportRef });
+  });
   read();
 }
 
@@ -87,7 +94,8 @@ export function startExport(api: ExportApi, reportRef: string, format: ExportFor
       if (!live()) return;
       set({ status: "writing", exportRef: plan.export_ref, cancel: "none" });
       followExport(api, plan.export_ref, live, set);
-    }, () => { if (live()) set({ status: "unknown", exportRef: plan.export_ref }); });
+      // Refused or lost: the state says which, and is only a read.
+    }, () => { if (live()) followExport(api, plan.export_ref, live, set); });
   }, () => { if (live()) set({ status: "prepare_failed" }); });
 }
 
@@ -207,6 +215,7 @@ function ExportStatus({ view, onCheck }: { view: ExportView; onCheck: () => void
     case "closed": return <p className="export-message" role="status">{view.reason === "native_selection_cancelled"
       ? "Salvataggio annullato: nessun file scritto." : "Conferma non data: nessun file scritto."}</p>;
     case "rejected": return <p className="export-message" role="alert">Destinazione non consentita: nessun file scritto. Scegli un'altra cartella o un altro nome.</p>;
+    case "not_started": return <p className="export-message" role="alert">Il salvataggio non è iniziato: nessun file scritto. Salva di nuovo il report.</p>;
     case "prepare_failed": return <p className="export-message" role="alert">Non è stato possibile preparare il salvataggio: nessun file scritto.</p>;
     case "writing": return <p className="export-message" role="status">{view.cancel === "requested"
       ? "Annullamento richiesto. Attendi l'esito del salvataggio."

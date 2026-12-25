@@ -28,7 +28,7 @@ const api = { exportPrepare: ipc.exportPrepare, exportExecute: ipc.exportExecute
 const settle = () => new Promise(resolve => setImmediate(resolve));
 async function drain() { for (let i = 0; i < 10; i++) await settle(); }
 
-/** Answers operations from queues ("fail" rejects), recording the requests. */
+/** Answers operations from queues ("fail" and "stale" reject), recording the requests. */
 function bridge(queues) {
   const seen = [];
   mockIPC((_command, bytes) => {
@@ -36,8 +36,8 @@ function bridge(queues) {
     seen.push(request);
     const payload = queues[request.operation]?.shift();
     if (payload === undefined) throw new Error(`unexpected ${request.operation}`);
-    const reply = payload === "fail"
-      ? { schemaVersion: 1, request_id: request.request_id, kind: "error", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } }
+    const reply = payload === "fail" || payload === "stale"
+      ? { schemaVersion: 1, request_id: request.request_id, kind: "error", error: { schemaVersion: 1, category: "technical", code: payload === "stale" ? "IPC_STALE_CONTEXT" : "IPC_TECHNICAL_FAILURE" } }
       : { schemaVersion: 1, request_id: request.request_id, kind: "result", payload };
     return new TextEncoder().encode(JSON.stringify(reply)).buffer;
   });
@@ -262,6 +262,48 @@ test("store: a settled outcome allows the next save; every view is published", a
   assert.deepEqual(store.get().view, { status: "closed", reason: "native_selection_cancelled" });
   assert.deepEqual(shown, ["choosing", "choosing", "prepare_failed", "choosing", "choosing", "closed"]);
   assert.equal(seen.length, 2);
+});
+
+test("T-UR-113: an export Rust never started frees the next save; a lost reply never does", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const stale = "stale";
+  let seen = bridge({ export_prepare: [ready, ready], export_execute: [stale, writing], export_state: [stale, terminal("succeeded")] });
+  let store = exportStore(api);
+  store.save("A", REPORT, "jsonl");
+  await drain();
+  assert.deepEqual(store.get().view, { status: "not_started" });
+  assert.match(card({ view: store.get().view }), /role="alert">Il salvataggio non è iniziato: nessun file scritto\./);
+  store.save("A", REPORT, "jsonl");
+  await drain();
+  assert.equal(store.get().view.status, "done");
+  assert.deepEqual(seen.map(r => r.operation), ["export_prepare", "export_execute", "export_state", "export_prepare", "export_execute", "export_state"]);
+  clearMocks();
+  // The start reply was lost but the job exists: it is followed, not repeated.
+  seen = bridge({ export_prepare: [ready], export_execute: ["fail"], export_state: [writing, terminal("succeeded")] });
+  store = exportStore(api);
+  store.save("A", REPORT, "jsonl");
+  await drain();
+  mock.timers.tick(EXPORT_POLL_MS);
+  await drain();
+  assert.equal(store.get().view.status, "done");
+  assert.deepEqual(seen.map(r => r.operation), ["export_prepare", "export_execute", "export_state", "export_state"]);
+});
+
+test("T-UR-114: without a receipt the number of files published is not stated", async () => {
+  bridge({ export_state: [terminal("failed", { published_roles: null })] });
+  const lost = await api.exportState(EXPORT);
+  assert.equal(lost.published_roles, null);
+  const { tone, lines } = receiptText(lost);
+  assert.equal(tone, "alert");
+  assert.match(lines.join(" "), /non si sa quali file siano stati pubblicati.*Controlla la destinazione/);
+  assert.doesNotMatch(lines.join(" "), /Nessun file|solo/);
+  clearMocks();
+  for (const bad of [terminal("succeeded", { published_roles: null }), terminal("cancelled", { published_roles: null }),
+    terminal("failed", { published_roles: null, durability_confirmed: true })]) {
+    bridge({ export_state: [bad] });
+    await assert.rejects(api.exportState(EXPORT), { code: "IPC_INVALID_MESSAGE" });
+    clearMocks();
+  }
 });
 
 test("no report bytes, writer or file API in the renderer export", () => {
