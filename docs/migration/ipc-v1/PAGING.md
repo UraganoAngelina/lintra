@@ -110,7 +110,10 @@ Su richiesta esplicita dell’autore, per la tabella dei risultati con la
 motivazione di ogni diagnostica, il Row DTO aggiunge tre chiavi obbligatorie:
 `message` (preview), `expected` e `actual` (preview o null). `actual` è il
 solo valore visualizzabile (`display`) del dato trovato; restano esclusi
-`raw_hex`, `context`, `record_identity` e il record grezzo. Le tre preview
+`raw_hex`, `context`, `record_identity` e il record grezzo. Vale la stessa
+verifica di copertura del dettaglio (DETAIL.md): un valore che copre l'intero
+record, o di un campo non riconosciuto nello schema catturato, è `null` nella
+griglia (T-UR-111). Le tre preview
 hanno un limite di **128 byte** UTF-8 (`complete` false se tagliate), più
 stretto dei 256 dei metadati: una pagina di 128 righe con ogni testo al
 massimo dell’escaping JSON resta entro 1 MiB invece di fallire per intero.

@@ -206,6 +206,34 @@ fn compiled_field<'a>(
     Some((spec, spec.range().len() < record.record_length()))
 }
 
+/// Whether the value found may cross IPC, in the grid as in the detail
+/// (T-UR-111): never one that covers the whole record.
+pub(super) fn actual_visible(
+    schema: &CompiledFlowSchema,
+    error: &ValidationError,
+    code: &str,
+) -> bool {
+    match &error.field {
+        // Coverage holds only if the compiled range is the reported one.
+        Some(field) => {
+            compiled_field(schema, &error.trace_id, &field.id).is_some_and(|(spec, proper)| {
+                proper
+                    && spec.range().start() + 1 == field.start_one_based
+                    && spec.range().end_exclusive() == field.end_one_based_inclusive
+            })
+        }
+        // A generic record-length diagnostic carries a byte count, not input.
+        None => {
+            code == "E_RECORD_LENGTH"
+                && error.actual.as_ref().is_some_and(|actual| {
+                    actual.raw_hex.is_none()
+                        && !actual.display.is_empty()
+                        && actual.display.bytes().all(|byte| byte.is_ascii_digit())
+                })
+        }
+    }
+}
+
 /// Kind of a domain source, as listed in the selection DTO.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SourceKind {
@@ -427,14 +455,10 @@ pub(super) fn select(
         .position(|trace| *trace == error.trace_id)
         .ok_or(ErrorCode::TechnicalFailure)?;
     let schema = report.schema();
-    let field = error.field.as_ref().and_then(|field| {
-        compiled_field(schema, &error.trace_id, &field.id).map(|(spec, proper)| {
-            // Coverage holds only if the compiled range is the reported one.
-            let same = spec.range().start() + 1 == field.start_one_based
-                && spec.range().end_exclusive() == field.end_one_based_inclusive;
-            (spec, proper && same)
-        })
-    });
+    let field = error
+        .field
+        .as_ref()
+        .and_then(|field| compiled_field(schema, &error.trace_id, &field.id));
     let selection_ref = nonce("s")?;
     // Components in a fixed order; `kinds[i]` is the kind of `components[i]`.
     let mut components: Vec<Component> = Vec::new();
@@ -483,15 +507,7 @@ pub(super) fn select(
             field.map(|(spec, _)| lintra::field_format_guide(spec, schema.encoding())),
         )?;
     }
-    // A generic record-length diagnostic carries a byte count, not input.
-    let count_metadata = error.field.is_none()
-        && code == "E_RECORD_LENGTH"
-        && error.actual.as_ref().is_some_and(|actual| {
-            actual.raw_hex.is_none()
-                && !actual.display.is_empty()
-                && actual.display.bytes().all(|byte| byte.is_ascii_digit())
-        });
-    let visible = field.is_some_and(|(_, covered)| covered) || count_metadata;
+    let visible = actual_visible(schema, &error, &code);
     let visibility = match &error.actual {
         None => "not_present",
         Some(_) if visible => "available",

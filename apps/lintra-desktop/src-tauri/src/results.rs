@@ -62,7 +62,7 @@ pub(crate) fn identifier(value: &Value) -> Result<String, ErrorCode> {
 }
 
 /// Canonical decimal u64 counter: no sign, no leading zero, no overflow.
-fn canonical_u64(value: &Value) -> Result<u64, ErrorCode> {
+pub(crate) fn canonical_u64(value: &Value) -> Result<u64, ErrorCode> {
     let text = value.as_str().ok_or(ErrorCode::InvalidMessage)?;
     if text.is_empty()
         || text.len() > 20
@@ -225,9 +225,9 @@ pub(crate) fn preview(text: &str) -> Value {
 /// of 24 Nov 2026): shorter previews, so a page of 128 rows with every text
 /// at its worst-case JSON escaping (6 bytes per control byte) still fits the
 /// 1 MiB frame instead of failing the whole page.
-const ROW_TEXT_BYTES: usize = 128;
+pub(crate) const ROW_TEXT_BYTES: usize = 128;
 
-fn bounded_preview(text: &str, limit: usize) -> Value {
+pub(crate) fn bounded_preview(text: &str, limit: usize) -> Value {
     let mut end = text.len().min(limit);
     while !text.is_char_boundary(end) {
         end -= 1;
@@ -560,7 +560,8 @@ impl Results {
             .generation
             .checked_add(1)
             .ok_or(ErrorCode::TechnicalFailure)?;
-        let (filter, traces) = (query.filter.clone(), query.report.traces().to_vec());
+        let report = query.report.clone();
+        let (filter, traces) = (query.filter.clone(), report.traces());
         let mut tokens = Vec::new();
         let mut rows = Vec::new();
         for position in offset..end {
@@ -588,7 +589,12 @@ impl Results {
             // decision, PAGING.md amendment of 24 Nov 2026) the row also
             // carries the message, the expected text and the displayed value
             // found, as bounded previews; raw bytes, context and record
-            // identity stay in Rust (P2-06).
+            // identity stay in Rust (P2-06), as does a value that covers the
+            // whole record.
+            let actual = error
+                .actual
+                .as_ref()
+                .filter(|_| detail::actual_visible(report.schema(), &error, code));
             let text = |value: &str| bounded_preview(value, ROW_TEXT_BYTES);
             rows.push(json!({"schemaVersion":1,"diagnostic_ref":token,
                 "ordinal":position.to_string(),"line":error.line_number.to_string(),
@@ -596,7 +602,7 @@ impl Results {
                 "field":error.field.as_ref().map(|field| preview(&field.name)),
                 "message":text(&error.message),
                 "expected":error.expected.as_deref().map(text),
-                "actual":error.actual.as_ref().map(|actual| text(&actual.display))}));
+                "actual":actual.map(|actual| text(&actual.display))}));
             tokens.push((token, row));
         }
         // Encode the whole frame within 1 MiB before publishing any token or
@@ -767,6 +773,29 @@ pub(super) mod tests {
     }
     /// Publish synthetic rows through the production `Report::publish` path.
     pub(super) fn report(rows: &[Value], traces: &[&str]) -> (Arc<Report>, PathBuf) {
+        let (_input, intent, _) = fixture();
+        report_of(rows, traces, intent)
+    }
+    /// The same on a schema whose F1 is bytes 1-3 of a six-byte record, as the
+    /// fixture's diagnostic says, and not the whole record.
+    fn report_on_a_split_record(rows: &[Value], traces: &[&str]) -> (Arc<Report>, PathBuf) {
+        let (_input, intent, _) = fixture();
+        let mut intent = Arc::try_unwrap(intent).unwrap_or_else(|_| unreachable!());
+        let mut raw = serde_json::to_value(&*intent.raw).unwrap();
+        let fields = raw["traces"][0]["fields"].as_array_mut().unwrap();
+        fields[0]["physical"]["length"] = 3.into();
+        let mut rest = fields[0].clone();
+        rest["id"] = "F2".into();
+        rest["physical"]["start"] = 4.into();
+        fields.push(rest);
+        intent.raw = Arc::new(serde_json::from_value(raw).unwrap());
+        report_of(rows, traces, Arc::new(intent))
+    }
+    fn report_of(
+        rows: &[Value],
+        traces: &[&str],
+        intent: Arc<crate::configuration::PreparedIntent>,
+    ) -> (Arc<Report>, PathBuf) {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("errors.jsonl");
         let mut by_code = BTreeMap::new();
@@ -781,7 +810,6 @@ pub(super) mod tests {
             }
             writer.flush().unwrap();
         }
-        let (_input, intent, _) = fixture();
         let summary = summary(rows.len() as u64, by_code, traces);
         (
             Arc::new(
@@ -1487,7 +1515,7 @@ pub(super) mod tests {
                 row
             })
             .collect();
-        let (report, _) = report(&rows, &["T1"]);
+        let (report, _) = report_on_a_split_record(&rows, &["T1"]);
         let published = (run(1), report);
         let mut results = Results::default();
         let q = query(&mut results, &published, json!({"schemaVersion":1})).unwrap()["query_ref"]
@@ -1528,7 +1556,7 @@ pub(super) mod tests {
     /// absent ones are null, never an invented text.
     #[test]
     fn rows_carry_the_reason_as_bounded_previews() {
-        let (report, _) = report(&base(), &["T1"]);
+        let (report, _) = report_on_a_split_record(&base(), &["T1"]);
         let published = (run(1), report);
         let mut results = Results::default();
         let q = query(&mut results, &published, json!({"schemaVersion":1})).unwrap()["query_ref"]
@@ -1555,6 +1583,37 @@ pub(super) mod tests {
         let cut = bounded_preview(&"à".repeat(100), ROW_TEXT_BYTES);
         assert_eq!(cut["text"], "à".repeat(64));
         assert_eq!(cut["complete"], false);
+    }
+
+    /// T-UR-111: the grid withholds what the detail withholds. A value of the
+    /// whole record stays in the local report; the byte count of a wrong
+    /// length is shown, and an input value under that code is not.
+    #[test]
+    fn a_grid_preview_never_carries_the_whole_record() {
+        let base = base();
+        let mut whole = base[0].clone();
+        whole["field"] = json!({"id":"F1","name":"Intero record","start":1,"end":6});
+        whole["actual"] = json!({"display":"WHOLE1","raw_hex":null});
+        let mut unknown = whole.clone();
+        unknown["field"]["id"] = "F9".into();
+        let mut count = base[1].clone();
+        count["actual"] = json!({"display":"42","raw_hex":null});
+        let mut input = base[1].clone();
+        input["actual"] = json!({"display":"WHOLE1","raw_hex":"57"});
+        let (report, _) = report(&[whole, unknown, count, input], &["T1"]);
+        let published = (run(1), report);
+        let mut results = Results::default();
+        let q = query(&mut results, &published, json!({"schemaVersion":1})).unwrap()["query_ref"]
+            .clone();
+        let page = page(&mut results, &q, "0", 4).unwrap();
+        assert!(!page.to_string().contains("WHOLE1"), "{page}");
+        let shown: Vec<_> = page["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["actual"]["text"].as_str())
+            .collect();
+        assert_eq!(shown, [None, None, Some("42"), None]);
     }
 
     /// T-MIG-P6-01: the overview reads the verified summary and the per-trace
