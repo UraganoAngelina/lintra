@@ -1106,6 +1106,8 @@ mod tests {
             "assertions":[{"kind":"constraint","field":{"field":"F2"},
                 "constraint":{"kind":"allowed_values","values":["A"],"target":"logical"}}],
             "error_code":"E_CROSS_FIELD","message_template":"Regola {rule_id}."}]);
+        // COND-F2 is an expression (T-UR-013).
+        schema["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
         edit(&mut schema);
         fs::write(
             folder.join("flow.json"),
