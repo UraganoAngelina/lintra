@@ -26,12 +26,12 @@ use crate::{
     configuration::fields,
     ipc::{self, ErrorCode},
     jobs::{Report, RunRef},
-    results::{identifier, nonce, preview},
+    results::{ROW_TEXT_BYTES, bounded_preview, canonical_u64, identifier, nonce, preview},
 };
 use lintra::{
-    AuthorizedReportDestinations, CancellationToken, ExportFailure, ExportFormat, ExportReceipt,
-    ExportSource, ProtectedInput, ReportDestinationAssessment, ReportDestinationReceipt,
-    ReportError, RunStatus, ScopeSummary, ValidationMode,
+    AuthorizedReportDestinations, CancellationToken, CrossCauseKind, ExportFailure, ExportFormat,
+    ExportReceipt, ExportSource, ProtectedInput, ReportDestinationAssessment,
+    ReportDestinationReceipt, ReportError, RunStatus, ScopeSummary, ValidationMode,
 };
 use serde_json::{Map, Value, json};
 use std::{
@@ -55,6 +55,11 @@ pub(crate) trait ExportDialogs {
 pub(crate) enum ExportRequest {
     About {
         run: RunRef,
+    },
+    Controls {
+        report_ref: String,
+        offset: u64,
+        limit: u64,
     },
     Prepare {
         report_ref: String,
@@ -81,6 +86,17 @@ impl ExportRequest {
                     run: RunRef::decode(&dto["run"])?,
                 })
             }
+            "report_controls" => {
+                fields(dto, &["report_ref", "offset", "limit"])?;
+                Ok(Self::Controls {
+                    report_ref: reference("report_ref")?,
+                    offset: canonical_u64(&dto["offset"])?,
+                    limit: dto["limit"]
+                        .as_u64()
+                        .filter(|limit| (1..=MAX_CONTROLS).contains(limit))
+                        .ok_or(ErrorCode::InvalidMessage)?,
+                })
+            }
             "export_prepare" => {
                 fields(dto, &["report_ref", "format"])?;
                 Ok(Self::Prepare {
@@ -105,6 +121,68 @@ impl ExportRequest {
             _ => Err(ErrorCode::UnknownOperation),
         }
     }
+}
+
+const MAX_CONTROLS: u64 = 64;
+/// Causes listed for one control: a page of 64 at the worst-case escaping stays
+/// within the frame. The count says when the saved report has more.
+const MAX_CAUSES: usize = 4;
+
+/// One page of the controls of a Full report, in the order of its summary
+/// (FULL.md, T-UR-115). A LocalOnly report has none to ask for.
+fn controls(
+    report_ref: &str,
+    run: &RunRef,
+    report: &Report,
+    offset: u64,
+    limit: u64,
+    id: &str,
+) -> Result<Vec<u8>, ErrorCode> {
+    let full = (report.summary().full_validation.as_ref()).ok_or(ErrorCode::InvalidState)?;
+    let start = usize::try_from(offset).map_err(|_| ErrorCode::InvalidMessage)?;
+    let rest = full
+        .controls
+        .get(start..)
+        .ok_or(ErrorCode::InvalidMessage)?;
+    let page = &rest[..rest.len().min(limit as usize)];
+    let short = |text: &String| bounded_preview(text, ROW_TEXT_BYTES);
+    let items: Vec<Value> = page
+        .iter()
+        .map(|control| {
+            let causes: Vec<Value> = control
+                .causes
+                .iter()
+                .take(MAX_CAUSES)
+                .map(|cause| {
+                    let (result, reason) = match &cause.result {
+                        CrossCauseKind::Unknown(reason) => ("unknown", json!(reason)),
+                        CrossCauseKind::NotApplicable => ("not_applicable", Value::Null),
+                    };
+                    json!({"schemaVersion":1,"result":result,"reason":reason,
+                        "relation":cause.join_id.as_ref().map(short),
+                        "code":cause.diagnostic_code.as_ref().map(short),
+                        "message":cause.message_template.as_ref().map(short),
+                        "evaluations":cause.evaluations.to_string()})
+                })
+                .collect();
+            json!({"schemaVersion":1,"trace":preview(&control.trace_id.0),
+                "rule":preview(&control.rule_id),
+                "evaluations":control.evaluations.to_string(),
+                "satisfied":control.satisfied.to_string(),
+                "violations":control.violations.to_string(),
+                "not_applicable":control.not_applicable.to_string(),
+                "unknown":control.unknown.to_string(),
+                "skipped":control.skipped.to_string(),
+                "causes":causes,"cause_count":control.causes.len().to_string()})
+        })
+        .collect();
+    let end = start + page.len();
+    ipc::response(
+        id,
+        json!({"schemaVersion":1,"report_ref":report_ref,"run":run.dto(),
+            "offset":offset.to_string(),"controls":items,"next_offset":end.to_string(),
+            "has_more":end < full.controls.len(),"total":full.controls.len().to_string()}),
+    )
 }
 
 fn format_name(format: ExportFormat) -> &'static str {
@@ -297,6 +375,14 @@ impl Exports {
         }
         match request {
             ExportRequest::About { run } => self.about(run, published, id),
+            ExportRequest::Controls {
+                report_ref,
+                offset,
+                limit,
+            } => {
+                let (run, report) = self.held(&report_ref, published)?;
+                controls(&report_ref, &run, &report, offset, limit, id)
+            }
             ExportRequest::Prepare { report_ref, format } => {
                 self.prepare(&report_ref, format, published, dialogs, id, secrets)
             }
@@ -372,6 +458,24 @@ impl Exports {
         Ok(bytes)
     }
 
+    /// The report a handle names, while it is still the published one: a newer
+    /// run makes the handle stale.
+    fn held(
+        &self,
+        report_ref: &str,
+        published: Option<&(RunRef, Arc<Report>)>,
+    ) -> Result<(RunRef, Arc<Report>), ErrorCode> {
+        self.report
+            .as_ref()
+            .filter(|(reference, run, report)| {
+                reference == report_ref
+                    && published
+                        .is_some_and(|(current, held)| current == run && Arc::ptr_eq(held, report))
+            })
+            .map(|(_, run, report)| (run.clone(), report.clone()))
+            .ok_or(ErrorCode::StaleContext)
+    }
+
     /// Native selection and confirmations, then an immutable ready plan.
     fn prepare(
         &mut self,
@@ -385,16 +489,7 @@ impl Exports {
         if self.job.as_ref().is_some_and(|job| job.result.is_none()) {
             return Err(ErrorCode::Busy);
         }
-        let (reference, run, report) = self
-            .report
-            .as_ref()
-            .filter(|(reference, ..)| reference == report_ref)
-            .cloned()
-            .ok_or(ErrorCode::StaleContext)?;
-        // The handle names the report still published: a newer run made it stale.
-        if published.is_none_or(|(current, held)| *current != run || !Arc::ptr_eq(held, &report)) {
-            return Err(ErrorCode::StaleContext);
-        }
+        let (run, report) = self.held(report_ref, published)?;
         if !exportable(&report) {
             return Err(ErrorCode::InvalidState);
         }
@@ -477,13 +572,13 @@ impl Exports {
         }
         let bytes = ipc::response(
             id,
-            json!({"schemaVersion":1,"export_ref":export_ref,"report_ref":reference,
+            json!({"schemaVersion":1,"export_ref":export_ref,"report_ref":report_ref,
                 "run":run.dto(),"format":format_name(format),"state":"ready",
                 "destination":counts(authorization.receipt())}),
         )?;
         self.plan = Some(Plan {
             export_ref,
-            report_ref: reference,
+            report_ref: report_ref.to_owned(),
             run,
             report,
             format,
@@ -956,6 +1051,113 @@ mod tests {
             fs::read(summary_path(&path)).unwrap(),
             canonical(&report, ExportFormat::Csv).1
         );
+    }
+
+    /// T-UR-115: the controls of a Full are read in pages of at most 64 from the
+    /// handle of the report, equal to those of the summary document.
+    #[test]
+    fn full_controls_are_read_in_pages_from_the_report_handle() {
+        let (_inputs, intent, refs) = full_fixture(b"01AAOK\n", b"11BBOK\n");
+        let mut intent = Arc::try_unwrap(intent).unwrap_or_else(|_| unreachable!());
+        let mut raw = serde_json::to_value(&*intent.raw).unwrap();
+        let source = &mut raw["traces"][0];
+        let mut join = source["joins"][0].clone();
+        for (id, policy) in [("S_T", "unknown"), ("OTHER", "not_applicable")] {
+            join["id"] = id.into();
+            join["on_missing_record"] = json!({"policy":policy,"diagnostic":
+                {"code":"W_SYNTHETIC","message_template":"Related record missing."}});
+            if id == "S_T" {
+                source["joins"][0] = join.clone();
+            } else {
+                source["joins"].as_array_mut().unwrap().push(join.clone());
+            }
+        }
+        let rule = source["rules"][0].clone();
+        source["rules"] = (0..70)
+            .map(|i| {
+                let mut rule = rule.clone();
+                rule["id"] = format!("RULE-{i:02}").into();
+                let join = if i % 2 == 0 { "S_T" } else { "OTHER" };
+                rule["assertions"][0]["right"]["ref"]["join"] = join.into();
+                rule
+            })
+            .collect();
+        intent.raw = Arc::new(serde_json::from_value(raw).unwrap());
+        let (mut jobs, run) = published(Arc::new(intent), refs);
+        let report = jobs.published().unwrap().1;
+        let about = about(&mut jobs, &run);
+        assert_eq!(about["completeness"], "partial");
+        let mut read = |report_ref: &Value, offset: &str, limit: u64| {
+            let payload = json!({"schemaVersion":1,"report_ref":report_ref,
+                "offset":offset,"limit":limit});
+            let request = ExportRequest::decode("report_controls", payload.as_object().unwrap())?;
+            let bytes = jobs.export(request, &none(), "test_1", &[])?;
+            Ok::<_, ErrorCode>(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+        };
+        let handle = &about["report_ref"];
+        let first = read(handle, "0", 64).unwrap();
+        let last = read(handle, "64", 64).unwrap();
+        assert_eq!(first["controls"].as_array().unwrap().len(), 64);
+        assert_eq!(
+            (&first["next_offset"], &first["has_more"]),
+            (&json!("64"), &json!(true))
+        );
+        assert_eq!(
+            (&last["next_offset"], &last["has_more"]),
+            (&json!("70"), &json!(false))
+        );
+        let sidecar: Value =
+            serde_json::from_slice(&canonical(&report, ExportFormat::Jsonl).1).unwrap();
+        let written = sidecar["full_validation"]["controls"].as_array().unwrap();
+        assert_eq!((written.len(), &first["total"]), (70, &json!("70")));
+        let items = [&first, &last].map(|page| page["controls"].as_array().unwrap().clone());
+        for (shown, control) in items.concat().iter().zip(written) {
+            assert_eq!(shown["trace"]["text"], control["trace_id"]);
+            assert_eq!(shown["rule"]["text"], control["rule_id"]);
+            for count in [
+                "evaluations",
+                "satisfied",
+                "violations",
+                "not_applicable",
+                "unknown",
+                "skipped",
+            ] {
+                assert_eq!(shown[count], control[count].to_string(), "{count}");
+            }
+            let cause = &shown["causes"][0];
+            assert_eq!(cause["result"], control["causes"][0]["result"]["kind"]);
+            assert_eq!(cause["reason"], control["causes"][0]["result"]["reason"]);
+            assert_eq!(cause["relation"]["text"], control["causes"][0]["join_id"]);
+        }
+        assert_eq!(items[0][0]["causes"][0]["reason"], "related_record_missing");
+        assert_eq!(items[0][1]["causes"][0]["result"], "not_applicable");
+        for (offset, limit) in [("0", 0), ("0", 65), ("71", 64), ("01", 64)] {
+            assert_eq!(read(handle, offset, limit), Err(ErrorCode::InvalidMessage));
+        }
+        assert_eq!(
+            read(&json!("p_other"), "0", 64),
+            Err(ErrorCode::StaleContext)
+        );
+    }
+
+    /// A LocalOnly report has no such section, and a newer report makes the
+    /// handle of the previous one stale.
+    #[test]
+    fn controls_need_a_full_report_still_published() {
+        let read = |jobs: &mut Jobs, about: &Value| {
+            let payload = json!({"schemaVersion":1,"report_ref":about["report_ref"],
+                "offset":"0","limit":64});
+            call(jobs, "report_controls", payload, &none(), &[])
+        };
+        let (_input, intent, refs) = fixture();
+        let (mut local, run) = published(intent, refs);
+        let handle = about(&mut local, &run);
+        assert_eq!(read(&mut local, &handle), Err(ErrorCode::InvalidState));
+        let (_inputs, intent, refs) = full_fixture(b"01AAOK\n", b"11AAOK\n");
+        let (mut other, run) = published(intent, refs);
+        let current = about(&mut other, &run);
+        assert_eq!(read(&mut other, &current).unwrap()["total"], "1");
+        assert_eq!(read(&mut other, &handle), Err(ErrorCode::StaleContext));
     }
 
     /// T-UR-089: the consent covers the files that were there. One that appears

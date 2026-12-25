@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadComponent } from "./tsx.mjs";
 
 globalThis.window = { crypto: globalThis.crypto };
-const { ContextEntries, DetailPanel, ResultsGrid } = await loadComponent("Results");
+const { ContextEntries, ControlsTable, DetailPanel, Results, ResultsGrid } = await loadComponent("Results");
 const { ExportCard } = await loadComponent("Export");
 
 const RUN = { schemaVersion: 1, instance_id: "a".repeat(32), run_id: "3" };
@@ -69,6 +69,30 @@ test("context entries of two traces are listed with their own trace, as Rust sen
     ["T · RECORD", '<span class="text-muted">Solo nel report locale.</span>']]);
   const empty = renderToStaticMarkup(createElement(ContextEntries, { selectionRef: "s_1", page: { ...page, entries: [] } }));
   assert.match(empty, /Nessun elemento di contesto\./);
+});
+
+const control = (rule, counts, causes = [], cause_count = String(causes.length)) => ({ schemaVersion: 1, trace: preview("S"), rule: preview(rule),
+  evaluations: "3", satisfied: "0", violations: "0", not_applicable: "0", unknown: "0", skipped: "0", ...counts, causes, cause_count });
+const CONTROLS = { schemaVersion: 1, report_ref: "p_1", run: RUN, offset: "64", next_offset: "66", has_more: false, total: "66", controls: [
+  control("RULE-A", { unknown: "3" }, [{ schemaVersion: 1, result: "unknown", reason: "related_record_missing", relation: preview("S_T"),
+    code: preview("W_SYNTHETIC"), message: preview("Related record missing."), evaluations: "3" }], "6"),
+  control("RULE-B", { not_applicable: "3" }, [{ schemaVersion: 1, result: "not_applicable", reason: null, relation: null, code: null, message: null, evaluations: "3" }])] };
+
+test("Full controls are listed as Rust counted them, with the reason they have no outcome", () => {
+  const html = renderToStaticMarkup(createElement(ControlsTable, { page: CONTROLS }));
+  assert.match(html, /Controlli 65–66 di 66/);
+  assert.match(html, /Senza esito: record correlato assente \(3\) · relazione S_T/);
+  assert.match(html, /Altre 5 cause nel riepilogo salvato con il report\./);
+  assert.match(html, /<li>Non applicabile \(3\)<\/li>/);
+});
+
+test("the controls section belongs to a Full report only", () => {
+  const about = { schemaVersion: 1, report_ref: "p_1", run: RUN, status: "completed_valid", completeness: "partial", truncated: false,
+    flow_id: preview("SYNTHETIC"), schema_version: preview("v1") };
+  const html = mode => renderToStaticMarkup(createElement(Results, { view: { status: "none" }, about: { status: "ready", about: { ...about, mode } },
+    overview: { status: "none" }, reportAvailable: true, filters: { code: "", line: "", field: "" }, onFilter() {}, onPage() {}, onRetry() {} }));
+  assert.match(html("full"), />Mostra i controlli</);
+  assert.doesNotMatch(html("local_only"), /Controlli tra i record/);
 });
 
 test("a Full report is saved whole, like a LocalOnly one", () => {

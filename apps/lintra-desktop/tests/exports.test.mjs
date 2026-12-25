@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
-import { reportAbout, exportPrepare, exportExecute, exportState, exportCancel, IpcError } from "../src/ipc.ts";
+import { reportAbout, reportControls, exportPrepare, exportExecute, exportState, exportCancel, IpcError } from "../src/ipc.ts";
 
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
@@ -35,6 +35,24 @@ test("about returns bounded provenance of the published run", async () => {
     { ...about, input_path: "/tmp/S.txt" }, { ...about, app_version: "1 0" }]) {
     mock(payload); await assert.rejects(() => reportAbout(run), IpcError);
   }
+});
+
+test("controls are read by page from the report handle and must add up", async () => {
+  const cause = { schemaVersion: 1, result: "unknown", reason: "ambiguous_join", relation: preview("S_T"), code: null, message: null, evaluations: "2" };
+  const control = { schemaVersion: 1, trace: preview("S"), rule: preview("R"), evaluations: "3", satisfied: "1", violations: "0",
+    not_applicable: "0", unknown: "2", skipped: "0", causes: [cause], cause_count: "1" };
+  const page = { schemaVersion: 1, report_ref: "p_1", run, offset: "64", controls: [control], next_offset: "65", has_more: false, total: "65" };
+  mock(page, r => { assert.equal(r.operation, "report_controls");
+    assert.deepEqual(r.payload, { schemaVersion: 1, report_ref: "p_1", offset: "64", limit: 64 }); });
+  assert.deepEqual(await reportControls("p_1", "64"), page);
+  for (const payload of [{ ...page, report_ref: "p_2" }, { ...page, offset: "0" }, { ...page, has_more: true }, { ...page, next_offset: "64" },
+    { ...page, controls: [{ ...control, satisfied: "2" }] }, { ...page, controls: [{ ...control, cause_count: "0" }] },
+    { ...page, controls: [{ ...control, causes: [{ ...cause, reason: null }] }] },
+    { ...page, controls: [{ ...control, causes: [{ ...cause, result: "not_applicable" }] }] }]) {
+    mock(payload); await assert.rejects(() => reportControls("p_1", "64"), IpcError);
+  }
+  never();
+  for (const [offset, limit] of [["01", 64], ["0", 0], ["0", 65]]) await assert.rejects(() => reportControls("p_1", offset, limit), IpcError);
 });
 
 test("prepare sends only a handle and a format; outcomes are explicit", async () => {

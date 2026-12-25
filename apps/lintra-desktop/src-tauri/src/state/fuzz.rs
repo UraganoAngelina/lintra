@@ -368,6 +368,10 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
         ),
         ("report_about", json!({"schemaVersion":1,"run":run})),
         (
+            "report_controls",
+            json!({"schemaVersion":1,"report_ref":report_ref,"offset":"0","limit":64}),
+        ),
+        (
             "export_prepare",
             json!({"schemaVersion":1,"report_ref":report_ref,"format":"jsonl"}),
         ),
@@ -667,7 +671,7 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 58, "every IPC v1 operation has a seed");
+    assert_eq!(operations, 59, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.

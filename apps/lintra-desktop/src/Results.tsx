@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { resultsContext, resultsDomain, resultsDomainState, resultsOverview, resultsPage, resultsQuery, resultsQueryState, resultsSelect, resultsSources, resultsText, type ContextPage, type DetailComponent, type DomainPage, type DomainSource, type Preview, type ReportAbout, type ResultRow, type ResultsOverview, type ResultsPage, type RunRef, type SelectedDiagnostic, type SourcesPage, type TextChunk } from "./ipc";
+import { MAX_DETAIL_ENTRIES, reportControls, resultsContext, resultsDomain, resultsDomainState, resultsOverview, resultsPage, resultsQuery, resultsQueryState, resultsSelect, resultsSources, resultsText, type ContextPage, type ControlCause, type ControlsPage, type DetailComponent, type DomainPage, type DomainSource, type Preview, type ReportAbout, type ResultRow, type ResultsOverview, type ResultsPage, type RunRef, type SelectedDiagnostic, type SourcesPage, type TextChunk } from "./ipc";
 import { Charts, type ChartScope } from "./Charts";
 import { previewText, reportStatusText, type AboutReport } from "./information";
 import { PREVIOUS_REPORT_NOTE } from "./run";
@@ -695,6 +695,79 @@ function Summary({ about, overview }: { about: AboutReport; overview: OverviewSt
   </div>;
 }
 
+/** Why a control has no outcome, for each reason Rust gives. */
+const UNKNOWN_CONTROL: Record<NonNullable<ControlCause["reason"]>, string> = {
+  field_unavailable: "campo non disponibile", related_record_missing: "record correlato assente",
+  trace_input_unavailable: "tracciato non fornito", ambiguous_join: "più record correlati possibili",
+  incomplete_related_context: "contesto correlato incompleto", invalid_field_value: "valore del campo non valido",
+  reference_provisional: "dataset di riferimento provvisorio", reference_inconclusive: "dataset di riferimento non conclusivo",
+};
+function Cause({ cause }: { cause: ControlCause }) {
+  return <li>{cause.result === "unknown" ? "Senza esito" : "Non applicabile"}{cause.reason && `: ${UNKNOWN_CONTROL[cause.reason]}`}
+    {" "}({grouped(cause.evaluations)}){cause.relation && <> · relazione <PreviewText preview={cause.relation} /></>}
+    {cause.code && <> · <span className="font-mono"><PreviewText preview={cause.code} /></span></>}
+    {cause.message && <> · <PreviewText preview={cause.message} /></>}</li>;
+}
+/** One page of controls exactly as Rust counted them. */
+export function ControlsTable({ page }: { page: ControlsPage }) {
+  const open = (count: string) => count === "0" ? count : <Badge tone="warn">{grouped(count)}</Badge>;
+  return <div className="controls-table" role="region" tabIndex={0} aria-label="Tabella dei controlli">
+    <table className="history-table">
+      <caption>{page.controls.length === 0 ? "Nessun controllo"
+        : `Controlli ${grouped((BigInt(page.offset) + 1n).toString())}–${grouped(page.next_offset)} di ${grouped(page.total)}`}</caption>
+      <thead><tr>
+        <th scope="col">Tracciato</th><th scope="col">Controllo</th><th scope="col">Valutazioni</th><th scope="col">Soddisfatte</th>
+        <th scope="col">Violazioni</th><th scope="col">Non applicabili</th><th scope="col">Senza esito</th><th scope="col">Non eseguite</th>
+      </tr></thead>
+      <tbody>{page.controls.map((control, index) => <tr key={`${page.offset}-${index}`}>
+        <td><PreviewText preview={control.trace} /></td>
+        <td><span className="font-mono"><PreviewText preview={control.rule} /></span>
+          {control.causes.length > 0 && <ul className="control-causes">{control.causes.map((cause, at) => <Cause key={at} cause={cause} />)}
+            {BigInt(control.cause_count) > BigInt(control.causes.length) && <li>Altre {(BigInt(control.cause_count) - BigInt(control.causes.length)).toString()} cause nel riepilogo salvato con il report.</li>}</ul>}</td>
+        <td>{grouped(control.evaluations)}</td><td>{grouped(control.satisfied)}</td>
+        <td>{control.violations === "0" ? "0" : <Badge tone="error">{grouped(control.violations)}</Badge>}</td>
+        <td>{grouped(control.not_applicable)}</td><td>{open(control.unknown)}</td><td>{open(control.skipped)}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+/**
+ * Controls between records of a Full report (FULL.md, T-UR-115), on request
+ * and in pages of 64 read from the handle of the report; one page is kept.
+ */
+export function ControlsCard({ reportRef }: { reportRef: string }) {
+  const [state, setState] = useState<{ status: "idle" } | { status: "loading"; offset: string } | { status: "failed"; offset: string } | { status: "ready"; page: ControlsPage }>({ status: "idle" });
+  const request = useRequests();
+  // The button pressed goes away with the answer: the focus moves to the heading.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const page = state.status === "ready" ? state.page : null;
+  useEffect(() => { if (page) heading.current?.focus(); }, [page]);
+  const read = (offset: string) => {
+    const mine = ++request.current;
+    setState({ status: "loading", offset });
+    reportControls(reportRef, offset).then(
+      page => { if (request.current === mine) setState({ status: "ready", page }); },
+      () => { if (request.current === mine) setState({ status: "failed", offset }); });
+  };
+  const previous = page && BigInt(page.offset) > 0n ? (BigInt(page.offset) - BigInt(MAX_DETAIL_ENTRIES)).toString() : null;
+  return <Card className="grid-card" aria-labelledby="controls-title">
+    <header className="grid-head"><h2 id="controls-title" ref={heading} tabIndex={-1}>Controlli tra i record</h2></header>
+    <div className="grid-message">
+      {state.status === "idle" && <Button size="sm" variant="ghost" onClick={() => read("0")}>Mostra i controlli</Button>}
+      {state.status === "loading" && <p role="status">Lettura dei controlli…</p>}
+      {state.status === "failed" && <div role="alert"><p>Non è stato possibile leggere i controlli del report.</p>
+        <Button size="sm" variant="ghost" onClick={() => read(state.offset)}>Riprova</Button></div>}
+      {page && <>
+        <ControlsTable page={page} />
+        <div className="detail-more">
+          {previous !== null && <Button size="sm" variant="ghost" onClick={() => read(previous)}>Controlli precedenti</Button>}
+          {page.has_more && <Button size="sm" variant="ghost" onClick={() => read(page.next_offset)}>Controlli successivi</Button>}
+        </div>
+      </>}
+    </div>
+  </Card>;
+}
+
 /** An empty report proves no conformity beyond what Rust checked (FULL.md:
  * a page without diagnostics does not prove VALID). */
 function emptyText(about: AboutReport): string {
@@ -764,6 +837,8 @@ export function Results({ view, about, overview, reportAvailable, filters, onFil
     </Card>
     {view.status === "ready" && view.total_matches !== "0" && <DetailPanel state={detail} traces={traces} onRetry={onDetailRetry} />}
     </div>
+    {about.status === "ready" && about.about.mode === "full"
+      && <ControlsCard key={about.about.report_ref} reportRef={about.about.report_ref} />}
     {/* Last, so the tab order of summary, filters and grid is unchanged. */}
     {exportCard}
   </>;

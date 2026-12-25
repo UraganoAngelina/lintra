@@ -412,6 +412,10 @@
   /* Declared domain (T-MIG-P6-05): one block per declaration, values as Rust literals. */
   .detail-domain { margin-top: var(--space-block); padding-top: var(--space-block); border-top: 1px solid var(--border); }
   .detail-domain h3 { margin: 0 0 var(--control-gap); font-size: 14px; font-weight: 600; }
+  .controls-table { overflow-x: auto; }
+  .controls-table .history-table { margin-top: 0; font-variant-numeric: tabular-nums; }
+  .controls-table td { vertical-align: top; }
+  .control-causes { margin: var(--space-row) 0 0; padding: 0; list-style: none; color: var(--muted); }
   .domain-sources { display: grid; gap: var(--control-gap); margin: 0; padding: 0; list-style: none; }
   .domain-source { display: grid; gap: var(--space-small); padding: var(--control-gap); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--data-size); }
   .domain-source p { margin: 0; }

@@ -300,7 +300,12 @@ impl AppState {
         }
         if matches!(
             request.operation.as_str(),
-            "report_about" | "export_prepare" | "export_execute" | "export_state" | "export_cancel"
+            "report_about"
+                | "report_controls"
+                | "export_prepare"
+                | "export_execute"
+                | "export_state"
+                | "export_cancel"
         ) {
             let command =
                 match crate::exports::ExportRequest::decode(&request.operation, &request.payload) {

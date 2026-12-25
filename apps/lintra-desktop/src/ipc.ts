@@ -48,6 +48,7 @@ type RequestPayloads = {
   results_domain: { schemaVersion: 1; selection_ref: string; source_ref: string; cursor_ref: string | null };
   results_domain_state: { schemaVersion: 1; selection_ref: string; read_ref: string };
   report_about: { schemaVersion: 1; run: RunRef };
+  report_controls: { schemaVersion: 1; report_ref: string; offset: string; limit: number };
   export_prepare: { schemaVersion: 1; report_ref: string; format: ExportFormat };
   export_execute: { schemaVersion: 1; export_ref: string };
   export_state: { schemaVersion: 1; export_ref: string };
@@ -201,7 +202,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
 
 export function encodeRequest<K extends Operation>(operation: K, requestId: string, payload: RequestPayloads[K]): Uint8Array {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(requestId)
-      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "xlsx_choose", "xlsx_state", "xlsx_cancel", "xlsx_prepare", "xlsx_save", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import", "analysis_history_start", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
+      || !["app_info", "client_ready", "catalog_page", "catalog_refresh", "xlsx_choose", "xlsx_state", "xlsx_cancel", "xlsx_prepare", "xlsx_save", "configuration_select", "configuration_page", "plan_create", "plan_input_choose", "plan_parameter_set", "plan_prepare", "validation_start", "validation_state", "validation_acknowledge", "validation_cancel", "validation_progress", "resource_budget_state", "validation_budget", "validation_budget_decide", "results_query", "results_query_state", "results_page", "results_overview", "results_select", "results_text", "results_context", "results_sources", "results_domain", "results_domain_state", "report_about", "report_controls", "export_prepare", "export_execute", "export_state", "export_cancel", "history_candidate_state", "history_candidate_decide", "history_candidate_approve", "history_archive_state", "history_key_choose", "history_archive_choose", "history_archive_create", "history_archive_backup", "history_archive_restore", "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import", "analysis_history_start", "history_namespace_parameters", "history_namespace_check", "history_origins_page", "history_origin_attest", "history_origin_withdraw", "history_omissions_state", "history_omissions_consent", "history_run_traces", "history_input_choose", "history_run_start", "history_run_state", "history_read_snapshots", "history_read_diff", "history_read_diff_state", "history_read_diff_cancel", "history_read_diff_export", "history_read_record"].includes(operation)) invalid();
   const bytes = new TextEncoder().encode(JSON.stringify({
     schemaVersion: 1, request_id: requestId, kind: "request", operation,
     payload,
@@ -987,6 +988,52 @@ export async function reportAbout(run: RunRef): Promise<ReportAbout> {
     schema_hash: readPreview(dto.schema_hash), mode: oneOf(dto.mode, ["local_only", "full"] as const), status,
     completeness: oneOf(dto.completeness, ["complete", "partial"] as const), truncated: dto.truncated, exportable: dto.exportable,
     trace_count: traces, reference_dataset_count: unsigned(dto.reference_dataset_count), bundle: readProvenance(dto.bundle) };
+}
+// Controls of a Full report (FULL.md, T-UR-115): one page of at most 64 from
+// the handle of the report. Counts are Rust's; the client checks only that
+// they add up and never derives an outcome from them.
+const UNKNOWN_CONTROL = ["field_unavailable", "related_record_missing", "trace_input_unavailable", "ambiguous_join",
+  "incomplete_related_context", "invalid_field_value", "reference_provisional", "reference_inconclusive"] as const;
+export type ControlCause = {
+  schemaVersion: 1; result: "unknown" | "not_applicable"; reason: typeof UNKNOWN_CONTROL[number] | null;
+  relation: Preview | null; code: Preview | null; message: Preview | null; evaluations: string;
+};
+export type FullControl = {
+  schemaVersion: 1; trace: Preview; rule: Preview; evaluations: string; satisfied: string; violations: string;
+  not_applicable: string; unknown: string; skipped: string; causes: ControlCause[]; cause_count: string;
+};
+export type ControlsPage = {
+  schemaVersion: 1; report_ref: string; run: RunRef; offset: string; controls: FullControl[];
+  next_offset: string; has_more: boolean; total: string;
+};
+export async function reportControls(reportRef: string, offset = "0", limit = MAX_DETAIL_ENTRIES): Promise<ControlsPage> {
+  identifier(reportRef); unsigned(offset);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_DETAIL_ENTRIES) invalid();
+  const dto = await exchange("report_controls", { schemaVersion: 1, report_ref: reportRef, offset, limit });
+  exact(dto, ["schemaVersion", "report_ref", "run", "offset", "controls", "next_offset", "has_more", "total"]);
+  if (dto.report_ref !== reportRef || dto.offset !== offset || !Array.isArray(dto.controls) || dto.controls.length > limit) invalid();
+  const controls = dto.controls.map((value): FullControl => {
+    const item = versioned(value, ["schemaVersion", "trace", "rule", "evaluations", "satisfied", "violations", "not_applicable", "unknown", "skipped", "causes", "cause_count"]);
+    if (!Array.isArray(item.causes)) invalid();
+    const causes = item.causes.map((value): ControlCause => {
+      const cause = versioned(value, ["schemaVersion", "result", "reason", "relation", "code", "message", "evaluations"]);
+      const result = oneOf(cause.result, ["unknown", "not_applicable"] as const);
+      if ((cause.reason !== null) !== (result === "unknown")) invalid();
+      return { schemaVersion: 1, result, reason: cause.reason === null ? null : oneOf(cause.reason, UNKNOWN_CONTROL),
+        relation: nullable(cause.relation, readPreview), code: nullable(cause.code, readPreview),
+        message: nullable(cause.message, readPreview), evaluations: unsigned(cause.evaluations) };
+    });
+    const [evaluations, satisfied, violations, notApplicable, unknown] =
+      [item.evaluations, item.satisfied, item.violations, item.not_applicable, item.unknown].map(unsigned) as [string, string, string, string, string];
+    if (BigInt(evaluations) !== BigInt(satisfied) + BigInt(violations) + BigInt(notApplicable) + BigInt(unknown)
+        || BigInt(unsigned(item.cause_count)) < BigInt(causes.length)) invalid();
+    return { schemaVersion: 1, trace: readPreview(item.trace), rule: readPreview(item.rule), evaluations, satisfied, violations,
+      not_applicable: notApplicable, unknown, skipped: unsigned(item.skipped), causes, cause_count: unsigned(item.cause_count) };
+  });
+  const next = unsigned(dto.next_offset), total = unsigned(dto.total);
+  if (BigInt(next) !== BigInt(offset) + BigInt(controls.length) || dto.has_more !== BigInt(next) < BigInt(total)
+      || (controls.length === 0 && dto.has_more)) invalid();
+  return { schemaVersion: 1, report_ref: reportRef, run: readRun(dto.run), offset, controls, next_offset: next, has_more: dto.has_more as boolean, total };
 }
 export async function exportPrepare(reportRef: string, format: ExportFormat): Promise<ExportPlan> {
   identifier(reportRef); oneOf(format, ["jsonl", "csv", "xlsx"] as const);

@@ -92,6 +92,15 @@ reference evidence, controlli/not_applicable/unknown restano nella summary
 Rust fedele. Descrittori/controlli voluminosi si consultano a pagine64 tramite
 handle del report, non serializzando l’intera summary in un messaggio.
 
+`report_controls` {schemaVersion, report_ref, offset, limit 1–64} (T-UR-115)
+restituisce {schemaVersion, report_ref, run, offset, controls, next_offset,
+has_more, total}, nell’ordine del riepilogo salvato. Ogni controllo ha
+tracciato e regola come preview, i sei contatori in testo u64, `cause_count` e
+al massimo quattro `causes`: `result` unknown (con `reason`) o not_applicable,
+`relation`, `code` e `message` come preview da 128 byte. Handle di un report
+non più pubblicato: `IPC_STALE_CONTEXT`. Report LocalOnly: `IPC_INVALID_STATE`,
+e la sezione non compare.
+
 JSONL resta in ordine canonico servizio: trace/riga/regola senza merge/sort JS.
 P2-05 applica filtri esatti AND e ordine relativo, P2-06 risolve guida/domini
 dal trace selezionato anche in Full. L’export cattura report+summary della
