@@ -626,3 +626,128 @@ fn audited_model() -> Value {
     v["persistence_policy"]["cross_run_audit"] = json!([{"trace":"A","key":"record_key"}]);
     v
 }
+struct Audit;
+impl HistoricalAuditSink for Audit {
+    fn on_diff(&mut self, _: &HistoricalDiff) -> Result<(), ReportError> {
+        Ok(())
+    }
+    fn on_summary(&mut self, _: &HistoricalAuditSummary) -> Result<(), ReportError> {
+        Ok(())
+    }
+}
+struct Key;
+impl PersistenceKeyProvider for Key {
+    fn resolve(&self, _: &str) -> Result<std::sync::Arc<PersistenceKey>, ProtectionError> {
+        Ok(std::sync::Arc::new(PersistenceKey::new(vec![0xaa; 32])?))
+    }
+}
+/// The real snapshot service on an empty archive: outcome, preview offered,
+/// whether the closure error was reported.
+fn snapshot(rows: &[Option<Vec<Vec<u8>>>]) -> (ValidationSummary, bool, bool) {
+    let mut repo = InMemorySchemaRepository::new();
+    let schema = raw(audited_model());
+    let schema_key = SchemaKey {
+        flow_id: FlowId(schema.flow_id.clone()),
+        version: SchemaVersion(schema.schema_version.clone()),
+    };
+    repo.insert(schema).unwrap();
+    let service = ValidationService::new(std::sync::Arc::new(SchemaRegistry::new(
+        std::sync::Arc::new(repo),
+        SchemaCompiler,
+        RawResolvedEncoding::Utf8,
+    )));
+    let protector = IdentityProtector::preflight(Some("synthetic"), &Key, None).unwrap();
+    let archive = InMemoryPersistenceRepository::with_protection_audit(protector.audit().unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let traces = ["A", "B1", "B2", "C", "D"]
+        .into_iter()
+        .zip(rows)
+        .map(|(id, rows)| {
+            let path = dir.path().join(id);
+            fs::write(&path, rows.as_ref().unwrap().join(&b'\n')).unwrap();
+            TraceValidationInput {
+                trace_id: TraceId(id.into()),
+                source: InputSource::Path(path),
+            }
+        })
+        .collect();
+    let mut sink = VecSink::default();
+    let outcome = HistoricalValidationService::new(&service, &archive, &protector)
+        .validate_snapshot(
+            HistoricalSnapshotValidationRequest {
+                validation: HistoricalValidationRequest {
+                    validation: ValidationRequest {
+                        schema_key,
+                        scope: ValidationScope::Flow(FlowValidationInput { traces }),
+                        mode: ValidationMode::Full,
+                        options: ValidationOptions {
+                            record_length_policy: RecordLengthPolicy::StrictSkipRecord,
+                            newline_policy: NewlinePolicy::AutoLfOrCrlf,
+                            max_errors: None,
+                        },
+                    },
+                    parameters: BTreeMap::from([
+                        ("sending_ulss".into(), NamespaceValue::String("501".into())),
+                        ("year".into(), NamespaceValue::Integer(2026)),
+                        ("quarter".into(), NamespaceValue::Integer(1)),
+                    ]),
+                    submission_id: "synthetic".into(),
+                },
+                proceed_consent: None,
+                origins: vec![],
+            },
+            &mut sink,
+            &mut Audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+        )
+        .unwrap();
+    let closure = sink
+        .errors()
+        .iter()
+        .any(|e| e.code == CODE.parse().unwrap());
+    match outcome {
+        HistoricalValidationOutcome::Preview(p) => (p.outcome().summary.clone(), true, closure),
+        HistoricalValidationOutcome::ValidationOnly(o) => (o.summary, false, closure),
+    }
+}
+#[test]
+fn inactivity_correlation_rejected_by_pass_one_is_unknown_in_the_snapshot_service() {
+    use ValidationCompleteness::{Complete, Partial};
+    let base = || {
+        let mut r = rows("01102025");
+        r[3] = Some(vec![access("01032026", 7)]);
+        r[4] = Some(vec![provision("01032026", 999)]);
+        r
+    };
+    // (rows, completeness, preview offered, closure error reported)
+    let mut wrong_type = base();
+    set(&mut wrong_type[4].as_mut().unwrap()[0], 21, "3");
+    let mut wrong_access = base();
+    set(&mut wrong_access[3].as_mut().unwrap()[0], 22, "3");
+    let mut no_provision = base();
+    no_provision[4] = Some(vec![]);
+    let mut other_type = base();
+    set(&mut other_type[4].as_mut().unwrap()[0], 21, "2");
+    let mut unrelated = base();
+    // 5.6 takes no part in the correlation: its own error changes nothing.
+    set(&mut unrelated[4].as_mut().unwrap()[0], 26, "XX");
+    let mut no_evaluation = base();
+    no_evaluation[1] = Some(vec![]);
+    for (name, rows, completeness, preview, closure) in [
+        ("match", base(), Complete, true, false),
+        ("invalid D type", wrong_type, Partial, false, false),
+        ("invalid C type", wrong_access, Partial, false, false),
+        ("no D", no_provision, Complete, false, true),
+        ("valid mismatch", other_type, Complete, false, true),
+        ("unrelated D error", unrelated, Complete, false, false),
+        ("empty B1", no_evaluation, Partial, false, false),
+    ] {
+        let (summary, offered, reported) = snapshot(&rows);
+        assert_eq!(
+            (summary.completeness(), offered, reported),
+            (completeness, preview, closure),
+            "{name}: {summary:?}"
+        );
+    }
+}

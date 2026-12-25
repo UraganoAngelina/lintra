@@ -283,28 +283,27 @@ impl<'a> ProjectedEvaluationContext<'a> {
         self.coverage.get(&join_index).copied()
     }
 
+    /// PASS1 did not accept this field: its bytes prove neither a match nor a
+    /// mismatch. Only the snapshot pipeline supplies the states.
+    pub(super) fn unqualified(&self, record: &ProjectedRecord, field: usize) -> bool {
+        self.history
+            .and_then(|h| h.operand(&record.trace_id, record.line_number, field))
+            .is_some_and(|v| {
+                matches!(
+                    v,
+                    super::record_validator::OperandValidity::Invalid
+                        | super::record_validator::OperandValidity::Unavailable
+                )
+            })
+    }
+
     fn resolve_value(
         &self,
         reference: &ResolvedFieldRef,
         raw_target: bool,
     ) -> ResolvedFieldValue<'_> {
         if let ResolvedFieldRef::Local { field_index, .. } = reference
-            && self
-                .history
-                .and_then(|h| {
-                    h.operand(
-                        &self.projected.trace_id,
-                        self.projected.line_number,
-                        *field_index,
-                    )
-                })
-                .is_some_and(|v| {
-                    matches!(
-                        v,
-                        super::record_validator::OperandValidity::Invalid
-                            | super::record_validator::OperandValidity::Unavailable
-                    )
-                })
+            && self.unqualified(self.projected, *field_index)
         {
             return ResolvedFieldValue::Unavailable(UnknownReason::InvalidFieldValue);
         }
@@ -373,17 +372,7 @@ impl<'a> ProjectedEvaluationContext<'a> {
                 (schema, record, *field_index, field_id)
             }
         };
-        if self
-            .history
-            .and_then(|h| h.operand(&record.trace_id, record.line_number, field_index))
-            .is_some_and(|v| {
-                matches!(
-                    v,
-                    super::record_validator::OperandValidity::Invalid
-                        | super::record_validator::OperandValidity::Unavailable
-                )
-            })
-        {
+        if self.unqualified(record, field_index) {
             return ResolvedFieldValue::Unavailable(UnknownReason::InvalidFieldValue);
         }
         projected_value(schema, record, field_index, field_id, raw_target)

@@ -128,10 +128,16 @@ pub(super) fn evaluate(
         };
         Ok((&flow.traces()[lookup.join.target_trace], records))
     };
+    // A correlation field PASS1 rejected is not a proven mismatch.
+    let unqualified =
+        |record, fields: &[usize]| fields.iter().any(|&f| context.unqualified(record, f));
     // Only correlation tuples are retained, never source rows or progressives.
     let (schema, records) = sets(plan.provisions_join)?;
     let mut serviced = HashSet::with_capacity(records.len());
     for record in records.iter() {
+        if unqualified(record, &plan.provision_fields) {
+            return unknown(UnknownReason::InvalidFieldValue, plan.provisions_join);
+        }
         match tuple(
             &ProjectedFieldContext { schema, record },
             schema,
@@ -146,6 +152,11 @@ pub(super) fn evaluate(
     let (schema, records) = sets(plan.accesses_join)?;
     let mut last = None;
     for record in records.iter() {
+        if unqualified(record, &plan.access_fields)
+            || unqualified(record, &[plan.access_date_field])
+        {
+            return unknown(UnknownReason::InvalidFieldValue, plan.accesses_join);
+        }
         let fields = ProjectedFieldContext { schema, record };
         let key = match tuple(&fields, schema, &plan.access_fields) {
             Ok(key) => key,
