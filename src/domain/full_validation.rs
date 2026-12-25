@@ -273,6 +273,7 @@ impl FullValidationSummary {
                 || !(1..=12).contains(&cross_run.reporting_month)
                 || (cross_run.initial_baseline && cross_run.reporting_month != 1)
                 || (!interrupted && cross_run.unreported_errors != 0)
+                || cross_run.traces.is_empty()
             {
                 return false;
             }
@@ -293,6 +294,12 @@ impl FullValidationSummary {
                 if !seen.insert(&evidence.trace_id)
                     || (cross_run.initial_baseline && classified != Some(0))
                     || classified.is_none_or(|n| n > trace.record_keys_checked)
+                    // A decided trace classified every distinct key it checked.
+                    || (!evidence.indeterminate
+                        && classified
+                            != trace
+                                .record_keys_checked
+                                .checked_sub(trace.duplicate_record_keys))
                     || evidence.baseline_revision > cross_run.namespace_generation
                     || evidence.indeterminate != evidence.unknown_reason.is_some()
                     || evidence

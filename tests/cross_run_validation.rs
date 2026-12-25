@@ -1258,3 +1258,59 @@ fn an_incomplete_latest_index_never_turns_a_known_key_into_a_new_record() {
         Some(SnapshotRevision::new(2))
     );
 }
+
+/// T-UR-012: genuine evidence validates; the same evidence emptied or turned
+/// determinate is refused before the writer emits a byte.
+#[test]
+fn contradictory_cross_run_evidence_is_refused_before_the_first_byte() {
+    fn forged(
+        genuine: &ValidationSummary,
+        change: impl FnOnce(&mut CrossRunValidationSummary),
+    ) -> ValidationSummary {
+        let mut changed = genuine.clone();
+        let full = changed.full_validation.as_mut().unwrap();
+        change(full.cross_run_validation.as_mut().unwrap());
+        full.completeness = ValidationCompleteness::Complete;
+        changed
+    }
+    fn refused(forged: &ValidationSummary) {
+        assert_eq!(
+            forged.validate(),
+            Err(SummaryBuildError::InconsistentFullAudit)
+        );
+        let mut bytes = Vec::new();
+        assert!(matches!(
+            write_run_summary(&mut bytes, forged),
+            Err(ReportError::InvalidSummary(_))
+        ));
+        assert!(bytes.is_empty());
+    }
+    fn determinate(evidence: &mut CrossRunValidationSummary) {
+        for trace in &mut evidence.traces {
+            trace.indeterminate = false;
+            trace.unknown_reason = None;
+        }
+    }
+    let f = Fixture::new();
+    let repo = raw_repo();
+    f.cumulative(&[1001]);
+    let (february, _) = f.run(&repo, f.request("feb", 2, 1));
+    let february = summary(&february);
+    february.validate().unwrap();
+    assert_eq!(february.completeness(), ValidationCompleteness::Partial);
+    refused(&forged(february, |v| v.traces.clear()));
+    refused(&forged(february, determinate));
+
+    let (january, _) = f.run(&repo, f.request("jan", 1, 1));
+    let january = summary(&january);
+    january.validate().unwrap();
+    assert!(stats(january, "1").indeterminate);
+    refused(&forged(january, determinate));
+
+    initialize(&f, &repo, 1);
+    let (classified, _) = f.run(&repo, f.request("jan", 1, 1));
+    let classified = summary(&classified);
+    classified.validate().unwrap();
+    assert_eq!(classified.completeness(), ValidationCompleteness::Complete);
+    refused(&forged(classified, |v| v.traces[0].new_records = 0));
+}

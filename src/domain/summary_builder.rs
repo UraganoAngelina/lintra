@@ -506,7 +506,18 @@ mod tests {
             reporting_year: 2026,
             reporting_month: 1,
             initial_baseline: true,
-            traces: vec![],
+            traces: vec![super::super::CrossRunTraceSummary {
+                trace_id: trace.clone(),
+                baseline_revision: None,
+                missing_previous_record_code: "E_MISSING_PREVIOUS_RECORD".into(),
+                carry_forward_identical: 0,
+                new_records: 0,
+                historical_key_content_mismatch: 0,
+                reused_records: 0,
+                missing_previous_records: 0,
+                indeterminate: false,
+                unknown_reason: None,
+            }],
             unreported_errors: 0,
         };
         for (expected, supplied) in [(false, false), (false, true), (true, false), (true, true)] {
@@ -516,9 +527,11 @@ mod tests {
             };
             let mut b = ValidationSummaryBuilder::new(
                 key.clone(),
+        let trace = crate::TraceId("A".into());
                 ScopeSummary::Flow { trace_ids: vec![] },
             );
-            b.begin_full(&key, &[], vec![], vec![], expected).unwrap();
+            b.begin_full(&key, &[], vec![trace.clone()], vec![], expected)
+                .unwrap();
             let result = b.finish_full(
                 RunMetadata {
                     validation_mode: super::super::ValidationMode::Full,
@@ -532,7 +545,16 @@ mod tests {
                     cross_run_validation: supplied.then(|| evidence.clone()),
                     completeness: super::super::ValidationCompleteness::Complete,
                     parameters: Default::default(),
-                    traces: vec![],
+                    traces: vec![super::super::FlowTraceEvidence {
+                        trace_id: trace.clone(),
+                        coverage: super::super::ContextCoverage::Unavailable,
+                        records_processed: 0,
+                        unprojectable_records: 0,
+                        cross_rules_declared: 0,
+                        record_keys_checked: 0,
+                        duplicate_record_keys: 0,
+                        inconclusive_record_keys: 0,
+                    }],
                     controls: vec![],
                 },
                 None,
