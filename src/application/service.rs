@@ -67,6 +67,14 @@ impl<'schema, 'input> PreflightPlan<'schema, 'input> {
     }
 }
 
+/// DEC-16: the options are refused before any preflight reaches an input.
+pub(crate) fn check_options(options: &ValidationOptions) -> Result<(), InvalidRequestError> {
+    match options.max_errors {
+        Some(limit @ 0) => Err(InvalidRequestError::UnsupportedMaxErrors { limit }),
+        _ => Ok(()),
+    }
+}
+
 /// DET §86 orchestration stays in application (DET §5); engine prepares neutral
 /// input references. Error precedence: key, mode, options, scope/input checks.
 /// This compatibility entry point prepares Trace/LocalOnly only; Full service
@@ -84,9 +92,7 @@ pub fn preflight<'schema, 'input>(
     if request.mode == ValidationMode::Full {
         return Err(InvalidRequestError::UnsupportedMode(request.mode));
     }
-    if let Some(limit @ 0) = request.options.max_errors {
-        return Err(InvalidRequestError::UnsupportedMaxErrors { limit });
-    }
+    check_options(&request.options)?;
     match &request.scope {
         ValidationScope::Trace(input) => {
             let InputSource::Path(path) = &input.source;
@@ -580,11 +586,7 @@ impl ValidationService {
                 },
             ));
         }
-        if let Some(limit @ 0) = request.options.max_errors {
-            return Err(ValidationRunError::InvalidRequest(
-                InvalidRequestError::UnsupportedMaxErrors { limit },
-            ));
-        }
+        check_options(&request.options).map_err(ValidationRunError::InvalidRequest)?;
         let ValidationScope::Flow(input) = &request.scope else {
             return Err(ValidationRunError::InvalidRequest(
                 InvalidRequestError::UnsupportedMode(ValidationMode::Full),

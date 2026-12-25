@@ -425,3 +425,31 @@ fn historical_profiles_get_the_same_soft_budget_and_recheck() {
         Err(ResourcePreflightError::ChangedFile)
     ));
 }
+
+/// T-UR-008: the options are refused before the preflight touches any input.
+#[test]
+fn a_zero_error_limit_is_refused_before_reading_or_missing_the_input() {
+    let mut f = Fixture::new(false);
+    f.request.options.max_errors = Some(1);
+    assert_eq!(f.prepare(1).unwrap().audit().input_bytes, 21);
+    f.request.options.max_errors = Some(0);
+    let refused = |f: &Fixture| {
+        let historical = f.service.historical_resource_preflight(
+            f.request.clone(),
+            ResourceReferenceSource::Filesystem(&f.dir.path().join("reference-data")),
+            &budget(1),
+            &CancellationToken::default(),
+        );
+        for result in [f.prepare(1), historical] {
+            assert!(matches!(
+                result,
+                Err(ResourcePreflightError::InvalidRequest(
+                    InvalidRequestError::UnsupportedMaxErrors { limit: 0 }
+                ))
+            ));
+        }
+    };
+    refused(&f);
+    fs::remove_file(f.input()).unwrap();
+    refused(&f);
+}

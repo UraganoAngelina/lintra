@@ -76,6 +76,8 @@ impl ResourceBudgetAudit {
 #[derive(Debug)]
 pub enum ResourcePreflightError {
     InvalidConfiguration,
+    /// The request itself is unacceptable, whatever its files contain.
+    InvalidRequest(crate::InvalidRequestError),
     Schema(crate::ValidationRunError),
     Io(io::Error),
     NotRegularFile,
@@ -92,6 +94,7 @@ impl fmt::Display for ResourcePreflightError {
             Self::InvalidConfiguration => {
                 "resource budget requires version 1 and an explicit measurement source"
             }
+            Self::InvalidRequest(_) => "resource preflight request is invalid",
             Self::Schema(_) => "resource preflight schema resolution failed",
             Self::Io(_) => "resource preflight file operation failed",
             Self::NotRegularFile => "resource preflight requires regular files",
@@ -113,6 +116,7 @@ impl fmt::Display for ResourcePreflightError {
 impl Error for ResourcePreflightError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::InvalidRequest(e) => Some(e),
             Self::Schema(e) => Some(e),
             Self::Io(e) => Some(e),
             _ => None,
@@ -290,6 +294,8 @@ impl ValidationService {
         historical: bool,
     ) -> Result<PreparedResourcePreflight, ResourcePreflightError> {
         budget.check()?;
+        super::service::check_options(&request.options)
+            .map_err(ResourcePreflightError::InvalidRequest)?;
         if cancellation.is_cancelled() {
             return Err(ResourcePreflightError::Cancelled);
         }
