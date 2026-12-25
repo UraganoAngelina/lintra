@@ -826,3 +826,50 @@ fn projection_definition_is_deterministic_and_unsupported_encodings_and_policies
             .is_err()
     );
 }
+
+/// T-UR-061: a draft approves with one identity for each audited record. A
+/// shorter list would make the next identical submission look new.
+#[test]
+fn a_draft_with_identities_left_out_is_refused() {
+    let fixture = Fixture::new();
+    let protector = protector();
+    let repository =
+        InMemoryPersistenceRepository::with_protection_audit(protector.audit().unwrap());
+    let first = preview(&fixture, &repository, &protector, "submission-1", 1);
+    let request = fixture.request("submission-1", 1);
+    let resolved = fixture
+        .registry
+        .resolve_historical_audit(&request.validation.schema_key)
+        .unwrap();
+    let mut parts: SourceSubmissionParts =
+        serde_json::from_value(serde_json::to_value(first.snapshot().source()).unwrap()).unwrap();
+    parts.state = SessionState::Draft;
+    parts.period = None;
+    parts.fingerprint = Fingerprint::new("seed".into(), "synthetic".into(), vec![1]).unwrap();
+    let approve = |rows: Vec<StoredIdentity>| {
+        ApprovalDraft::new(
+            resolved.profile(),
+            request.parameters.clone(),
+            parts.clone(),
+            None,
+        )
+        .unwrap()
+        .validated(first.outcome(), rows, &protector)
+    };
+    let rows = first.snapshot().identities().to_vec();
+    assert_eq!(rows.len(), 7);
+    for incomplete in [vec![], rows[1..].to_vec()] {
+        assert!(matches!(
+            approve(incomplete),
+            Err(SessionApprovalError::InvalidValidationEvidence)
+        ));
+    }
+    approve(rows)
+        .unwrap()
+        .preview(&repository)
+        .unwrap()
+        .approve_commit(&CancellationToken::default(), |_| Ok(()))
+        .unwrap();
+    let next = preview(&fixture, &repository, &protector, "submission-2", 1);
+    assert_eq!(next.audit().counts.unchanged, 7);
+}

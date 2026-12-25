@@ -574,6 +574,10 @@ impl PersistentContextRepository for FaultRepo {
         ns: &PersistenceNamespace,
         after: Option<SnapshotRevision>,
     ) -> Result<Vec<(SnapshotRevision, SourceSubmission)>, PersistenceError> {
+        // Mode 9: the scan ends before the head.
+        if self.mode.load(std::sync::atomic::Ordering::Relaxed) == 9 {
+            return Ok(vec![]);
+        }
         self.real.load_submission_page(ns, after)
     }
     fn begin_transaction(
@@ -994,4 +998,46 @@ fn fractional_pre_epoch_clock_is_compared_exactly_without_calendar_conversion() 
             .validated(&result, vec![], &protector()),
         Err(SessionApprovalError::InvalidValidationEvidence)
     ));
+}
+
+/// T-UR-060: only the whole sequence of revisions proves that a period was
+/// never approved.
+#[test]
+fn a_gap_in_the_revisions_is_not_the_absence_of_an_approval() {
+    let corrupt = |result: Result<ApprovalPreview<'_>, SessionApprovalError>| {
+        matches!(
+            result,
+            Err(SessionApprovalError::Persistence(
+                PersistenceError::CorruptStorage
+            ))
+        )
+    };
+    let temp =
+        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
+            .unwrap();
+    let root = temp.path().join("archive");
+    let repo = SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
+    approve(&validated("UNIT-A", "first", 1), &repo);
+    approve(&validated("UNIT-A", "second", 2), &repo);
+    let again = validated("UNIT-A", "rewritten", 1);
+    assert!(matches!(
+        again.preview(&repo),
+        Err(SessionApprovalError::Rejected(
+            SessionRejection::ApprovedSessionImmutable
+        ))
+    ));
+    rusqlite::Connection::open(root.join("lintra.db"))
+        .unwrap()
+        .execute_batch(
+            "DELETE FROM snapshot_manifests WHERE revision=1; DELETE FROM snapshots WHERE revision=1",
+        )
+        .unwrap();
+    assert!(corrupt(again.preview(&repo)));
+    let repo = FaultRepo {
+        real: InMemoryPersistenceRepository::default(),
+        mode: std::sync::atomic::AtomicU8::new(0),
+    };
+    approve(&validated("UNIT-A", "first", 1), &repo.real);
+    repo.mode.store(9, std::sync::atomic::Ordering::Relaxed);
+    assert!(corrupt(again.preview(&repo)));
 }

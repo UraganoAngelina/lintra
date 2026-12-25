@@ -593,6 +593,7 @@ impl ApprovalDraft {
             .profile
             .policy()
             .is_some_and(|p| p.cross_run_validation.is_some())
+            || self.profile.reads_history()
         {
             return Err(SessionApprovalError::UnsupportedSessionPolicy);
         }
@@ -603,6 +604,24 @@ impl ApprovalDraft {
     /// of actual source rows. The returned wrapper keeps the verifier and source
     /// locations until the historical binding check has passed at a pinned base.
     pub fn validated_with_identity_records<'protector>(
+        self,
+        outcome: &ValidationRunOutcome,
+        records: Vec<crate::ProjectedHistoricalRecord>,
+        protector: &'protector IdentityProtector,
+    ) -> Result<
+        super::historical_identity::InvariantValidatedApproval<'protector>,
+        SessionApprovalError,
+    > {
+        // The facts of history.existence rules, and the gate on their unknown
+        // results, exist only inside the historical service.
+        if self.profile.reads_history() {
+            return Err(SessionApprovalError::UnsupportedSessionPolicy);
+        }
+        self.validated_historical_records(outcome, records, protector)
+    }
+
+    /// The same, for the historical service, which attaches the facts.
+    pub(super) fn validated_historical_records<'protector>(
         self,
         outcome: &ValidationRunOutcome,
         mut records: Vec<crate::ProjectedHistoricalRecord>,
@@ -804,6 +823,35 @@ impl ApprovalDraft {
             protector
                 .verify_stored_identity(identity)
                 .map_err(PersistenceError::Protection)?;
+        }
+        // One identity for every record of an audited trace: a shorter list
+        // would make the records left out look new to the next submission.
+        let policy = self
+            .profile
+            .policy()
+            .ok_or(SessionApprovalError::UnsupportedSessionPolicy)?;
+        for (index, trace) in self.profile.trace_ids().iter().enumerate() {
+            let records = approved
+                .traces()
+                .iter()
+                .find(|source| &source.trace_id == trace)
+                .map_or(0, |source| match source.presence {
+                    TracePresence::Present { record_count } => record_count,
+                    TracePresence::Absent => 0,
+                });
+            let supplied = identities
+                .iter()
+                .filter(|row| {
+                    row.identity().trace_id() == trace && row.identity().key_kind() == "record_key"
+                })
+                .count() as u64;
+            let audited = policy
+                .cross_run_audit
+                .iter()
+                .any(|key| key.trace_index == index);
+            if supplied != records && (audited || supplied != 0) {
+                return Err(SessionApprovalError::InvalidValidationEvidence);
+            }
         }
         let snapshot = HistoricalSnapshot::new(SnapshotRevision::new(1), validated, identities)?;
         Ok(ValidatedApproval {
@@ -1064,10 +1112,15 @@ fn find_approval(
             return Err(PersistenceError::CorruptStorage.into());
         }
         if page.is_empty() {
-            return Ok(None);
+            // Only the whole sequence up to the pinned head proves an absence.
+            return if after == Some(upper) {
+                Ok(None)
+            } else {
+                Err(PersistenceError::CorruptStorage.into())
+            };
         }
         for (revision, source) in page {
-            if after.is_some_and(|previous| revision <= previous)
+            if revision.value() != after.map_or(0, |previous| previous.value()) + 1
                 || source.namespace() != candidate.namespace()
             {
                 return Err(PersistenceError::CorruptStorage.into());

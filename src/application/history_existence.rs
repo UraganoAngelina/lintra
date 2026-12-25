@@ -669,7 +669,7 @@ impl FlowRecordObserver for HistoryCollector<'_> {
         // completion, then CAS at approval; no repository query per input row.
         self.source_validity
             .insert((trace.id().clone(), record.line_number), operands.into());
-        let projection = ProjectedHistoricalRecord::project(
+        let projection = ProjectedHistoricalRecord::project_available(
             self.profile,
             &self.namespace,
             trace.id(),

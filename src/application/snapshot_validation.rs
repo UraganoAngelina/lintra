@@ -361,7 +361,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
             .is_some_and(|p| !p.history_identity_invariants.is_empty())
         {
             let preview = draft
-                .validated_with_identity_records(&outcome, projections, self.protector)
+                .validated_historical_records(&outcome, projections, self.protector)
                 .and_then(|validated| {
                     validated.preview_qualified(self.repository, cancellation, &qualify)
                 });
@@ -383,7 +383,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         } else {
             let identities = projections.into_iter().flat_map(|p| p.tokens).collect();
             draft
-                .validated(&outcome, identities, self.protector)
+                .validated_historical(&outcome, identities, self.protector)
                 .map_err(approval_error)?
                 .preview_qualified(self.repository, cancellation, &qualify)
                 .map_err(approval_error)?

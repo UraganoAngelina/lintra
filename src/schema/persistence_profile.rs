@@ -39,6 +39,8 @@ pub struct CompiledPersistenceProfile {
     /// projections it exists for cross-run profiles too (SIOC, U-NORM-04),
     /// and nothing else reads it.
     record_key_plans: BTreeMap<usize, Vec<CanonicalKeyField>>,
+    /// Whether a rule reads the facts of approved submissions.
+    reads_history: bool,
 }
 
 /// Physical key extraction metadata only, never a partially validated field.
@@ -94,6 +96,9 @@ impl CompiledPersistenceProfile {
     /// Labels alone never certify equivalence between two different PK layouts.
     pub fn compatible_schemas(&self) -> &[(SchemaVersion, Sha256Digest)] {
         &self.compatible_schemas
+    }
+    pub(crate) fn reads_history(&self) -> bool {
+        self.reads_history
     }
     pub(crate) fn identity_projections(&self) -> &BTreeMap<usize, IdentityProjection> {
         &self.identity_projections
@@ -573,6 +578,13 @@ fn compatibility(
     }
 }
 
+fn reads_history(raw: &RawFlowSchema) -> bool {
+    raw.traces
+        .iter()
+        .flat_map(|trace| &trace.joins)
+        .any(|join| matches!(join.scope, RawJoinSpecScope::HistoryIncludingCurrent))
+}
+
 /// The history reader takes an approved source for its own only when the scope
 /// of the approval is the namespace of the source. A profile that reads history
 /// must hold to that in every version whose sources it can read back.
@@ -580,12 +592,7 @@ fn check_history_scope(
     raw: &RawFlowSchema,
     other_versions: &[RawFlowSchema],
 ) -> Result<(), Failure> {
-    if !raw
-        .traces
-        .iter()
-        .flat_map(|trace| &trace.joins)
-        .any(|join| matches!(join.scope, RawJoinSpecScope::HistoryIncludingCurrent))
-    {
+    if !reads_history(raw) {
         return Ok(());
     }
     for policy in std::iter::once(raw)
@@ -707,6 +714,7 @@ impl SchemaCompiler {
                 record_keys: BTreeMap::new(),
                 identity_projections: BTreeMap::new(),
                 record_key_plans: BTreeMap::new(),
+                reads_history: reads_history(raw),
                 compatible_schemas: vec![],
                 trace_ids: raw
                     .traces

@@ -1517,3 +1517,97 @@ fn a_reviewed_text_run_refuses_the_snapshot_workflow_before_its_inputs() {
         ));
     }
 }
+
+/// T-UR-054: a missing component of a secondary identity is the invalid record
+/// it was reported as, not a failure of the run.
+#[test]
+fn a_missing_secondary_component_stays_a_normative_error() {
+    let mut v = model();
+    v["traces"][1]["fields"][3]["missing_value"] = json!({"kind":"spaces"});
+    v["persistence_policy"]["history_identity_invariants"] = json!([{"trace":"T",
+        "progressive_fields":["seq"],"event_fields":["other"],
+        "on_reassignment_error":"E_SYNTHETIC_PROGRESSIVE_REUSE","reactivate_same_event":true}]);
+    let f = Fixture::with_model(v);
+    let (_dir, repo) = archive();
+    let (outcome, sink) = execute(
+        &f,
+        &repo,
+        f.request("T1", "501", 1, "E01\n", Some("E01011 \n")),
+    );
+    let HistoricalValidationOutcome::ValidationOnly(outcome) = outcome else {
+        panic!("an invalid record cannot be approved")
+    };
+    assert_eq!(outcome.status, RunStatus::CompletedInvalid);
+    assert_eq!(sink.errors().len(), 1);
+    assert_eq!(sink.errors()[0].trace_id.0, "T");
+    assert_eq!(repo.current_generation(&unit_501()).unwrap(), None);
+    let valid = f.request("T1", "501", 1, "E01\n", Some("E01011A\n"));
+    approve(execute(&f, &repo, valid).0);
+}
+
+/// T-UR-062: the public draft has neither the facts of a history rule nor the
+/// gate on its unknown results, so it approves no profile that has one.
+#[test]
+fn a_public_draft_cannot_approve_a_profile_that_reads_history() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let resolved = f.registry.resolve_historical_snapshot(&key()).unwrap();
+    let request = f.request("T1", "501", 1, "E01\n", Some("E01011A\n"));
+    let parameters = request.validation.parameters.clone();
+    let HistoricalValidationOutcome::Preview(mut preview) = execute(&f, &repo, request).0 else {
+        panic!("preview expected")
+    };
+    let mut parts: SourceSubmissionParts =
+        serde_json::from_value(serde_json::to_value(preview.snapshot().source()).unwrap()).unwrap();
+    parts.state = SessionState::Draft;
+    parts.period = None;
+    parts.fingerprint = Fingerprint::new("seed".into(), "synthetic".into(), vec![1]).unwrap();
+    let draft = |parts: SourceSubmissionParts| {
+        ApprovalDraft::new(resolved.profile(), parameters.clone(), parts, None).unwrap()
+    };
+    let rows = preview.snapshot().identities().to_vec();
+    assert!(matches!(
+        draft(parts.clone()).validated(preview.outcome(), rows, &protector),
+        Err(SessionApprovalError::UnsupportedSessionPolicy)
+    ));
+    assert!(matches!(
+        draft(parts.clone()).validated_with_identity_records(preview.outcome(), vec![], &protector),
+        Err(SessionApprovalError::UnsupportedSessionPolicy)
+    ));
+    // An unknown rule of a run without its origin, valid otherwise.
+    let request = f.request("U1", "501", 1, "E01\n", Some("E01012A\n"));
+    let HistoricalValidationOutcome::ValidationOnly(unknown) = execute(&f, &repo, request).0 else {
+        panic!("an unknown rule cannot be approved")
+    };
+    assert_eq!(unknown.status, RunStatus::CompletedValid);
+    parts.submission_id = "U1".into();
+    for trace in &mut parts.traces {
+        let input = unknown
+            .summary
+            .inputs
+            .iter()
+            .find(|i| i.trace_id == trace.trace_id);
+        let InputAuditCompletion::Complete { sha256 } = &input.unwrap().completion else {
+            panic!("complete input")
+        };
+        trace.input_sha256 = Some(sha256.clone());
+    }
+    assert!(matches!(
+        draft(parts).validated(
+            &unknown,
+            preview.snapshot().identities().to_vec(),
+            &protector
+        ),
+        Err(SessionApprovalError::UnsupportedSessionPolicy)
+    ));
+    // The service still publishes the facts with the snapshot.
+    preview
+        .approve_commit(&CancellationToken::default(), |_, _, _| Ok(()))
+        .unwrap();
+    let facts = repo
+        .load_history_facts(&unit_501(), SnapshotRevision::new(1))
+        .unwrap()
+        .unwrap();
+    assert_eq!(facts.batches().len(), 1);
+}

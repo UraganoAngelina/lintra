@@ -79,6 +79,28 @@ impl ProjectedHistoricalRecord {
         record: RawRecord<'_>,
         protector: &IdentityProtector,
     ) -> Result<Self, HistoricalProjectionError> {
+        Self::project_with(profile, namespace, trace, record, protector, false)
+    }
+    /// [`Self::project`] for a run in progress: a record whose secondary tuple
+    /// has a missing component keeps its physical identity alone. It is no
+    /// failure of the projection, and an approval refuses such a record.
+    pub(super) fn project_available(
+        profile: &CompiledPersistenceProfile,
+        namespace: &PersistenceNamespace,
+        trace: &TraceId,
+        record: RawRecord<'_>,
+        protector: &IdentityProtector,
+    ) -> Result<Self, HistoricalProjectionError> {
+        Self::project_with(profile, namespace, trace, record, protector, true)
+    }
+    fn project_with(
+        profile: &CompiledPersistenceProfile,
+        namespace: &PersistenceNamespace,
+        trace: &TraceId,
+        record: RawRecord<'_>,
+        protector: &IdentityProtector,
+        allow_missing: bool,
+    ) -> Result<Self, HistoricalProjectionError> {
         use HistoricalProjectionError as E;
         let trace_index = profile
             .trace_ids()
@@ -115,9 +137,17 @@ impl ProjectedHistoricalRecord {
                 .protect_record_bytes(&scope("record_key")?, &pk, definition, record.bytes)
                 .map_err(E::Protection)?,
         ];
-        if let Some(invariant) = &plan.invariant {
-            let progressive = key(record, &invariant.progressive).map_err(E::Key)?;
-            let event = key(record, &invariant.event).map_err(E::Key)?;
+        let secondary = plan.invariant.as_ref().map(|invariant| {
+            Ok((
+                key(record, &invariant.progressive)?,
+                key(record, &invariant.event)?,
+            ))
+        });
+        let secondary = match secondary.transpose() {
+            Err(JoinKeyError::MissingComponent(_)) if allow_missing => None,
+            secondary => secondary.map_err(E::Key)?,
+        };
+        if let Some((progressive, event)) = secondary {
             tokens.push(
                 protector
                     .protect_record_bytes(
