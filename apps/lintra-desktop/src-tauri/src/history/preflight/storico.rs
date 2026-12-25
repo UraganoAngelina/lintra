@@ -164,7 +164,8 @@ impl Preflight {
     }
 
     /// Writes the settings atomically (temporary file, then rename). `false`
-    /// when they could not be written: the choice holds for this session.
+    /// when they could not be written: the choice holds for this session. A
+    /// key kept under one of the two names is never written over (T-UR-085).
     pub(super) fn save_settings(&self, edit: impl FnOnce(&mut Settings)) -> bool {
         let Some(storico) = &self.storico else {
             return false;
@@ -176,7 +177,11 @@ impl Preflight {
             return false;
         };
         let staging = storico.join(format!("{SETTINGS}.tmp"));
-        fs::write(&staging, bytes).is_ok() && fs::rename(&staging, storico.join(SETTINGS)).is_ok()
+        let target = storico.join(SETTINGS);
+        if (self.secrets.iter()).any(|key| key.names(&staging) || key.names(&target)) {
+            return false;
+        }
+        fs::write(&staging, bytes).is_ok() && fs::rename(&staging, target).is_ok()
     }
 
     /// Path of the flow's active archive: the one chosen for it, otherwise

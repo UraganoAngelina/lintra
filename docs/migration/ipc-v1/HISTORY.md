@@ -889,7 +889,10 @@ Il Key ID e la posizione del file della chiave scelto una volta sono
 ricordati per l'account (`storico/impostazioni.json`, cartella privata; mai
 i byte della chiave) e ricaricati all'avvio con le stesse verifiche di una
 scelta; un ricaricamento fallito è `key_reload_failed` alla prima
-`history_archive_state`, e l'operatore sceglie di nuovo la chiave.
+`history_archive_state`, e l'operatore sceglie di nuovo la chiave. Una chiave
+che si trova proprio in `impostazioni.json` o nel suo file temporaneo
+`impostazioni.json.tmp` vale per la sessione, ma le impostazioni non si scrivono
+(`settings_unsaved`): il file della chiave non viene mai sostituito.
 
 | Operazione | Payload | Risposta |
 | --- | --- | --- |

@@ -795,6 +795,38 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     app.finish();
 }
 
+/// T-UR-085: a key kept where the settings would be written is used for the
+/// session and never written over, nor renamed.
+#[test]
+fn the_settings_never_replace_the_selected_key() {
+    for name in ["impostazioni.json", "impostazioni.json.tmp"] {
+        let files = files();
+        let transcript = RefCell::new(Vec::new());
+        let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+        let storico = files.dir.path().join("local/Lintra/storico");
+        let key = storico.join(name);
+        fs::rename(&files.key, &key).unwrap();
+        app.operator.expect([Dialog::Key(key.clone())]);
+        let loaded = app.ok(
+            "history_key_choose",
+            json!({"schemaVersion":1,"key_id":KEY_ID}),
+        );
+        assert_eq!(loaded["rejection"], "settings_unsaved", "{loaded}");
+        assert_eq!(loaded["key"]["key_id"], KEY_ID, "{loaded}");
+        app.flow_archive("history_archive_create_default");
+        assert_eq!(
+            fs::read(&key).unwrap(),
+            crate::history::preflight::fixture::KEY
+        );
+        let other = if name.ends_with("tmp") {
+            "impostazioni.json"
+        } else {
+            "impostazioni.json.tmp"
+        };
+        assert!(!storico.join(other).exists());
+    }
+}
+
 /// Codex R1-01 and R1-02: an archive chosen with «Seleziona archivio
 /// storico» whose choice cannot be saved stays the flow's archive for the
 /// session, in Storico and for the Full of Analisi; a commit whose approval
