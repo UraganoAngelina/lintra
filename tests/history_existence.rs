@@ -1025,3 +1025,59 @@ fn an_approved_id_with_another_period_is_refused_before_any_input() {
         .0,
     );
 }
+
+/// An attestation built from a listed entity keeps its namespace: the same
+/// logical bytes in another organisation are another entity.
+#[test]
+fn a_listed_origin_cannot_be_attested_in_another_namespace() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let service = HistoricalValidationService::new(&f.service, &repo, &protector);
+    let run = |unit: &str, origins: Vec<HistoricalOriginAttestation>| {
+        let mut request = f.request("T1", unit, 1, "E01\n", Some("E01012A\n"));
+        request.origins = origins;
+        let mut missing = vec![];
+        let result = service.validate_snapshot_with_missing_origins(
+            request,
+            &mut VecSink::default(),
+            &mut Audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+            &mut missing,
+        );
+        (result, missing)
+    };
+    let missing = run("501", vec![]).1;
+    assert_eq!(missing.len(), 1);
+    let document = b"Synthetic Q1 document about the 501 entity only";
+    let attestation = missing[0]
+        .attest(
+            2026,
+            1,
+            "synthetic-501".into(),
+            "synthetic-reviewer".into(),
+            UNIX_EPOCH,
+            document,
+            Sha256Digest(Sha256::digest(document).into()),
+        )
+        .unwrap();
+    assert!(matches!(
+        run("502", vec![attestation.clone()]).0,
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
+    // Without it 502 stays Unknown; in 501 it still proves the absence.
+    for (unit, origins, status) in [
+        ("502", vec![], RunStatus::CompletedValid),
+        ("501", vec![attestation], RunStatus::CompletedInvalid),
+    ] {
+        let Ok(HistoricalValidationOutcome::ValidationOnly(outcome)) = run(unit, origins).0 else {
+            panic!("no preview expected")
+        };
+        assert_eq!(outcome.status, status);
+        assert_eq!(
+            outcome.summary.completeness() == ValidationCompleteness::Complete,
+            unit == "501"
+        );
+    }
+}

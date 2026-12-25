@@ -29,6 +29,9 @@ pub struct HistoricalOriginClaim {
 pub struct HistoricalOriginAttestation {
     claim: OriginClaim,
     digest: Sha256Digest,
+    /// Protected entity of the run that listed it, when the claim comes from a
+    /// [`MissingHistoricalOrigin`]: it binds namespace, schema and plan.
+    entity: Option<Fingerprint>,
 }
 #[derive(Clone)]
 struct OriginClaim {
@@ -75,6 +78,7 @@ impl HistoricalOriginAttestation {
         }
         Ok(Self {
             digest: expected,
+            entity: None,
             claim: OriginClaim {
                 join_id: claim.join_id,
                 correlation,
@@ -105,6 +109,7 @@ pub struct MissingHistoricalOrigin {
     lines: Vec<u64>,
     fields: Vec<FieldId>,
     correlation: JoinKey,
+    entity: Fingerprint,
     encoding: EncodingSpec,
 }
 impl fmt::Debug for MissingHistoricalOrigin {
@@ -162,8 +167,9 @@ impl MissingHistoricalOrigin {
     }
     /// C1 attestation of exactly this entity, with the same checks as
     /// [`HistoricalOriginAttestation::from_document`]; the run still checks
-    /// the origin period against its own. `recorded_at` is the caller's
-    /// clock, kept as RFC 3339 UTC to the second.
+    /// the origin period against its own, and refuses the attestation outside
+    /// the namespace, schema and plan that listed the entity. `recorded_at` is
+    /// the caller's clock, kept as RFC 3339 UTC to the second.
     #[allow(clippy::too_many_arguments)]
     pub fn attest(
         &self,
@@ -177,7 +183,7 @@ impl MissingHistoricalOrigin {
     ) -> Result<HistoricalOriginAttestation, PersistenceError> {
         let recorded_at = chrono::DateTime::<chrono::Utc>::from(recorded_at)
             .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-        HistoricalOriginAttestation::from_document(
+        let mut attestation = HistoricalOriginAttestation::from_document(
             HistoricalOriginClaim {
                 join_id: self.join_id.clone(),
                 correlation: self.components().into_iter().map(<[u8]>::to_vec).collect(),
@@ -189,7 +195,9 @@ impl MissingHistoricalOrigin {
             },
             document,
             expected,
-        )
+        )?;
+        attestation.entity = Some(self.entity.clone());
+        Ok(attestation)
     }
 }
 
@@ -363,6 +371,9 @@ impl<'a> HistoryCollector<'a> {
                 return Err(HistoricalValidationError::InvalidRequest);
             }
             let entity = result.entity(index, &attestation.claim.correlation)?;
+            if attestation.entity.is_some_and(|listed| listed != entity) {
+                return Err(HistoricalValidationError::InvalidRequest);
+            }
             let origin = HistoryOrigin {
                 entity,
                 from: attestation.claim.period,
@@ -827,6 +838,7 @@ impl HistoryCollector<'_> {
                     .get(&(index, entity.clone()))
                     .cloned()
                     .ok_or(PersistenceError::CorruptStorage)?,
+                entity: entity.clone(),
                 encoding: self.schema.encoding().clone(),
             });
         }
