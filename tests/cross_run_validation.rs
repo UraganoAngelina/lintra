@@ -1152,3 +1152,44 @@ fn a_commit_during_the_run_invalidates_the_normative_generation() {
         commit(&mut preview(f.run(&repo, f.request("mar", 3, 1)).0));
     }
 }
+
+#[test]
+fn strict_keys_outside_january_are_unknown_until_the_archive_is_initialized() {
+    let mut all_strict = model();
+    for trace in all_strict["persistence_policy"]["cross_run_validation"]["traces"]
+        .as_array_mut()
+        .unwrap()
+    {
+        trace["mode"] = json!("reject_previously_seen");
+    }
+    for model in [all_strict, model()] {
+        let f = Fixture::with_model(model);
+        let repo = raw_repo();
+        f.put("4.1", b"1001AA\n");
+        let (result, sink) = f.run(&repo, f.request("feb", 2, 1));
+        assert!(matches!(
+            result,
+            HistoricalValidationOutcome::ValidationOnly(_)
+        ));
+        assert!(sink.errors().is_empty());
+        assert_eq!(
+            summary(&result).completeness(),
+            ValidationCompleteness::Partial
+        );
+        for id in IDS {
+            let row = stats(summary(&result), id);
+            assert_eq!(row.new_records, 0);
+            assert_eq!(
+                row.unknown_reason.as_deref(),
+                Some("missing_initial_baseline")
+            );
+        }
+        initialize(&f, &repo, 1);
+        let (result, _) = f.run(&repo, f.request("feb", 2, 1));
+        assert_eq!(stats(summary(&result), "4.1").new_records, 1);
+        commit(&mut preview(result));
+        let (result, _) = f.run(&repo, f.request("mar", 3, 1));
+        assert_eq!(stats(summary(&result), "4.1").reused_records, 1);
+        assert_eq!(summary(&result).run_status, RunStatus::CompletedInvalid);
+    }
+}

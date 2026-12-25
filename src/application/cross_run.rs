@@ -210,7 +210,11 @@ impl<'a> CrossRunEvaluator<'a> {
                 trace.baseline.insert(row.identity().clone(), row.clone());
             }
         }
-        if !result.replay && binding.month.1 != 1 {
+        if !result.replay && binding.month.1 != 1 && !saw_flow {
+            // Without any approved submission nothing proves a key new, not
+            // even for strict traces, whose lookup would just find no row.
+            result.unknown_all("missing_initial_baseline");
+        } else if !result.replay && binding.month.1 != 1 {
             for trace in result.traces.values_mut() {
                 if trace.plan.mode == RawCrossRunMode::CumulativeIdentical
                     && trace.baseline.is_empty()
@@ -224,14 +228,7 @@ impl<'a> CrossRunEvaluator<'a> {
                         })
                     });
                     if !present {
-                        unknown(
-                            trace,
-                            if saw_flow {
-                                "missing_period_baseline"
-                            } else {
-                                "missing_initial_baseline"
-                            },
-                        );
+                        unknown(trace, "missing_period_baseline");
                     }
                 }
             }
