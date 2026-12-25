@@ -14,7 +14,7 @@ pub(super) struct RootGuard {
     _directory: File,
 }
 #[cfg(test)]
-type Check = Box<dyn FnOnce() -> Result<(), PersistenceError>>;
+pub(super) type Check = Box<dyn FnOnce() -> Result<(), PersistenceError>>;
 #[cfg(test)]
 thread_local! {
     /// Runs once between the checks of a root and its creation, so tests can
@@ -176,13 +176,63 @@ pub(super) fn check_files_with_hook(
     }
     Ok(())
 }
-pub(super) fn database(root: &Path, create: bool) -> Result<File, PersistenceError> {
+/// The database this call creates, empty and private. Only success makes the
+/// file the caller's: one that exists is `StorageAlreadyExists`, and one that
+/// fails its own checks is removed here (T-UR-064).
+///
+/// Close the handle before SQLite takes any lock on the file: see `database`.
+pub(super) fn new_database(root: &Path) -> Result<File, PersistenceError> {
     let path = root.join("lintra.db");
-    let mut options = OpenOptions::new();
-    options.read(true).write(true);
-    if create {
-        options.create_new(true);
+    let file = open_database(&path, true)?;
+    if let Err(error) = check_database(&path, &file) {
+        drop(file);
+        let _ = fs::remove_file(&path);
+        return Err(error);
     }
+    Ok(file)
+}
+/// Checks the existing database and returns the handle to keep on it, if any.
+///
+/// Windows keeps one, which denies deleting or renaming the file. On Unix the
+/// file is never opened here: closing any descriptor of it drops every fcntl
+/// lock the process holds on it, SQLite's included, and lets another process
+/// write during a commit (T-UR-065). SQLite itself opens it with NOFOLLOW.
+pub(super) fn database(root: &Path) -> Result<Option<File>, PersistenceError> {
+    let path = root.join("lintra.db");
+    #[cfg(windows)]
+    let (file, meta) = {
+        let file = open_database(&path, false)?;
+        check_database(&path, &file)?;
+        let meta = file.metadata().map_err(|_| bad())?;
+        (Some(file), meta)
+    };
+    #[cfg(unix)]
+    let (file, meta) = {
+        let meta = fs::symlink_metadata(&path).map_err(unopened)?;
+        if !meta.is_file() {
+            return Err(bad());
+        }
+        check_private(&path, &meta, false)?;
+        if meta.permissions().readonly() {
+            return Err(PersistenceError::StorageUnavailable);
+        }
+        (None, meta)
+    };
+    if meta.len() == 0 {
+        return Err(PersistenceError::StorageUninitialized);
+    }
+    Ok(file)
+}
+fn unopened(error: std::io::Error) -> PersistenceError {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => PersistenceError::StorageUninitialized,
+        std::io::ErrorKind::AlreadyExists => PersistenceError::StorageAlreadyExists,
+        _ => PersistenceError::StorageUnavailable,
+    }
+}
+fn open_database(path: &Path, create: bool) -> Result<File, PersistenceError> {
+    let mut options = OpenOptions::new();
+    options.read(true).write(true).create_new(create);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -196,20 +246,14 @@ pub(super) fn database(root: &Path, create: bool) -> Result<File, PersistenceErr
             .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
             .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
     }
-    let file = options.open(&path).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => PersistenceError::StorageUninitialized,
-        std::io::ErrorKind::AlreadyExists => PersistenceError::StorageAlreadyExists,
-        _ => PersistenceError::StorageUnavailable,
-    })?;
+    options.open(path).map_err(unopened)
+}
+fn check_database(path: &Path, file: &File) -> Result<(), PersistenceError> {
     let meta = file.metadata().map_err(|_| bad())?;
     if !meta.is_file() || reparse(&meta) {
         return Err(bad());
     }
-    check_private(&path, &meta, false)?;
-    if !create && meta.len() == 0 {
-        return Err(PersistenceError::StorageUninitialized);
-    }
-    Ok(file)
+    check_private(path, &meta, false)
 }
 #[cfg(unix)]
 fn reparse(_: &fs::Metadata) -> bool {

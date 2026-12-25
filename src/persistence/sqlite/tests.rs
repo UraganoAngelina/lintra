@@ -1704,6 +1704,141 @@ fn private_directory_is_created_private_reopened_and_never_repaired() {
     }
 }
 
+/// Runs `last` when a root is checked for the time after the next `checks`.
+fn at_root_check(checks: u8, last: security::Check) {
+    security::AFTER_CREATE.with(|hook| {
+        *hook.borrow_mut() = Some(if checks == 0 {
+            last
+        } else {
+            Box::new(move || {
+                at_root_check(checks - 1, last);
+                Ok(())
+            })
+        })
+    });
+}
+
+/// T-UR-064: an archive created in the folder a backup or a restore has just
+/// reserved is another request's. The loser reports the conflict and leaves
+/// its committed history alone.
+#[test]
+fn a_losing_backup_or_restore_keeps_the_archive_created_in_its_folder() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+    drop(repo);
+    for restore in [false, true] {
+        let copy = dir.path().join(format!("copy-{restore}"));
+        let target = copy.clone();
+        // The source archive is checked first, then the reserved folder.
+        at_root_check(
+            1,
+            Box::new(move || {
+                let other = create(&target);
+                publish(&other, &snapshot(&other, "A", 1, "theirs", vec![])).unwrap();
+                Ok(())
+            }),
+        );
+        let (key, provider) = (Some("synthetic-key"), &Provider(0xaa));
+        let refused = if restore {
+            SQLitePersistenceAdapter::restore(&root, &copy, key, provider).unwrap_err()
+        } else {
+            open(&root).backup(&copy, key, provider).unwrap_err()
+        };
+        assert_eq!(refused, PersistenceError::StorageAlreadyExists);
+        let theirs = open(&copy);
+        assert_eq!(theirs.verify_history().unwrap().revisions, 1);
+        assert!(
+            theirs
+                .load_submission(&namespace("A"), "theirs")
+                .unwrap()
+                .is_some()
+        );
+    }
+}
+
+/// T-UR-064: a restore that fails after its copy was written removes it only
+/// while it is still that copy, not once another instance has committed to it.
+#[test]
+fn a_failed_restore_keeps_a_copy_another_instance_has_committed_to() {
+    for theirs in [false, true] {
+        let dir = parent();
+        let root = dir.path().join("archive");
+        let repo = create(&root);
+        publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+        drop(repo);
+        let copy = dir.path().join("restored");
+        let target = copy.clone();
+        // Roots checked before the restore opens its copy: the source, the
+        // new folder and the copy, reopened by the backup.
+        at_root_check(
+            3,
+            Box::new(move || {
+                if theirs {
+                    let other = open(&target);
+                    publish(&other, &snapshot(&other, "A", 2, "theirs", vec![])).unwrap();
+                }
+                Err(PersistenceError::UnsupportedStorageFilesystem)
+            }),
+        );
+        assert_eq!(
+            SQLitePersistenceAdapter::restore(&root, &copy, Some("synthetic-key"), &Provider(0xaa))
+                .unwrap_err(),
+            PersistenceError::UnsupportedStorageFilesystem
+        );
+        assert_eq!(copy.exists(), theirs);
+        if theirs {
+            assert_eq!(open(&copy).verify_history().unwrap().revisions, 2);
+        }
+    }
+}
+
+/// T-UR-065: POSIX drops every lock a process holds on a file when it closes
+/// any descriptor of it. Opening and dropping other adapters while a write is
+/// in progress must still keep another process's writer out.
+#[test]
+fn other_adapters_of_the_process_never_release_a_writer_lock() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+    let already_open = open(&root);
+    let contender = |mode: &str, during: &mut dyn FnMut()| {
+        let _ = fs::remove_file(dir.path().join("go"));
+        let mut child = child(&root, mode, Some(dir.path()));
+        let start = Instant::now();
+        while !dir.path().join(format!("{mode}.ready")).exists() {
+            if start.elapsed() > Duration::from_secs(25) {
+                let _ = child.kill();
+                panic!("{mode} did not stage within deadline");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        during();
+        fs::write(dir.path().join("go"), []).unwrap();
+        child.wait().unwrap().code()
+    };
+    let writer = repo.lock().unwrap();
+    let mut already_open = Some(already_open);
+    assert_eq!(
+        contender("a", &mut || {
+            writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+            drop(open(&root));
+            already_open.take();
+        }),
+        Some(3),
+        "the other process must find the archive busy"
+    );
+    writer.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(contender("b", &mut || {}), Some(0));
+    drop(writer);
+    assert_eq!(
+        repo.current_generation(&namespace("A")).unwrap(),
+        Some(SnapshotRevision::new(2))
+    );
+}
+
 /// T-UR-052: a row `latest` lost, or one left on an older revision, is
 /// corruption for every lookup, never an absence or an older provenance.
 #[test]

@@ -499,7 +499,7 @@ mod tests {
         let temp = tempfile::tempdir_in(base).unwrap();
         let path = temp.path().join("archive");
         let _root = super::super::root(&path, true).unwrap();
-        let _database = super::super::database(&path, true).unwrap();
+        let _database = super::super::new_database(&path).unwrap();
         let journal = path.join("lintra.db-journal");
         fs::write(&journal, []).unwrap();
         set_world_acl(&journal);
@@ -523,7 +523,7 @@ mod tests {
         let raw_volume = check_filesystem(&path);
         let canonical = fs::canonicalize(&path).unwrap();
         let canonical_volume = check_filesystem(&canonical);
-        let database = super::super::database(&path, true);
+        let database = super::super::new_database(&path);
         let root = super::super::root(&path, false);
         eprintln!(
             "SQLite boundary stages: raw_volume={:?}, canonical_volume={:?}, database={:?}, root={:?}",

@@ -5,7 +5,6 @@ use crate::ProtectionError;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use std::{
     fs::File,
-    io::{Read, Seek, SeekFrom},
     path::Path,
     sync::{Mutex, MutexGuard},
 };
@@ -58,7 +57,7 @@ pub struct SQLiteStorageSettings {
 struct Inner {
     connection: Mutex<Connection>,
     protector: IdentityProtector,
-    _database: File,
+    _database: Option<File>,
     root: security::RootGuard,
     #[cfg(test)]
     fault: Mutex<Option<TestFault>>,
@@ -86,15 +85,39 @@ fn sql(error: rusqlite::Error) -> PersistenceError {
 fn number(value: u64) -> Result<i64, PersistenceError> {
     i64::try_from(value).map_err(|_| PersistenceError::RevisionOverflow)
 }
-fn header(file: &File) -> Result<(), PersistenceError> {
-    let mut file = file
-        .try_clone()
-        .map_err(|_| PersistenceError::StorageUnavailable)?;
-    file.seek(SeekFrom::Start(0))
-        .map_err(|_| PersistenceError::StorageUnavailable)?;
+/// The file header, read through SQLite's own handle and before the first query,
+/// which could run recovery on a file that is not ours. A second descriptor
+/// would release SQLite's locks when closed (T-UR-065).
+fn header(c: &Connection) -> Result<(), PersistenceError> {
+    use rusqlite::ffi;
     let mut bytes = [0u8; 100];
-    file.read_exact(&mut bytes)
-        .map_err(|_| PersistenceError::CorruptStorage)?;
+    // SAFETY: the handle is open for as long as `c` is borrowed. For the main
+    // database SQLite returns its open `sqlite3_file`, checked for null here,
+    // and `xRead` writes at most the given length into `bytes`.
+    let code = unsafe {
+        let mut file: *mut ffi::sqlite3_file = std::ptr::null_mut();
+        let found = ffi::sqlite3_file_control(
+            c.handle(),
+            c"main".as_ptr(),
+            ffi::SQLITE_FCNTL_FILE_POINTER,
+            (&raw mut file).cast(),
+        );
+        let read = file
+            .as_ref()
+            .and_then(|file| file.pMethods.as_ref())
+            .and_then(|methods| methods.xRead);
+        match read {
+            Some(read) if found == ffi::SQLITE_OK => {
+                read(file, bytes.as_mut_ptr().cast(), bytes.len() as _, 0)
+            }
+            _ => ffi::SQLITE_ERROR,
+        }
+    };
+    match code {
+        ffi::SQLITE_OK => {}
+        ffi::SQLITE_IOERR_SHORT_READ => return Err(PersistenceError::CorruptStorage),
+        _ => return Err(PersistenceError::StorageUnavailable),
+    }
     if &bytes[..16] != b"SQLite format 3\0" {
         return Err(PersistenceError::CorruptStorage);
     }
@@ -207,7 +230,9 @@ impl SQLitePersistenceAdapter {
             .map_err(PersistenceError::Protection)?;
         let root = security::root(root, true)?;
         security::check_files(&root.path, true)?;
-        let file = security::database(&root.path, true)?;
+        // Closed before SQLite opens the file, except on Windows, where the
+        // handle protects it (`security::database`).
+        let file = cfg!(windows).then_some(security::new_database(&root.path)?);
         let mut connection = Connection::open_with_flags(
             root.path.join("lintra.db"),
             OpenFlags::SQLITE_OPEN_READ_WRITE
@@ -267,8 +292,7 @@ impl SQLitePersistenceAdapter {
     ) -> Result<Self, PersistenceError> {
         let root = security::root(root, false)?;
         security::check_files(&root.path, false)?;
-        let file = security::database(&root.path, false)?;
-        header(&file)?;
+        let file = security::database(&root.path)?;
         let mode = if read_only {
             OpenFlags::SQLITE_OPEN_READ_ONLY
         } else {
@@ -279,6 +303,11 @@ impl SQLitePersistenceAdapter {
             mode | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW,
         )
         .map_err(sql)?;
+        header(&connection)?;
+        // SQLite falls back to read-only by itself on a file it cannot write.
+        if !read_only && connection.is_readonly("main").map_err(sql)? {
+            return Err(PersistenceError::StorageUnavailable);
+        }
         // The first read takes the shared lock, where SQLite finds a hot journal.
         let version: i64 = connection
             .pragma_query_value(None, "user_version", |r| r.get(0))
@@ -442,10 +471,12 @@ impl SQLitePersistenceAdapter {
     ///   `UnsafeStorageLocation` before anything is created, since the root
     ///   holds only the database and its journal and would no longer open
     ///   (R1-02).
-    /// - On any failure after the reservation, the folder and its files are
-    ///   removed (`BackupUnverified` for a copy that does not verify), so no
-    ///   unverified backup is left looking like a good one. The archive itself
-    ///   is only read.
+    /// - On any failure once this call has created the database, the folder and
+    ///   its files are removed (`BackupUnverified` for a copy that does not
+    ///   verify), so no unverified backup is left looking like a good one. An
+    ///   archive another caller creates first in the reserved folder is
+    ///   theirs: `StorageAlreadyExists`, untouched (T-UR-064). The archive
+    ///   itself is only read.
     pub fn backup(
         &self,
         destination: &Path,
@@ -469,25 +500,30 @@ impl SQLitePersistenceAdapter {
             return Err(PersistenceError::UnsafeStorageLocation);
         }
         let root = security::new_root(destination)?;
-        let result = self.backup_into(root, key_id, provider);
-        if result.is_err() {
-            // Only what this call made: it created the folder itself.
-            for name in ["lintra.db", "lintra.db-journal"] {
-                let _ = std::fs::remove_file(destination.join(name));
+        let file = match security::new_database(&root.path) {
+            Ok(file) => file,
+            Err(error) => {
+                drop(root);
+                // Removes the folder only while it is empty.
+                let _ = std::fs::remove_dir(destination);
+                return Err(error);
             }
-            let _ = std::fs::remove_dir(destination);
+        };
+        let result = self.backup_into(root, file, key_id, provider);
+        if result.is_err() {
+            discard(destination);
         }
         result
     }
     fn backup_into(
         &self,
         root: security::RootGuard,
+        file: File,
         key_id: Option<&str>,
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<VerifiedBackup, PersistenceError> {
         let destination = root.path.clone();
         let destination = destination.as_path();
-        let file = security::database(&root.path, true)?;
         let target = root.path.join("lintra.db");
         let target = target
             .to_str()
@@ -652,8 +688,9 @@ impl SQLitePersistenceAdapter {
     /// - The copy's whole history is then verified (`verify_history`).
     ///
     /// Nothing is written but the new folder: no existing archive is
-    /// overwritten. A copy whose history does not verify is removed. Returns
-    /// the restored archive, open, and its inventory.
+    /// overwritten. A copy whose history does not verify is removed, unless
+    /// another instance has already changed it (T-UR-064). Returns the restored
+    /// archive, open, and its inventory.
     pub fn restore(
         backup: &Path,
         destination: &Path,
@@ -661,18 +698,18 @@ impl SQLitePersistenceAdapter {
         provider: &dyn PersistenceKeyProvider,
     ) -> Result<(Self, HistoryInventory), PersistenceError> {
         let source = Self::open_as(backup, key_id, provider, true)?;
-        source.backup(destination, key_id, provider)?;
+        let copied = source.backup(destination, key_id, provider)?;
         drop(source);
         let restored = Self::open(destination, key_id, provider).and_then(|restored| {
             let inventory = restored.verify_history()?;
             Ok((restored, inventory))
         });
         if restored.is_err() {
-            // `backup` succeeded, so the folder and its files are this call's.
-            for name in ["lintra.db", "lintra.db-journal"] {
-                let _ = std::fs::remove_file(destination.join(name));
+            let content =
+                Self::open(destination, key_id, provider).and_then(|copy| digest(&*copy.lock()?));
+            if content == Ok(copied.digest) {
+                discard(destination);
             }
-            let _ = std::fs::remove_dir(destination);
         }
         restored
     }
@@ -724,6 +761,15 @@ impl fmt::Debug for VerifiedBackup {
             .field("format_version", &self.format_version)
             .finish_non_exhaustive()
     }
+}
+
+/// Removes a copy this process created. The journal goes first: once the
+/// database is gone, another caller may create its own in the folder.
+fn discard(folder: &Path) {
+    for name in ["lintra.db-journal", "lintra.db"] {
+        let _ = std::fs::remove_file(folder.join(name));
+    }
+    let _ = std::fs::remove_dir(folder);
 }
 
 /// SHA-256 of an archive's logical content: storage version, every schema

@@ -44,7 +44,7 @@ fn seed_legacy(root: &Path) {
     let raw = fixture();
     let guarded = security::root(root, true).unwrap();
     security::check_files(root, true).unwrap();
-    let _database = security::database(root, true).unwrap();
+    let _database = security::new_database(root).unwrap();
     let mut c = Connection::open(guarded.path.join("lintra.db")).unwrap();
     configure(&c, true).unwrap();
     let source = raw["source_utf8"].as_str().unwrap();
