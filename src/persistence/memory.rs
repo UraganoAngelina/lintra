@@ -272,6 +272,7 @@ impl PersistenceTransaction for MemoryTransaction {
         if snapshot.revision() != next {
             return Err(PersistenceError::InvalidRevision);
         }
+        snapshot.check_provenance()?;
         // A clone shares immutable record metadata. Staging never acquires or
         // mutates committed storage, including when it replaces earlier staging.
         self.staged = Some(snapshot.clone());

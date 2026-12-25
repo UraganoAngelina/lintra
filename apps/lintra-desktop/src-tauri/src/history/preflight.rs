@@ -835,6 +835,7 @@ impl Preflight {
                     Err(error) => {
                         let reason = match error {
                             PersistenceError::BackupUnverified => "backup_unverified",
+                            PersistenceError::CopyNotRemoved { .. } => "backup_left",
                             PersistenceError::StorageAlreadyExists => "backup_exists",
                             other => storage_reason(&other)?,
                         };
@@ -874,6 +875,7 @@ impl Preflight {
                     )
                     .map_err(|error| match error {
                         PersistenceError::BackupUnverified => "restore_unverified",
+                        PersistenceError::CopyNotRemoved { .. } => "restore_left",
                         PersistenceError::StorageAlreadyExists => "restore_exists",
                         other => storage_reason(&other).unwrap_or("archive_unavailable"),
                     })?;

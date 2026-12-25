@@ -253,6 +253,9 @@ della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
   una transazione: una scrittura di un altro processo in quell'istante fa
   fallire la verifica, non passa inosservata). Se non coincide, `backup_unverified`: la cartella
   viene rimossa e l'archivio resta com'era.
+- `backup_left`: il backup non è riuscito, per qualsiasi motivo, e il sistema
+  non ha permesso di rimuovere la copia. Resta in `backups`, non verificata;
+  l'archivio non è cambiato (T-UR-075).
 - `backup_exists`: c'è già una cartella con quel nome, anche se l'ha appena
   creata un'altra istanza; Rust non scrive sopra e non la rimuove.
   Gli altri motivi sono quelli di archivio elencati sopra.
@@ -301,7 +304,9 @@ altrimenti `archivio`). Risposta:
 - Motivi del rifiuto: quelli di «Scegli l'archivio» (compreso
   `key_inside_archive`), più `restore_exists` (il nome è già preso; Rust non
   scrive sopra) e `restore_unverified` (la copia non corrisponde al backup ed
-  è stata rimossa, oppure il backup ha un journal da recuperare). Un backup con la storia danneggiata dà `archive_corrupt`.
+  è stata rimossa, oppure il backup ha un journal da recuperare) e
+  `restore_left` (il ripristino non è riuscito e la copia, non verificata, non
+  si è potuta rimuovere: resta fra gli archivi). Un backup con la storia danneggiata dà `archive_corrupt`.
 
 | Caso | Codice |
 | --- | --- |

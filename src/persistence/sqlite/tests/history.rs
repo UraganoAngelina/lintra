@@ -708,3 +708,198 @@ fn verified_lines_list_each_namespace_with_its_sources_in_revision_order() {
         inventory.records
     );
 }
+
+fn damage(root: &Path, change: &str) {
+    Connection::open(root.join("lintra.db"))
+        .unwrap()
+        .execute_batch(change)
+        .unwrap();
+}
+
+/// T-UR-066: the submission column lookups seek must repeat the signed ID;
+/// otherwise a missing ID is not a publication that never happened.
+#[test]
+fn a_submission_id_other_than_the_signed_one_is_corruption() {
+    let dir = parent();
+    let (repo, published, backup) = restorable(dir.path());
+    let absent = candidate(&repo, 3, "fact-three");
+    assert_eq!(
+        repo.resolve_commit(&absent),
+        Ok(CommitResolution::NotPublished)
+    );
+    for root in [dir.path().join("archive"), backup.clone()] {
+        damage(
+            &root,
+            "UPDATE snapshots SET submission='altro' WHERE submission='fact-one'",
+        );
+    }
+    let corrupt = Some(PersistenceError::CorruptStorage);
+    assert_eq!(repo.resolve_commit(&published[0]).err(), corrupt);
+    assert_eq!(repo.resolve_commit(&absent).err(), corrupt);
+    assert_eq!(
+        publish(&repo, &candidate(&repo, 3, "fact-one")).err(),
+        corrupt
+    );
+    assert_eq!(repo.verify_history().err(), corrupt);
+    let target = dir.path().join("restored");
+    assert_eq!(restore(&backup, &target, 0xaa).err(), corrupt);
+    assert!(!target.exists());
+}
+
+/// T-UR-067: no adapter publishes a record its source could not have carried.
+#[test]
+fn records_of_another_provenance_are_refused_before_publication() {
+    let dir = parent();
+    let sqlite = create(&dir.path().join("archive"));
+    let memory = crate::InMemoryPersistenceRepository::default();
+    let p = sqlite.protector();
+    let foreign = |flow: &str, version: &str, trace: &str| {
+        let scope = IdentityProtectionScope::new(
+            namespace("A"),
+            FlowId(flow.into()),
+            PersistenceSchemaScope::SchemaVersion {
+                version: SchemaVersion(version.into()),
+            },
+            TraceId(trace.into()),
+            "record_key".into(),
+        )
+        .unwrap();
+        let key = crate::context::join_key::build_join_key_from_components(
+            [b"K".as_slice()].into_iter().map(Ok),
+        )
+        .unwrap();
+        p.protect_projection(&scope, &key, &Sha256Digest([17; 32]), &key)
+            .unwrap()
+    };
+    for repo in [&sqlite as &dyn PersistentContextRepository, &memory] {
+        let stage = |rows| {
+            let value = snapshot(&sqlite, "A", 1, "provenance", rows);
+            let mut tx = repo.begin_transaction(&namespace("A"), None).unwrap();
+            tx.stage_snapshot(&value)?;
+            tx.commit()
+        };
+        for wrong in [
+            foreign("OTHER", "v1", "T1"),
+            foreign("SYNTHETIC", "v2", "T1"),
+            foreign("SYNTHETIC", "v1", "T9"),
+        ] {
+            assert_eq!(
+                stage(vec![wrong]).err(),
+                Some(PersistenceError::ProvenanceMismatch)
+            );
+            assert_eq!(repo.current_generation(&namespace("A")), Ok(None));
+        }
+        // The source declares T1 absent: its rows can still be cumulative.
+        let valid = foreign("SYNTHETIC", "v1", "T1");
+        stage(vec![valid.clone()]).unwrap();
+        let found = repo
+            .lookup_identity_occurrence(&namespace("A"), valid.identity())
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.record(), &valid);
+    }
+}
+
+/// T-UR-068: the declared format, its tables and what they hold agree, or the
+/// archive neither opens nor restores.
+#[test]
+fn a_format_that_disagrees_with_its_tables_does_not_open() {
+    let corrupt = Some(PersistenceError::CorruptStorage);
+    let dir = parent();
+    let (repo, _, backup) = restorable(dir.path());
+    // An earlier format would hide the two facts the archive holds.
+    damage(&backup, "PRAGMA user_version=2");
+    damage(&dir.path().join("archive"), "PRAGMA user_version=2");
+    assert_eq!(repo.verify_history().err(), corrupt);
+    assert_eq!(
+        repo.load_history_facts(&namespace("A"), SnapshotRevision::new(1))
+            .err(),
+        corrupt
+    );
+    let reopen = |root: &Path| {
+        SQLitePersistenceAdapter::open(root, Some("synthetic-key"), &Provider(0xaa)).err()
+    };
+    assert_eq!(reopen(&backup), corrupt);
+    let target = dir.path().join("restored");
+    assert_eq!(restore(&backup, &target, 0xaa).err(), corrupt);
+    assert!(!target.exists());
+    for table in ["snapshot_manifests", "history_batches"] {
+        let empty = dir.path().join(table);
+        drop(create(&empty));
+        assert_eq!(reopen(&empty), None);
+        damage(&empty, &format!("DROP TABLE {table}"));
+        assert_eq!(reopen(&empty), corrupt, "{table}");
+    }
+}
+
+/// T-UR-069: a head behind the stored revisions serves no current snapshot, no
+/// transaction and no receipt; nor does an index the publication left behind.
+#[test]
+fn a_head_or_index_behind_the_revisions_attests_nothing() {
+    let corrupt = Some(PersistenceError::CorruptStorage);
+    let dir = parent();
+    let (repo, published, _) = restorable(dir.path());
+    assert!(matches!(
+        repo.resolve_commit(&published[1]),
+        Ok(CommitResolution::Published(receipt)) if receipt.revision().value() == 2
+    ));
+    let root = dir.path().join("archive");
+    damage(
+        &root,
+        "UPDATE namespaces SET generation=1 WHERE generation=2",
+    );
+    assert_eq!(repo.load_current_snapshot(&namespace("A")).err(), corrupt);
+    for expected in [1, 2] {
+        assert_eq!(
+            repo.begin_transaction(&namespace("A"), Some(SnapshotRevision::new(expected)))
+                .err(),
+            corrupt
+        );
+    }
+    assert_eq!(repo.resolve_commit(&published[1]).err(), corrupt);
+    // The other namespace is untouched.
+    assert!(matches!(
+        repo.resolve_commit(&published[2]),
+        Ok(CommitResolution::Published(_))
+    ));
+    damage(
+        &root,
+        "UPDATE namespaces SET generation=2 WHERE ns IN (SELECT ns FROM snapshots WHERE revision=2); \
+         UPDATE latest SET revision=1 WHERE revision=2",
+    );
+    assert_eq!(repo.resolve_commit(&published[1]).err(), corrupt);
+}
+
+/// T-UR-071: an identity absent below a revision is a fact only while the
+/// column the walk seeks holds the identities of the records.
+#[test]
+fn an_earlier_occurrence_hidden_by_its_column_is_not_an_absence() {
+    for change in [
+        "UPDATE records SET identity=x'00' WHERE revision=1",
+        "DELETE FROM latest WHERE revision=1; DELETE FROM records WHERE revision=1",
+    ] {
+        let dir = parent();
+        let repo = create(&dir.path().join("archive"));
+        let x = row(repo.protector(), "A", 1, "X");
+        let never = row(repo.protector(), "A", 2, "Y");
+        for (revision, rows) in [(1, vec![x.clone()]), (2, vec![]), (3, vec![x.clone()])] {
+            let id = format!("s{revision}");
+            publish(&repo, &snapshot(&repo, "A", revision, &id, rows)).unwrap();
+        }
+        let before = |row: &StoredIdentity, revision| {
+            repo.lookup_identity_occurrence_before(
+                &namespace("A"),
+                row.identity(),
+                SnapshotRevision::new(revision),
+            )
+            .map(|found| found.map(|found| found.revision().value()))
+        };
+        assert_eq!(before(&x, 3), Ok(Some(1)));
+        assert_eq!(before(&x, 1), Ok(None));
+        assert_eq!(before(&never, 3), Ok(None));
+        damage(&dir.path().join("archive"), change);
+        assert_eq!(before(&x, 3), Err(PersistenceError::CorruptStorage));
+        assert_eq!(before(&never, 3), Err(PersistenceError::CorruptStorage));
+        assert_eq!(before(&x, 1), Ok(None));
+    }
+}

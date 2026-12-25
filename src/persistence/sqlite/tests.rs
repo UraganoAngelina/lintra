@@ -1877,3 +1877,32 @@ fn lookups_do_not_trust_a_latest_index_the_records_contradict() {
         assert_eq!(repo.lookup_identity(&ns, never.identity()), Ok(None));
     }
 }
+
+/// T-UR-075: a copy the system does not let go of is reported as still there.
+#[cfg(unix)]
+#[test]
+fn a_copy_that_cannot_be_removed_is_not_reported_as_removed() {
+    use std::os::unix::fs::PermissionsExt;
+    // Answers with another key once the folder can no longer change.
+    struct Locking(PathBuf);
+    impl PersistenceKeyProvider for Locking {
+        fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
+            fs::set_permissions(&self.0, fs::Permissions::from_mode(0o500)).unwrap();
+            Ok(Arc::new(PersistenceKey::new(vec![0xbb; 64])?))
+        }
+    }
+    let dir = parent();
+    let repo = create(&dir.path().join("archive"));
+    let copy = dir.path().join("backup");
+    let error = repo
+        .backup(&copy, Some("synthetic-key"), &Locking(copy.clone()))
+        .unwrap_err();
+    fs::set_permissions(&copy, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(
+        error,
+        PersistenceError::CopyNotRemoved {
+            cause: Box::new(PersistenceError::BackupUnverified)
+        }
+    );
+    assert!(copy.join("lintra.db").exists());
+}

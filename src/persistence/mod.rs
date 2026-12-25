@@ -90,6 +90,7 @@ impl fmt::Debug for PrivateDirectory {
 #[non_exhaustive]
 pub enum PersistenceError {
     NamespaceMismatch,
+    ProvenanceMismatch,
     DuplicateIdentity,
     DuplicateSubmission,
     InvalidRevision,
@@ -116,6 +117,11 @@ pub enum PersistenceError {
     /// BACKUP-B: the copy did not reopen with the key or does not hold the
     /// archive's content; it was removed and nothing else changed.
     BackupUnverified,
+    /// The backup or restore failed for `cause` and its unverified copy could
+    /// not be removed: it is still in the destination folder.
+    CopyNotRemoved {
+        cause: Box<PersistenceError>,
+    },
     UnrecognizedStorage,
     CorruptStorage,
     UnsafeStorageLocation,
@@ -131,6 +137,9 @@ impl fmt::Display for PersistenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::NamespaceMismatch => "persistence namespace mismatch",
+            Self::ProvenanceMismatch => {
+                "un record dello snapshot non appartiene al flusso, alla versione o ai tracciati dell’invio"
+            }
             Self::DuplicateIdentity => "duplicate identity in staged snapshot",
             Self::DuplicateSubmission => "submission identifier already committed",
             Self::InvalidRevision => "snapshot revision must follow the expected generation",
@@ -149,6 +158,9 @@ impl fmt::Display for PersistenceError {
             }
             Self::BackupRequired => "a verified backup of the current archive is required first",
             Self::BackupUnverified => "the archive backup could not be verified and was removed",
+            Self::CopyNotRemoved { .. } => {
+                "la copia dell’archivio non è verificata e non si è potuta rimuovere"
+            }
             Self::UnrecognizedStorage => "unrecognized local persistence storage",
             Self::CorruptStorage => "local persistence storage is corrupt or inconsistent",
             Self::UnsafeStorageLocation => {
@@ -202,27 +214,31 @@ pub struct HistoricalIdentityOccurrence {
     source: SourceSubmission,
     record: StoredIdentity,
 }
+/// Whether `source` can be the submission `identity` was published by.
+fn belongs(identity: &PersistentRecordIdentity, source: &SourceSubmission) -> bool {
+    let version_matches = match identity.schema_scope() {
+        crate::PersistenceSchemaScope::SchemaVersion { version } => {
+            version == &source.schema_key().version
+        }
+        // The compiled profile, not storage, qualifies a declared group.
+        crate::PersistenceSchemaScope::CompatibilityGroup { .. } => true,
+    };
+    identity.namespace() == source.namespace()
+        && identity.flow_id() == &source.schema_key().flow_id
+        && version_matches
+        // A cumulative snapshot may retain rows for an absent input trace.
+        && source
+            .traces()
+            .iter()
+            .any(|trace| &trace.trace_id == identity.trace_id())
+}
 impl HistoricalIdentityOccurrence {
     pub fn new(
         revision: SnapshotRevision,
         source: SourceSubmission,
         record: StoredIdentity,
     ) -> Result<Self, PersistenceError> {
-        let identity = record.identity();
-        let version_matches = match identity.schema_scope() {
-            crate::PersistenceSchemaScope::SchemaVersion { version } => {
-                version == &source.schema_key().version
-            }
-            // The compiled profile, not storage, qualifies a declared group.
-            crate::PersistenceSchemaScope::CompatibilityGroup { .. } => true,
-        };
-        if revision.value() == 0
-            || identity.namespace() != source.namespace()
-            || identity.flow_id() != &source.schema_key().flow_id
-            || !version_matches
-            // A cumulative snapshot may retain rows for an absent input trace.
-            || !source.traces().iter().any(|trace| &trace.trace_id == identity.trace_id())
-        {
+        if revision.value() == 0 || !belongs(record.identity(), &source) {
             return Err(PersistenceError::CorruptStorage);
         }
         Ok(Self {
@@ -273,6 +289,19 @@ impl HistoricalSnapshot {
             identities: identities.into(),
             history_facts: Arc::from([]),
         })
+    }
+    /// For the adapters, before anything is published: the lookup of an
+    /// occurrence could never return a record its source does not cover.
+    fn check_provenance(&self) -> Result<(), PersistenceError> {
+        if self
+            .identities
+            .iter()
+            .all(|record| belongs(record.identity(), &self.source))
+        {
+            Ok(())
+        } else {
+            Err(PersistenceError::ProvenanceMismatch)
+        }
     }
     pub fn revision(&self) -> SnapshotRevision {
         self.revision
@@ -341,6 +370,32 @@ pub struct CommitReceipt {
 impl CommitReceipt {
     pub fn revision(&self) -> SnapshotRevision {
         self.revision
+    }
+}
+
+fn resolve_commit<R: PersistentContextRepository + ?Sized>(
+    repository: &R,
+    candidate: &HistoricalSnapshot,
+) -> Result<CommitResolution, PersistenceError> {
+    // The head moves in the transaction that publishes: a receipt cannot
+    // coexist with a head behind its revision.
+    let head = repository.current_generation(candidate.namespace())?;
+    let Some(source) =
+        repository.load_submission(candidate.namespace(), candidate.source().submission_id())?
+    else {
+        return Ok(CommitResolution::NotPublished);
+    };
+    if source != *candidate.source() {
+        return Ok(CommitResolution::ConflictingSubmission);
+    }
+    match repository.load_snapshot(candidate.namespace(), candidate.revision())? {
+        Some(_) if head < Some(candidate.revision()) => Err(PersistenceError::CorruptStorage),
+        Some(snapshot) if snapshot == *candidate => {
+            Ok(CommitResolution::Published(CommitReceipt {
+                revision: candidate.revision(),
+            }))
+        }
+        _ => Ok(CommitResolution::ConflictingSubmission),
     }
 }
 
@@ -413,22 +468,7 @@ pub trait PersistentContextRepository: Send + Sync {
         &self,
         candidate: &HistoricalSnapshot,
     ) -> Result<CommitResolution, PersistenceError> {
-        let Some(source) =
-            self.load_submission(candidate.namespace(), candidate.source().submission_id())?
-        else {
-            return Ok(CommitResolution::NotPublished);
-        };
-        if source != *candidate.source() {
-            return Ok(CommitResolution::ConflictingSubmission);
-        }
-        match self.load_snapshot(candidate.namespace(), candidate.revision())? {
-            Some(snapshot) if snapshot == *candidate => {
-                Ok(CommitResolution::Published(CommitReceipt {
-                    revision: candidate.revision(),
-                }))
-            }
-            _ => Ok(CommitResolution::ConflictingSubmission),
-        }
+        resolve_commit(self, candidate)
     }
     /// Exact committed generation without materializing records. Implementations
     /// may override this compatibility default with a metadata-only query.

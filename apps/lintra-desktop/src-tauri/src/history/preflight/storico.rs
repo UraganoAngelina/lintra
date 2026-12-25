@@ -399,6 +399,7 @@ impl Preflight {
             )
             .map_err(|error| match error {
                 PersistenceError::BackupUnverified => "restore_unverified",
+                PersistenceError::CopyNotRemoved { .. } => "restore_left",
                 PersistenceError::StorageAlreadyExists => "restore_exists",
                 other => storage_reason(&other).unwrap_or("archive_unavailable"),
             })?;

@@ -39,6 +39,13 @@ const DANGLING_SQL: &str = "SELECT 1 FROM latest l WHERE l.ns=?1 AND l.identity=
 const OCCURRENCE_BEFORE_SQL: &str = "SELECT s.revision,r.payload,r.key_proof,r.record_proof,s.source,s.proof \
     FROM snapshots s JOIN records r ON r.ns=s.ns AND r.revision=s.revision AND r.identity=?2 \
     WHERE s.ns=?1 AND s.revision<?3 ORDER BY s.revision DESC LIMIT 1";
+// A record of revision ?2 that `latest` does not reach.
+const BEHIND_SQL: &str = "SELECT 1 FROM records r WHERE r.ns=?1 AND r.revision=?2 AND NOT EXISTS \
+    (SELECT 1 FROM latest l WHERE l.ns=r.ns AND l.identity=r.identity AND l.revision>=r.revision)";
+// Below revision ?2, a record lost or stored under an identity other than its
+// own: the payload opens with `{"identity":` and the identity as encoded.
+const MISINDEXED_SQL: &str = "SELECT 1 FROM snapshots s WHERE s.ns=?1 AND s.revision<?2 AND s.record_count<>\
+    (SELECT COUNT(*) FROM records r WHERE r.ns=s.ns AND r.revision=s.revision AND instr(r.payload,r.identity)=13)";
 // U-OPS-08: true when `latest` differs from each identity's newest occurrence
 // in `records`; UNIQUE(ns,revision,identity) leaves no tie.
 const LATEST_MISMATCH_SQL: &str = "WITH expected AS (SELECT ns,identity,revision,ordinal FROM \
@@ -59,6 +66,8 @@ struct Inner {
     protector: IdentityProtector,
     _database: Option<File>,
     root: security::RootGuard,
+    /// Namespace, revision and database state `check_earlier_identities` passed.
+    checked_identities: Mutex<Option<(Vec<u8>, i64, i64, u64)>>,
     #[cfg(test)]
     fault: Mutex<Option<TestFault>>,
 }
@@ -191,11 +200,17 @@ impl SQLitePersistenceAdapter {
         }
         .map_err(sql)?;
         let Some(row) = rows.next().map_err(sql)? else {
-            let dangling = before.is_none()
-                && c.prepare_cached(DANGLING_SQL)
+            let dangling = match before {
+                None => c
+                    .prepare_cached(DANGLING_SQL)
                     .map_err(sql)?
                     .exists(params![encoded_ns, encoded_id])
-                    .map_err(sql)?;
+                    .map_err(sql)?,
+                Some(before) => {
+                    self.check_earlier_identities(&c, &encoded_ns, before)?;
+                    false
+                }
+            };
             return if dangling {
                 Err(PersistenceError::CorruptStorage)
             } else {
@@ -219,6 +234,37 @@ impl SQLitePersistenceAdapter {
         }
         HistoricalIdentityOccurrence::new(SnapshotRevision::new(revision as u64), source, record)
             .map(Some)
+    }
+    /// An absence below a revision is only as good as the identity column the
+    /// walk seeks. The column is compared with the stored records once for as
+    /// long as the database does not change, not at every absent identity.
+    fn check_earlier_identities(
+        &self,
+        c: &Connection,
+        ns: &[u8],
+        before: i64,
+    ) -> Result<(), PersistenceError> {
+        let version = c
+            .pragma_query_value(None, "data_version", |r| r.get(0))
+            .map_err(sql)?;
+        let view = (ns.to_vec(), before, version, c.total_changes());
+        let mut checked = self
+            .inner
+            .checked_identities
+            .lock()
+            .map_err(|_| PersistenceError::StorageUnavailable)?;
+        if checked.as_ref() == Some(&view) {
+            return Ok(());
+        }
+        if c.prepare_cached(MISINDEXED_SQL)
+            .map_err(sql)?
+            .exists(params![ns, before])
+            .map_err(sql)?
+        {
+            return Err(PersistenceError::CorruptStorage);
+        }
+        *checked = Some(view);
+        Ok(())
     }
     /// Explicit NEW local archive; never used as a fallback from open failure.
     pub fn create(
@@ -266,6 +312,7 @@ impl SQLitePersistenceAdapter {
                 protector,
                 _database: file,
                 root,
+                checked_identities: Mutex::new(None),
                 #[cfg(test)]
                 fault: Mutex::new(None),
             }),
@@ -338,6 +385,7 @@ impl SQLitePersistenceAdapter {
                 .prepare(probe)
                 .map_err(|_| PersistenceError::CorruptStorage)?;
         }
+        holds_facts(&connection)?;
         let audit: Vec<u8> = connection
             .query_row(
                 "SELECT audit FROM storage_meta WHERE singleton=1",
@@ -364,6 +412,7 @@ impl SQLitePersistenceAdapter {
                 protector,
                 _database: file,
                 root,
+                checked_identities: Mutex::new(None),
                 #[cfg(test)]
                 fault: Mutex::new(None),
             }),
@@ -473,7 +522,8 @@ impl SQLitePersistenceAdapter {
     ///   (R1-02).
     /// - On any failure once this call has created the database, the folder and
     ///   its files are removed (`BackupUnverified` for a copy that does not
-    ///   verify), so no unverified backup is left looking like a good one. An
+    ///   verify), so no unverified backup is left looking like a good one;
+    ///   `CopyNotRemoved` says when the system did not allow it. An
     ///   archive another caller creates first in the reserved folder is
     ///   theirs: `StorageAlreadyExists`, untouched (T-UR-064). The archive
     ///   itself is only read.
@@ -510,10 +560,7 @@ impl SQLitePersistenceAdapter {
             }
         };
         let result = self.backup_into(root, file, key_id, provider);
-        if result.is_err() {
-            discard(destination);
-        }
-        result
+        result.map_err(|error| discarded(destination, error))
     }
     fn backup_into(
         &self,
@@ -579,6 +626,7 @@ impl SQLitePersistenceAdapter {
         let mut lines = Vec::new();
         let c = self.lock()?;
         let p = &self.inner.protector;
+        holds_facts(&c)?;
         let orphan = c
             .prepare("SELECT 1 FROM snapshots WHERE ns NOT IN (SELECT ns FROM namespaces)")
             .map_err(sql)?
@@ -704,14 +752,15 @@ impl SQLitePersistenceAdapter {
             let inventory = restored.verify_history()?;
             Ok((restored, inventory))
         });
-        if restored.is_err() {
+        restored.map_err(|error| {
             let content =
                 Self::open(destination, key_id, provider).and_then(|copy| digest(&*copy.lock()?));
             if content == Ok(copied.digest) {
-                discard(destination);
+                discarded(destination, error)
+            } else {
+                error
             }
-        }
-        restored
+        })
     }
     /// Read-only access to the configured producer, already checked against the
     /// archive audit. Services still select fields via compiled profiles.
@@ -763,13 +812,22 @@ impl fmt::Debug for VerifiedBackup {
     }
 }
 
-/// Removes a copy this process created. The journal goes first: once the
+/// Removes a copy this process created and returns the error of the operation,
+/// or says that the copy is still there. The journal goes first: once the
 /// database is gone, another caller may create its own in the folder.
-fn discard(folder: &Path) {
-    for name in ["lintra.db-journal", "lintra.db"] {
-        let _ = std::fs::remove_file(folder.join(name));
-    }
+fn discarded(folder: &Path, error: PersistenceError) -> PersistenceError {
+    let removed = ["lintra.db-journal", "lintra.db"].map(|name| {
+        !matches!(std::fs::remove_file(folder.join(name)),
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound)
+    });
     let _ = std::fs::remove_dir(folder);
+    if removed == [true, true] {
+        error
+    } else {
+        PersistenceError::CopyNotRemoved {
+            cause: Box::new(error),
+        }
+    }
 }
 
 /// SHA-256 of an archive's logical content: storage version, every schema
@@ -844,6 +902,35 @@ fn storage_version(c: &Connection) -> Result<i64, PersistenceError> {
     }
     Ok(version)
 }
+/// Whether the format declared keeps history facts, once the tables agree with
+/// it: a current archive without theirs could publish nothing, and an earlier
+/// format that has facts would hide them.
+fn holds_facts(c: &Connection) -> Result<bool, PersistenceError> {
+    if storage_version(c)? == FORMAT {
+        for probe in [
+            "SELECT ns,revision,definition,payload,seal,key_proof,record_proof FROM history_batches LIMIT 0",
+            "SELECT ns,revision,payload,seal,key_proof,record_proof FROM snapshot_manifests LIMIT 0",
+        ] {
+            c.prepare_cached(probe)
+                .map_err(|_| PersistenceError::CorruptStorage)?;
+        }
+        return Ok(true);
+    }
+    let table = c
+        .prepare_cached("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='history_batches'")
+        .map_err(sql)?
+        .exists([])
+        .map_err(sql)?;
+    if table
+        && c.prepare_cached("SELECT 1 FROM history_batches")
+            .map_err(sql)?
+            .exists([])
+            .map_err(sql)?
+    {
+        return Err(PersistenceError::CorruptStorage);
+    }
+    Ok(false)
+}
 fn allow_source_version(c: &Connection, source: &SourceSubmission) -> Result<(), PersistenceError> {
     let version = storage_version(c)?;
     if version == 1 && source.missing_trace_consent().is_some() {
@@ -855,21 +942,21 @@ fn allow_source_version(c: &Connection, source: &SourceSubmission) -> Result<(),
     Ok(())
 }
 fn generation(c: &Connection, ns: &[u8]) -> Result<Option<SnapshotRevision>, PersistenceError> {
-    let value: Option<i64> = c
-        .query_row("SELECT generation FROM namespaces WHERE ns=?1", [ns], |r| {
-            r.get(0)
-        })
-        .optional()
+    // A missing/stale head cannot make existing history look empty. MAX
+    // seeks the same (ns,revision) primary key and does not load records.
+    // Both values must belong to ONE SQLite statement/read view: the local
+    // mutex cannot prevent another process committing between two SELECTs.
+    let (head, latest): (Option<i64>, Option<i64>) = c
+        .query_row(
+            "SELECT (SELECT generation FROM namespaces WHERE ns=?1), (SELECT MAX(revision) FROM snapshots WHERE ns=?1)",
+            [ns],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .map_err(sql)?;
-    value
-        .map(|v| {
-            if v > 0 {
-                Ok(SnapshotRevision::new(v as u64))
-            } else {
-                Err(PersistenceError::CorruptStorage)
-            }
-        })
-        .transpose()
+    if head != latest || head.is_some_and(|value| value <= 0) {
+        return Err(PersistenceError::CorruptStorage);
+    }
+    Ok(head.map(|value| SnapshotRevision::new(value as u64)))
 }
 fn check(
     expected: Option<SnapshotRevision>,
@@ -964,7 +1051,7 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
         if source.namespace() != ns {
             return Err(PersistenceError::CorruptStorage);
         }
-        let inventory_supported = storage_version(&c)? == FORMAT;
+        let inventory_supported = holds_facts(&c)?;
         let batches = if inventory_supported {
             read_fact_inventory(&c, &encoded, revision, &source, &self.inner.protector)?.1
         } else {
@@ -1020,6 +1107,11 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
             .query_row(params![encoded, id], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()
             .map_err(sql)?;
+        if value.is_none() {
+            // The column answers for the signed sources only while it repeats
+            // their IDs: otherwise an absence proves nothing.
+            check_submission_ids(&c, &encoded, &self.inner.protector)?;
+        }
         value
             .map(|(body, proof)| {
                 let source = codec::read_source(&body, &proof, &self.inner.protector)?;
@@ -1034,23 +1126,29 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
         &self,
         ns: &PersistenceNamespace,
     ) -> Result<Option<SnapshotRevision>, PersistenceError> {
-        let encoded = codec::encode(ns)?;
-        let c = self.lock()?;
-        // A missing/stale head cannot make existing history look empty. MAX
-        // seeks the same (ns,revision) primary key and does not load records.
-        // Both values must belong to ONE SQLite statement/read view: the local
-        // mutex cannot prevent another process committing between two SELECTs.
-        let (head, latest): (Option<i64>, Option<i64>) = c
-            .query_row(
-                "SELECT (SELECT generation FROM namespaces WHERE ns=?1), (SELECT MAX(revision) FROM snapshots WHERE ns=?1)",
-                [&encoded],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .map_err(sql)?;
-        if head != latest || head.is_some_and(|value| value <= 0) {
-            return Err(PersistenceError::CorruptStorage);
+        generation(&*self.lock()?, &codec::encode(ns)?)
+    }
+    /// The receipt also answers for the lookup index the publication advanced.
+    fn resolve_commit(
+        &self,
+        candidate: &HistoricalSnapshot,
+    ) -> Result<CommitResolution, PersistenceError> {
+        let resolution = super::resolve_commit(self, candidate)?;
+        if matches!(resolution, CommitResolution::Published(_)) {
+            let behind = self
+                .lock()?
+                .prepare_cached(BEHIND_SQL)
+                .map_err(sql)?
+                .exists(params![
+                    codec::encode(candidate.namespace())?,
+                    number(candidate.revision().value())?
+                ])
+                .map_err(sql)?;
+            if behind {
+                return Err(PersistenceError::CorruptStorage);
+            }
         }
-        Ok(head.map(|value| SnapshotRevision::new(value as u64)))
+        Ok(resolution)
     }
     fn load_submission_page(
         &self,
@@ -1103,6 +1201,29 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
         }))
     }
 }
+/// Every submission ID lookups seek is the one its signed source carries.
+fn check_submission_ids(
+    c: &Connection,
+    encoded: &[u8],
+    p: &IdentityProtector,
+) -> Result<(), PersistenceError> {
+    let mut statement = c
+        .prepare_cached("SELECT submission,source,proof FROM snapshots WHERE ns=?1")
+        .map_err(sql)?;
+    let mut rows = statement.query([encoded]).map_err(sql)?;
+    while let Some(row) = rows.next().map_err(sql)? {
+        let id: String = row.get(0).map_err(|_| PersistenceError::CorruptStorage)?;
+        let source = codec::read_source(
+            &row.get::<_, Vec<u8>>(1).map_err(sql)?,
+            &row.get::<_, Vec<u8>>(2).map_err(sql)?,
+            p,
+        )?;
+        if source.submission_id() != id {
+            return Err(PersistenceError::CorruptStorage);
+        }
+    }
+    Ok(())
+}
 fn read_snapshot(
     c: &Connection,
     ns: &PersistenceNamespace,
@@ -1110,15 +1231,15 @@ fn read_snapshot(
     revision: SnapshotRevision,
     p: &IdentityProtector,
 ) -> Result<HistoricalSnapshot, PersistenceError> {
-    let (body, proof, count): (Vec<u8>, Vec<u8>, i64) = c
+    let (id, body, proof, count): (String, Vec<u8>, Vec<u8>, i64) = c
         .query_row(
-            "SELECT source,proof,record_count FROM snapshots WHERE ns=?1 AND revision=?2",
+            "SELECT submission,source,proof,record_count FROM snapshots WHERE ns=?1 AND revision=?2",
             params![encoded, number(revision.value())?],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .map_err(|_| PersistenceError::CorruptStorage)?;
     let source = codec::read_source(&body, &proof, p)?;
-    if source.namespace() != ns || count < 0 {
+    if source.namespace() != ns || source.submission_id() != id || count < 0 {
         return Err(PersistenceError::CorruptStorage);
     }
     let mut records = Vec::new();
@@ -1139,7 +1260,7 @@ fn read_snapshot(
     if records.len() as i64 != count {
         return Err(PersistenceError::CorruptStorage);
     }
-    let (manifest, facts) = if storage_version(c)? == FORMAT {
+    let (manifest, facts) = if holds_facts(c)? {
         let (manifest, facts) = read_fact_inventory(c, encoded, revision, &source, p)?;
         (Some(manifest), facts)
     } else {
@@ -1214,6 +1335,7 @@ impl PersistenceTransaction for SQLiteTransaction {
         if snapshot.revision() != next {
             return Err(PersistenceError::InvalidRevision);
         }
+        snapshot.check_provenance()?;
         self.adapter
             .inner
             .protector
@@ -1262,6 +1384,7 @@ impl PersistenceTransaction for SQLiteTransaction {
                 required: FORMAT,
             });
         }
+        check_submission_ids(&tx, &encoded, &self.adapter.inner.protector)?;
         if tx
             .prepare("SELECT 1 FROM snapshots WHERE ns=?1 AND submission=?2")
             .map_err(sql)?

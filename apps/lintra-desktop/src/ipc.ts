@@ -1134,8 +1134,8 @@ const STORAGE_REJECTIONS = ["archive_missing", "archive_unrecognized", "archive_
   "archive_version", "archive_upgrade_required", "archive_busy", "archive_unavailable", "key_mismatch", "protection_incompatible"] as const;
 const ARCHIVE_REJECTIONS = [...STORAGE_REJECTIONS, "key_inside_archive"] as const;
 const CREATE_REJECTIONS = [...STORAGE_REJECTIONS, "archive_exists"] as const;
-const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified"] as const;
-const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_unverified"] as const;
+const BACKUP_REJECTIONS = [...STORAGE_REJECTIONS, "backup_exists", "backup_unverified", "backup_left"] as const;
+const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_unverified", "restore_left"] as const;
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
 /** M-FLUSSI-02 (D-09, D-10): the flow's archive of the account. */
 const FLOW_REJECTIONS = [...RESTORE_REJECTIONS, "archive_exists", "key_missing", "account_unavailable", "not_historical",
