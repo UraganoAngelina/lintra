@@ -422,3 +422,37 @@ fn sioc_matches_every_reviewed_structural_coordinate_type_and_key() {
         }
     }
 }
+
+/// T-UR-030: a manifest-bound catalog refuses the import however its two
+/// roots are spelled, before anything is written.
+#[test]
+fn a_manifest_bound_catalog_refuses_the_import_with_mixed_root_spellings() {
+    let dir = tempfile::tempdir_in("target").unwrap();
+    let relative = Path::new("target").join(dir.path().file_name().unwrap());
+    let absolute = fs::canonicalize(&relative).unwrap();
+    for name in ["schemas", "reference-data"] {
+        fs::create_dir(relative.join(name)).unwrap();
+    }
+    fs::write(
+        relative.join("MANIFEST.json"),
+        include_bytes!("../bundles/synthetic/MANIFEST.json"),
+    )
+    .unwrap();
+    let source = relative.join("source.xlsx");
+    fixture(&source, "");
+    let book = StructuralWorkbook::read(&source).unwrap();
+    for (schemas, references) in [(&absolute, &relative), (&relative, &absolute)] {
+        let refused = book.prepare(
+            &schemas.join("schemas"),
+            &references.join("reference-data"),
+            "NEW",
+            "2026-01-01",
+            &BTreeMap::new(),
+        );
+        assert!(
+            refused.is_err_and(|e| e.to_string().contains("vincolato a un manifest")),
+            "{schemas:?}"
+        );
+    }
+    assert_eq!(fs::read_dir(relative.join("schemas")).unwrap().count(), 0);
+}

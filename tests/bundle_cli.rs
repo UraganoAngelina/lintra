@@ -414,3 +414,82 @@ fn embedded_missing_version_is_an_error_without_any_guessed_latest() {
     assert_code(c.output().unwrap(), 1);
     assert!(!r.join("summary.json").exists());
 }
+
+/// T-UR-030: the same folder spelled relative on one side and absolute on the
+/// other is one bundle. Its manifest is found, checked and never overwritten.
+#[test]
+fn mixed_root_spellings_find_verify_and_protect_the_sibling_manifest() {
+    let spelled = |r: &Path, schemas: &str, references: &str| {
+        let mut c = command(r, false);
+        let root = |spelling: &str, name: &str| match spelling {
+            "absolute" => r.join(name),
+            "dotted" => Path::new("schemas/..").join(name),
+            _ => Path::new(name).to_owned(),
+        };
+        c.arg("--schema-dir")
+            .arg(root(schemas, "schemas"))
+            .arg("--reference-data-dir")
+            .arg(root(references, "reference-data"));
+        c
+    };
+    for (schemas, references) in [
+        ("absolute", "relative"),
+        ("relative", "absolute"),
+        ("relative", "relative"),
+        ("absolute", "absolute"),
+        ("dotted", "absolute"),
+    ] {
+        let case = format!("{schemas}/{references}");
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        install(r);
+        manifest(r);
+        assert_code(spelled(r, schemas, references).output().unwrap(), 2);
+        assert_eq!(summary(r)["bundle_manifest_status"], "present", "{case}");
+        assert_eq!(
+            summary(r)["bundle_version"],
+            "synthetic-embedded-v1",
+            "{case}"
+        );
+        // The manifest is not an output, however it is spelled.
+        let before = fs::read(r.join("MANIFEST.json")).unwrap();
+        for output in ["--summary", "--errors"] {
+            for target in [r.join("MANIFEST.json"), "schemas/../MANIFEST.json".into()] {
+                let mut c = Command::new(env!("CARGO_BIN_EXE_lintra"));
+                let base = spelled(r, schemas, references);
+                let mut args: Vec<_> = base.get_args().map(ToOwned::to_owned).collect();
+                let at = args.iter().position(|a| a == output).unwrap();
+                args[at + 1] = target.into();
+                c.current_dir(r)
+                    .env_remove("LINTRA_SCHEMA_DIR")
+                    .env_remove("LINTRA_REFERENCE_DATA_DIR")
+                    .args(args);
+                assert_code(c.output().unwrap(), 1);
+                assert_eq!(fs::read(r.join("MANIFEST.json")).unwrap(), before, "{case}");
+                assert!(!r.join("MANIFEST.json.part").exists(), "{case}");
+            }
+        }
+        // A schema the manifest does not describe is an integrity error.
+        let path = r.join("schemas/SYNTHETIC/v1/flow.json");
+        let mut bytes = fs::read(&path).unwrap();
+        bytes.push(b' ');
+        fs::write(path, bytes).unwrap();
+        assert_code(spelled(r, schemas, references).output().unwrap(), 1);
+    }
+    // Roots that are not siblings are still no manifest-bound bundle.
+    let t = tempfile::tempdir().unwrap();
+    let r = t.path();
+    install(r);
+    manifest(r);
+    fs::create_dir(r.join("elsewhere")).unwrap();
+    fs::rename(r.join("reference-data"), r.join("elsewhere/reference-data")).unwrap();
+    assert!(
+        external_bundle_manifest_path(
+            None,
+            &r.join("schemas"),
+            &r.join("elsewhere/reference-data")
+        )
+        .unwrap()
+        .is_none()
+    );
+}

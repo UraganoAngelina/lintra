@@ -346,6 +346,38 @@ impl crate::ReferenceDataPreparer for ManifestReferenceDataPreparer {
     }
 }
 
+/// Real parent and name of a bundle root, so that every spelling of one folder
+/// (relative, absolute, with dots) finds the same manifest. A link, or a root
+/// that does not exist, keeps the place its own name has.
+fn located_root(
+    root: &std::path::Path,
+) -> Result<Option<(std::path::PathBuf, std::ffi::OsString)>, std::io::Error> {
+    let missing = |error: &std::io::Error| error.kind() == std::io::ErrorKind::NotFound;
+    let path = match std::fs::symlink_metadata(root) {
+        Ok(meta) if !meta.is_symlink() => std::fs::canonicalize(root)?,
+        Err(error) if !missing(&error) => return Err(error),
+        _ => {
+            let (Some(parent), Some(name)) = (root.parent(), root.file_name()) else {
+                return Ok(None);
+            };
+            let parent = if parent.as_os_str().is_empty() {
+                std::path::Path::new(".")
+            } else {
+                parent
+            };
+            match std::fs::canonicalize(parent) {
+                Ok(parent) => parent.join(name),
+                Err(error) if missing(&error) => return Ok(None),
+                Err(error) => return Err(error),
+            }
+        }
+    };
+    Ok(path
+        .parent()
+        .zip(path.file_name())
+        .map(|(parent, name)| (parent.to_owned(), name.to_owned())))
+}
+
 /// Adapter manifest discovery shared by CLI/UI. No per-file fallback, symlink
 /// acceptance or inference of a version from a directory. Absent implicit
 /// metadata alone is optional; explicit/present invalid metadata is an error.
@@ -357,13 +389,15 @@ pub fn external_bundle_manifest_path(
     let explicit = configured.is_some();
     let candidate = if explicit {
         configured.map(std::path::Path::to_path_buf)
-    } else if schema.file_name() == Some(std::ffi::OsStr::new("schemas"))
-        && reference.file_name() == Some(std::ffi::OsStr::new("reference-data"))
-        && schema.parent() == reference.parent()
-    {
-        schema.parent().map(|p| p.join("MANIFEST.json"))
     } else {
-        None
+        match (located_root(schema)?, located_root(reference)?) {
+            (Some((parent, schema)), Some((other, reference)))
+                if parent == other && schema == "schemas" && reference == "reference-data" =>
+            {
+                Some(parent.join("MANIFEST.json"))
+            }
+            _ => None,
+        }
     };
     let Some(path) = candidate else {
         return Ok(None);
