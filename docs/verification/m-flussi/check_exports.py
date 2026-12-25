@@ -8,10 +8,10 @@ fixture of CAD and SIOC and on the structural ESEMPIO records, then:
 - R3.3 also needs every optional branch of the schema filled at least once:
   the Full runs of CAD and SIOC (`history preview`, D-21) give `context`,
   `field`/`actual` null; the SYNTHETIC schema with identity
-  bindings gives `fiscal_code`, `episode_id` and `technical_ids`.
-  declared, not produced here: `raw_hex` (error_factory always writes
-  null) and `expected` null (only the cross-run reuse error of a history
-  already written); the hand-made valid line below carries both nulls;
+  bindings gives `fiscal_code`, `episode_id` and `technical_ids`;
+  the SIOC `type` fixtures give a filled `raw_hex`. Declared, not produced
+  here: `expected` null (only the cross-run reuse error of a history already
+  written); the hand-made valid line below carries both nulls;
 - R3.5 (b): `soffice --headless --convert-to csv` converts every sheet of
   each XLSX without errors, and the converted «Errori» sheet has the same
   cells as Lintra's own CSV of the same run.

@@ -310,8 +310,8 @@ fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
             }
         }
     }
-    // 5 CAD traces x 5 cases, 3 SIOC traces x 4 cases (no SIOC date field).
-    assert_eq!(checked, 37);
+    // 5 CAD traces x 5 cases, 3 SIOC traces x 5 cases (no SIOC date field).
+    assert_eq!(checked, 40);
 }
 
 /// R1.10: an empty file, CRLF and LF, a file of the other flow and accented

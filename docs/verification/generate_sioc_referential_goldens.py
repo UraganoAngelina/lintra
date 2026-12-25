@@ -8,9 +8,12 @@ from collections import Counter
 from copy import deepcopy
 import json
 import sys
+import tomllib
 ROOT=Path(__file__).resolve().parents[2]
 DEST=ROOT/'tests/golden/cross-trace/sioc-referential/v1'
 VERSION='2026-04-20.references-golden.1'
+# The summaries carry the version of the software under test, from its manifest.
+VALIDATOR=tomllib.loads((ROOT/'Cargo.toml').read_text())['package']['version']
 TRACE_IDS=['1','2','3','4.1','4.2']
 RULES=[('2','REL-trace2_to_trace1'),('3','REL-trace3_to_trace2'),('3','REL-trace3_to_trace1'),('4.2','R-4.30-REFERENCES-4.22'),('4.2','REL-trace42_to_trace41')]
 
@@ -104,7 +107,7 @@ def main():
         summary=dict(result='INVALID' if errors else 'VALID',validation_mode='full',flow='SIOC',schema_version=VERSION,
             scope=dict(kind='flow',trace_ids=TRACE_IDS),records_processed=total,valid_records=total-invalid,invalid_records=invalid,
             total_errors=len(errors),errors_by_code=dict(sorted(Counter(item['code'] for item in errors).items())),skipped_rules=0,truncated=False,
-            validator_version='0.1.0',schema_hash=schema_hash,reference_data_versions={},
+            validator_version=VALIDATOR,schema_hash=schema_hash,reference_data_versions={},
             full_validation=dict(completeness='partial' if partial else 'complete',parameters={'organisation_namespace':dict(type='integer',value='1')},traces=trace_evidence,controls=cross),
             completeness='partial' if partial else 'complete',started_at='1970-01-01T00:00:00Z',elapsed=dict(seconds=0,nanoseconds=0),
             inputs=[dict(trace_id=trace,file_name=f'trace-{trace}.dat',file_size_bytes=len(data[trace]),bytes_read=len(data[trace]),completion=dict(kind='complete',sha256=sha256(data[trace]).hexdigest())) for trace in TRACE_IDS])

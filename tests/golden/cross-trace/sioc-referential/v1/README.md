@@ -55,6 +55,8 @@ cargo test --locked --test sioc_referential
 ```
 
 Default Python verifica soltanto. --write è la riproduzione esplicita dell'oracolo.
+`validator_version` delle summary viene da `Cargo.toml`: a ogni cambio di versione
+si rigenera con --write, e nel diff devono cambiare solo quel metadato e i tre SHA.
 Le regressioni supplementari coprono target indispensabile assente in preflight,
 universo revoca parziale Unknown, N/A opzionale, policy trace Unknown e assenza
 di controlli impliciti. Le assertion sintetiche usate per sondare N/A non vengono

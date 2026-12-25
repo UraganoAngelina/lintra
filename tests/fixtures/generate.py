@@ -33,7 +33,8 @@ def cad_row(schema, trace, values):
 def put(record, start, text):
     """Replaces the bytes from 1-based `start` with `text`."""
     record = bytearray(record)
-    record[start - 1:start - 1 + len(text)] = text.encode()
+    raw = text if isinstance(text, bytes) else text.encode()
+    record[start - 1:start - 1 + len(raw)] = raw
     return bytes(record)
 
 
@@ -74,9 +75,9 @@ for trace, record in valid.items():
 
 golden = ROOT / "tests/golden/cross-trace/sioc-referential/v1/valid"
 sioc_changes = {
-    "1": {"required": (201, " " * 6), "domain": (195, "05000X")},
-    "2": {"required": (266, " " * 6), "domain": (260, "05000X")},
-    "3": {"required": (21, " " * 20), "domain": (124, "05000X")},
+    "1": {"required": (201, " " * 6), "domain": (195, "05000X"), "type": (201, b"\xff")},
+    "2": {"required": (266, " " * 6), "domain": (260, "05000X"), "type": (266, b"\xff")},
+    "3": {"required": (21, " " * 20), "domain": (124, "05000X"), "type": (21, b"\xff")},
 }
 for trace, change in sioc_changes.items():
     record = (golden / f"trace-{trace}.dat").read_bytes().split(b"\n")[0]
