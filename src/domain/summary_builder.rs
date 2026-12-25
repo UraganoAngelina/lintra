@@ -136,6 +136,14 @@ impl ValidationSummary {
         if let Some(audit) = &self.reference_validation
             && (!audit.valid(interrupted || self.skipped_rules > 0)
                 || audit.verified_versions() != self.reference_data_versions
+                || audit.field_violations().is_none_or(|violations| {
+                    violations
+                        > self
+                            .errors_by_code
+                            .get(&ValidationCode::ReferenceData)
+                            .copied()
+                            .unwrap_or(0)
+                })
                 || audit
                     .controls
                     .iter()

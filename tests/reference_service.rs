@@ -680,3 +680,29 @@ fn explicit_summary_finish_cannot_erase_a_record_observed_non_definitive_marker(
         Err(SummaryBuildError::InconsistentReferenceAudit)
     );
 }
+
+/// T-UR-007: a definitive field violation is always an emitted error, so its
+/// audit cannot be attached to a summary that counted none.
+#[test]
+fn a_violated_reference_audit_cannot_back_a_valid_summary() {
+    let summary = |bytes: &[u8]| {
+        let f = Fixture::new(bytes);
+        let raw = f.schema([true; 3], false, false);
+        run(&f.service(raw, CONTINUE), &f.input).0.summary
+    };
+    let (present, absent) = (summary(b"AAOK\n"), summary(b"QQOK\n"));
+    assert_eq!(present.run_status, RunStatus::CompletedValid);
+    assert_eq!(absent.run_status, RunStatus::CompletedInvalid);
+    for genuine in [&present, &absent] {
+        write_run_summary(Vec::new(), genuine).unwrap();
+    }
+    let mut forged = present;
+    forged.reference_validation = absent.reference_validation;
+    assert_eq!(
+        forged.validate(),
+        Err(SummaryBuildError::InconsistentReferenceAudit)
+    );
+    let mut bytes = Vec::new();
+    assert!(write_run_summary(&mut bytes, &forged).is_err());
+    assert!(bytes.is_empty());
+}

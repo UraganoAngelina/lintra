@@ -178,6 +178,16 @@ impl ReferenceValidationSummary {
             .iter()
             .any(|control| control.evaluations.non_definitive())
     }
+    /// Definitive violations of field constraints: each one is an emitted
+    /// error, unlike a violated predicate inside a conditional rule.
+    pub(crate) fn field_violations(&self) -> Option<u64> {
+        self.controls
+            .iter()
+            .filter(|control| control.rule_id.is_none())
+            .try_fold(0u64, |sum, control| {
+                sum.checked_add(control.evaluations.definitive_violated)
+            })
+    }
     /// Legacy map can represent only one verified version per dataset ID.
     pub fn verified_versions(&self) -> BTreeMap<DatasetId, DatasetVersion> {
         let mut versions: BTreeMap<DatasetId, Option<DatasetVersion>> = BTreeMap::new();
