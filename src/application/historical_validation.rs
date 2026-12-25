@@ -518,6 +518,17 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         let approval = validated
             .preview_with_cancellation(self.repository, cancellation)
             .map_err(E::Approval)?;
+        // The normative cross-run evidence and the candidate must share one base:
+        // CAS alone would accept an archive that moved between the two.
+        if let Some(cross_run) = &collector.cross_run
+            && approval.state() == Some(SessionState::Validated)
+            && cross_run.generation() != approval.expected_generation()
+        {
+            return Err(E::Persistence(PersistenceError::GenerationConflict {
+                expected: cross_run.generation(),
+                actual: approval.expected_generation(),
+            }));
+        }
         let service = HistoricalAuditService::new(profile, self.protector, self.repository);
         let prepared = service
             .prepare(approval.snapshot(), cancellation)

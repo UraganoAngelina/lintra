@@ -1097,3 +1097,58 @@ fn real_sioc_content_mismatch_is_a_normative_rejection_with_honest_skipped_join_
         HistoricalValidationOutcome::ValidationOnly(_)
     ));
 }
+
+/// The archive moves from revision 1 to 2 after the cross-run evidence was
+/// computed: the candidate must not be offered on a base it never checked.
+#[test]
+fn a_commit_during_the_run_invalidates_the_normative_generation() {
+    for phase in [
+        ValidationPhase::CrossRecordValidation,
+        ValidationPhase::FinalizingReport,
+    ] {
+        let f = Fixture::new();
+        let repo = initialized_repo(&f);
+        f.cumulative(&[1001, 1002]);
+        let mut february = Some(preview(f.run(&repo, f.request("feb", 2, 1)).0));
+        f.cumulative(&[1001]);
+        let result = HistoricalValidationService::new(&f.service, &repo, &protector()).validate(
+            f.request("mar", 3, 1),
+            &mut VecSink::default(),
+            &mut Audit,
+            &mut |event| {
+                if event == ProgressEvent::PhaseStarted(phase)
+                    && let Some(mut february) = february.take()
+                {
+                    commit(&mut february);
+                }
+            },
+            &CancellationToken::default(),
+        );
+        // The evaluator itself notices a commit made before its last read.
+        assert!(
+            match phase {
+                ValidationPhase::FinalizingReport => matches!(
+                    result,
+                    Err(HistoricalValidationError::Persistence(
+                        PersistenceError::GenerationConflict { .. }
+                    ))
+                ),
+                _ => result.is_err(),
+            },
+            "{phase:?}"
+        );
+        assert_eq!(
+            repo.current_generation(&namespace(1)).unwrap(),
+            Some(SnapshotRevision::new(2))
+        );
+        // A new run sees February: the omission is Partial, both keys approve.
+        let (result, _) = f.run(&repo, f.request("mar", 3, 1));
+        assert!(matches!(
+            result,
+            HistoricalValidationOutcome::ValidationOnly(_)
+        ));
+        assert_eq!(stats(summary(&result), "1").missing_previous_records, 1);
+        f.cumulative(&[1001, 1002]);
+        commit(&mut preview(f.run(&repo, f.request("mar", 3, 1)).0));
+    }
+}

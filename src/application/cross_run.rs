@@ -444,6 +444,10 @@ impl<'a> CrossRunEvaluator<'a> {
             unreported_errors: 0,
         }
     }
+    /// Archive revision this normative evidence was computed on.
+    pub(super) fn generation(&self) -> Option<SnapshotRevision> {
+        self.generation
+    }
     pub(super) fn check_generation(&self) -> Result<(), HistoricalValidationError> {
         let actual = self.repository.current_generation(&self.namespace)?;
         if actual != self.generation {
