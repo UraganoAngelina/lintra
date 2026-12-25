@@ -55,6 +55,20 @@ test("a reference read is polled until Rust publishes the page", async () => {
   assert.equal(pages[0].status, "available");
 });
 
+test("T-UR-116: after a failed poll of a later page the dataset is read again from its first values", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const first = { ...domain("available", [entry("\"AA\"")]), next_cursor: "c_1" };
+  const seen = ipc({ results_domain: [answer("ready", first), answer("loading"), answer("ready", first)], results_domain_state: [] });
+  const states = [];
+  const read = cursor => readDomain(S, "o_1", cursor, () => true, page => states.push(page.status), () => states.push("failed"));
+  read(null); await drain();
+  read("c_1"); await drain(); mock.timers.tick(200); await drain();
+  // «Primi valori», offered beside the error (domain.test.mjs).
+  read(null); await drain();
+  assert.deepEqual(states, ["available", "failed", "available"]);
+  assert.deepEqual(seen.filter(r => r.operation === "results_domain").map(r => r.payload.cursor_ref), [null, "c_1", null]);
+});
+
 test("a read left behind stops polling and never reaches the view", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const seen = ipc({ results_domain: [answer("loading")], results_domain_state: [answer("ready", domain("available", [entry("\"AA\"")]))] });

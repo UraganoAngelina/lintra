@@ -70,6 +70,9 @@ test("no list is invented: not enumerable, empty page, failure", () => {
   const failed = item(source("range"), { status: "failed", source: "o_range", cursor: "c_1" });
   assert.match(failed, /role="alert">Lettura dei valori non riuscita\./);
   assert.match(failed, />Riprova</);
+  // T-UR-116: the cursor may have been spent by the read that failed.
+  assert.match(failed, />Primi valori</);
+  assert.doesNotMatch(item(source("range"), { status: "failed", source: "o_range", cursor: null }), /Primi valori/);
 });
 
 test("a reference dataset is named, and consulted like the others (evidence: reference.test.mjs)", () => {

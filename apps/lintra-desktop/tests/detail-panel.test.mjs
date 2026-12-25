@@ -180,3 +180,29 @@ test("no renderer source injects HTML", () => {
     assert.doesNotMatch(text, /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML/, name);
   }
 });
+
+test("T-UR-117: one text window for the whole detail; late replies of another text are dropped", async () => {
+  const { textWindow } = await loadComponent("Results");
+  const asked = [];
+  const store = textWindow((selection, component, offset) => new Promise((resolve, reject) => asked.push({ selection, component, offset, resolve, reject })));
+  const chunk = text => ({ schemaVersion: 1, text, offset: "0", next_offset: "1", has_more: false });
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  store.open("message", "s_1", "x_message", "0");
+  asked[0].resolve(chunk("M"));
+  await settle();
+  assert.deepEqual(store.get(), { owner: "message", view: { status: "ready", chunk: chunk("M") } });
+  // Opening the guide drops the message at once: one chunk, one owner.
+  store.open("guide", "s_1", "x_guide", "0");
+  assert.deepEqual(store.get(), { owner: "guide", view: { status: "loading", offset: "0" } });
+  store.open("message", "s_1", "x_message", "16384");
+  asked[2].resolve(chunk("M2"));
+  await settle();
+  asked[1].resolve(chunk("G"));
+  await settle();
+  assert.deepEqual(store.get(), { owner: "message", view: { status: "ready", chunk: chunk("M2") } });
+  store.open("guide", "s_1", "x_guide", "0");
+  asked[3].reject(new Error("lost"));
+  await settle();
+  assert.deepEqual(store.get(), { owner: "guide", view: { status: "failed", offset: "0" } });
+  assert.deepEqual(textWindow().get(), { owner: null, view: { status: "idle" } }, "a new selection starts closed");
+});

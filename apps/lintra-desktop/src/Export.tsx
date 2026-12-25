@@ -34,7 +34,7 @@ export function receiptText(result: Terminal): { tone: "status" | "alert"; lines
   const confirmed = result.destination.warning_acknowledged
     ? ["Destinazione remota o non determinata confermata nella finestra di sistema."] : [];
   if (result.state === "succeeded") return { tone: "status", lines: [
-    `Report e riepilogo salvati in formato ${format}.`,
+    `Report salvato in formato ${format}, riepilogo in formato JSON.`,
     "Sono due file pubblicati uno dopo l'altro, non un'unica scrittura.", ...confirmed] };
   const roles = result.published_roles;
   const [only] = roles;

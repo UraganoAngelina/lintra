@@ -5,7 +5,7 @@
 // any report size. Columns hold only what a row DTO carries: line, trace
 // (named through results_overview), field, code and the reason as previews
 // (author decision of 24 Nov 2026); raw bytes, context and identity stay Rust.
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -362,6 +362,36 @@ function useRequests() {
   return request;
 }
 
+type TextWindowState = { owner: string | null; view: { status: "idle" } | { status: "loading" | "failed"; offset: string } | { status: "ready"; chunk: TextChunk } };
+const CLOSED: TextWindowState = { owner: null, view: { status: "idle" } };
+
+/** The one text window of a selected diagnostic (DETAIL v1, T-UR-117): the
+ * text read last owns it, so opening another one drops the chunk held, and a
+ * late reply for a text no longer open is dropped too. */
+export function textWindow(read: typeof resultsText = resultsText) {
+  let state = CLOSED;
+  let request = 0;
+  const listeners = new Set<() => void>();
+  const set = (next: TextWindowState) => { state = next; listeners.forEach(listener => listener()); };
+  return {
+    get: () => state,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    open(owner: string, selectionRef: string, componentRef: string, offset: string) {
+      const mine = ++request;
+      set({ owner, view: { status: "loading", offset } });
+      read(selectionRef, componentRef, offset).then(
+        chunk => { if (request === mine) set({ owner, view: { status: "ready", chunk } }); },
+        () => { if (request === mine) set({ owner, view: { status: "failed", offset } }); });
+    },
+  };
+}
+const TextWindow = createContext(textWindow());
+/** A new selection mounts a new, closed window. */
+function OneTextWindow({ children }: { children: ReactNode }) {
+  const [own] = useState(() => textWindow());
+  return <TextWindow.Provider value={own}>{children}</TextWindow.Provider>;
+}
+
 /**
  * A text of the selected diagnostic: the Rust preview, and when that is not
  * complete the exact text read through results_text in windows of at most
@@ -369,15 +399,11 @@ function useRequests() {
  * React text node: no HTML is ever interpreted.
  */
 export function FullText({ selectionRef, part, className }: { selectionRef: string; part: { component_ref: string; preview: Preview }; className?: string }) {
-  const [chunk, setChunk] = useState<{ status: "idle" } | { status: "loading"; offset: string } | { status: "failed"; offset: string } | { status: "ready"; chunk: TextChunk }>({ status: "idle" });
-  const request = useRequests();
-  const read = (offset: string) => {
-    const mine = ++request.current;
-    setChunk({ status: "loading", offset });
-    resultsText(selectionRef, part.component_ref, offset).then(
-      value => { if (request.current === mine) setChunk({ status: "ready", chunk: value }); },
-      () => { if (request.current === mine) setChunk({ status: "failed", offset }); });
-  };
+  const store = useContext(TextWindow);
+  const owner = useId();
+  const open = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const chunk = open.owner === owner ? open.view : CLOSED.view;
+  const read = (offset: string) => store.open(owner, selectionRef, part.component_ref, offset);
   if (part.preview.complete) return <span className={cn("detail-text", className)}>{part.preview.text}</span>;
   return <span className="detail-full">
     {chunk.status === "ready"
@@ -534,7 +560,10 @@ export function DomainSourceItem({ selectionRef, source, number, shown, onRead: 
       {!shown && <Button size="sm" variant="ghost" onClick={() => read(source.source_ref, null)}>Consulta i valori</Button>}
       {shown?.status === "loading" && <span role="status">{source.kind === "reference" ? "Lettura della pagina dal dataset usato nell'analisi…" : "Lettura dei valori…"}</span>}
       {shown?.status === "failed" && <><span role="alert">Lettura dei valori non riuscita.</span>
-        <Button size="sm" variant="ghost" onClick={() => read(source.source_ref, shown.cursor)}>Riprova</Button></>}
+        <Button size="sm" variant="ghost" onClick={() => read(source.source_ref, shown.cursor)}>Riprova</Button>
+        {/* A cursor serves one read (DETAIL.md): when that read started and
+            then failed, only the first page can be asked again. */}
+        {shown.cursor !== null && <Button size="sm" variant="ghost" onClick={() => read(source.source_ref, null)}>Primi valori</Button>}</>}
     </div>
     {shown?.status === "ready" && <>
       <div ref={valuesRef} tabIndex={-1} className="domain-page" aria-label={`Valori di ${SOURCE_KIND[source.kind].toLowerCase()}, dichiarazione ${number}`}>
@@ -629,7 +658,7 @@ export function DetailPanel({ state, traces, onRetry }: { state: DetailState; tr
         <p>Non è stato possibile leggere il dettaglio della diagnostica {row}.</p>
         <Button size="sm" onClick={onRetry}>Riprova</Button>
       </div>}
-      {state.status === "ready" && <div key={state.detail.selection_ref} className="detail-content" aria-label={`Diagnostica ${row}`}>
+      {state.status === "ready" && <OneTextWindow key={state.detail.selection_ref}><div className="detail-content" aria-label={`Diagnostica ${row}`}>
         <p className="detail-kicker">Codice anomalia</p>
         <p className="detail-code">{value(state.detail, "code")}</p>
         <p className="detail-message">{value(state.detail, "message")}</p>
@@ -653,7 +682,7 @@ export function DetailPanel({ state, traces, onRetry }: { state: DetailState; tr
         </section>}
         {state.detail.field_position && <DomainSection selectionRef={state.detail.selection_ref} />}
         <ContextList selectionRef={state.detail.selection_ref} />
-      </div>}
+      </div></OneTextWindow>}
     </div>
   </Card>;
 }

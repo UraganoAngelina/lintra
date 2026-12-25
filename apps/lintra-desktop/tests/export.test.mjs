@@ -121,8 +121,11 @@ test("cancel is a request: the receipt decides; too late or failed is said", asy
 test("receipt: two separate publications, never an atomic pair; partial outcomes stay explicit", () => {
   const ok = receiptText(ipcResult(terminal("succeeded")));
   assert.equal(ok.tone, "status");
-  assert.deepEqual(ok.lines, ["Report e riepilogo salvati in formato JSONL.", "Sono due file pubblicati uno dopo l'altro, non un'unica scrittura."]);
+  assert.deepEqual(ok.lines, ["Report salvato in formato JSONL, riepilogo in formato JSON.", "Sono due file pubblicati uno dopo l'altro, non un'unica scrittura."]);
   assert.doesNotMatch(ok.lines.join(" "), /atomic|insieme|transazion/i);
+  // T-UR-118: the summary is JSON whatever the format of the report.
+  for (const format of ["csv", "xlsx"]) assert.equal(receiptText(ipcResult(terminal("succeeded", { format }))).lines[0],
+    `Report salvato in formato ${format.toUpperCase()}, riepilogo in formato JSON.`);
   const remote = receiptText(ipcResult(terminal("succeeded", { destination: counts({ local_files: "0", remote_files: "2", warning_acknowledged: true }) })));
   assert.match(remote.lines.at(-1), /Destinazione remota o non determinata confermata/);
   const lines = extra => receiptText(ipcResult(terminal(extra.state ?? "failed", extra))).lines;
@@ -193,7 +196,7 @@ test("the card: whole report, proposed format, states with accessible roles", ()
   assert.match(earlier, /role="note">Questo salvataggio è stato avviato dal report di un&#x27;analisi precedente/);
   assert.match(earlier, />Annulla salvataggio<\/button>[\s\S]*Salvataggio in corso/);
   assert.doesNotMatch(card({ previous: true }), /analisi precedente/);
-  assert.match(card({ view: { status: "done", result: terminal("succeeded") } }), /role="status"><p>Report e riepilogo salvati in formato JSONL\.<\/p><p>Sono due file/);
+  assert.match(card({ view: { status: "done", result: terminal("succeeded") } }), /role="status"><p>Report salvato in formato JSONL, riepilogo in formato JSON\.<\/p><p>Sono due file/);
   assert.match(card({ view: { status: "done", result: terminal("failed") } }), /role="alert"><p>Salvataggio non riuscito\.<\/p>/);
 });
 
