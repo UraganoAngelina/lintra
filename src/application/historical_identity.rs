@@ -490,10 +490,8 @@ pub(crate) fn reassignment_error(
         record_identity: RecordIdentity::default(),
         field: None,
         actual: None,
-        expected: Some(
-            "The declared progressive tuple must retain its original event tuple.".into(),
-        ),
+        expected: Some("lo stesso evento a cui l’identificativo è già associato".into()),
         context: vec![],
-        message: "Persistent identity is already associated with a different event.".into(),
+        message: "Identificativo già associato a un evento diverso.".into(),
     }))
 }

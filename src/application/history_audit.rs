@@ -357,6 +357,28 @@ impl<'a> HistoricalAuditService<'a> {
         if after != generation || (committed.is_some() && !found) {
             return Err(HistoricalAuditError::InconsistentHistory);
         }
+        if let Some(revision) = committed {
+            // An authentic source says nothing of the rows supplied with it.
+            let archived = result
+                .repository
+                .load_snapshot(candidate.namespace(), revision)?
+                .ok_or(HistoricalAuditError::InconsistentHistory)?;
+            let rows: std::collections::HashMap<_, _> = archived
+                .identities()
+                .iter()
+                .map(|row| (row.identity(), row))
+                .collect();
+            if archived.revision() != revision
+                || archived.source() != candidate.source()
+                || rows.len() != candidate.identities().len()
+                || candidate
+                    .identities()
+                    .iter()
+                    .any(|row| rows.get(row.identity()) != Some(&row))
+            {
+                return Err(HistoricalAuditError::InconsistentHistory);
+            }
+        }
         for trace in &result.metadata.traces {
             // Missing current files are explicitly not compared. Their old
             // identities are not reported as disappeared or overwritten.
@@ -404,7 +426,7 @@ impl PreparedHistoricalAudit<'_> {
     pub fn metadata(&self) -> &HistoricalAuditMetadata {
         &self.metadata
     }
-    fn check_generation(&self) -> Result<(), HistoricalAuditError> {
+    pub(super) fn check_generation(&self) -> Result<(), HistoricalAuditError> {
         let actual = self
             .repository
             .current_generation(self.candidate.namespace())?;
@@ -700,10 +722,17 @@ impl PreparedHistoricalAudit<'_> {
         }
         checkpoint(cancellation)?;
         self.check_generation()?;
-        Ok(HistoricalAuditSummary {
-            metadata: self.metadata.clone(),
-            counts,
-        })
+        let mut metadata = self.metadata.clone();
+        if let Some(committed) = self.committed {
+            // The base it was approved on; the whole read was guarded against
+            // the current generation above.
+            metadata.namespace_generation = committed
+                .value()
+                .checked_sub(1)
+                .filter(|base| *base > 0)
+                .map(SnapshotRevision::new);
+        }
+        Ok(HistoricalAuditSummary { metadata, counts })
     }
 }
 fn checkpoint(token: &CancellationToken) -> Result<(), HistoricalAuditError> {

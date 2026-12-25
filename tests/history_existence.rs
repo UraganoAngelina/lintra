@@ -1119,3 +1119,350 @@ fn history_needs_the_approval_scope_on_the_namespace_parameters() {
         .compile_persistence_profile(&raw(split), &[])
         .unwrap();
 }
+
+type Hook<'a> = Option<Box<dyn FnOnce() + 'a>>;
+/// Records the audit and runs one action inside each callback of the caller.
+#[derive(Default)]
+struct Hooked<'a> {
+    diffs: Vec<Value>,
+    summary: Option<HistoricalAuditSummary>,
+    on_diff: Hook<'a>,
+    on_audit: Hook<'a>,
+}
+impl HistoricalAuditSink for Hooked<'_> {
+    fn on_diff(&mut self, diff: &HistoricalDiff) -> Result<(), ReportError> {
+        self.diffs.push(serde_json::to_value(diff).unwrap());
+        if let Some(hook) = self.on_diff.take() {
+            hook();
+        }
+        Ok(())
+    }
+    fn on_summary(&mut self, summary: &HistoricalAuditSummary) -> Result<(), ReportError> {
+        self.summary = Some(summary.clone());
+        if let Some(hook) = self.on_audit.take() {
+            hook();
+        }
+        Ok(())
+    }
+}
+struct CancelAtSummary<'a>(&'a CancellationToken);
+impl ValidationSink for CancelAtSummary<'_> {
+    fn on_error(&mut self, _: &ValidationError) -> Result<(), ReportError> {
+        Ok(())
+    }
+    fn on_summary(&mut self, _: &ValidationSummary) -> Result<(), ReportError> {
+        self.0.cancel();
+        Ok(())
+    }
+}
+fn attempt<'r>(
+    f: &Fixture,
+    repo: &'r SQLitePersistenceAdapter,
+    request: HistoricalSnapshotValidationRequest,
+    sink: &mut dyn ValidationSink,
+    audit: &mut Hooked<'_>,
+    token: &CancellationToken,
+) -> Result<HistoricalValidationOutcome<'r>, HistoricalValidationError> {
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    HistoricalValidationService::new(&f.service, repo, &protector).validate_snapshot(
+        request,
+        sink,
+        audit,
+        &mut |_| {},
+        token,
+    )
+}
+fn unit_501() -> PersistenceNamespace {
+    PersistenceNamespace::new(vec![(
+        "sending_ulss".into(),
+        NamespaceValue::String("501".into()),
+    )])
+    .unwrap()
+}
+
+/// T-UR-043, T-UR-049: a run cancelled inside a callback is cancelled for its
+/// caller, and a base moved inside one is a conflict. Neither has a preview.
+#[test]
+fn callbacks_that_cancel_or_move_the_base_leave_no_preview() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let request = |id: &str| f.request(id, "501", 1, "E01\n", Some("E01011A\n"));
+    let token = CancellationToken::default();
+    let mut audit = Hooked {
+        on_diff: Some(Box::new(|| token.cancel())),
+        ..Default::default()
+    };
+    let outcome = attempt(
+        &f,
+        &repo,
+        request("diff"),
+        &mut VecSink::default(),
+        &mut audit,
+        &token,
+    );
+    assert!(matches!(outcome, Err(HistoricalValidationError::Cancelled)));
+    assert_eq!(audit.diffs.len(), 1);
+    let token = CancellationToken::default();
+    let outcome = attempt(
+        &f,
+        &repo,
+        request("summary"),
+        &mut CancelAtSummary(&token),
+        &mut Hooked::default(),
+        &token,
+    );
+    assert!(matches!(outcome, Err(HistoricalValidationError::Cancelled)));
+    let concurrent = execute(&f, &repo, request("concurrent")).0;
+    let mut audit = Hooked {
+        on_audit: Some(Box::new(|| approve(concurrent))),
+        ..Default::default()
+    };
+    let outcome = attempt(
+        &f,
+        &repo,
+        request("overtaken"),
+        &mut VecSink::default(),
+        &mut audit,
+        &CancellationToken::default(),
+    );
+    assert!(matches!(
+        outcome,
+        Err(HistoricalValidationError::Persistence(
+            PersistenceError::GenerationConflict { .. }
+        ))
+    ));
+    assert_eq!(
+        repo.current_generation(&unit_501()).unwrap(),
+        Some(SnapshotRevision::new(1))
+    );
+}
+
+/// T-UR-046: the replay of an approved session shows the audit and the base of
+/// its approval, alone in the archive and after a later empty session.
+#[test]
+fn an_exact_replay_is_audited_on_the_base_it_was_approved_on() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let run = |id: &str, quarter, owner: &str, target: &str| {
+        let mut audit = Hooked::default();
+        let outcome = attempt(
+            &f,
+            &repo,
+            f.request(id, "501", quarter, owner, Some(target)),
+            &mut VecSink::default(),
+            &mut audit,
+            &CancellationToken::default(),
+        )
+        .unwrap();
+        let HistoricalValidationOutcome::Preview(preview) = outcome else {
+            panic!("preview expected")
+        };
+        (preview, audit.diffs, audit.summary.unwrap())
+    };
+    let (mut first, diffs, summary) = run("T1", 1, "E01\n", "E01011A\n");
+    assert_eq!(summary.counts.inserted, 2);
+    let review = first.review();
+    first
+        .approve_reviewed(&review, &CancellationToken::default(), |_, _, _| Ok(()))
+        .unwrap();
+    let replayed = || {
+        let (replay, again, repeated) = run("T1", 1, "E01\n", "E01011A\n");
+        assert_eq!(replay.state(), Some(SessionState::ApprovedImmutable));
+        assert_eq!(replay.review().base_generation(), None);
+        assert_eq!(
+            replay.review().candidate_revision(),
+            review.candidate_revision()
+        );
+        assert_eq!(again, diffs);
+        assert_eq!(repeated.counts, summary.counts);
+        let bases =
+            |audit: &HistoricalAuditSummary| serde_json::to_value(&audit.metadata.traces).unwrap();
+        assert_eq!(bases(&repeated), bases(&summary));
+        assert_eq!(repeated.metadata.namespace_generation, None);
+    };
+    replayed();
+    let (mut empty, _, _) = run("T2", 2, "", "");
+    let next = empty.review();
+    assert_eq!(next.base_generation(), Some(SnapshotRevision::new(1)));
+    empty
+        .approve_reviewed(&next, &CancellationToken::default(), |_, _, _| Ok(()))
+        .unwrap();
+    replayed();
+    assert_eq!(
+        repo.current_generation(&unit_501()).unwrap(),
+        Some(SnapshotRevision::new(2))
+    );
+    // A new session still sees the present frontier.
+    let (_, _, third) = run("T3", 3, "E01\n", "E01011A\n");
+    assert_eq!(third.counts.reactivated, 2);
+}
+
+/// T-UR-044: the audit of a committed revision needs the rows the archive
+/// holds, not only their authentic source.
+#[test]
+fn a_committed_audit_is_bound_to_the_archived_identities() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    approve(
+        execute(
+            &f,
+            &repo,
+            f.request("T1", "501", 1, "E01\nE02\n", Some("E01011A\nE02011A\n")),
+        )
+        .0,
+    );
+    let resolved = f.registry.resolve_historical_snapshot(&key()).unwrap();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let service = HistoricalAuditService::for_profile(resolved.profile(), &protector, &repo);
+    let token = CancellationToken::default();
+    let stored = repo
+        .load_snapshot(&unit_501(), SnapshotRevision::new(1))
+        .unwrap()
+        .unwrap();
+    let rows = stored.identities().to_vec();
+    let audit = |rows: Vec<StoredIdentity>| {
+        let supplied =
+            HistoricalSnapshot::new(stored.revision(), stored.source().clone(), rows).unwrap();
+        service
+            .prepare_committed(&supplied, &token)?
+            .write_diffs(&token, |_| Ok(()))
+            .map(|summary| summary.counts.inserted)
+    };
+    let mut reordered = rows.clone();
+    reordered.reverse();
+    for authentic in [rows.clone(), reordered] {
+        assert_eq!(audit(authentic).unwrap(), 4);
+    }
+    for altered in [vec![], rows[1..].to_vec()] {
+        assert!(matches!(
+            audit(altered),
+            Err(HistoricalAuditError::InconsistentHistory)
+        ));
+    }
+}
+
+/// T-UR-047: an identity reused for another event is a violation of the
+/// record, in the same session and against an approved one.
+#[test]
+fn a_reused_historical_identity_is_a_normative_outcome() {
+    const CODE: &str = "E_SYNTHETIC_PROGRESSIVE_REUSE";
+    let mut v = model();
+    v["persistence_policy"]["history_identity_invariants"] = json!([{"trace":"T",
+        "progressive_fields":["seq"],"event_fields":["event"],
+        "on_reassignment_error":CODE,"reactivate_same_event":true}]);
+    let f = Fixture::with_model(v);
+    let (_dir, repo) = archive();
+    let rejected = |request, line| {
+        let (outcome, sink) = execute(&f, &repo, request);
+        let HistoricalValidationOutcome::ValidationOnly(outcome) = outcome else {
+            panic!("a reused identity cannot be approved")
+        };
+        assert_eq!(outcome.status, RunStatus::CompletedInvalid);
+        let [error] = sink.errors() else {
+            panic!("{:?}", sink.errors())
+        };
+        error.validate().unwrap();
+        assert_eq!(error.code.as_symbol().unwrap(), CODE);
+        assert_eq!((&*error.trace_id.0, error.line_number), ("T", line));
+        let summary = &outcome.summary;
+        assert_eq!(summary.run_status, RunStatus::CompletedInvalid);
+        assert_eq!(
+            (
+                summary.records_processed,
+                summary.valid_records,
+                summary.invalid_records,
+                summary.total_errors
+            ),
+            (4, 3, 1, 1)
+        );
+        assert_eq!(summary.errors_by_code[&error.code], 1);
+        write_run_summary(Vec::new(), summary).unwrap();
+    };
+    let owners = "E01\nE02\n";
+    rejected(
+        f.request("same", "501", 1, owners, Some("E01011A\nE02011A\n")),
+        2,
+    );
+    assert_eq!(repo.current_generation(&unit_501()).unwrap(), None);
+    approve(
+        execute(
+            &f,
+            &repo,
+            f.request("T1", "501", 1, owners, Some("E01011A\nE02021A\n")),
+        )
+        .0,
+    );
+    rejected(
+        f.request("T2", "501", 2, owners, Some("E01021A\nE02031A\n")),
+        1,
+    );
+    approve(
+        execute(
+            &f,
+            &repo,
+            f.request("T2", "501", 2, owners, Some("E01011A\nE02021A\n")),
+        )
+        .0,
+    );
+}
+
+/// Answers with an error on the chosen load, as a file replaced between reads.
+struct Flaky(Value, std::sync::atomic::AtomicUsize, usize);
+impl SchemaRepository for Flaky {
+    fn load_raw(&self, key: &SchemaKey) -> Result<RawFlowSchema, SchemaLoadError> {
+        if self.1.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == self.2 {
+            return Err(SchemaLoadError::NotFound { key: key.clone() });
+        }
+        Ok(raw(self.0.clone()))
+    }
+}
+
+/// T-UR-050: a run offered for approval never becomes a snapshot run, however
+/// the schema reads from one moment to the next, and reads no input for it.
+#[test]
+fn a_reviewed_text_run_refuses_the_snapshot_workflow_before_its_inputs() {
+    let (_dir, repo) = archive();
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    let missing = Fixture::new();
+    for failing in 0..6 {
+        let registry = Arc::new(SchemaRegistry::new(
+            Arc::new(Flaky(model(), Default::default(), failing)),
+            SchemaCompiler,
+            RawResolvedEncoding::Utf8,
+        ));
+        let service = ValidationService::with_clock(registry, Arc::new(FixedClock));
+        let service = HistoricalValidationService::new(&service, &repo, &protector);
+        match (failing, service.text_runs_as_snapshot(&key())) {
+            // Only the second read tells a snapshot profile.
+            (1, Err(HistoricalValidationError::Resolution(_))) => {}
+            (0 | 2.., Ok(true)) => {}
+            (_, other) => panic!("{failing}: {other:?}"),
+        }
+        let mut request = missing.request("R", "501", 1, "", Some("")).validation;
+        let ValidationScope::Flow(flow) = &mut request.validation.scope else {
+            unreachable!()
+        };
+        for input in &mut flow.traces {
+            input.source = InputSource::Path(missing.dir.path().join("must-not-open"));
+        }
+        let outcome = service.validate_text_for_review(
+            HistoricalTextValidationRequest {
+                validation: request.validation,
+                parameters: BTreeMap::from([
+                    ("sending_ulss".into(), "501".into()),
+                    ("year".into(), "2026".into()),
+                    ("quarter".into(), "1".into()),
+                ]),
+                submission_id: "R".into(),
+            },
+            &mut VecSink::default(),
+            &mut Hooked::default(),
+            &mut |_| {},
+            &CancellationToken::default(),
+        );
+        assert!(matches!(
+            outcome,
+            Err(HistoricalValidationError::Resolution(_))
+        ));
+    }
+}

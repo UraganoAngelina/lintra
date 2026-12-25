@@ -271,7 +271,7 @@ pub(super) fn execute(
     let service =
         HistoricalValidationService::new(&selected.service, &repository, repository.protector());
     // D-21: the Full of a snapshot profile (CAD) is a preview, never a commit.
-    if args.review && service.text_runs_as_snapshot(&args.validation.request.schema_key) {
+    if args.review && service.text_runs_as_snapshot(&args.validation.request.schema_key)? {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "--review is not available for a snapshot profile (CAD): its history preview never commits",
@@ -287,12 +287,19 @@ pub(super) fn execute(
             summary: reports.audit_summary.writer(),
             completed: false,
         };
-        let outcome = service.validate_text(
-            HistoricalTextValidationRequest {
-                validation: args.validation.request,
-                parameters: args.validation.parameters,
-                submission_id: args.submission_id,
-            },
+        let request = HistoricalTextValidationRequest {
+            validation: args.validation.request,
+            parameters: args.validation.parameters,
+            submission_id: args.submission_id,
+        };
+        let run = if args.review {
+            HistoricalValidationService::validate_text_for_review
+        } else {
+            HistoricalValidationService::validate_text
+        };
+        let outcome = run(
+            &service,
+            request,
             &mut sink,
             &mut audit,
             &mut |_| {},

@@ -116,6 +116,37 @@ impl PersistentContextRepository for InMemoryPersistenceRepository {
         HistoricalIdentityOccurrence::new(*revision, snapshot.source().clone(), record.clone())
             .map(Some)
     }
+    fn lookup_identity_occurrence_before(
+        &self,
+        namespace: &PersistenceNamespace,
+        identity: &PersistentRecordIdentity,
+        before: SnapshotRevision,
+    ) -> Result<Option<HistoricalIdentityOccurrence>, PersistenceError> {
+        if identity.namespace() != namespace {
+            return Err(PersistenceError::NamespaceMismatch);
+        }
+        let image = self.image.lock()?;
+        let Some(state) = image.namespaces.get(namespace) else {
+            return Ok(None);
+        };
+        state
+            .snapshots
+            .iter()
+            .rev()
+            .filter(|snapshot| snapshot.revision() < before)
+            .find_map(|snapshot| {
+                let record = snapshot
+                    .identities()
+                    .iter()
+                    .find(|record| record.identity() == identity)?;
+                Some(HistoricalIdentityOccurrence::new(
+                    snapshot.revision(),
+                    snapshot.source().clone(),
+                    record.clone(),
+                ))
+            })
+            .transpose()
+    }
     fn lookup_identity(
         &self,
         namespace: &PersistenceNamespace,

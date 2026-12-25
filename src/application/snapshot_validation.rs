@@ -85,7 +85,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
             return Err(E::InvalidRequest);
         }
         let namespace = crate::application::session::bind_history_namespace(profile, parameters)
-            .map_err(E::Approval)?;
+            .map_err(approval_error)?;
         self.protector
             .verify_audit(&self.repository.load_protection_audit()?)
             .map_err(E::Protection)?;
@@ -152,7 +152,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         }
         let (namespace, period) =
             crate::application::session::bind_snapshot_context(profile, parameters, submission_id)
-                .map_err(E::Approval)?;
+                .map_err(approval_error)?;
         Ok((resolved, namespace, period))
     }
 
@@ -353,30 +353,50 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
             state: SessionState::Draft,
         };
         let draft = ApprovalDraft::new(profile, request.parameters, parts, proceed_consent)
-            .map_err(E::Approval)?;
+            .map_err(approval_error)?;
         let projections = std::mem::take(&mut collector.projections);
         let qualify = |snapshot: &HistoricalSnapshot| collector.attach(snapshot);
         let approval = if profile
             .policy()
             .is_some_and(|p| !p.history_identity_invariants.is_empty())
         {
-            draft
+            let preview = draft
                 .validated_with_identity_records(&outcome, projections, self.protector)
-                .map_err(E::Approval)?
-                .preview_qualified(self.repository, cancellation, &qualify)
-                .map_err(E::Approval)?
+                .and_then(|validated| {
+                    validated.preview_qualified(self.repository, cancellation, &qualify)
+                });
+            match preview {
+                // The reused identity is a violation of the record, reported
+                // and counted like any other, and leaves nothing to approve.
+                Err(SessionApprovalError::InvariantRejected(error)) => {
+                    let mut outcome = outcome;
+                    reject_record(&mut outcome, &error)?;
+                    sink.on_error(&error).map_err(E::Report)?;
+                    sink.on_summary(&outcome.summary).map_err(E::Report)?;
+                    progress.on_event(ProgressEvent::RunCompleted);
+                    return Ok(HistoricalValidationOutcome::ValidationOnly(Box::new(
+                        outcome,
+                    )));
+                }
+                preview => preview.map_err(approval_error)?,
+            }
         } else {
             let identities = projections.into_iter().flat_map(|p| p.tokens).collect();
             draft
                 .validated(&outcome, identities, self.protector)
-                .map_err(E::Approval)?
+                .map_err(approval_error)?
                 .preview_qualified(self.repository, cancellation, &qualify)
-                .map_err(E::Approval)?
+                .map_err(approval_error)?
         };
         let service = HistoricalAuditService::for_profile(profile, self.protector, self.repository);
-        let prepared = service
-            .prepare(approval.snapshot(), cancellation)
-            .map_err(E::Audit)?;
+        // An exact replay of a committed session is audited where it was
+        // approved, not against itself or against what came later.
+        let prepared = if approval.state() == Some(SessionState::ApprovedImmutable) {
+            service.prepare_committed(approval.snapshot(), cancellation)
+        } else {
+            service.prepare(approval.snapshot(), cancellation)
+        }
+        .map_err(audit_error)?;
         if approval.state() == Some(SessionState::Validated)
             && prepared.metadata().namespace_generation != approval.expected_generation()
         {
@@ -387,8 +407,9 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         }
         let audit = prepared
             .write_diffs(cancellation, |diff| audit_sink.on_diff(diff))
-            .map_err(E::Audit)?;
+            .map_err(audit_error)?;
         audit_sink.on_summary(&audit).map_err(E::Report)?;
+        self.check_settled(&prepared, cancellation)?;
         let manifest = crate::persistence::history::SnapshotManifest::create(approval.candidate())?;
         let canonical = crate::schema::canonical::canonical_value_bytes(
             serde_json::to_value(manifest).map_err(|_| PersistenceError::CorruptStorage)?,
@@ -418,6 +439,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
             .collect();
         checkpoint(cancellation)?;
         sink.on_summary(&outcome.summary).map_err(E::Report)?;
+        self.check_settled(&prepared, cancellation)?;
         progress.on_event(ProgressEvent::RunCompleted);
         Ok(HistoricalValidationOutcome::Preview(Box::new(
             HistoricalValidationPreview {
@@ -429,4 +451,25 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
             },
         )))
     }
+}
+
+/// One violation found on a record of a run that had none.
+fn reject_record(
+    outcome: &mut ValidationRunOutcome,
+    error: &ValidationError,
+) -> Result<(), HistoricalValidationError> {
+    let summary = &mut outcome.summary;
+    summary.valid_records = summary
+        .valid_records
+        .checked_sub(1)
+        .ok_or(HistoricalValidationError::InvalidRequest)?;
+    summary.invalid_records += 1;
+    summary.total_errors += 1;
+    *summary
+        .errors_by_code
+        .entry(error.code.clone())
+        .or_default() += 1;
+    summary.run_status = RunStatus::CompletedInvalid;
+    outcome.status = RunStatus::CompletedInvalid;
+    Ok(())
 }

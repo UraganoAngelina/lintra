@@ -41,7 +41,8 @@ pub struct HistoricalTextValidationRequest {
 }
 enum RequestInput {
     Typed(HistoricalValidationRequest),
-    Text(HistoricalTextValidationRequest),
+    /// The flag admits the snapshot workflow, which is a preview only.
+    Text(HistoricalTextValidationRequest, bool),
 }
 
 /// A sink may contain partial output on error. Its owner must use atomic report
@@ -156,7 +157,7 @@ impl HistoricalValidationPreview<'_> {
     pub fn review(&self) -> HistoricalReview {
         HistoricalReview {
             format_version: 1,
-            base_generation: self.audit.metadata.namespace_generation,
+            base_generation: self.approval.expected_generation(),
             candidate_revision: self.snapshot().revision(),
             candidate_fingerprint: self.snapshot().source().fingerprint().clone(),
             history_commitment: self.history_commitment.clone(),
@@ -263,7 +264,26 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         cancellation: &CancellationToken,
     ) -> Result<HistoricalValidationOutcome<'repo>, HistoricalValidationError> {
         self.execute(
-            RequestInput::Text(request),
+            RequestInput::Text(request, true),
+            sink,
+            audit_sink,
+            progress,
+            cancellation,
+        )
+    }
+    /// [`Self::validate_text`] for a run its caller offers for approval: a
+    /// profile that resolves to the snapshot workflow is refused before any
+    /// input is read, whatever an earlier [`Self::text_runs_as_snapshot`] said.
+    pub fn validate_text_for_review(
+        &self,
+        request: HistoricalTextValidationRequest,
+        sink: &mut dyn ValidationSink,
+        audit_sink: &mut dyn HistoricalAuditSink,
+        progress: &mut dyn ProgressObserver,
+        cancellation: &CancellationToken,
+    ) -> Result<HistoricalValidationOutcome<'repo>, HistoricalValidationError> {
+        self.execute(
+            RequestInput::Text(request, false),
             sink,
             audit_sink,
             progress,
@@ -272,11 +292,20 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
     }
     /// D-21: whether [`Self::validate_text`] of `schema_key` runs the
     /// snapshot workflow (a profile the audit-only path refuses, as CAD).
-    /// The CLI offers such a run as a preview only, never for approval.
-    pub fn text_runs_as_snapshot(&self, schema_key: &SchemaKey) -> bool {
+    /// The CLI offers such a run as a preview only, never for approval. A
+    /// schema neither path resolves is an error, not an answer.
+    pub fn text_runs_as_snapshot(
+        &self,
+        schema_key: &SchemaKey,
+    ) -> Result<bool, HistoricalValidationError> {
         let registry = &self.validation.schema_registry;
-        registry.resolve_historical_validation(schema_key).is_err()
-            && registry.resolve_historical_snapshot(schema_key).is_ok()
+        match registry.resolve_historical_validation(schema_key) {
+            Ok(_) => Ok(false),
+            Err(error) => registry
+                .resolve_historical_snapshot(schema_key)
+                .map(|_| true)
+                .map_err(|_| HistoricalValidationError::Resolution(error)),
+        }
     }
     /// Read-only preflight of archive, key, namespace and period for a
     /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
@@ -302,14 +331,14 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             .map_err(E::Resolution)?;
         let profile = resolved.profile();
         let namespace =
-            bind_audit_namespace(profile, parameters, submission_id).map_err(E::Approval)?;
+            bind_audit_namespace(profile, parameters, submission_id).map_err(approval_error)?;
         let audit = self
             .repository
             .load_protection_audit()
             .map_err(E::Persistence)?;
         self.protector.verify_audit(&audit).map_err(E::Protection)?;
         let binding = super::session::bind_cross_run_period(profile, parameters, submission_id)
-            .map_err(E::Approval)?
+            .map_err(approval_error)?
             .ok_or(E::InvalidRequest)?;
         Ok(HistoricalCrossRunPreflight {
             base_generation: self
@@ -318,6 +347,21 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
                 .map_err(E::Persistence)?,
             year: u16::try_from(binding.year.1).map_err(|_| E::InvalidRequest)?,
             month: u8::try_from(binding.month.1).map_err(|_| E::InvalidRequest)?,
+        })
+    }
+    /// The callbacks of the caller can cancel, or commit on the same archive.
+    /// No preview is returned for a run cancelled or a base moved meanwhile.
+    fn check_settled(
+        &self,
+        prepared: &super::history_audit::PreparedHistoricalAudit<'_>,
+        cancellation: &CancellationToken,
+    ) -> Result<(), HistoricalValidationError> {
+        checkpoint(cancellation)?;
+        prepared.check_generation().map_err(|error| match error {
+            HistoricalAuditError::Persistence(error) => {
+                HistoricalValidationError::Persistence(error)
+            }
+            error => audit_error(error),
         })
     }
     fn execute(
@@ -331,13 +375,13 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         use HistoricalValidationError as E;
         let (mut request, textual) = match input {
             RequestInput::Typed(request) => (request, None),
-            RequestInput::Text(request) => (
+            RequestInput::Text(request, snapshot) => (
                 HistoricalValidationRequest {
                     validation: request.validation,
                     submission_id: request.submission_id,
                     parameters: BTreeMap::new(),
                 },
-                Some(request.parameters),
+                Some((request.parameters, snapshot)),
             ),
         };
         checkpoint(cancellation)?;
@@ -359,7 +403,7 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             // runs the snapshot workflow the desktop Full runs, with no origin
             // and no omission consent: every trace is then required.
             Err(error) => {
-                let (Some(text), Ok(snapshot)) = (
+                let (Some((text, true)), Ok(snapshot)) = (
                     &textual,
                     self.validation
                         .schema_registry
@@ -382,11 +426,11 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             }
         };
         let profile = resolved.profile();
-        if let Some(text) = textual {
+        if let Some((text, _)) = textual {
             request.parameters = typed_parameters(resolved.resolved().schema(), &text)?;
         }
         let namespace = bind_audit_namespace(profile, &request.parameters, &request.submission_id)
-            .map_err(E::Approval)?;
+            .map_err(approval_error)?;
         let audit = self
             .repository
             .load_protection_audit()
@@ -397,7 +441,7 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             &request.parameters,
             &request.submission_id,
         )
-        .map_err(E::Approval)?
+        .map_err(approval_error)?
         .map(|binding| {
             super::cross_run::CrossRunEvaluator::prepare(
                 profile,
@@ -512,12 +556,12 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             state: SessionState::Draft,
         };
         let validated = ApprovalDraft::new(profile, request.parameters, parts, None)
-            .map_err(E::Approval)?
+            .map_err(approval_error)?
             .validated_historical(&outcome, collector.identities, self.protector)
-            .map_err(E::Approval)?;
+            .map_err(approval_error)?;
         let approval = validated
             .preview_with_cancellation(self.repository, cancellation)
-            .map_err(E::Approval)?;
+            .map_err(approval_error)?;
         // The normative cross-run evidence and the candidate must share one base:
         // CAS alone would accept an archive that moved between the two.
         if let Some(cross_run) = &collector.cross_run
@@ -530,9 +574,14 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             }));
         }
         let service = HistoricalAuditService::new(profile, self.protector, self.repository);
-        let prepared = service
-            .prepare(approval.snapshot(), cancellation)
-            .map_err(E::Audit)?;
+        // An exact replay of a committed session is audited where it was
+        // approved, not against itself or against what came later.
+        let prepared = if approval.state() == Some(SessionState::ApprovedImmutable) {
+            service.prepare_committed(approval.snapshot(), cancellation)
+        } else {
+            service.prepare(approval.snapshot(), cancellation)
+        }
+        .map_err(audit_error)?;
         // Idempotent replay can reference an already committed revision. A new
         // candidate must share the audit's exact base, never a newer generation.
         if approval.state() == Some(SessionState::Validated)
@@ -545,21 +594,11 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         }
         let audit = prepared
             .write_diffs(cancellation, |diff| audit_sink.on_diff(diff))
-            .map_err(E::Audit)?;
+            .map_err(audit_error)?;
         audit_sink.on_summary(&audit).map_err(E::Report)?;
-        checkpoint(cancellation)?;
-        let actual = self
-            .repository
-            .current_generation(approval.snapshot().namespace())
-            .map_err(E::Persistence)?;
-        if actual != audit.metadata.namespace_generation {
-            return Err(E::Persistence(PersistenceError::GenerationConflict {
-                expected: audit.metadata.namespace_generation,
-                actual,
-            }));
-        }
+        self.check_settled(&prepared, cancellation)?;
         sink.on_summary(&outcome.summary).map_err(E::Report)?;
-        checkpoint(cancellation)?;
+        self.check_settled(&prepared, cancellation)?;
         progress.on_event(ProgressEvent::RunCompleted);
         Ok(HistoricalValidationOutcome::Preview(Box::new(
             HistoricalValidationPreview {
@@ -570,6 +609,23 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
                 origins: Vec::new(),
             },
         )))
+    }
+}
+/// A cancelled component leaves the run cancelled, wherever it stopped: adapters
+/// must not have to look inside the error to tell it from a failure.
+fn audit_error(error: HistoricalAuditError) -> HistoricalValidationError {
+    match error {
+        HistoricalAuditError::Cancelled => HistoricalValidationError::Cancelled,
+        error => HistoricalValidationError::Audit(error),
+    }
+}
+fn approval_error(error: SessionApprovalError) -> HistoricalValidationError {
+    match error {
+        SessionApprovalError::Cancelled
+        | SessionApprovalError::HistoricalContext(HistoricalAuditError::Cancelled) => {
+            HistoricalValidationError::Cancelled
+        }
+        error => HistoricalValidationError::Approval(error),
     }
 }
 fn checkpoint(cancellation: &CancellationToken) -> Result<(), HistoricalValidationError> {
