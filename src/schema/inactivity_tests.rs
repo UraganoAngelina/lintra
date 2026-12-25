@@ -587,3 +587,42 @@ fn inactivity_error_budget_stops_the_shared_second_pass_without_losing_determini
 
 #[path = "cad_golden_tests.rs"]
 mod cad_golden_tests;
+
+#[test]
+fn inactivity_evaluations_must_declare_unknown_for_a_missing_record() {
+    let policy = |v: &mut Value, kind: &str| {
+        let policy = &mut v["traces"][0]["joins"][0]["on_missing_record"];
+        policy["policy"] = json!(kind);
+        if kind == "violation" {
+            policy["error_code"] = json!("E_SYNTHETIC_MISSING");
+        }
+    };
+    for kind in ["not_applicable", "violation"] {
+        for audited in [false, true] {
+            let mut v = if audited { audited_model() } else { model() };
+            policy(&mut v, kind);
+            assert!(
+                SchemaCompiler
+                    .compile_historical_snapshot(raw(v), &[])
+                    .is_err(),
+                "{kind}"
+            );
+        }
+    }
+    assert!(
+        SchemaCompiler
+            .compile_historical_snapshot(raw(model()), &[])
+            .is_ok()
+    );
+}
+
+/// The component with the audit capability the historical service requires.
+fn audited_model() -> Value {
+    let mut v = model();
+    v["required_capabilities"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("persistence.audit.v1"));
+    v["persistence_policy"]["cross_run_audit"] = json!([{"trace":"A","key":"record_key"}]);
+    v
+}

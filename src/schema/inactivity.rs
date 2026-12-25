@@ -87,6 +87,13 @@ pub(super) fn compile(
             "inactivity evaluations require a zero_or_many set with consensus",
         ));
     }
+    // A complete but empty evaluation set leaves the start unknown: any other
+    // policy would turn an impossible check into a definitive outcome.
+    if !matches!(evaluation.on_missing_record, RelatedPolicy::Unknown { .. }) {
+        return Err(invalid(
+            "la relazione delle valutazioni di inattività richiede on_missing_record \"unknown\"",
+        ));
+    }
     let start_field = date(eval, start_field)?;
     let conclusion_date_field = date(eval, conclusion_date_field)?;
     let conclusion_code_field = index(eval, conclusion_code_field)?;
