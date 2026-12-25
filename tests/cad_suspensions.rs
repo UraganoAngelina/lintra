@@ -219,6 +219,15 @@ fn all_six_reasons_exclude_only_strict_interior_home_access() {
         .collect();
         let (out, s) = run(Some(&b), &c);
         assert_eq!(errors(&s), 2, "reason {reason}");
+        // T-UR-040: the date the rule judged, and nothing from the target.
+        for error in s.errors() {
+            assert!(error.context.iter().all(|item| item.trace_id.0 == "C"));
+            let date = error.context.iter().find(|item| item.field_id.0 == "4.2");
+            assert_eq!(
+                date.unwrap().value.display,
+                ["11012026", "19012026"][usize::from(error.line_number == 4)]
+            );
+        }
         assert_eq!(
             (
                 control(&out).evaluations,

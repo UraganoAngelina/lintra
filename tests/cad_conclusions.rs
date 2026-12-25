@@ -228,6 +228,13 @@ fn every_valid_conclusion_reason_forbids_only_strictly_later_home_visits() {
             "unexpected local errors for {code}: {:?}",
             s.errors()
         );
+        // T-UR-040: the date the rule judged, and nothing from the target.
+        for error in s.errors() {
+            assert!(error.context.iter().all(|item| item.trace_id.0 == "C"));
+            let date = error.context.iter().find(|item| item.field_id.0 == "4.2");
+            assert_eq!(date.unwrap().value.display, "16012026");
+        }
+        assert_eq!(s.errors()[0].actual.as_ref().unwrap().display, "1");
     }
 }
 #[test]
