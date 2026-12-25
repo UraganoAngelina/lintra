@@ -269,17 +269,26 @@ impl crate::SchemaRepository for ManifestSchemaRepository {
     ) -> Result<crate::RawFlowSchema, crate::SchemaLoadError> {
         use crate::SchemaLoadError;
         let path = self.repository.schema_path(key)?;
+        let file = format!("schemas/{}/{}/flow.json", key.flow_id.0, key.version.0);
+        if matches!(std::fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+        {
+            // Not offered by this bundle, or offered and lost: only the first
+            // lets another source answer.
+            return Err(if self.manifest.files.contains_key(&file) {
+                SchemaLoadError::Bundle(BundleError::MissingFile(file))
+            } else {
+                SchemaLoadError::NotFound { key: key.clone() }
+            });
+        }
         let acquire = || -> Result<Vec<u8>, BundleError> {
             let root = std::fs::canonicalize(self.repository.root()).map_err(BundleError::Io)?;
             let actual = std::fs::canonicalize(&path).map_err(BundleError::Io)?;
             if !actual.starts_with(&root) {
                 return Err(BundleError::UnsafePath(path.display().to_string()));
             }
-            let bytes = std::fs::read(actual).map_err(BundleError::Io)?;
-            self.manifest.verify_bytes(
-                &format!("schemas/{}/{}/flow.json", key.flow_id.0, key.version.0),
-                &bytes,
-            )?;
+            let bytes =
+                crate::schema::repository::read_regular(&actual).map_err(BundleError::Io)?;
+            self.manifest.verify_bytes(&file, &bytes)?;
             Ok(bytes)
         };
         let bytes = acquire().map_err(SchemaLoadError::Bundle)?;

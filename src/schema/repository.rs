@@ -191,7 +191,7 @@ impl FileSystemSchemaRepository {
 impl SchemaRepository for FileSystemSchemaRepository {
     fn load_raw(&self, key: &SchemaKey) -> Result<RawFlowSchema, SchemaLoadError> {
         let path = self.schema_path(key)?;
-        let bytes = fs::read(&path).map_err(|source| {
+        let bytes = read_regular(&path).map_err(|source| {
             if source.kind() == io::ErrorKind::NotFound {
                 SchemaLoadError::NotFound { key: key.clone() }
             } else {
@@ -259,10 +259,27 @@ fn schema_key(raw: &RawFlowSchema) -> SchemaKey {
     }
 }
 
+/// Opening a pipe would wait for its writer, out of reach of cancellation: the
+/// path is checked first and the open handle again.
+pub(crate) fn read_regular(path: &Path) -> io::Result<Vec<u8>> {
+    use io::Read;
+    let regular = |metadata: fs::Metadata| {
+        metadata.is_file().then_some(()).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "schema must be a regular file")
+        })
+    };
+    regular(fs::metadata(path)?)?;
+    let mut file = fs::File::open(path)?;
+    regular(file.metadata()?)?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 /// Tooling file input with exactly the repository's duplicate-key/typed parsing.
 /// This acquires a raw draft only; no selection, lint or compilation is implied.
 pub fn read_raw_schema_file(path: &Path) -> Result<RawFlowSchema, SchemaLoadError> {
-    let bytes = fs::read(path).map_err(|source| SchemaLoadError::Io {
+    let bytes = read_regular(path).map_err(|source| SchemaLoadError::Io {
         path: path.to_owned(),
         source,
     })?;

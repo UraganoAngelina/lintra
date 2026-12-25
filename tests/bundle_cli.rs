@@ -493,3 +493,111 @@ fn mixed_root_spellings_find_verify_and_protect_the_sibling_manifest() {
         .is_none()
     );
 }
+/// T-UR-023: a valid manifest that does not offer the key leaves it to the
+/// embedded snapshot. A declared file that is not there, an undeclared one and
+/// a link to nothing are errors of the external bundle.
+#[cfg(feature = "embedded-bundle")]
+#[test]
+fn a_key_outside_a_valid_manifest_is_answered_by_the_embedded_snapshot() {
+    const VERSION: &str = "2024-06.runtime-candidate.1";
+    let t = tempfile::tempdir().unwrap();
+    let r = t.path();
+    install(r);
+    manifest(r);
+    fs::write(r.join("input.txt"), b"XXXA  \n").unwrap();
+    let cad = |version: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_lintra"));
+        c.current_dir(r)
+            .args(["validate", "--flow", "CAD", "--schema-version", version])
+            .args(["--trace", "A", "--encoding", "utf8", "--input", "input.txt"])
+            .args(["--errors", "errors.jsonl", "--summary", "summary.json"])
+            .args(["--schema-dir", "schemas"])
+            .args(["--reference-data-dir", "reference-data"]);
+        c.output().unwrap()
+    };
+    assert_code(cad(VERSION), 2);
+    let audit = summary(r);
+    assert_eq!(audit["bundle_source"], "embedded");
+    assert_eq!(audit["schema_version"], VERSION);
+    // The key the external bundle does offer keeps the external source.
+    assert_code(command(r, true).output().unwrap(), 2);
+    assert_eq!(summary(r)["bundle_source"], "external");
+    fs::remove_file(r.join("summary.json")).unwrap();
+    assert_code(cad("2024-06.absent.1"), 1);
+    // Present but not declared.
+    let undeclared = r.join("schemas/CAD").join(VERSION);
+    fs::create_dir_all(&undeclared).unwrap();
+    let embedded =
+        include_bytes!("../bundles/embedded/schemas/CAD/2024-06.runtime-candidate.1/flow.json");
+    fs::write(undeclared.join("flow.json"), embedded).unwrap();
+    assert_code(cad(VERSION), 1);
+    fs::remove_file(undeclared.join("flow.json")).unwrap();
+    assert_code(cad(VERSION), 2);
+    // Declared and lost.
+    let mut declared: Value =
+        serde_json::from_slice(&fs::read(r.join("MANIFEST.json")).unwrap()).unwrap();
+    declared["files"][format!("schemas/CAD/{VERSION}/flow.json")] = json!(
+        Sha256::digest(embedded)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    fs::write(r.join("MANIFEST.json"), declared.to_string()).unwrap();
+    fs::remove_file(r.join("summary.json")).unwrap();
+    assert_code(cad(VERSION), 1);
+    assert!(!r.join("summary.json").exists());
+}
+/// T-UR-031: a pipe in place of the schema is refused instead of waiting for
+/// its writer, by `validate` with and without a manifest and by `schema lint`.
+#[cfg(unix)]
+#[test]
+fn a_pipe_in_place_of_the_schema_is_refused_without_waiting() {
+    use std::os::unix::ffi::OsStrExt;
+    for declared in [true, false] {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        install(r);
+        if declared {
+            manifest(r);
+        }
+        let path = r.join("schemas/SYNTHETIC/v1/flow.json");
+        fs::remove_file(&path).unwrap();
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: a valid NUL-terminated path inside this test's own directory.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let mut lint = Command::new(env!("CARGO_BIN_EXE_lintra"));
+        lint.args([
+            "schema",
+            "lint",
+            "--flow",
+            "SYNTHETIC",
+            "--schema-version",
+            "v1",
+        ])
+        .args(["--encoding", "utf8", "--schema-dir"])
+        .arg(r.join("schemas"));
+        for mut c in [command(r, true), lint] {
+            let errors = fs::File::create(r.join("stderr.txt")).unwrap();
+            let mut child = c
+                .stdout(std::process::Stdio::null())
+                .stderr(errors)
+                .spawn()
+                .unwrap();
+            let started = std::time::Instant::now();
+            let status = loop {
+                if let Some(status) = child.try_wait().unwrap() {
+                    break status;
+                }
+                if started.elapsed() > std::time::Duration::from_secs(20) {
+                    child.kill().unwrap();
+                    child.wait().unwrap();
+                    panic!("the command waited for a pipe writer");
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            };
+            let errors = fs::read_to_string(r.join("stderr.txt")).unwrap();
+            assert_eq!(status.code(), Some(1), "{errors}");
+            assert!(!errors.contains("Usage"), "{errors}");
+        }
+    }
+}
