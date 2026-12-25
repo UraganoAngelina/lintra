@@ -996,6 +996,18 @@ fn occurrence_query_uses_existing_indexes_and_rejects_incoherent_provenance() {
     };
     assert_eq!(earlier(2), Some(occurrence.clone()));
     assert_eq!(earlier(1), None);
+    // T-UR-074: a revision SQLite cannot hold is a bad argument.
+    assert_eq!(earlier(i64::MAX as u64), Some(occurrence.clone()));
+    for before in [i64::MAX as u64 + 1, u64::MAX] {
+        assert_eq!(
+            repo.lookup_identity_occurrence_before(
+                &namespace("A"),
+                record.identity(),
+                SnapshotRevision::new(before),
+            ),
+            Err(PersistenceError::RevisionOverflow)
+        );
+    }
     let ns = codec::encode(&namespace("A")).unwrap();
     let id = codec::encode(record.identity()).unwrap();
     {
@@ -1905,4 +1917,142 @@ fn a_copy_that_cannot_be_removed_is_not_reported_as_removed() {
         }
     );
     assert!(copy.join("lintra.db").exists());
+}
+
+/// Run `act` when `repo` prepares a query matching `read`, until it says done.
+fn during(
+    repo: &SQLitePersistenceAdapter,
+    read: impl Fn(&rusqlite::hooks::AuthAction<'_>) -> bool + Send + 'static,
+    mut act: impl FnMut() -> bool + Send + 'static,
+) {
+    let mut done = false;
+    repo.lock()
+        .unwrap()
+        .authorizer(Some(move |ctx: rusqlite::hooks::AuthContext<'_>| {
+            done = done || (read(&ctx.action) && act());
+            rusqlite::hooks::Authorization::Allow
+        }))
+        .unwrap();
+}
+fn reads(
+    table: &'static str,
+    column: &'static str,
+) -> impl Fn(&rusqlite::hooks::AuthAction<'_>) -> bool + Send + 'static {
+    move |action| {
+        matches!(action, rusqlite::hooks::AuthAction::Read { table_name, column_name }
+            if *table_name == table && *column_name == column)
+    }
+}
+
+/// T-UR-070: a sound archive another process holds between two reads is busy.
+/// Only what the archive itself lacks is corruption.
+#[test]
+fn contention_between_two_reads_is_busy_and_a_missing_row_is_corrupt() {
+    type Load = fn(&SQLitePersistenceAdapter) -> Result<(), PersistenceError>;
+    let load: [(&str, &str, Load); 3] = [
+        ("snapshots", "record_count", |repo| {
+            repo.load_current_snapshot(&namespace("A")).map(drop)
+        }),
+        ("snapshot_manifests", "payload", |repo| {
+            repo.load_history_facts(&namespace("A"), SnapshotRevision::new(1))
+                .map(drop)
+        }),
+        ("snapshot_manifests", "payload", |repo| {
+            repo.load_snapshot(&namespace("A"), SnapshotRevision::new(1))
+                .map(drop)
+        }),
+    ];
+    for (table, column, load) in load {
+        let dir = parent();
+        let root = dir.path().join("archive");
+        let repo = create(&root);
+        publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+        let other = Arc::new(Mutex::new(
+            Connection::open(root.join("lintra.db")).unwrap(),
+        ));
+        let holder = other.clone();
+        during(&repo, reads(table, column), move || {
+            holder
+                .lock()
+                .unwrap()
+                .execute_batch("BEGIN EXCLUSIVE")
+                .unwrap();
+            true
+        });
+        assert_eq!(load(&repo), Err(PersistenceError::StorageBusy), "{table}");
+        other.lock().unwrap().execute_batch("COMMIT").unwrap();
+        load(&repo).unwrap();
+        other
+            .lock()
+            .unwrap()
+            .execute_batch("PRAGMA foreign_keys=OFF; DELETE FROM snapshot_manifests;")
+            .unwrap();
+        assert_eq!(load(&repo), Err(PersistenceError::CorruptStorage));
+    }
+}
+
+/// T-UR-072: a publication between two queries of the verification is not a
+/// gap in the history: the archive is busy, and the next verification passes.
+#[test]
+fn history_verification_never_takes_a_concurrent_publication_for_corruption() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+    let writer = open(&root);
+    let candidate = snapshot(&writer, "A", 2, "two", vec![]);
+    let attempted = Arc::new(Mutex::new(None));
+    let during_read = attempted.clone();
+    let act = writer.clone();
+    // After the orphan query and the heads, when the revisions are asked.
+    during(&repo, reads("snapshots", "revision"), move || {
+        *during_read.lock().unwrap() = Some(publish(&act, &candidate).map(drop));
+        true
+    });
+    assert_eq!(
+        repo.verify_history().unwrap_err(),
+        PersistenceError::StorageBusy
+    );
+    // The writer is not held back by the verification.
+    assert_eq!(attempted.lock().unwrap().take(), Some(Ok(())));
+    assert_eq!(repo.verify_history().unwrap().revisions, 2);
+    writer
+        .lock()
+        .unwrap()
+        .execute_batch("PRAGMA foreign_keys=OFF; DELETE FROM snapshots WHERE revision=1;")
+        .unwrap();
+    assert_eq!(
+        repo.verify_history().unwrap_err(),
+        PersistenceError::CorruptStorage
+    );
+}
+
+/// T-UR-073: the version a backup reports is the one of its copy, also when
+/// another process upgrades the archive while the copy is being checked.
+#[test]
+fn a_backup_reports_the_version_of_its_own_copy() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    repo.lock()
+        .unwrap()
+        .pragma_update(None, "user_version", 1)
+        .unwrap();
+    let writer = open(&root);
+    let proof = backup(&writer, &dir.path().join("proof"));
+    let upgraded = Arc::new(Mutex::new(None));
+    let result = upgraded.clone();
+    // The copy itself holds the archive, so the first upgrade that gets through
+    // falls in the digest, after it has read the version.
+    during(&repo, reads("storage_meta", "audit"), move || {
+        let upgraded = writer.upgrade_storage_v1_to_v2(&proof);
+        *result.lock().unwrap() = Some(upgraded.clone());
+        upgraded.is_ok()
+    });
+    let taken = backup(&repo, &dir.path().join("copy"));
+    let copy = open(&dir.path().join("copy")).settings().unwrap();
+    assert_eq!(taken.format_version(), copy.format_version);
+    // The upgrade itself went through, on the proof of the same content.
+    assert_eq!(upgraded.lock().unwrap().take(), Some(Ok(())));
+    assert_eq!(repo.settings().unwrap().format_version, 2);
 }

@@ -93,6 +93,15 @@ fn sql(error: rusqlite::Error) -> PersistenceError {
         _ => PersistenceError::StorageUnavailable,
     }
 }
+/// The error of a query whose answer a sound archive always has. A missing
+/// table or row, or a value of another type, is corruption; contention and an
+/// outage keep their own class (T-UR-070).
+fn owed(error: rusqlite::Error) -> PersistenceError {
+    match error.sqlite_error_code() {
+        None | Some(rusqlite::ErrorCode::Unknown) => PersistenceError::CorruptStorage,
+        _ => sql(error),
+    }
+}
 fn number(value: u64) -> Result<i64, PersistenceError> {
     i64::try_from(value).map_err(|_| PersistenceError::RevisionOverflow)
 }
@@ -246,9 +255,7 @@ impl SQLitePersistenceAdapter {
         ns: &[u8],
         before: i64,
     ) -> Result<(), PersistenceError> {
-        let version = c
-            .pragma_query_value(None, "data_version", |r| r.get(0))
-            .map_err(sql)?;
+        let version = data_version(c)?;
         let view = (ns.to_vec(), before, version, c.total_changes());
         let mut checked = self
             .inner
@@ -383,9 +390,7 @@ impl SQLitePersistenceAdapter {
             "SELECT ns,revision,ordinal,identity,payload,key_proof,record_proof FROM records LIMIT 0",
             "SELECT ns,identity,revision,ordinal FROM latest LIMIT 0",
         ] {
-            connection
-                .prepare(probe)
-                .map_err(|_| PersistenceError::CorruptStorage)?;
+            connection.prepare(probe).map_err(owed)?;
         }
         holds_facts(&connection)?;
         let audit: Vec<u8> = connection
@@ -394,7 +399,7 @@ impl SQLitePersistenceAdapter {
                 [],
                 |r| r.get(0),
             )
-            .map_err(|_| PersistenceError::CorruptStorage)?;
+            .map_err(owed)?;
         let audit: ProtectionAudit = codec::decode(&audit)?;
         let protector = IdentityProtector::preflight(key_id, provider, Some(&audit))
             .map_err(PersistenceError::Protection)?;
@@ -577,14 +582,14 @@ impl SQLitePersistenceAdapter {
         let target = target
             .to_str()
             .ok_or(PersistenceError::UnsafeStorageLocation)?;
-        let (source, format_version) = {
+        let source = {
             let c = self.lock()?;
             c.execute("VACUUM INTO ?1", [target]).map_err(sql)?;
             #[cfg(test)]
             self.tamper_backup(target);
             file.sync_all()
                 .map_err(|_| PersistenceError::StorageUnavailable)?;
-            (digest(&c)?, storage_version(&c)? as u32)
+            digest(&c)?
         };
         drop(file);
         drop(root);
@@ -594,9 +599,11 @@ impl SQLitePersistenceAdapter {
             .map_err(|_| PersistenceError::StorageUnavailable)?;
         let copy = Self::open(destination, key_id, provider)
             .map_err(|_| PersistenceError::BackupUnverified)?;
-        let copied = copy
+        // The version is the copy's own: the archive may be upgraded by another
+        // process after its digest (T-UR-073).
+        let (copied, format_version) = copy
             .lock()
-            .and_then(|c| digest(&c))
+            .and_then(|c| Ok((digest(&c)?, storage_version(&c)? as u32)))
             .map_err(|_| PersistenceError::BackupUnverified)?;
         if copied != source {
             return Err(PersistenceError::BackupUnverified);
@@ -625,10 +632,24 @@ impl SQLitePersistenceAdapter {
     pub fn verify_history_lines(
         &self,
     ) -> Result<(HistoryInventory, Vec<HistoryLine>), PersistenceError> {
-        let mut lines = Vec::new();
         let c = self.lock()?;
+        let before = data_version(&c)?;
+        let verified = self.verified_lines(&c);
+        // A publication between two of the queries looks like a gap in the
+        // history (T-UR-072). A read transaction would fail its commit instead.
+        if matches!(verified, Err(PersistenceError::CorruptStorage)) && data_version(&c)? != before
+        {
+            return Err(PersistenceError::StorageBusy);
+        }
+        verified
+    }
+    fn verified_lines(
+        &self,
+        c: &Connection,
+    ) -> Result<(HistoryInventory, Vec<HistoryLine>), PersistenceError> {
+        let mut lines = Vec::new();
         let p = &self.inner.protector;
-        holds_facts(&c)?;
+        holds_facts(c)?;
         let orphan = c
             .prepare("SELECT 1 FROM snapshots WHERE ns NOT IN (SELECT ns FROM namespaces)")
             .map_err(sql)?
@@ -671,14 +692,14 @@ impl SQLitePersistenceAdapter {
                         params![encoded, number(revision.value())?],
                         |r| Ok((r.get(0)?, r.get(1)?)),
                     )
-                    .map_err(|_| PersistenceError::CorruptStorage)?;
+                    .map_err(owed)?;
                 // The namespace comes from the signed source and must be the
                 // one the row is stored under.
                 let source = codec::read_source(&body, &proof, p)?;
                 if codec::encode(source.namespace())? != encoded {
                     return Err(PersistenceError::CorruptStorage);
                 }
-                let snapshot = read_snapshot(&c, source.namespace(), &encoded, revision, p)?;
+                let snapshot = read_snapshot(c, source.namespace(), &encoded, revision, p)?;
                 // Lookups seek the identity column, which the record proofs do
                 // not cover: it must be the verified record's identity (R1-02).
                 let stored: Vec<Vec<u8>> = c
@@ -895,6 +916,11 @@ fn digest(c: &Connection) -> Result<[u8; 32], PersistenceError> {
     }
     Ok(hash.finalize().into())
 }
+/// Changes when another connection has written to the database.
+fn data_version(c: &Connection) -> Result<i64, PersistenceError> {
+    c.pragma_query_value(None, "data_version", |r| r.get(0))
+        .map_err(sql)
+}
 fn storage_version(c: &Connection) -> Result<i64, PersistenceError> {
     let version = c
         .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
@@ -913,8 +939,7 @@ fn holds_facts(c: &Connection) -> Result<bool, PersistenceError> {
             "SELECT ns,revision,definition,payload,seal,key_proof,record_proof FROM history_batches LIMIT 0",
             "SELECT ns,revision,payload,seal,key_proof,record_proof FROM snapshot_manifests LIMIT 0",
         ] {
-            c.prepare_cached(probe)
-                .map_err(|_| PersistenceError::CorruptStorage)?;
+            c.prepare_cached(probe).map_err(owed)?;
         }
         return Ok(true);
     }
@@ -1019,7 +1044,7 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
             .protector
             .verify_identity(id)
             .map_err(PersistenceError::Protection)?;
-        let before = i64::try_from(before.value()).map_err(|_| PersistenceError::CorruptStorage)?;
+        let before = number(before.value())?;
         self.occurrence(ns, id, OCCURRENCE_BEFORE_SQL, Some(before))
     }
     fn lookup_identity(
@@ -1239,7 +1264,7 @@ fn read_snapshot(
             params![encoded, number(revision.value())?],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
-        .map_err(|_| PersistenceError::CorruptStorage)?;
+        .map_err(owed)?;
     let source = codec::read_source(&body, &proof, p)?;
     if source.namespace() != ns || source.submission_id() != id || count < 0 {
         return Err(PersistenceError::CorruptStorage);
@@ -1290,7 +1315,7 @@ fn read_fact_inventory(
     let (payload, seal, kp, rp): (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) = c.query_row(
         "SELECT payload,seal,key_proof,record_proof FROM snapshot_manifests WHERE ns=?1 AND revision=?2",
         params![encoded, number(revision.value())?], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-    ).map_err(|_| PersistenceError::CorruptStorage)?;
+    ).map_err(owed)?;
     let manifest: super::history::SnapshotManifest = codec::decode(&payload)?;
     let stored = codec::read_record(&seal, &kp, &rp, p)?;
     if stored != manifest.seal(source, p)? {
