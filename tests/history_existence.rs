@@ -1078,6 +1078,43 @@ fn a_listed_origin_cannot_be_attested_in_another_namespace() {
     let missing = run("501", vec![]).1;
     assert_eq!(missing.len(), 1);
     let document = b"Synthetic Q1 document about the 501 entity only";
+    // T-UR-045: a time no calendar date can hold is refused, never a panic.
+    for seconds in [10_000_000_000_000, 253_402_300_800] {
+        let Some(time) = UNIX_EPOCH.checked_add(std::time::Duration::from_secs(seconds)) else {
+            continue;
+        };
+        assert!(
+            missing[0]
+                .attest(
+                    2026,
+                    1,
+                    "synthetic-501".into(),
+                    "synthetic-reviewer".into(),
+                    time,
+                    document,
+                    Sha256Digest(Sha256::digest(document).into()),
+                )
+                .is_err()
+        );
+    }
+    // T-UR-063: an ID the archive could not store is refused before the inputs.
+    let mut request = f.request("A\tB", "501", 1, "E01\n", Some("E01012A\n"));
+    let ValidationScope::Flow(flow) = &mut request.validation.validation.scope else {
+        unreachable!()
+    };
+    for input in &mut flow.traces {
+        input.source = InputSource::Path("assente.txt".into());
+    }
+    assert!(matches!(
+        service.validate_snapshot(
+            request,
+            &mut VecSink::default(),
+            &mut Audit,
+            &mut |_| {},
+            &CancellationToken::default(),
+        ),
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
     let attestation = missing[0]
         .attest(
             2026,

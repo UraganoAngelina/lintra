@@ -6,6 +6,7 @@ use crate::engine::{
 };
 use crate::persistence::history::*;
 use crate::*;
+use chrono::Datelike;
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -181,7 +182,10 @@ impl MissingHistoricalOrigin {
         document: &[u8],
         expected: Sha256Digest,
     ) -> Result<HistoricalOriginAttestation, PersistenceError> {
-        let recorded_at = chrono::DateTime::<chrono::Utc>::from(recorded_at)
+        // As any other unusable time: an error, where `DateTime::from` panics.
+        let recorded_at = super::historical_validation::source_time(recorded_at)
+            .filter(|time| (0..=9999).contains(&time.year()))
+            .ok_or(PersistenceError::CorruptStorage)?
             .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
         let mut attestation = HistoricalOriginAttestation::from_document(
             HistoricalOriginClaim {

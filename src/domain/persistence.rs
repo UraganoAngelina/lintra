@@ -69,7 +69,7 @@ impl fmt::Display for PersistenceTypeError {
     }
 }
 impl Error for PersistenceTypeError {}
-fn label(value: &str) -> Result<(), PersistenceTypeError> {
+pub(crate) fn label(value: &str) -> Result<(), PersistenceTypeError> {
     if value.trim().is_empty() || value.chars().any(char::is_control) {
         Err(PersistenceTypeError::InvalidLabel)
     } else {

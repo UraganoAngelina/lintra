@@ -136,9 +136,7 @@ impl<'repo> HistoricalValidationService<'_, 'repo> {
         HistoricalValidationError,
     > {
         use HistoricalValidationError as E;
-        if submission_id.trim().is_empty() || submission_id.trim() != submission_id {
-            return Err(E::InvalidRequest);
-        }
+        super::check_submission_id(submission_id)?;
         let resolved = self
             .validation
             .schema_registry

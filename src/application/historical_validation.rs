@@ -321,9 +321,7 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         submission_id: &str,
     ) -> Result<HistoricalCrossRunPreflight, HistoricalValidationError> {
         use HistoricalValidationError as E;
-        if submission_id.is_empty() || submission_id.trim() != submission_id {
-            return Err(E::InvalidRequest);
-        }
+        check_submission_id(submission_id)?;
         let resolved = self
             .validation
             .schema_registry
@@ -387,11 +385,10 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         checkpoint(cancellation)?;
         if request.validation.mode != ValidationMode::Full
             || !matches!(request.validation.scope, ValidationScope::Flow(_))
-            || request.submission_id.is_empty()
-            || request.submission_id.trim() != request.submission_id
         {
             return Err(E::InvalidRequest);
         }
+        check_submission_id(&request.submission_id)?;
         let resolved = match self
             .validation
             .schema_registry
@@ -638,6 +635,13 @@ fn approval_error(error: SessionApprovalError) -> HistoricalValidationError {
         error => HistoricalValidationError::Approval(error),
     }
 }
+/// The form the stored source asks for, checked before any input is read.
+pub(super) fn check_submission_id(id: &str) -> Result<(), HistoricalValidationError> {
+    if id.trim() != id || crate::domain::persistence_label(id).is_err() {
+        return Err(HistoricalValidationError::InvalidRequest);
+    }
+    Ok(())
+}
 fn checkpoint(cancellation: &CancellationToken) -> Result<(), HistoricalValidationError> {
     if cancellation.is_cancelled() {
         Err(HistoricalValidationError::Cancelled)
@@ -648,7 +652,7 @@ fn checkpoint(cancellation: &CancellationToken) -> Result<(), HistoricalValidati
 /// An injected clock can represent instants beyond chrono's calendar. Convert
 /// with checked floor-seconds arithmetic, preserving pre-epoch nanoseconds and
 /// returning a typed report failure instead of DateTime::from's panic.
-fn source_time(time: std::time::SystemTime) -> Option<chrono::DateTime<chrono::Utc>> {
+pub(super) fn source_time(time: std::time::SystemTime) -> Option<chrono::DateTime<chrono::Utc>> {
     let (seconds, nanos) = match time.duration_since(std::time::UNIX_EPOCH) {
         Ok(value) => (i128::from(value.as_secs()), value.subsec_nanos()),
         Err(error) => {

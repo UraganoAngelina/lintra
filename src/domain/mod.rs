@@ -35,6 +35,7 @@ mod full_validation;
 pub use full_validation::*;
 
 mod persistence;
+pub(crate) use persistence::label as persistence_label;
 pub use persistence::*;
 
 pub(crate) use persistence::ProtectionEvidence;

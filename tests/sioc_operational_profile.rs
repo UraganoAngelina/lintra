@@ -652,6 +652,23 @@ fn cross_run_preflight_binds_period_and_generation_like_the_run() {
         preflight(2, " feb"),
         Err(HistoricalValidationError::InvalidRequest)
     ));
+    // T-UR-063: so is an ID the archive could not store, before the inputs,
+    // here absent, are opened.
+    assert!(matches!(
+        preflight(2, "A\tB"),
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
+    let mut request = f.request("A\tB", 2, &OPERATIONAL);
+    let ValidationScope::Flow(flow) = &mut request.validation.scope else {
+        unreachable!()
+    };
+    for input in &mut flow.traces {
+        input.source = InputSource::Path("assente.txt".into());
+    }
+    assert!(matches!(
+        f.run(&repo, request),
+        Err(HistoricalValidationError::InvalidRequest)
+    ));
     // A wrong key is refused before any generation is read.
     struct Other;
     impl PersistenceKeyProvider for Other {
