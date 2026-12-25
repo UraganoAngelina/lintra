@@ -756,9 +756,13 @@ fn wrong_namespace_parent_cannot_satisfy_a_child_join() {
 
 #[test]
 fn validation_and_storage_share_namespace_structural_validity() {
+    // An empty text never reaches this guard from a compiled schema: supply it
+    // to a schema that allows other values.
     for text in ["", "   ", "X\0Y"] {
         let mut v = model();
-        v["parameters"][0]["allowed_values"] = json!([text]);
+        if !text.is_empty() {
+            v["parameters"][0]["allowed_values"] = json!([text]);
+        }
         let schema = SchemaCompiler.compile(raw(v)).unwrap();
         assert!(
             PersistenceNamespace::new(vec![("unit".into(), NamespaceValue::String(text.into()))])
@@ -820,4 +824,43 @@ fn full_with_an_absent_optional_namespace_field_is_partial_and_coherent() {
         forged.validate(),
         Err(SummaryBuildError::InconsistentFullAudit)
     );
+}
+
+/// T-UR-016: a text parameter needs at least one value, and no empty one.
+#[test]
+fn text_parameters_without_usable_values_do_not_compile() {
+    let refused = |v: &Value| {
+        let r = raw(v.clone());
+        SchemaCompiler
+            .compile_persistence_profile(&r, &[])
+            .is_err_and(|_| SchemaCompiler.compile(r).is_err())
+    };
+    let plain = |format: u32| {
+        let mut v: Value =
+            serde_json::from_str(include_str!("fixtures/application/schema.json")).unwrap();
+        v["schema_format_version"] = json!(format);
+        v["parameters"] = model()["parameters"].clone();
+        v
+    };
+    for values in [
+        json!([]),
+        json!([""]),
+        json!(["501", ""]),
+        json!(["501", "501"]),
+    ] {
+        let mut bound = model();
+        bound["parameters"][0]["allowed_values"] = values.clone();
+        assert!(refused(&bound), "{values}");
+        for format in [1, 2, 3] {
+            let mut v = plain(format);
+            v["parameters"][0]["allowed_values"] = values.clone();
+            assert!(SchemaCompiler.compile(raw(v)).is_err(), "{format} {values}");
+        }
+    }
+    // Spaces are not empty: only the namespace guard refuses them.
+    for format in [1, 2, 3] {
+        let mut v = plain(format);
+        v["parameters"][0]["allowed_values"] = json!(["501", "   "]);
+        SchemaCompiler.compile(raw(v)).unwrap();
+    }
 }

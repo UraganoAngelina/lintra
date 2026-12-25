@@ -233,10 +233,14 @@ pub(super) fn compile_parameters(
             }
             Ok(match parameter {
                 RawParameter::String { id, allowed_values } => {
-                    if allowed_values.iter().collect::<HashSet<_>>().len() != allowed_values.len() {
+                    if allowed_values.is_empty()
+                        || allowed_values.iter().any(String::is_empty)
+                        || allowed_values.iter().collect::<HashSet<_>>().len()
+                            != allowed_values.len()
+                    {
                         return Err((
                             Code::InvalidSchemaValue,
-                            "parameter allowed_values must be unique".into(),
+                            "parameter allowed_values must be nonempty unique texts".into(),
                         ));
                     }
                     ParameterDefinition::String {

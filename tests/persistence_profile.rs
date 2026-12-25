@@ -217,7 +217,7 @@ fn group_cannot_alias_a_different_or_disabled_namespace() {
     value["parameters"]
         .as_array_mut()
         .unwrap()
-        .push(json!({"id":"other-organization","type":"string","allowed_values":[]}));
+        .push(json!({"id":"other-organization","type":"string","allowed_values":["501"]}));
     value["persistence_policy"]["namespace_parameters"] = json!(["other-organization"]);
     assert!(
         SchemaCompiler
