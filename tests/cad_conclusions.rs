@@ -550,3 +550,34 @@ fn generic_renaming_preserves_restricted_field_diagnostics_without_cad_branches(
     let field = e.field.as_ref().unwrap();
     assert_eq!(field.id, FieldId("location".into()));
 }
+
+/// T-UR-019: a join diagnostic used by a temporal control has no field to name.
+#[test]
+fn after_date_join_diagnostics_cannot_name_a_field() {
+    for (trace, join) in [(2, 0)] {
+        let refused = |diagnostic: &str| {
+            for placeholder in ["{field_id}", "{field_name}"] {
+                let mut v = model();
+                let slot = v["traces"][trace]["joins"][join]
+                    .pointer_mut(diagnostic)
+                    .unwrap();
+                *slot = json!(format!("Manca {placeholder}"));
+                let error = compile(v).err().unwrap();
+                assert!(
+                    error.issues.iter().any(|issue| {
+                        issue.code == SchemaIssueCode::UnsupportedConstruct
+                            && issue.message.contains("placeholder")
+                    }),
+                    "{diagnostic}: {error:?}"
+                );
+            }
+        };
+        refused("/on_missing_record/diagnostic/message_template");
+        if model()["traces"][trace]["joins"][join]
+            .get("reduction")
+            .is_some()
+        {
+            refused("/reduction/diagnostic/message_template");
+        }
+    }
+}

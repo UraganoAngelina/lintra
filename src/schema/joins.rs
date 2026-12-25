@@ -190,6 +190,33 @@ pub(super) fn policy(raw: &RawRelatedPolicy) -> Result<RelatedPolicy, (Code, Str
         },
         (RawRelatedPolicyPolicy::NotApplicable, None) => {
             RelatedPolicy::NotApplicable { diagnostic }
+/// A related diagnostic has no field of its own to name.
+pub(super) fn check_unbound_templates(join: &CompiledJoinSpec) -> Result<(), (Code, String)> {
+    use crate::schema::rule_template::{Part, Token, parse};
+    for diagnostic in [
+        Some(join.on_missing_record.diagnostic()),
+        Some(join.on_missing_trace.diagnostic()),
+        join.consensus
+            .as_ref()
+            .map(|plan| &plan.conflict_diagnostic),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let parts = parse(&diagnostic.message_template)
+            .map_err(|message| (Code::InvalidSchemaValue, message.into()))?;
+        if parts
+            .iter()
+            .any(|part| matches!(part, Part::Token(Token::FieldId | Token::FieldName)))
+        {
+            return Err((
+                Code::UnsupportedConstruct,
+                "join diagnostic field placeholders require an explicit field target".into(),
+            ));
+        }
+    }
+    Ok(())
+}
         }
         (RawRelatedPolicyPolicy::Unknown, None) => RelatedPolicy::Unknown { diagnostic },
         _ => {

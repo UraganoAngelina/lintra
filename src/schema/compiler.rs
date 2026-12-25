@@ -748,38 +748,9 @@ impl SchemaCompiler {
                                 "cross join index is inconsistent".into(),
                             )
                         })?;
-                        for diagnostic in [
-                            Some(join.on_missing_record.diagnostic()),
-                            Some(join.on_missing_trace.diagnostic()),
-                            join.consensus
-                                .as_ref()
-                                .map(|plan| &plan.conflict_diagnostic),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        {
-                            let parts =
-                                crate::schema::rule_template::parse(&diagnostic.message_template)
-                                    .map_err(|message| {
-                                    fail(
-                                        Some(&record.id),
-                                        None,
-                                        Code::InvalidSchemaValue,
-                                        message.into(),
-                                    )
-                                })?;
-                            if parts.iter().any(|part| {
-                                matches!(
-                                    part,
-                                    crate::schema::rule_template::Part::Token(
-                                        crate::schema::rule_template::Token::FieldId
-                                            | crate::schema::rule_template::Token::FieldName
-                                    )
-                                )
-                            }) {
-                                return Err(fail(Some(&record.id),None,Code::UnsupportedConstruct,"join diagnostic field placeholders require an explicit field target".into()));
-                            }
-                        }
+                        joins::check_unbound_templates(join).map_err(|(code, message)| {
+                            fail(Some(&record.id), None, code, message)
+                        })?;
                     }
                     if rule.assertions.iter().any(|assertion| {
                         matches!(
@@ -874,6 +845,10 @@ impl SchemaCompiler {
                     &derived_tables,
                 )
                 .map_err(|(code, message)| fail(None, None, code, message))?;
+                for &index in &deps.joins {
+                    joins::check_unbound_templates(&joins[index])
+                        .map_err(|(code, message)| fail(None, None, code, message))?;
+                }
                 for (trace, field) in deps.fields {
                     cross_fields[trace].insert(field);
                 }

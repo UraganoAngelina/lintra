@@ -751,3 +751,37 @@ fn inactivity_correlation_rejected_by_pass_one_is_unknown_in_the_snapshot_servic
         );
     }
 }
+
+/// T-UR-019: a join diagnostic used by a temporal control has no field to name.
+#[test]
+fn inactivity_join_diagnostics_cannot_name_a_field() {
+    for (trace, join) in [(0, 0), (0, 1), (0, 2), (0, 3)] {
+        let refused = |diagnostic: &str| {
+            for placeholder in ["{field_id}", "{field_name}"] {
+                let mut v = model();
+                let slot = v["traces"][trace]["joins"][join]
+                    .pointer_mut(diagnostic)
+                    .unwrap();
+                *slot = json!(format!("Manca {placeholder}"));
+                let error = SchemaCompiler
+                    .compile_historical_snapshot(raw(v), &[])
+                    .err()
+                    .unwrap();
+                assert!(
+                    error.issues.iter().any(|issue| {
+                        issue.code == SchemaIssueCode::UnsupportedConstruct
+                            && issue.message.contains("placeholder")
+                    }),
+                    "{diagnostic}: {error:?}"
+                );
+            }
+        };
+        refused("/on_missing_record/diagnostic/message_template");
+        if model()["traces"][trace]["joins"][join]
+            .get("reduction")
+            .is_some()
+        {
+            refused("/reduction/diagnostic/message_template");
+        }
+    }
+}
