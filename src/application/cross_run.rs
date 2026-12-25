@@ -17,10 +17,16 @@ pub(super) struct CrossRunEvaluator<'a> {
     traces: BTreeMap<String, TraceState>,
     errors: Vec<ValidationError>,
     rejected: HashSet<(TraceId, u64)>,
-    replay: bool,
+    replay: Option<Replay>,
     reporting_year: i64,
     reporting_month: i64,
     initial_baseline: bool,
+}
+/// The approved submission this run names again, and whether a record of the
+/// run is not one of its records.
+struct Replay {
+    source: SourceSubmission,
+    changed: bool,
 }
 struct TraceState {
     plan: CrossRunTracePlan,
@@ -51,7 +57,7 @@ impl<'a> CrossRunEvaluator<'a> {
             traces: BTreeMap::new(),
             errors: Vec::new(),
             rejected: HashSet::new(),
-            replay: false,
+            replay: None,
             reporting_year: binding.year.1,
             reporting_month: binding.month.1,
             initial_baseline: false,
@@ -169,7 +175,6 @@ impl<'a> CrossRunEvaluator<'a> {
         }
         result.check_generation()?;
         if let Some((revision, source)) = replay_source {
-            result.replay = true;
             selected.clear();
             for trace in source.traces() {
                 if result.traces.contains_key(&trace.trace_id.0)
@@ -178,6 +183,10 @@ impl<'a> CrossRunEvaluator<'a> {
                     selected.insert(trace.trace_id.0.clone(), (revision, source.clone()));
                 }
             }
+            result.replay = Some(Replay {
+                source,
+                changed: false,
+            });
         } else if future {
             result.unknown_all("submission_precedes_approved_history");
         }
@@ -210,11 +219,11 @@ impl<'a> CrossRunEvaluator<'a> {
                 trace.baseline.insert(row.identity().clone(), row.clone());
             }
         }
-        if !result.replay && binding.month.1 != 1 && !saw_flow {
+        if result.replay.is_none() && binding.month.1 != 1 && !saw_flow {
             // Without any approved submission nothing proves a key new, not
             // even for strict traces, whose lookup would just find no row.
             result.unknown_all("missing_initial_baseline");
-        } else if !result.replay && binding.month.1 != 1 {
+        } else if result.replay.is_none() && binding.month.1 != 1 {
             for trace in result.traces.values_mut() {
                 if trace.plan.mode == RawCrossRunMode::CumulativeIdentical
                     && trace.baseline.is_empty()
@@ -273,10 +282,20 @@ impl<'a> CrossRunEvaluator<'a> {
             }
             *counts.entry(id.trace_id()).or_default() += 1;
         }
+        let policy = self
+            .profile
+            .policy()
+            .ok_or(HistoricalValidationError::InvalidRequest)?;
         for trace in snapshot.source().traces() {
+            // Only the audited traces leave identities; the others are counted
+            // in the source alone.
+            let audited = policy
+                .cross_run_audit
+                .iter()
+                .any(|key| self.profile.trace_ids()[key.trace_index] == trace.trace_id);
             let expected = match trace.presence {
-                TracePresence::Present { record_count } => record_count,
-                TracePresence::Absent => 0,
+                TracePresence::Present { record_count } if audited => record_count,
+                _ => 0,
             };
             if counts.remove(&trace.trace_id).unwrap_or_default() != expected {
                 return Err(PersistenceError::CorruptStorage.into());
@@ -305,7 +324,7 @@ impl<'a> CrossRunEvaluator<'a> {
         if trace.summary.indeterminate {
             return Ok(());
         }
-        let previous = if self.replay
+        let previous = if self.replay.is_some()
             || (trace.plan.mode == RawCrossRunMode::CumulativeIdentical
                 && trace.baseline.contains_key(id))
         {
@@ -356,19 +375,24 @@ impl<'a> CrossRunEvaluator<'a> {
                 unknown(trace, "incompatible_content_fingerprint");
                 return Ok(());
             }
-            if !self.replay && trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen {
+            if self.replay.is_none() && trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen {
                 trace.summary.reused_records += 1;
                 violated = true;
             } else if previous.record_fingerprint() == row.record_fingerprint() {
                 trace.summary.carry_forward_identical += 1;
+            } else if let Some(replay) = &mut self.replay {
+                // An approved submission is immutable: a different record
+                // refuses the run (`replay_changed`), it judges nothing.
+                replay.changed = true;
+                trace.summary.new_records += 1;
             } else {
                 trace.summary.historical_key_content_mismatch += 1;
                 violated = true;
             }
-        } else if self.replay {
-            trace.summary.historical_key_content_mismatch += 1;
-            violated = true;
         } else {
+            if let Some(replay) = &mut self.replay {
+                replay.changed = true;
+            }
             trace.summary.new_records += 1;
         }
         if violated {
@@ -384,13 +408,12 @@ impl<'a> CrossRunEvaluator<'a> {
                 actual: None,
                 expected: None,
                 context: Vec::new(),
-                message:
-                    if trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen && !self.replay {
-                        "Primary key already belongs to a previous approved submission"
-                    } else {
-                        "Historical primary key has different record content"
-                    }
-                    .into(),
+                message: if trace.plan.mode == RawCrossRunMode::RejectPreviouslySeen {
+                    "Primary key already belongs to a previous approved submission"
+                } else {
+                    "Historical primary key has different record content"
+                }
+                .into(),
             });
         }
         Ok(())
@@ -423,6 +446,28 @@ impl<'a> CrossRunEvaluator<'a> {
             }
         }
         Ok(())
+    }
+    /// Whether this run names an approved submission with other contents.
+    pub(super) fn replay_changed(&self, summary: &crate::ValidationSummary) -> bool {
+        self.replay.as_ref().is_some_and(|replay| {
+            replay.changed
+                || replay.source.traces().iter().any(|trace| {
+                    let input = summary
+                        .inputs
+                        .iter()
+                        .find(|input| input.trace_id == trace.trace_id)
+                        .map(|input| &input.completion);
+                    match (input, &trace.input_sha256) {
+                        (
+                            Some(crate::InputAuditCompletion::Complete { sha256 }),
+                            Some(approved),
+                        ) => sha256 != approved,
+                        // Read in part: nothing is known of the rest.
+                        (Some(_), Some(_)) | (None, None) => false,
+                        _ => true,
+                    }
+                })
+        })
     }
     pub(super) fn eligible(&self, trace: &TraceId, line: u64) -> bool {
         !self.rejected.contains(&(trace.clone(), line))

@@ -1395,3 +1395,107 @@ fn many_deferred_diagnostics_keep_order_counters_and_the_limited_prefix() {
         );
     }
 }
+
+/// T-UR-058: a trace outside the audit plan leaves no identities, and the
+/// archive that holds its count alone is a valid baseline.
+#[test]
+fn a_trace_outside_the_audit_is_not_missing_from_the_baseline() {
+    let mut v = model();
+    for pointer in [
+        "/persistence_policy/cross_run_audit",
+        "/persistence_policy/cross_run_validation/traces",
+    ] {
+        let list = v.pointer_mut(pointer).unwrap().as_array_mut().unwrap();
+        list.retain(|entry| entry["trace"] != "4.2");
+    }
+    let f = Fixture::with_model(v);
+    let repo = initialized_repo(&f);
+    f.cumulative(&[1001]);
+    f.put("4.2", b"1001AA\n");
+    commit(&mut preview(f.run(&repo, f.request("jan", 1, 1)).0));
+    let stored = repo.load_current_snapshot(&namespace(1)).unwrap().unwrap();
+    assert_eq!(stored.identities().len(), 3);
+    let (february, sink) = f.run(&repo, f.request("feb", 2, 1));
+    assert!(sink.errors().is_empty());
+    assert_eq!(stats(summary(&february), "1").carry_forward_identical, 1);
+    // An audited trace that lost an identity is still damage.
+    let lost = HistoricalSnapshot::new(
+        stored.revision(),
+        stored.source().clone(),
+        stored.identities()[1..].to_vec(),
+    )
+    .unwrap();
+    let damaged = raw_repo();
+    let first = repo
+        .load_snapshot(&namespace(1), SnapshotRevision::new(1))
+        .unwrap()
+        .unwrap();
+    for (base, value) in [(None, first), (Some(SnapshotRevision::new(1)), lost)] {
+        let mut tx = damaged.begin_transaction(&namespace(1), base).unwrap();
+        tx.stage_snapshot(&value).unwrap();
+        tx.commit().unwrap();
+    }
+    let outcome = HistoricalValidationService::new(&f.service, &damaged, &protector()).validate(
+        f.request("feb", 2, 1),
+        &mut VecSink::default(),
+        &mut Audit,
+        &mut |_| {},
+        &CancellationToken::default(),
+    );
+    assert!(matches!(
+        outcome,
+        Err(HistoricalValidationError::Persistence(
+            PersistenceError::CorruptStorage
+        ))
+    ));
+}
+
+/// T-UR-059: naming an approved submission again with other contents is
+/// refused as such, never judged as records reusing a historical key.
+#[test]
+fn other_contents_under_an_approved_submission_are_refused_not_judged() {
+    let f = Fixture::new();
+    let repo = initialized_repo(&f);
+    f.cumulative(&[1001, 1002]);
+    commit(&mut preview(f.run(&repo, f.request("jan", 1, 1)).0));
+    let retry = |sink: &mut VecSink| {
+        HistoricalValidationService::new(&f.service, &repo, &protector())
+            .validate(
+                f.request("jan", 1, 1),
+                sink,
+                &mut Audit,
+                &mut |_| {},
+                &CancellationToken::default(),
+            )
+            .map(|_| ())
+    };
+    let changes: [&dyn Fn(); 4] = [
+        &|| f.cumulative(&[1001, 1002, 1003]),
+        &|| f.cumulative(&[1001]),
+        &|| f.put("2", b"1001AA\n1002BB\n"),
+        // The same records in another file.
+        &|| f.put("3", b"1002AA\n1001AA\n"),
+    ];
+    for change in changes {
+        f.cumulative(&[1001, 1002]);
+        change();
+        let mut sink = VecSink::default();
+        assert!(matches!(
+            retry(&mut sink),
+            Err(HistoricalValidationError::Approval(
+                SessionApprovalError::Rejected(SessionRejection::ApprovedSessionImmutable)
+            ))
+        ));
+        assert!(sink.errors().is_empty(), "{:?}", sink.errors());
+    }
+    f.cumulative(&[1001, 1002]);
+    retry(&mut VecSink::default()).unwrap();
+    assert_eq!(
+        repo.current_generation(&namespace(1)).unwrap(),
+        Some(SnapshotRevision::new(2))
+    );
+    // Another submission is still judged on its records.
+    f.put("2", b"1001AA\n1002BB\n");
+    let (_, sink) = f.run(&repo, f.request("feb", 2, 1));
+    assert_eq!(sink.errors().len(), 1);
+}

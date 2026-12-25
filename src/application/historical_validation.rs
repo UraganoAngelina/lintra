@@ -490,6 +490,16 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
                 },
             )
             .map_err(E::Validation)?;
+        if outcome.status != RunStatus::Cancelled
+            && collector
+                .cross_run
+                .as_ref()
+                .is_some_and(|run| run.replay_changed(&outcome.summary))
+        {
+            return Err(E::Approval(SessionApprovalError::Rejected(
+                SessionRejection::ApprovedSessionImmutable,
+            )));
+        }
         if outcome.status != RunStatus::CompletedValid
             || outcome.summary.completeness() != ValidationCompleteness::Complete
         {
