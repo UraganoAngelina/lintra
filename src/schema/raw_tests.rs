@@ -122,3 +122,69 @@ fn rejects_duplicate_named_nodes_and_preserves_large_integer_literals() {
         );
     }
 }
+
+/// T-UR-015: objects are never accepted as arrays of their values, not even in
+/// the exact declared order and length, whatever the format number.
+#[test]
+fn positional_forms_of_objects_are_refused_from_text_and_from_values() {
+    let field = "/traces/0/fields/0";
+    for format in [1, 2, 3] {
+        let mut base: Value = serde_json::from_str(LOCAL).unwrap();
+        base["schema_format_version"] = json!(format);
+        serde_json::from_value::<RawFlowSchema>(base.clone()).unwrap();
+        for (pointer, positional) in [
+            (format!("{field}/presence"), json!(["required", [], []])),
+            (format!("{field}/presence"), json!([])),
+            (format!("{field}/presence"), json!(["required", []])),
+            (format!("{field}/presence"), json!(["required", [], [], 1])),
+            (format!("{field}/missing_value"), json!(["spaces"])),
+            (
+                format!("{field}/physical"),
+                json!(["alphanumeric", 1, 6, ["exact"], ["encoded_text"]]),
+            ),
+            (
+                "/traces/0/record_key".into(),
+                json!([["CODE"], "trace", "E_DUPLICATE_RECORD_KEY"]),
+            ),
+            (
+                "/traces/0/rules".into(),
+                json!([["R", {"const":true}, [], "E_CROSS_FIELD", "x"]]),
+            ),
+            (
+                format!("{field}/presence/required_if"),
+                json!([{"eq":[{"field":"CODE"},"A"]}]),
+            ),
+            (
+                format!("{field}/presence/required_if"),
+                json!([{"eq":{"ref":["CODE"],"value":"A"}}]),
+            ),
+            (
+                "".into(),
+                json!([
+                    format,
+                    "F",
+                    "v",
+                    "r",
+                    {},
+                    base["encoding"],
+                    ["local.v1"],
+                    [],
+                    [],
+                    null,
+                    []
+                ]),
+            ),
+        ] {
+            let mut changed = base.clone();
+            *changed.pointer_mut(&pointer).unwrap() = positional;
+            assert!(
+                serde_json::from_str::<RawFlowSchema>(&changed.to_string()).is_err(),
+                "{format} {pointer} text"
+            );
+            assert!(
+                serde_json::from_value::<RawFlowSchema>(changed).is_err(),
+                "{format} {pointer} value"
+            );
+        }
+    }
+}

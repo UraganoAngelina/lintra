@@ -70,31 +70,73 @@ fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     d.deserialize_map(Unique(PhantomData))
 }
 
+/// A JSON object, never its positional form: the derived visitors would also
+/// take an array of the right length, which the grammar forbids.
+struct ObjectOnly<D>(D);
+impl<'de, D: Deserializer<'de>> Deserializer<'de> for ObjectOnly<D> {
+    type Error = D::Error;
+    fn is_human_readable(&self) -> bool {
+        self.0.is_human_readable()
+    }
+    fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, D::Error> {
+        self.0.deserialize_map(visitor)
+    }
+    serde::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf
+        option unit unit_struct newtype_struct seq tuple tuple_struct map struct enum
+        identifier ignored_any
+    }
+}
+/// The declared item, whose Deserialize goes through ObjectOnly.
+macro_rules! object {
+    ($(#[$attribute:meta])* pub $kind:ident $name:ident { $($body:tt)* }) => {
+        #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+        $(#[$attribute])*
+        pub $kind $name { $($body)* }
+        const _: () = {
+            type Target = $name;
+            #[derive(Deserialize)]
+            #[serde(remote = "Target", expecting = "a JSON object")]
+            $(#[$attribute])*
+            #[allow(dead_code)]
+            $kind Object { $($body)* }
+            impl<'de> Deserialize<'de> for $name {
+                fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                    Object::deserialize(ObjectOnly(d))
+                }
+            }
+        };
+    };
+}
+
 // Grammar SHA-256: c1a01f9533bc6679b29f789776181544f94a6a7d570b66bb590bd2a0d7017f92
 
 pub type RawByte = u8;
 
 pub type RawSymbolicError = String;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawDiagnostic {
     pub code: String,
     pub message_template: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRefLocal {
     pub field: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRefExternal {
     pub trace: String,
     pub field: String,
     pub join: String,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,59 +153,67 @@ pub enum RawValue {
     Integer(RawInteger),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprEq {
     pub r#ref: RawRef,
     pub value: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprNe {
     pub r#ref: RawRef,
     pub value: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprIn {
     pub r#ref: RawRef,
     pub values: Vec<String>,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprNotIn {
     pub r#ref: RawRef,
     pub values: Vec<String>,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprIsPresent {
     pub r#ref: RawRef,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprIsMissing {
     pub r#ref: RawRef,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprDerivedEq {
     pub r#ref: RawRef,
     pub derived_value: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawExprDerivedCompare {
     pub derived_value: String,
     pub operator: RawOperator,
     pub value: RawValue,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,15 +254,16 @@ pub enum RawPresenceBase {
     Optional,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPresence {
     pub base: RawPresenceBase,
     pub required_if: Vec<RawExpr>,
     pub forbidden_if: Vec<RawExpr>,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawMissing {
     #[serde(rename = "spaces")]
@@ -223,6 +274,7 @@ pub enum RawMissing {
     AnyOf { raw_values: Vec<String> },
     #[serde(rename = "never_missing")]
     NeverMissing {},
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -241,7 +293,7 @@ pub enum RawAlignmentLeftPadContentPolicy {
     PreserveWidth,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawAlignment {
     #[serde(rename = "right_pad")]
@@ -257,8 +309,9 @@ pub enum RawAlignment {
     #[serde(rename = "exact")]
     Exact {},
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawLexical {
     #[serde(rename = "encoded_text")]
@@ -268,6 +321,7 @@ pub enum RawLexical {
         allowed_bytes: Vec<RawByte>,
         lowercase_bytes: Vec<RawByte>,
     },
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -282,10 +336,11 @@ pub enum RawPhysicalDateAlignmentKind {
     Exact,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPhysicalDateAlignment {
     pub kind: RawPhysicalDateAlignmentKind,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -300,13 +355,14 @@ pub enum RawPhysicalDecimalSignPolicy {
     Unsigned,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPhysicalDecimalAlignment {
     pub kind: RawPhysicalDateAlignmentKind,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum RawPhysical {
     #[serde(rename = "numeric")]
@@ -340,6 +396,7 @@ pub enum RawPhysical {
         alignment: RawPhysicalDecimalAlignment,
     },
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawMetadataBindingOperator {
@@ -371,16 +428,18 @@ pub enum RawMetadataBindingValueType {
     Date,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawMetadataBindingOperandVariant1 {
     pub r#ref: RawRef,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawMetadataBindingOperandVariant2 {
     pub derived_value: String,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -390,7 +449,7 @@ pub enum RawMetadataBindingOperand {
     Variant2(RawMetadataBindingOperandVariant2),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawMetadataBinding {
     pub attribute: String,
@@ -398,17 +457,20 @@ pub struct RawMetadataBinding {
     pub value_type: RawMetadataBindingValueType,
     pub operand: RawMetadataBindingOperand,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSegmentCheckVariant1 {
     pub equals: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSegmentCheckVariant2 {
     pub dataset: String,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -418,15 +480,16 @@ pub enum RawSegmentCheck {
     Variant2(RawSegmentCheckVariant2),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSegment {
     pub start: u32,
     pub length: u32,
     pub check: RawSegmentCheck,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPositions {
     pub start: u32,
@@ -434,6 +497,7 @@ pub struct RawPositions {
     pub values: Vec<String>,
     pub when: Box<RawExpr>,
     pub otherwise_values: Vec<String>,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -452,7 +516,7 @@ pub enum RawConstraintRegexMatch {
     Forbidden,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawConstraint {
     #[serde(rename = "allowed_values")]
@@ -500,8 +564,9 @@ pub enum RawConstraint {
     #[serde(rename = "non_empty")]
     NonEmpty {},
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawFieldSpec {
     pub id: String,
@@ -517,6 +582,7 @@ pub struct RawFieldSpec {
     )]
     pub regulatory_metadata: Option<BTreeMap<String, Value>>,
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawDerivedAgeInCompletedYearsLeapDayAnniversary {
@@ -526,7 +592,7 @@ pub enum RawDerivedAgeInCompletedYearsLeapDayAnniversary {
     Mar01,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawDerived {
     #[serde(rename = "substring")]
@@ -550,6 +616,7 @@ pub enum RawDerived {
         date_format: RawPhysicalDateFormat,
     },
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawRelatedPolicyPolicy {
@@ -561,7 +628,7 @@ pub enum RawRelatedPolicyPolicy {
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRelatedPolicy {
     pub policy: RawRelatedPolicyPolicy,
@@ -572,6 +639,7 @@ pub struct RawRelatedPolicy {
         skip_serializing_if = "Option::is_none"
     )]
     pub error_code: Option<RawSymbolicError>,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -586,7 +654,7 @@ pub enum RawReductionOnConflict {
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawReduction {
     pub kind: RawReductionKind,
@@ -594,6 +662,7 @@ pub struct RawReduction {
     pub include_if: Box<RawExpr>,
     pub on_conflict: RawReductionOnConflict,
     pub diagnostic: RawDiagnostic,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -616,7 +685,7 @@ pub enum RawJoinSpecScope {
     HistoryIncludingCurrent,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawJoinSpec {
     pub id: String,
@@ -634,6 +703,7 @@ pub struct RawJoinSpec {
         skip_serializing_if = "Option::is_none"
     )]
     pub reduction: Option<RawReduction>,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -660,7 +730,7 @@ pub enum RawOperator {
     Ge,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawAssertion {
     #[serde(rename = "constraint")]
@@ -704,8 +774,9 @@ pub enum RawAssertion {
         year_digits: u32,
     },
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRule {
     pub id: String,
@@ -720,6 +791,7 @@ pub struct RawRule {
     )]
     pub regulatory_metadata: Option<BTreeMap<String, Value>>,
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawRecordKeyUniquenessScope {
@@ -727,12 +799,13 @@ pub enum RawRecordKeyUniquenessScope {
     Trace,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRecordKey {
     pub fields: Vec<String>,
     pub uniqueness_scope: RawRecordKeyUniquenessScope,
     pub error_code: RawSymbolicError,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -747,7 +820,7 @@ pub enum RawIdentitySpecTarget {
     Technical,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawIdentitySpec {
     pub target: RawIdentitySpecTarget,
@@ -759,8 +832,9 @@ pub struct RawIdentitySpec {
     )]
     pub technical_name: Option<String>,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawGroup {
     pub id: String,
@@ -776,6 +850,7 @@ pub struct RawGroup {
     )]
     pub unused_slot_value: Option<String>,
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawDeferredRulePolicy {
@@ -783,7 +858,7 @@ pub enum RawDeferredRulePolicy {
     NotEnforcedInThisVersion,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawDeferredRule {
     pub id: String,
@@ -792,8 +867,9 @@ pub struct RawDeferredRule {
     pub reason: String,
     pub decision_reference: String,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawRecordSchema {
     pub id: String,
@@ -811,8 +887,9 @@ pub struct RawRecordSchema {
     pub rules: Vec<RawRule>,
     pub documented_non_executable_rules: Vec<RawDeferredRule>,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum RawParameter {
     #[serde(rename = "string")]
@@ -827,8 +904,9 @@ pub enum RawParameter {
         max: RawInteger,
     },
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawReferenceDataDependency {
     pub id: String,
@@ -838,6 +916,7 @@ pub struct RawReferenceDataDependency {
     pub path: RawBundlePath,
     pub metadata_attributes: Vec<String>,
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawPolicyKeyKey {
@@ -845,14 +924,15 @@ pub enum RawPolicyKeyKey {
     RecordKey,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPolicyKey {
     pub trace: String,
     pub key: RawPolicyKeyKey,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawInvariant {
     pub trace: String,
@@ -861,12 +941,14 @@ pub struct RawInvariant {
     pub on_reassignment_error: RawSymbolicError,
     pub reactivate_same_event: bool,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSnapshotPeriod {
     pub year_parameter: String,
     pub quarter_parameter: String,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -887,7 +969,7 @@ pub enum RawSnapshotMissingTracePolicyOnAbsentTrace {
     Preserve,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSnapshotMissingTracePolicy {
     pub consent: RawSnapshotMissingTracePolicyConsent,
@@ -895,8 +977,9 @@ pub struct RawSnapshotMissingTracePolicy {
     pub on_absent_trace: RawSnapshotMissingTracePolicyOnAbsentTrace,
     pub present_trace_is_complete: bool,
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawSnapshot {
     pub scope_parameters: Vec<String>,
@@ -905,6 +988,7 @@ pub struct RawSnapshot {
     pub require_explicit_approval: bool,
     pub commit: RawSnapshotCommit,
     pub missing_trace_policy: RawSnapshotMissingTracePolicy,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -943,13 +1027,14 @@ pub enum RawTemporalInactivityWithPausesThresholdExtension {
     UntilFixedPoint,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawTemporalInactivityWithPausesThreshold {
     pub calendar_months: u32,
     pub invalid_day: RawTemporalInactivityWithPausesThresholdInvalidDay,
     pub pause_days: RawTemporalInactivityWithPausesThresholdPauseDays,
     pub extension: RawTemporalInactivityWithPausesThresholdExtension,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -970,7 +1055,7 @@ pub enum RawTemporalInactivityWithPausesAlreadyClosed {
     NoSecondClosure,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawTemporal {
     #[serde(rename = "interval_exclusion")]
@@ -1024,8 +1109,9 @@ pub enum RawTemporal {
         error_code: RawSymbolicError,
     },
 }
+}
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawPersistenceVersionCompatibility {
     #[serde(rename = "same_schema_version")]
@@ -1036,6 +1122,7 @@ pub enum RawPersistenceVersionCompatibility {
         schema_versions: Vec<String>,
     },
 }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawPersistenceStorageProtection {
@@ -1043,8 +1130,8 @@ pub enum RawPersistenceStorageProtection {
     ExternalSecureConfigurationRequired,
 }
 
+object! {
 /// Declarative field-to-namespace comparison, never a general DSL parameter.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawNamespaceBinding {
     pub trace: String,
@@ -1054,13 +1141,14 @@ pub struct RawNamespaceBinding {
     pub error_code: String,
     pub message_template: String,
 }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawNamespaceComparison {
     #[serde(rename = "logical_text_exact")]
     LogicalTextExact,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawPersistence {
     /// Explicit format-3 normative producer, absent in every legacy profile.
@@ -1087,6 +1175,7 @@ pub struct RawPersistence {
     pub temporal_rules: Vec<RawTemporal>,
     pub storage_protection: RawPersistenceStorageProtection,
 }
+}
 
 pub type RawBundlePath = String;
 
@@ -1102,7 +1191,7 @@ pub enum RawEncodingSpecPositionUnit {
     Byte,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawEncodingSpec {
     pub mode: RawEncodingSpecMode,
@@ -1110,6 +1199,7 @@ pub struct RawEncodingSpec {
     /// Explicit adapter binding, never part of authoring JSON.
     #[serde(skip)]
     pub resolved: Option<RawResolvedEncoding>,
+}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1150,7 +1240,7 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     TemporalInactivityV1,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawFlowSchema {
     pub schema_format_version: u32,
@@ -1167,6 +1257,7 @@ pub struct RawFlowSchema {
     #[serde(deserialize_with = "required_option")]
     pub persistence_policy: Option<RawPersistence>,
 }
+}
 
 #[cfg(test)]
 #[path = "raw_tests.rs"]
@@ -1178,8 +1269,8 @@ fn present_namespace_bindings<'de, D: serde::Deserializer<'de>>(
     Vec::<RawNamespaceBinding>::deserialize(d).map(Some)
 }
 
+object! {
 /// Generic approved-history policy. Values identify schema bindings, not flows.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawCrossRunValidation {
     pub content_identity: RawCrossRunContentIdentity,
@@ -1187,7 +1278,8 @@ pub struct RawCrossRunValidation {
     pub month_parameter: String,
     pub traces: Vec<RawCrossRunTrace>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+}
+object! {
 #[serde(deny_unknown_fields)]
 pub struct RawCrossRunTrace {
     pub trace: String,
@@ -1195,6 +1287,7 @@ pub struct RawCrossRunTrace {
     pub duplicate_in_second_pass: bool,
     pub reuse_error: String,
     pub missing_error: String,
+}
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -205,7 +205,54 @@ fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<BT
     }
     d.deserialize_map(Unique(PhantomData))
 }
+
+/// A JSON object, never its positional form: the derived visitors would also
+/// take an array of the right length, which the grammar forbids.
+struct ObjectOnly<D>(D);
+impl<'de, D: Deserializer<'de>> Deserializer<'de> for ObjectOnly<D> {
+    type Error = D::Error;
+    fn is_human_readable(&self) -> bool {
+        self.0.is_human_readable()
+    }
+    fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, D::Error> {
+        self.0.deserialize_map(visitor)
+    }
+    serde::forward_to_deserialize_any! {
+        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string bytes byte_buf
+        option unit unit_struct newtype_struct seq tuple tuple_struct map struct enum
+        identifier ignored_any
+    }
+}
+/// The declared item, whose Deserialize goes through ObjectOnly.
+macro_rules! object {
+    ($(#[$attribute:meta])* pub $kind:ident $name:ident { $($body:tt)* }) => {
+        #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+        $(#[$attribute])*
+        pub $kind $name { $($body)* }
+        const _: () = {
+            type Target = $name;
+            #[derive(Deserialize)]
+            #[serde(remote = "Target", expecting = "a JSON object")]
+            $(#[$attribute])*
+            #[allow(dead_code)]
+            $kind Object { $($body)* }
+            impl<'de> Deserialize<'de> for $name {
+                fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                    Object::deserialize(ObjectOnly(d))
+                }
+            }
+        };
+    };
+}
 '''
+
+
+def objects(text):
+    """Structs and tagged enums are JSON objects: wrap them once formatted."""
+    return re.sub(
+        r'^#\[derive\(Debug, Clone, PartialEq, Eq, Serialize, Deserialize\)\]\n'
+        r'(#\[serde\((?:tag = "\w+", )?deny_unknown_fields\)\]\npub (?:struct|enum) \w+ \{\n.*?^\}\n)',
+        r'object! {\n\1}\n', text, flags=re.M | re.S)
 
 
 def main():
@@ -217,6 +264,7 @@ def main():
     text = HEADER + '\n// Grammar SHA-256: ' + hashlib.sha256(PATH.read_bytes()).hexdigest() + '\n\n' + '\n'.join(DEFINITIONS)
     text += '\n#[cfg(test)]\n#[path = "raw_tests.rs"]\nmod tests;\n'
     formatted = subprocess.run(['rustfmt', '--edition', '2024', '--emit', 'stdout'], input=text, text=True, capture_output=True, check=True).stdout
+    formatted = objects(formatted)
     output = ROOT / 'src/schema/raw.rs'
     if sys.argv[1:] == ['--write']:
         output.write_text(formatted)

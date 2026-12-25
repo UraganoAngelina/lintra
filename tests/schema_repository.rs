@@ -418,3 +418,29 @@ fn schema_format_is_required_and_never_defaulted_or_coerced_during_loading() {
         );
     }
 }
+
+/// T-UR-015: the same refusal through the repository every caller uses.
+#[test]
+fn a_positional_object_is_a_loading_error() {
+    let directory = TempDirectory::new().unwrap();
+    let key = key("v1");
+    let mut value: Value = serde_json::from_str(SOURCE).unwrap();
+    value["flow_id"] = json!(key.flow_id.0);
+    value["schema_version"] = json!(key.version.0);
+    let repository = FileSystemSchemaRepository::new(directory.0.clone()).unwrap();
+    write_fixture(
+        &directory.0,
+        &key,
+        "flow.json",
+        value.to_string().as_bytes(),
+    )
+    .unwrap();
+    repository.load_raw(&key).unwrap();
+    value["traces"][0]["fields"][0]["presence"] = json!(["required", [], []]);
+    fs::write(
+        directory.0.join("EXAMPLE-LOCAL/v1/flow.json"),
+        value.to_string(),
+    )
+    .unwrap();
+    assert!(repository.load_raw(&key).is_err());
+}
