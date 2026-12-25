@@ -13,7 +13,9 @@ creare cartelle/file o modificare ACL. `ReportDestinationLocation` distingue
 Local, Remote e Undetermined. Linux usa statfs e tipi UAPI; FUSE/overlay o
 tipi non riconosciuti restano indeterminati. Windows considera UNC, prefissi
 estesi e il volume effettivo, preservando anche l'endpoint UNC/drive mappato
-scelto prima della canonicalizzazione. Questi fatti non attestano chi può
+scelto prima della canonicalizzazione. Se il nome scelto è un collegamento, conta la
+cartella in cui si trova: è lì che si crea lo staging e che il collegamento viene
+sostituito (T-UR-090). Questi fatti non attestano chi può
 leggere una cartella locale o se altro software OS la sincronizza.
 
 `allow_local` concede soltanto l'esportazione su destinazioni riconosciute

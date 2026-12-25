@@ -198,6 +198,9 @@ impl AuthorizedReportDestinations {
     }
 }
 
+/// The entry the export stages beside and renames over. A final link is
+/// replaced, never followed, so its target says nothing about where the report
+/// goes (T-UR-090).
 fn resolved_destination(path: &Path) -> io::Result<PathBuf> {
     let name = path.file_name().ok_or_else(|| {
         io::Error::new(
@@ -205,17 +208,11 @@ fn resolved_destination(path: &Path) -> io::Result<PathBuf> {
             "report destination needs a filename",
         )
     })?;
-    match fs::canonicalize(path) {
-        Ok(resolved) => Ok(resolved),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            let parent = path
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            Ok(fs::canonicalize(parent)?.join(name))
-        }
-        Err(error) => Err(error),
-    }
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    Ok(fs::canonicalize(parent)?.join(name))
 }
 
 #[cfg(target_os = "linux")]
@@ -445,6 +442,27 @@ mod tests {
         ));
         assert_eq!(fs::read_dir(first).unwrap().count(), 0);
         assert_eq!(fs::read_dir(second).unwrap().count(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_final_link_is_classified_where_it_stands() {
+        use std::os::unix::fs::symlink;
+        let root = tempfile::tempdir().unwrap();
+        let probe = |p: &Path| match p.file_name().and_then(|s| s.to_str()) {
+            Some("shared") => Remote,
+            _ => Local,
+        };
+        for name in ["shared", "home"] {
+            fs::create_dir(root.path().join(name)).unwrap();
+            fs::write(root.path().join(name).join("target.csv"), b"old").unwrap();
+        }
+        for (link, target, confirm) in [("shared", "home", true), ("home", "shared", false)] {
+            let path = root.path().join(link).join("report.csv");
+            symlink(root.path().join(target).join("target.csv"), &path).unwrap();
+            let assessment = ReportDestinationAssessment::inspect_with(&[path], probe).unwrap();
+            assert_eq!(assessment.requires_confirmation(), confirm, "{link}");
+        }
     }
 
     #[cfg(target_os = "linux")]
