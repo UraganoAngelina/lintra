@@ -56,6 +56,44 @@ fn builtin_versions(flow: &str) -> Result<Vec<String>, Failure> {
         .collect())
 }
 
+/// An installed program keeps its own folder closed to imports, whatever the
+/// rights of who runs it. A program placed in an ordinary folder has no such
+/// folder: the pair beside it is a catalog like any other (D-14).
+fn installed(program: &Path) -> bool {
+    program.join("uninstall.exe").is_file()
+        || ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"]
+            .iter()
+            .filter_map(std::env::var_os)
+            .filter_map(|folder| fs::canonicalize(folder).ok())
+            .any(|folder| program.starts_with(folder))
+}
+
+/// Names already used in the folder of `flow`, also by what the catalog does
+/// not list: `publish` never adopts them, so the version must avoid them.
+/// Lowercase like the generated versions, for file systems that ignore case.
+fn occupied(root: &Path, flow: &str) -> io::Result<Vec<String>> {
+    let folder = root.join(flow);
+    if !crate::schema::repository::portable_component(flow) || !folder.is_dir() {
+        return Ok(vec![]); // refused with its own message by compile or publish
+    }
+    fs::read_dir(folder)?
+        .map(|entry| Ok(entry?.file_name().to_string_lossy().to_lowercase()))
+        .collect()
+}
+
+/// The temporary file goes away before an error is returned, so the caller can
+/// remove the folder it created.
+fn write_new(destination: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut pending = tempfile::NamedTempFile::new_in(destination)?;
+    pending.write_all(bytes)?;
+    pending.flush()?;
+    pending.as_file().sync_all()?;
+    pending
+        .persist_noclobber(destination.join("flow.json"))
+        .map_err(|error| error.error)?;
+    Ok(())
+}
+
 impl StructuralWorkbook {
     pub fn prepare(
         &self,
@@ -68,13 +106,16 @@ impl StructuralWorkbook {
         let root = fs::canonicalize(schemas)?;
         if let Some(parent) = std::env::current_exe()?.canonicalize()?.parent()
             && root.starts_with(parent)
+            && installed(parent)
         {
             return Err(
                 "La cartella degli schemi deve essere esterna alla cartella del programma.".into(),
             );
         }
         let previous = versions(schemas, references, flow)?;
-        let schema = self.compile(flow, date, &previous, choices)?;
+        let mut taken = previous.clone();
+        taken.extend(occupied(&root, flow)?);
+        let schema = self.compile(flow, date, &taken, choices)?;
         let bytes = canonical_schema_bytes(&schema)?;
         Ok(StructuralPlan {
             roots: (schemas.to_owned(), references.to_owned()),
@@ -132,19 +173,11 @@ impl StructuralPlan {
         // An existing directory without flow.json may contain unrelated
         // files. Never adopt it. Only remove our own empty directory on error.
         fs::create_dir(&destination)?;
-        let write = || -> Result<(), Failure> {
-            let mut pending = tempfile::NamedTempFile::new_in(&destination)?;
-            pending.write_all(&self.bytes)?;
-            pending.flush()?;
-            pending.as_file().sync_all()?;
-            pending.persist_noclobber(destination.join("flow.json"))?;
-            Ok(())
-        };
-        let result = write();
+        let result = write_new(&destination, &self.bytes);
         if result.is_err() {
             let _ = fs::remove_dir(&destination);
         }
-        result
+        Ok(result?)
     }
 }
 
@@ -185,4 +218,23 @@ pub fn structural_import_error(error: &(dyn Error + 'static)) -> String {
         .into();
     }
     "Import non riuscito. Controlla il catalogo esterno e i permessi. I cataloghi con manifest non accettano import.".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_write_leaves_no_temporary_file_while_its_error_is_held() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("flow.json"), b"keep").unwrap();
+        let error = write_new(dir.path(), b"new").unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        let left: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["flow.json"]);
+        assert_eq!(fs::read(dir.path().join("flow.json")).unwrap(), b"keep");
+    }
 }

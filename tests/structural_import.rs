@@ -456,3 +456,186 @@ fn a_manifest_bound_catalog_refuses_the_import_with_mixed_root_spellings() {
     }
     assert_eq!(fs::read_dir(relative.join("schemas")).unwrap().count(), 0);
 }
+
+/// T-UR-032: a second section beside the first is outside the regional layout.
+/// It is refused where it starts, by the library and by the CLI, instead of
+/// being dropped. Notes beside the grid stay allowed.
+#[test]
+fn a_section_beside_the_first_is_refused_at_its_own_cell() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("input.xlsx");
+    let grid = |sheet: &mut rust_xlsxwriter::Worksheet, row: u32, column: u16, title: &str| {
+        if !title.is_empty() {
+            sheet.write(row, column, title).unwrap();
+        }
+        let header = [
+            "N",
+            "Chiave",
+            "Descrizione Campo",
+            "LUNGH.",
+            "POS. INIZ.",
+            "TIPO",
+            "OBB",
+        ];
+        for (i, label) in header.iter().enumerate() {
+            sheet.write(row + 1, column + i as u16, *label).unwrap();
+        }
+        for (i, value) in ["1", "X", "Codice"].iter().enumerate() {
+            sheet.write(row + 2, column + i as u16, *value).unwrap();
+        }
+        sheet.write(row + 2, column + 3, 3).unwrap();
+        sheet.write(row + 2, column + 4, 1).unwrap();
+        sheet.write(row + 2, column + 5, "AN").unwrap();
+        sheet.write(row + 2, column + 6, "OBB").unwrap();
+    };
+    // (first grid, second grid, its title, cell reported)
+    for (first, second, title, cell) in [
+        ((0, 0), Some((5, 8)), "2. TRACCIATO Secondo", Some((6, 9))),
+        ((0, 0), Some((0, 8)), "2. TRACCIATO Secondo", Some((1, 9))),
+        ((0, 0), Some((5, 8)), "", Some((7, 9))),
+        ((5, 8), Some((0, 0)), "2. TRACCIATO Secondo", Some((6, 9))),
+        ((0, 0), Some((4, 0)), "2. TRACCIATO Secondo", None),
+        ((0, 0), None, "", None),
+    ] {
+        let mut book = Workbook::new();
+        let sheet = book.add_worksheet();
+        grid(sheet, first.0, first.1, "1. TRACCIATO Primo");
+        if let Some((row, column)) = second {
+            grid(sheet, row, column, title);
+        }
+        sheet
+            .write(2, 20, "Nota: N e Chiave come da disciplinare")
+            .unwrap();
+        book.save(&path).unwrap();
+        let schemas = root.path().join("schemas");
+        let refs = root.path().join("reference-data");
+        for dir in [&schemas, &refs] {
+            let _ = fs::remove_dir_all(dir);
+            fs::create_dir(dir).unwrap();
+        }
+        let cli = std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+            .args(["schema", "import-structure", "--flow", "PROVA", "--date"])
+            .args(["2026-03", "--save", "--input"])
+            .arg(&path)
+            .arg("--schema-dir")
+            .arg(&schemas)
+            .arg("--reference-data-dir")
+            .arg(&refs)
+            .output()
+            .unwrap();
+        let read = StructuralWorkbook::read(&path);
+        let Some(cell) = cell else {
+            assert_eq!(
+                read.unwrap().traces().len(),
+                1 + usize::from(second.is_some())
+            );
+            assert!(cli.status.success(), "{cli:?}");
+            continue;
+        };
+        let error = read.unwrap_err();
+        assert!(
+            matches!(&error, ImportError::Cell { row, column, .. } if (*row, *column) == cell),
+            "{cell:?}: {error}"
+        );
+        assert_eq!(cli.status.code(), Some(1));
+        assert!(
+            String::from_utf8_lossy(&cli.stderr).contains(&structural_import_error(&error)),
+            "{cli:?}"
+        );
+        assert_eq!(fs::read_dir(&schemas).unwrap().count(), 0);
+    }
+}
+
+/// T-UR-034: what the catalog does not list still occupies its name. The
+/// version proposed is the first whose path is free, also after a collision.
+#[test]
+fn the_proposed_version_avoids_names_the_catalog_does_not_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let schemas = dir.path().join("schemas");
+    let references = dir.path().join("reference-data");
+    let flow = schemas.join("ESEMPIO");
+    fs::create_dir_all(flow.join("2026-03.struttura.1")).unwrap();
+    fs::write(flow.join("2026-03.struttura.1/appunti.txt"), b"keep").unwrap();
+    fs::write(flow.join("2026-03.struttura.3"), b"file").unwrap();
+    fs::create_dir(&references).unwrap();
+    let book =
+        StructuralWorkbook::read(Path::new("tests/fixtures/structural/regionale.xlsx")).unwrap();
+    let choices = BTreeMap::from([(4, "N".into())]);
+    let prepare = || {
+        book.prepare(&schemas, &references, "ESEMPIO", "2026-03", &choices)
+            .unwrap()
+    };
+    let plan = prepare();
+    assert_eq!(plan.schema().schema_version, "2026-03.struttura.2");
+    assert!(plan.existing().is_empty());
+    plan.publish(false).unwrap();
+    assert!(flow.join("2026-03.struttura.2/flow.json").is_file());
+    // Occupied between the preview and the confirmation.
+    let plan = prepare();
+    assert_eq!(plan.schema().schema_version, "2026-03.struttura.4");
+    fs::create_dir(flow.join("2026-03.struttura.4")).unwrap();
+    let error = plan.publish(true).unwrap_err();
+    assert!(structural_import_error(error.as_ref()).contains("Ripeti"));
+    prepare().publish(true).unwrap();
+    assert!(flow.join("2026-03.struttura.5/flow.json").is_file());
+    assert_eq!(
+        fs::read(flow.join("2026-03.struttura.1/appunti.txt")).unwrap(),
+        b"keep"
+    );
+    assert_eq!(fs::read(flow.join("2026-03.struttura.3")).unwrap(), b"file");
+    assert_eq!(
+        fs::read_dir(flow.join("2026-03.struttura.4"))
+            .unwrap()
+            .count(),
+        0
+    );
+}
+
+/// T-UR-038: the pair beside a program kept in an ordinary folder accepts the
+/// import; the one inside an installation does not.
+#[test]
+fn a_catalog_beside_the_program_accepts_imports_unless_it_is_installed() {
+    let dir = tempfile::tempdir_in("target").unwrap();
+    let home = fs::canonicalize(dir.path()).unwrap();
+    let program = home.join(format!("lintra{}", std::env::consts::EXE_SUFFIX));
+    fs::hard_link(env!("CARGO_BIN_EXE_lintra"), &program).unwrap();
+    for name in ["schemas", "reference-data"] {
+        fs::create_dir(home.join(name)).unwrap();
+    }
+    let run = |folder: Option<&Path>, extra: &[&str]| {
+        let mut command = std::process::Command::new(&program);
+        for name in ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"] {
+            command.env_remove(name);
+        }
+        if let Some(folder) = folder {
+            command.env("ProgramFiles", folder);
+        }
+        command
+            .args(["schema", "import-structure", "--flow", "ESEMPIO", "--date"])
+            .args(["2026-03", "--field-type", "4=N", "--input"])
+            .arg("tests/fixtures/structural/regionale.xlsx")
+            .arg("--schema-dir")
+            .arg(home.join("schemas"))
+            .arg("--reference-data-dir")
+            .arg(home.join("reference-data"))
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let refused = |output: std::process::Output| {
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert_eq!(fs::read_dir(home.join("schemas")).unwrap().count(), 0);
+    };
+    refused(run(home.parent(), &["--save"]));
+    fs::write(home.join("uninstall.exe"), b"").unwrap();
+    refused(run(None, &["--save"]));
+    fs::remove_file(home.join("uninstall.exe")).unwrap();
+    assert!(run(None, &[]).status.success());
+    assert_eq!(fs::read_dir(home.join("schemas")).unwrap().count(), 0);
+    let saved = run(None, &["--save"]);
+    assert!(saved.status.success(), "{saved:?}");
+    assert!(
+        home.join("schemas/ESEMPIO/2026-03.struttura.1/flow.json")
+            .is_file()
+    );
+}

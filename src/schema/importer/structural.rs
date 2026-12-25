@@ -100,6 +100,33 @@ fn header(sheet: &Sheet<'_>) -> Result<Option<(u32, u32)>, ImportError> {
     }
     Ok(None)
 }
+/// Every section has to sit in the seven columns being read: one beside them
+/// would be dropped without a word.
+fn check_beside(sheet: &Sheet<'_>, x: u32) -> Result<(), ImportError> {
+    let Some(start) = sheet.values.start() else {
+        return Ok(());
+    };
+    for (i, row) in sheet.values.rows().enumerate() {
+        let mut labels = Vec::new();
+        for (j, value) in row.iter().enumerate() {
+            let (y, column) = super::absolute(start, i, j)?;
+            if (x..x + HEAD.len() as u32).contains(&column) {
+                continue;
+            }
+            if HEAD.contains(&text(value)) {
+                labels.push(column);
+            }
+            if heading(text(value)).is_some() || labels.len() == 4 {
+                return Err(sheet.error(
+                    y,
+                    *labels.first().unwrap_or(&column),
+                    "tracciato fuori dalle colonne del primo",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
 fn check_header(sheet: &Sheet<'_>, y: u32, x: u32) -> Result<(), ImportError> {
     for (i, name) in HEAD.iter().enumerate() {
         let col = x + i as u32;
@@ -176,6 +203,7 @@ impl StructuralWorkbook {
                     traces: vec![],
                     cached: vec![],
                 };
+                check_beside(&sheet, col)?;
                 preview.sections(&sheet, row)?;
                 found = Some(preview);
             }
