@@ -115,6 +115,13 @@ fn format_name(format: ExportFormat) -> &'static str {
 /// a normative Partial (Unknown checks) is not a reason to refuse it.
 /// What no export may write over: the inputs of the run and the files loaded
 /// as persistence key, so an export never replaces a key (U-CAD-03 R3-01).
+fn existing(destinations: &[PathBuf]) -> Vec<bool> {
+    destinations
+        .iter()
+        .map(|path| path.symlink_metadata().is_ok())
+        .collect()
+}
+
 fn protected(report: &Report, secrets: &[ProtectedInput]) -> Vec<ProtectedInput> {
     report.inputs().iter().chain(secrets).cloned().collect()
 }
@@ -144,7 +151,8 @@ struct Plan {
     format: ExportFormat,
     path: PathBuf,
     destinations: Vec<PathBuf>,
-    overwrite: bool,
+    /// Which destinations were there when the operator confirmed.
+    existing: Vec<bool>,
     authorization: AuthorizedReportDestinations,
 }
 
@@ -421,7 +429,8 @@ impl Exports {
         let assessment = ReportDestinationAssessment::inspect(&destinations)
             .map_err(|_| ErrorCode::TechnicalFailure)?;
         let shared = assessment.requires_confirmation();
-        let overwrite = destinations.iter().any(|path| path.exists());
+        let existing = existing(&destinations);
+        let overwrite = existing.contains(&true);
         let names = destinations
             .iter()
             .map(|path| path.display().to_string())
@@ -480,7 +489,7 @@ impl Exports {
             format,
             path,
             destinations,
-            overwrite,
+            existing,
             authorization,
         });
         Ok(bytes)
@@ -508,6 +517,10 @@ impl Exports {
             json!({"schemaVersion":1,"export_ref":export_ref,"state":"writing"}),
         )?;
         let plan = self.plan.take().ok_or(ErrorCode::StaleContext)?;
+        // The operator agreed to replace the files of that moment (T-UR-089).
+        if existing(&plan.destinations) != plan.existing {
+            return Err(ErrorCode::StaleContext);
+        }
         let token = CancellationToken::default();
         let cancellation = token.clone();
         let receipt = plan.authorization.receipt();
@@ -515,7 +528,7 @@ impl Exports {
             plan.report.clone(),
             plan.format,
             plan.path.clone(),
-            plan.overwrite,
+            plan.existing.contains(&true),
             plan.authorization,
         );
         let protected = protected(&report, secrets);
@@ -943,6 +956,54 @@ mod tests {
             fs::read(summary_path(&path)).unwrap(),
             canonical(&report, ExportFormat::Csv).1
         );
+    }
+
+    /// T-UR-089: the consent covers the files that were there. One that appears
+    /// or disappears before the export needs a new choice, and nothing is written.
+    #[test]
+    fn a_destination_that_changed_since_the_confirmation_is_stale() {
+        let (inputs_dir, intent, refs) = full_fixture(b"01AAOK\n", b"11AAOK\n");
+        let (mut jobs, run) = published(intent, refs);
+        let report_ref = about(&mut jobs, &run)["report_ref"].clone();
+        let out = inputs_dir.path().join("out");
+        fs::create_dir(&out).unwrap();
+        let path = out.join("report.csv");
+        let summary = summary_path(&path);
+        for (before, after) in [
+            (vec![&summary], vec![&path, &summary]),
+            (vec![&path], vec![&path, &summary]),
+            (vec![], vec![&path]),
+            (vec![&path, &summary], vec![&summary]),
+        ] {
+            let put = |files: &[&PathBuf]| {
+                for file in [&path, &summary] {
+                    let _ = fs::remove_file(file);
+                }
+                for file in files {
+                    fs::write(file, b"other instance").unwrap();
+                }
+            };
+            put(&before);
+            let dialogs = Dialogs::saving(Some(&path)).answering(&[true]);
+            let ready = prepare(&mut jobs, &report_ref, "csv", &dialogs, &[]).unwrap();
+            assert_eq!(ready["state"], "ready");
+            put(&after);
+            // Consumed too: the same consent cannot be tried again.
+            for _ in 0..2 {
+                let refused = call(
+                    &mut jobs,
+                    "export_execute",
+                    json!({"schemaVersion":1,"export_ref":ready["export_ref"]}),
+                    &none(),
+                    &[],
+                );
+                assert!(matches!(refused, Err(ErrorCode::StaleContext)));
+            }
+            assert_eq!(fs::read_dir(&out).unwrap().count(), after.len());
+            for file in after {
+                assert_eq!(fs::read(file).unwrap(), b"other instance");
+            }
+        }
     }
 
     /// Codex P410-01 through the bridge, on a real Full run: input T was read
