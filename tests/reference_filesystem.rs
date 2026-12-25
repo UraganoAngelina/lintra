@@ -1281,6 +1281,22 @@ fn inconsistent_preparation_and_observer_failure_are_technical_and_terminal() {
             ReferenceExecutionError::InconsistentPreparation
         ))
     ));
+    // T-UR-004: the public function alone refuses the pairing as well, for a
+    // value that is absent, present or a declared fallback.
+    let constraint =
+        |flow: &CompiledFlowSchema| flow.traces()[0].fields()[0].constraints()[0].clone();
+    for value in [b"XX", b"BB", b"ZZ"] {
+        assert_eq!(
+            validate_reference_constraint(
+                &constraint(&wrong),
+                FieldSlice { raw: value },
+                wrong.required_reference_data(),
+                &prepared,
+            )
+            .unwrap_err(),
+            ReferenceEvaluationError::Membership(MembershipPlanError::UnpreparedDependency)
+        );
+    }
     struct FailedObserver;
     impl ReferenceEvaluationObserver for FailedObserver {
         fn on_evaluation(

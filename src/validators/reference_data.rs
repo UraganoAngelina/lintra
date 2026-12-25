@@ -75,7 +75,11 @@ pub fn validate_reference_constraint<'a>(
     }
     // Validate all dependencies before considering even a declared fallback.
     for &index in dataset_indexes {
-        if prepared.evidence(&dependencies[index].key).is_none() {
+        // The same key prepared for another digest is not this dependency.
+        let dependency = &dependencies[index];
+        if !prepared.evidence(&dependency.key).is_some_and(|evidence| {
+            evidence.expected_sha256() == &crate::Sha256Digest(dependency.sha256)
+        }) {
             return Err(ReferenceEvaluationError::Membership(
                 MembershipPlanError::UnpreparedDependency,
             ));
