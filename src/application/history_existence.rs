@@ -468,7 +468,21 @@ impl<'a> HistoryCollector<'a> {
                 if inventory.source() != &source || inventory.revision() != revision {
                     return Err(PersistenceError::CorruptStorage.into());
                 }
-                replay_boundary |= source.submission_id() == replay_submission;
+                if source.submission_id() == replay_submission {
+                    // Only the same session replays its original boundary. The ID
+                    // of another period or definition is refused before any input.
+                    if period != Some(self.period)
+                        || source.schema_key() != self.profile.schema_key()
+                        || source.schema_hash() != self.profile.schema_hash()
+                    {
+                        return Err(HistoricalValidationError::Approval(
+                            SessionApprovalError::Rejected(
+                                SessionRejection::ApprovedSessionImmutable,
+                            ),
+                        ));
+                    }
+                    replay_boundary = true;
+                }
                 if replay_boundary {
                     continue;
                 }

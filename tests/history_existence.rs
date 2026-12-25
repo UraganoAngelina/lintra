@@ -972,3 +972,56 @@ fn snapshot_preflight_rejects_a_foreign_key_and_bindings_the_run_rejects() {
         Err(HistoricalValidationError::Resolution(_))
     ));
 }
+
+/// The ID of an approved session names that session only: with another period
+/// it never opens the replay frontier, nor any input.
+#[test]
+fn an_approved_id_with_another_period_is_refused_before_any_input() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    let mut second = f.request("T2", "501", 2, "E01\n", Some("E01011A\n"));
+    second.origins.push(f.origin());
+    approve(execute(&f, &repo, second).0);
+    approve(
+        execute(
+            &f,
+            &repo,
+            f.request("T3", "501", 3, "E01\n", Some("E01011A\n")),
+        )
+        .0,
+    );
+    let protector = IdentityProtector::preflight(Some(KEY), &Keys, None).unwrap();
+    for quarter in [1, 2, 4] {
+        let mut request = f.request("T3", "501", quarter, "E01\n", Some("E01012A\n"));
+        if let ValidationScope::Flow(flow) = &mut request.validation.validation.scope {
+            for input in &mut flow.traces {
+                input.source = InputSource::Path(f.dir.path().join("must-not-open"));
+            }
+        }
+        let mut sink = VecSink::default();
+        let result = HistoricalValidationService::new(&f.service, &repo, &protector)
+            .validate_snapshot(
+                request,
+                &mut sink,
+                &mut Audit,
+                &mut |_| {},
+                &CancellationToken::default(),
+            );
+        assert!(matches!(
+            result,
+            Err(HistoricalValidationError::Approval(
+                SessionApprovalError::Rejected(SessionRejection::ApprovedSessionImmutable)
+            ))
+        ));
+        assert!(sink.errors().is_empty() && sink.summaries().is_empty());
+    }
+    // The exact session still replays on its own frontier.
+    approve(
+        execute(
+            &f,
+            &repo,
+            f.request("T3", "501", 3, "E01\n", Some("E01011A\n")),
+        )
+        .0,
+    );
+}
