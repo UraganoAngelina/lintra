@@ -2,7 +2,7 @@
 use super::{
     error_factory::ErrorFactory,
     expression_evaluator::EvaluationContext,
-    presence::{PresenceState, resolve_presence, validate_presence_state},
+    presence::{PresenceState, presence_context, resolve_presence, validate_presence_state},
 };
 use crate::{
     domain::{FieldId, RecordIdentity, SummaryBuildError, ValidationSummaryBuilder},
@@ -172,7 +172,7 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
             return Err(FieldPipelineError::PreviousFailure);
         }
         let state = resolve_presence(field.presence_policy(), ctx);
-        self.run_with_presence(field, raw, line_number, identity, state)
+        self.run_with_presence(field, raw, line_number, identity, state, ctx)
     }
 
     /// RecordValidator shares this exact decision to retain Unknown's reason.
@@ -183,11 +183,13 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
         line_number: u64,
         identity: &RecordIdentity,
         state: PresenceState,
+        ctx: &EvaluationContext<'_>,
     ) -> Result<FieldPipelineResult, FieldPipelineError> {
         if self.failed {
             return Err(FieldPipelineError::PreviousFailure);
         }
-        let presence = validate_presence_state(state, field, raw);
+        let presence = validate_presence_state(state, field, raw)
+            .map_err(|violation| presence_context(violation, field, ctx, &self.factory));
         let result = self.after_presence(presence, field, raw, line_number, identity, None);
         if result.is_err() {
             self.failed = true;
@@ -202,12 +204,14 @@ impl<'schema, 'output> FieldPipeline<'schema, 'output> {
         line_number: u64,
         identity: &RecordIdentity,
         state: PresenceState,
+        ctx: &EvaluationContext<'_>,
         references: &mut super::reference_execution::ReferenceExecution<'_>,
     ) -> Result<FieldPipelineResult, FieldPipelineError> {
         if self.failed {
             return Err(FieldPipelineError::PreviousFailure);
         }
-        let presence = validate_presence_state(state, field, raw);
+        let presence = validate_presence_state(state, field, raw)
+            .map_err(|violation| presence_context(violation, field, ctx, &self.factory));
         let result = self.after_presence(
             presence,
             field,

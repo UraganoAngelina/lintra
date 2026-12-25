@@ -334,3 +334,104 @@ fn failed_pipeline_never_queries_another_context() {
         Err(FieldPipelineError::PreviousFailure)
     ));
 }
+
+/// T-UR-003: the diagnostic names the values that decided the obligation, also
+/// when the deciding field itself is blank, and nothing for a static one.
+#[test]
+fn conditional_presence_diagnostics_carry_the_deciding_values() {
+    let blank = json!({"is_missing":{"ref":{"field":"F2"}}});
+    let context = |base: &str, required: Value, forbidden: Value, bytes: &[u8]| {
+        let schema = schema(base, required, forbidden);
+        let (_, codes, _) = field(&schema, bytes);
+        let mut sink = VecSink::default();
+        let mut summary = builder(&schema);
+        RecordValidator::new(&schema, schema.traces()[0].id())
+            .unwrap()
+            .validate_local(
+                RawRecord {
+                    line_number: 1,
+                    bytes,
+                },
+                &mut sink,
+                &mut summary,
+            )
+            .unwrap();
+        let [error] = sink.errors() else {
+            panic!("{:?}", sink.errors())
+        };
+        assert_eq!([error.code.clone()].as_slice(), codes);
+        let mut jsonl = JsonlSink::new(Vec::new());
+        jsonl.on_error(error).unwrap();
+        let line: Value = serde_json::from_slice(&jsonl.finish().unwrap()).unwrap();
+        (
+            error.code.as_symbol().unwrap().to_owned(),
+            line["context"].clone(),
+        )
+    };
+    let f2 = |display: &str| json!([{"trace":"T1","field_id":"F2","value":{"display":display,"raw_hex":null}}]);
+    let none = json!([]);
+    for (base, required, forbidden, bytes, code, expected) in [
+        (
+            "optional",
+            json!([controller()]),
+            none.clone(),
+            b"   A  ",
+            "E_CONDITIONAL_REQUIRED",
+            f2("A  "),
+        ),
+        (
+            "optional",
+            json!([blank.clone()]),
+            none.clone(),
+            b"      ",
+            "E_CONDITIONAL_REQUIRED",
+            f2("   "),
+        ),
+        // Only the alternative that held is a cause.
+        (
+            "optional",
+            json!([{"is_missing":{"ref":{"field":"F1"}}}, blank.clone()]),
+            none.clone(),
+            b"   A  ",
+            "E_CONDITIONAL_REQUIRED",
+            json!([{"trace":"T1","field_id":"F1","value":{"display":"   ","raw_hex":null}}]),
+        ),
+        (
+            "optional",
+            none.clone(),
+            json!([controller()]),
+            b"001A  ",
+            "E_FORBIDDEN_FIELD",
+            f2("A  "),
+        ),
+        (
+            "optional",
+            json!([controller()]),
+            json!([controller()]),
+            b"001A  ",
+            "E_RULE_CONFLICT",
+            f2("A  "),
+        ),
+        (
+            "required",
+            none.clone(),
+            json!([controller()]),
+            b"001A  ",
+            "E_RULE_CONFLICT",
+            f2("A  "),
+        ),
+        (
+            "required",
+            none.clone(),
+            none.clone(),
+            b"   A  ",
+            "E_REQUIRED_FIELD",
+            none.clone(),
+        ),
+    ] {
+        assert_eq!(
+            context(base, required, forbidden, bytes),
+            (code.to_owned(), expected)
+        );
+    }
+}

@@ -50,22 +50,7 @@ impl ErrorFactory<'_> {
         let mut references = Vec::new();
         expression_refs(&rule.when, input.schema, &mut references)?;
         assertion_refs(assertion, input.schema, &mut references)?;
-        let mut seen = BTreeSet::new();
-        let mut context = Vec::new();
-        for reference in references {
-            let spec = field(reference, input.schema)?;
-            if seen.insert(spec.id().0.as_str()) {
-                let raw = input
-                    .record
-                    .field(spec)
-                    .ok_or(RuleDiagnosticError::InvalidPlan)?;
-                context.push(DiagnosticContextItem {
-                    trace_id: self.trace_id.clone(),
-                    field_id: spec.id().clone(),
-                    value: render_diagnostic_value(raw.raw, self.encoding),
-                });
-            }
-        }
+        let context = self.local_context(references, input.record, input.schema)?;
         let condition = condition_text(&rule.when, input.schema)?;
         let mut message = String::new();
         for part in rule_template::parse(&rule.message_template)
@@ -132,6 +117,28 @@ impl ErrorFactory<'_> {
             context,
             message,
         })
+    }
+    /// Physical value of each distinct referenced field, in reference order.
+    pub(crate) fn local_context(
+        &self,
+        references: Vec<&ResolvedFieldRef>,
+        record: &RecordView<'_>,
+        schema: &CompiledRecordSchema,
+    ) -> Result<Vec<DiagnosticContextItem>, RuleDiagnosticError> {
+        let mut seen = BTreeSet::new();
+        let mut context = Vec::new();
+        for reference in references {
+            let spec = field(reference, schema)?;
+            if seen.insert(spec.id().0.as_str()) {
+                let raw = record.field(spec).ok_or(RuleDiagnosticError::InvalidPlan)?;
+                context.push(DiagnosticContextItem {
+                    trace_id: self.trace_id.clone(),
+                    field_id: spec.id().clone(),
+                    value: render_diagnostic_value(raw.raw, self.encoding),
+                });
+            }
+        }
+        Ok(context)
     }
 }
 fn field<'a>(

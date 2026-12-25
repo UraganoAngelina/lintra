@@ -359,10 +359,11 @@ impl<'schema> RecordValidator<'schema> {
                     record.line_number,
                     &identity,
                     state,
+                    &ctx,
                     execution,
                 )
             } else {
-                pipeline.run_with_presence(field, value, record.line_number, &identity, state)
+                pipeline.run_with_presence(field, value, record.line_number, &identity, state, &ctx)
             }
             .map_err(RecordValidationError::Pipeline)?;
             self.operand_validity[field_index] = match result {

@@ -1,9 +1,11 @@
 //! Presence resolution stays in engine; schema/validators never import engine.
-use super::expression_evaluator::{
-    EvaluationContext, ExpressionEvaluator, TruthValue, UnknownReason,
+use super::{
+    error_factory::ErrorFactory,
+    expression_evaluator::{EvaluationContext, ExpressionEvaluator, TruthValue, UnknownReason},
+    rule_diagnostics::expression_refs,
 };
 use crate::{
-    FieldSlice,
+    FieldSlice, ValidationCode,
     schema::compiled::{BasePresence, CompiledFieldSpec, CompiledPresencePolicy},
     validators::{
         FieldViolation,
@@ -66,4 +68,36 @@ pub(crate) fn validate_presence_state(
         PresenceState::Unknown(_) => return Ok(PresenceValidationResult::Unknown),
     };
     validate_decided_presence(field, value, decided)
+}
+
+/// Attach the values that decided a conditional violation: the fields read by
+/// each condition that held. A static obligation has none.
+pub(crate) fn presence_context(
+    mut violation: FieldViolation,
+    field: &CompiledFieldSpec,
+    ctx: &EvaluationContext<'_>,
+    factory: &ErrorFactory<'_>,
+) -> FieldViolation {
+    let policy = field.presence_policy();
+    let (required, forbidden) = match violation.code {
+        ValidationCode::ConditionalRequired => (true, false),
+        ValidationCode::ForbiddenField => (false, true),
+        ValidationCode::RuleConflict => (true, true),
+        _ => return violation,
+    };
+    let Some((record, schema)) = ctx.fields.local_record() else {
+        return violation;
+    };
+    let conditions = (policy.required_if.iter().filter(|_| required))
+        .chain(policy.forbidden_if.iter().filter(|_| forbidden))
+        .filter(|condition| ExpressionEvaluator.evaluate(condition, ctx) == TruthValue::True);
+    let mut references = Vec::new();
+    // These conditions were just decided on this record, so every reference
+    // resolves; an inconsistent plan would only leave the context empty.
+    let resolved = conditions
+        .into_iter()
+        .try_for_each(|condition| expression_refs(condition, schema, &mut references))
+        .and_then(|()| factory.local_context(references, record, schema));
+    violation.diagnostic_context = resolved.unwrap_or_default();
+    violation
 }

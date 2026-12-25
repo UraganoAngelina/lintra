@@ -82,6 +82,11 @@ pub trait FieldValueResolver {
     fn resolve_raw_field(&self, _reference: &ResolvedFieldRef) -> ResolvedFieldValue<'_> {
         ResolvedFieldValue::Unavailable(UnknownReason::UnsupportedPlan)
     }
+    /// The physical record behind a local context, for diagnostics that must
+    /// show the bytes a decision was taken on, blank ones included.
+    fn local_record(&self) -> Option<(&RecordView<'_>, &CompiledRecordSchema)> {
+        None
+    }
     /// Contexts without a derived plan explicitly refuse that operation.
     fn resolve_derived(&self, _index: usize) -> DerivedValue<'_> {
         DerivedValue::Unknown(UnknownReason::UnsupportedPlan)
@@ -151,6 +156,9 @@ impl FieldValueResolver for LocalEvaluationContext<'_> {
     }
     fn resolve_raw_field(&self, reference: &ResolvedFieldRef) -> ResolvedFieldValue<'_> {
         self.resolve_value(reference, true)
+    }
+    fn local_record(&self) -> Option<(&RecordView<'_>, &CompiledRecordSchema)> {
+        Some((self.record, self.schema))
     }
     fn resolve_derived(&self, index: usize) -> DerivedValue<'_> {
         match self.schema.derived_values().get(index) {
