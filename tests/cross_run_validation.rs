@@ -1314,3 +1314,41 @@ fn contradictory_cross_run_evidence_is_refused_before_the_first_byte() {
     assert_eq!(classified.completeness(), ValidationCompleteness::Complete);
     refused(&forged(classified, |v| v.traces[0].new_records = 0));
 }
+
+/// T-UR-009: a sink failure on a deferred diagnostic stays a report failure and
+/// leaves nothing approved.
+#[test]
+fn a_sink_failure_on_a_deferred_duplicate_is_a_report_failure() {
+    struct Failing;
+    impl ValidationSink for Failing {
+        fn on_error(&mut self, _: &ValidationError) -> Result<(), ReportError> {
+            Err(ReportError::Write(io::Error::other("synthetic")))
+        }
+        fn on_summary(&mut self, _: &ValidationSummary) -> Result<(), ReportError> {
+            panic!("no summary after a failed diagnostic")
+        }
+    }
+    let f = Fixture::new();
+    let repo = initialized_repo(&f);
+    f.cumulative(&[1001]);
+    f.put("4.1", b"9001AA\n9001AA\n");
+    let mut events = vec![];
+    let result = HistoricalValidationService::new(&f.service, &repo, &protector()).validate(
+        f.request("duplicates", 1, 1),
+        &mut Failing,
+        &mut Audit,
+        &mut |event| events.push(event),
+        &CancellationToken::default(),
+    );
+    assert!(matches!(
+        result.err(),
+        Some(HistoricalValidationError::Validation(
+            ValidationRunError::Report(ReportError::Write(_))
+        ))
+    ));
+    assert!(!events.contains(&ProgressEvent::RunCompleted));
+    assert_eq!(
+        repo.current_generation(&namespace(1)).unwrap(),
+        Some(SnapshotRevision::new(1))
+    );
+}

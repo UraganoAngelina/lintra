@@ -337,8 +337,10 @@ fn full_input_and_sink_failures_remain_technical_and_never_emit_completed_outcom
             )))
         }
     }
-    let fixture = Fixture::new(full_schema::raw(), b"01AANO", b"11AAOK");
-    for on_error in [true, false] {
+    // A cross-rule violation in pass two, then a repeated key in pass one.
+    let cross = Fixture::new(full_schema::raw(), b"01AANO", b"11AAOK");
+    let duplicate = Fixture::new(full_schema::raw(), b"01AAOK\n01AAOK", b"11AAOK");
+    for (fixture, on_error) in [(&cross, true), (&cross, false), (&duplicate, true)] {
         let mut events = vec![];
         let error = fixture
             .service()

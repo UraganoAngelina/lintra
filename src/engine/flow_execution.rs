@@ -463,7 +463,7 @@ impl<'a> FlowValidator<'a> {
             ports
                 .sink
                 .on_error(error)
-                .map_err(|e| FlowValidationError::ReferenceObserver(Box::new(e)))?;
+                .map_err(|e| FlowValidationError::Cross(CrossRecordValidationError::Report(e)))?;
             ports
                 .summary
                 .error_emitted(&error.code)

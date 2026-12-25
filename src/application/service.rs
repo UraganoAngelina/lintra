@@ -211,11 +211,14 @@ impl From<crate::TraceValidationError> for ValidationRunError {
             }
             Trace::Record(e) => Self::Record(e),
             // Full's collection port carries heterogeneous technical failures.
-            // Recover only an actual store error; preserve every unrelated box
-            // unchanged instead of converting it to a string or losing its cause.
+            // Recover only an actual store or sink error; preserve every
+            // unrelated box unchanged instead of losing its cause.
             Trace::Collection(error) => match error.downcast::<crate::ContextError>() {
                 Ok(context) => Self::Context(*context),
-                Err(other) => Self::Trace(Trace::Collection(other)),
+                Err(other) => match other.downcast::<crate::ReportError>() {
+                    Ok(report) => Self::Report(*report),
+                    Err(other) => Self::Trace(Trace::Collection(other)),
+                },
             },
             e @ Trace::PreviousFailure => Self::Trace(e),
         }
