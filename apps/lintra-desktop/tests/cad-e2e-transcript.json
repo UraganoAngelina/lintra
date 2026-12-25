@@ -175,7 +175,7 @@
             "provenance": {
               "bundle_manifest_status": "present",
               "bundle_source": "embedded",
-              "bundle_version": "operational-embedded-2026-12-15.1",
+              "bundle_version": "operational-embedded-2026-12-25.1",
               "schemaVersion": 1
             },
             "schemaVersion": 1,
@@ -4926,7 +4926,7 @@
             "provenance": {
               "bundle_manifest_status": "present",
               "bundle_source": "embedded",
-              "bundle_version": "operational-embedded-2026-12-15.1",
+              "bundle_version": "operational-embedded-2026-12-25.1",
               "schemaVersion": 1
             },
             "schemaVersion": 1,

@@ -81,6 +81,7 @@ for legacy in source['traces']:
  if id=='B1':
   t70=components['2024-06.t70.1']
   own=next(f for f in t['fields'] if f['id']=='2.22');copyfield=next(f for f in t70['fields'] if f['id']=='2.22');own.update({k:copy.deepcopy(copyfield[k]) for k in ['physical','constraints']})
+  t['rules']+=copy.deepcopy(t70['rules']) # Position 60 depends on 2.3 (G03): the field regex alone admits both forms.
  ledger.append({'trace':id,'fields':len(t['fields']),'source_trace_sha256':hashlib.sha256((kit/('trace_'+id.lower()+'.json')).read_bytes()).hexdigest(),'all_original_coordinates_verified':all(f['physical']['start']==originals[f['id']]['physical']['start'] and f['physical']['length']==originals[f['id']]['physical']['length'] for f in t['fields']),'unresolved_non_executable_declarations':t['documented_non_executable_rules']})
  flow['traces'].append(t)
 for name in ['2024-06.suspensions.1','2024-06.conclusions.1','2024-06.inactivity.1']:

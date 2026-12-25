@@ -3932,6 +3932,96 @@
           "message_template": "Motivo conclusione non ammesso per il tipo di presa in carico."
         },
         {
+          "id": "CAD-T70-UCPDOM-60",
+          "when": {
+            "and": [
+              {
+                "is_present": {
+                  "ref": {
+                    "field": "2.3"
+                  }
+                }
+              },
+              {
+                "is_present": {
+                  "ref": {
+                    "field": "2.22"
+                  }
+                }
+              },
+              {
+                "eq": {
+                  "ref": {
+                    "field": "2.3"
+                  },
+                  "value": "2"
+                }
+              }
+            ]
+          },
+          "assertions": [
+            {
+              "kind": "constraint",
+              "field": {
+                "field": "2.22"
+              },
+              "constraint": {
+                "kind": "regex",
+                "match": "required",
+                "target": "raw",
+                "pattern": "\\A[12]{60}2{10}\\z"
+              }
+            }
+          ],
+          "error_code": "E_CROSS_FIELD",
+          "message_template": "In UCPDOM la posizione 60 del campo 2.22 deve contenere 1 oppure 2."
+        },
+        {
+          "id": "CAD-T70-NON-UCPDOM-60",
+          "when": {
+            "and": [
+              {
+                "is_present": {
+                  "ref": {
+                    "field": "2.3"
+                  }
+                }
+              },
+              {
+                "is_present": {
+                  "ref": {
+                    "field": "2.22"
+                  }
+                }
+              },
+              {
+                "eq": {
+                  "ref": {
+                    "field": "2.3"
+                  },
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          "assertions": [
+            {
+              "kind": "constraint",
+              "field": {
+                "field": "2.22"
+              },
+              "constraint": {
+                "kind": "regex",
+                "match": "required",
+                "target": "raw",
+                "pattern": "\\A[12]{59} 2{10}\\z"
+              }
+            }
+          ],
+          "error_code": "E_CROSS_FIELD",
+          "message_template": "Fuori UCPDOM la posizione 60 del campo 2.22 deve contenere uno spazio ASCII."
+        },
+        {
           "id": "CAD-B1-PARENT-EVENT",
           "when": {
             "const": true

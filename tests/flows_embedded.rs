@@ -91,7 +91,7 @@ fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
         assert_eq!(audit.source(), "embedded");
         assert_eq!(
             audit.bundle_version(),
-            Some("operational-embedded-2026-12-15.1")
+            Some("operational-embedded-2026-12-25.1")
         );
     }
     assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD));
@@ -129,6 +129,29 @@ fn local_only_runs_every_trace_of_both_flows_from_the_embedded_bundle() {
         let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), trace, &bytes);
         assert_eq!(errors, [], "SIOC {trace}");
         assert!(summary.records_processed > 0);
+    }
+}
+
+/// T-UR-077: the embedded CAD keeps the two T70 rules of position 60.
+#[test]
+fn local_only_applies_the_t70_position_60_rules_of_the_embedded_cad() {
+    let catalog = AnalysisBundle::merge(None, None).unwrap();
+    for (kind, sixty, valid) in [
+        (b'1', b' ', true),
+        (b'1', b'1', false),
+        (b'2', b'1', true),
+        (b'2', b'2', true),
+        (b'2', b' ', false),
+    ] {
+        let (_, errors) = local_only(
+            &catalog,
+            key("CAD", CAD),
+            "B1",
+            &lines(&[cad83::evaluation_t70(kind, sixty)]),
+        );
+        let codes: Vec<_> = errors.iter().map(|e| e.code.as_symbol().unwrap()).collect();
+        let expected: &[&str] = if valid { &[] } else { &["E_CROSS_FIELD"] };
+        assert_eq!(codes, expected, "{} {:?}", kind as char, sixty as char);
     }
 }
 

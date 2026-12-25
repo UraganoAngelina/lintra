@@ -95,6 +95,21 @@ pub fn evaluation(kind: &str, date: &str, progressive: u64) -> Vec<u8> {
         ],
     )
 }
+/// A valid evaluation of type 2.3 `kind` (2 = UCPDOM, with the fields it
+/// requires) whose T70 position 60 holds `sixty`.
+#[allow(dead_code)] // The desktop tests include this file and do not use it.
+pub fn evaluation_t70(kind: u8, sixty: u8) -> Vec<u8> {
+    let mut record = evaluation("1", "01012026", 1);
+    record[14] = kind;
+    record[66 + 59] = sixty;
+    if kind == b'2' {
+        record[23] = b'1'; // 2.5
+        record[157] = b'2'; // 2.27: outside a network, so 2.28 stays empty
+        record[159..164].copy_from_slice(b"2930 "); // 2.29, a listed ICD-9-CM code
+        record[184..186].fill(b'1'); // 2.34 and 2.35
+    }
+    record
+}
 pub fn access(date: &str) -> Vec<u8> {
     row(
         "C",

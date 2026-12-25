@@ -602,6 +602,42 @@ fn normative_dates_professional_15_and_invalid_dates_keep_distinct_outcomes() {
         }
     }
 }
+/// T-UR-077 (G03): position 60 of 2.22 is 1 or 2 for a UCPDOM evaluation and
+/// a space for the other type, on the composed operational profile.
+#[test]
+fn t70_position_60_follows_the_evaluation_type_in_full() {
+    let f = Fixture::new();
+    for (kind, sixty, valid) in [
+        (b'1', b' ', true),
+        (b'1', b'1', false),
+        (b'1', b'2', false),
+        (b'2', b'1', true),
+        (b'2', b'2', true),
+        (b'2', b' ', false),
+    ] {
+        let (_dir, repo) = archive();
+        let mut records = rows("501", 1);
+        records.insert("B1".into(), vec![evaluation_t70(kind, sixty)]);
+        let (result, sink) = execute(&f, &repo, f.request("T1", "501", 1, &records)).unwrap();
+        let case = format!("{} {:?}: {:?}", kind as char, sixty as char, sink.errors());
+        assert_eq!(sink.errors().len(), usize::from(!valid), "{case}");
+        assert_eq!(has_code(&sink, "E_CROSS_FIELD"), !valid, "{case}");
+        assert_eq!(
+            summary(&result).run_status,
+            if valid {
+                RunStatus::CompletedValid
+            } else {
+                RunStatus::CompletedInvalid
+            },
+            "{case}"
+        );
+        assert_eq!(
+            matches!(result, HistoricalValidationOutcome::Preview(_)),
+            valid,
+            "{case}"
+        );
+    }
+}
 #[test]
 fn all_suspension_reasons_apply_to_interior_home_access_and_boundaries_remain_allowed() {
     let f = Fixture::new();
