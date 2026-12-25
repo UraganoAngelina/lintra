@@ -138,6 +138,14 @@ impl InputAuditSession {
                 .to_str()
                 .ok_or(InputAuditError::NonUtf8Basename)?
                 .to_owned();
+            // Opening a pipe would wait for its writer. The handle is checked
+            // again below: this only decides whether opening can block.
+            if !std::fs::metadata(path)
+                .map_err(|e| InputAuditError::Io(Arc::new(e)))?
+                .is_file()
+            {
+                return Err(InputAuditError::NotRegularFile);
+            }
             let file = File::open(path).map_err(|e| InputAuditError::Io(Arc::new(e)))?;
             let metadata = file
                 .metadata()

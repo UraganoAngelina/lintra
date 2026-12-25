@@ -691,3 +691,23 @@ fn bundle_writer_is_additive_and_propagates_io_errors() {
     }
     assert!(lintra::write_run_summary_with_bundle(BrokenWriter, &summary, &bundle).is_err());
 }
+
+/// T-UR-002: only regular files open, and a missing one stays an I/O error.
+#[test]
+fn opening_a_directory_or_a_missing_input_keeps_distinct_technical_errors() {
+    let dir = TempDir::new();
+    let open = |path: PathBuf| {
+        InputAuditSession::new()
+            .open(TraceId("T".into()), &path)
+            .err()
+            .unwrap()
+    };
+    assert!(matches!(
+        open(dir.0.clone()),
+        InputAuditError::NotRegularFile
+    ));
+    assert!(matches!(
+        open(dir.0.join("missing")),
+        InputAuditError::Io(e) if e.kind() == io::ErrorKind::NotFound
+    ));
+}

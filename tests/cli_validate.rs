@@ -689,3 +689,42 @@ fn derived_rules_reach_cli_and_unknown_keeps_existing_reports() {
         file.assert_no_parts();
     }
 }
+
+/// T-UR-002: a pipe without a writer is refused instead of awaited. Only the
+/// harness has a timeout; the process must end by itself.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_named_pipe_input_is_refused_without_waiting_for_a_writer() {
+    use std::os::unix::ffi::OsStrExt;
+    let file = Fixture::new(b"");
+    let input = file.root.join("input data.txt");
+    fs::remove_file(&input).unwrap();
+    let name = std::ffi::CString::new(input.as_os_str().as_bytes()).unwrap();
+    // SAFETY: a valid NUL-terminated path inside this test's own directory.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    file.old_reports();
+    let mut child = file
+        .command()
+        .arg("--output")
+        .arg(file.root.join("errors.jsonl"))
+        .arg("--summary")
+        .arg(file.root.join("summary.json"))
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let started = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if started.elapsed() > std::time::Duration::from_secs(20) {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("validate waited for a pipe writer");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    assert_eq!(status.code(), Some(1)); // technical, not a normative outcome
+    file.assert_old();
+}
