@@ -266,13 +266,66 @@ fn reparse(m: &fs::Metadata) -> bool {
 }
 #[cfg(unix)]
 fn check_ancestor(m: &fs::Metadata) -> Result<(), PersistenceError> {
-    use std::os::unix::fs::PermissionsExt;
-    // Shared writable parents require sticky protection (e.g. /tmp); otherwise
-    // another unprivileged user could rename a supposedly private child directory.
-    if m.permissions().mode() & 0o022 != 0 && m.permissions().mode() & 0o1000 == 0 {
-        return Err(bad());
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // SAFETY: geteuid has no arguments or pointer preconditions.
+    if ancestor_is_safe(m.uid(), m.permissions().mode(), unsafe { libc::geteuid() }) {
+        Ok(())
+    } else {
+        Err(bad())
     }
-    Ok(())
+}
+/// Whether no other ordinary account can rename an entry of the directory: its
+/// owner always can, sticky bit or not (T-UR-084), and so can whoever writes
+/// in a shared folder without it.
+#[cfg(unix)]
+fn ancestor_is_safe(owner: u32, mode: u32, user: u32) -> bool {
+    (owner == user || owner == 0) && (mode & 0o022 == 0 || mode & 0o1000 != 0)
+}
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    #[test]
+    fn only_this_account_or_root_may_own_an_ancestor() {
+        for (owner, mode, safe) in [
+            (1000, 0o755, true),
+            (0, 0o755, true),
+            (0, 0o1777, true),
+            (1000, 0o1777, true),
+            (0, 0o777, false),
+            (1000, 0o775, false),
+            (1001, 0o1777, false),
+            (1001, 0o755, false),
+            (1001, 0o700, false),
+        ] {
+            assert_eq!(
+                ancestor_is_safe(owner, mode, 1000),
+                safe,
+                "{owner} {mode:o}"
+            );
+        }
+    }
+
+    /// The real check on the real owner: what this account may not own is
+    /// refused before anything is created.
+    #[test]
+    fn a_shared_parent_is_refused_before_the_root_exists() {
+        let parent = tempfile::tempdir_in("target").unwrap();
+        let path = std::path::absolute(parent.path()).unwrap();
+        for (mode, safe) in [(0o777, false), (0o1777, true)] {
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(
+                check_ancestor(&fs::metadata(&path).unwrap()).is_ok(),
+                safe,
+                "{mode:o}"
+            );
+            assert_eq!(root(&path.join("archive"), true).is_ok(), safe, "{mode:o}");
+            assert_eq!(path.join("archive").exists(), safe);
+        }
+        let owner = fs::metadata(&path).unwrap().uid();
+        assert!(!ancestor_is_safe(owner, 0o1777, owner + 1));
+    }
 }
 #[cfg(windows)]
 fn check_ancestor(_: &fs::Metadata) -> Result<(), PersistenceError> {
