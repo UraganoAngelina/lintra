@@ -279,7 +279,12 @@ pub(crate) fn convention(version: &str) -> Option<((u16, u8, u8), &str, u64)> {
         Some(day) => u8::try_from(digits(day, 2)?).ok()?,
         None => 0,
     };
-    if !(1..=12).contains(&month) || day > 31 || (parts.len() == 3 && day == 0) {
+    // A date of the calendar, in a year that exists; a bare month stands for
+    // its first day.
+    let first = if parts.len() == 3 { day } else { 1 };
+    if year == 0
+        || chrono::NaiveDate::from_ymd_opt(year.into(), month.into(), first.into()).is_none()
+    {
         return None;
     }
     if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
@@ -339,9 +344,29 @@ mod tests {
             "2024-06-01-02.x.1",
             "2024-6.x.1",
             "2024-06-00.x.1",
+            "2025-02-30.x.1",
+            "2025-02-29.x.1",
+            "2025-04-31.x.1",
+            "0000-06.x.1",
+            "0000-06-01.x.1",
         ] {
             assert_eq!(convention(bad), None, "{bad}");
         }
+    }
+
+    /// T-UR-024: an impossible date is listed and never proposed.
+    #[test]
+    fn an_impossible_date_is_never_the_default() {
+        let pick = |v: &[&'static str]| default_version(v.iter().copied());
+        assert_eq!(
+            pick(&["2025-02-28.a.1", "2025-02-30.a.1"]),
+            Some("2025-02-28.a.1")
+        );
+        assert_eq!(
+            pick(&["2024-02-29.a.1", "2024-02-28.a.1"]),
+            Some("2024-02-29.a.1")
+        );
+        assert_eq!(pick(&["2025-02-30.a.1", "0000-01-01.a.1"]), None);
     }
 
     #[test]
