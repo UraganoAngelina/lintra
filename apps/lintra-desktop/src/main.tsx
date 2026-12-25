@@ -14,7 +14,7 @@ import { DEFAULT_REPORTS, preferredFormat } from "./analysis";
 import { sameRunRef } from "./pages";
 import fontLicense from "../public/fonts/OFL.md?raw";
 import thirdPartyNotices from "../public/THIRD_PARTY_NOTICES?raw";
-import { busy, previousReportShown } from "./run";
+import { busy, laterRun, previousReportShown } from "./run";
 import { INITIAL_THEME, INITIAL_VIEW, applyTheme, type ThemePreference, type ViewId } from "./shell";
 import "./style.css";
 
@@ -57,12 +57,12 @@ function App() {
   // the run screen (T-MIG-P5-06) and Risultati (T-MIG-P7-05) say whose
   // report it is.
   // A historical run (U-CAD-05) publishes its report in the same Rust slot:
-  // Risultati follows whichever of the two was published last.
+  // Risultati follows whichever of the two was published last, and says so
+  // when a later run of either section left no report (T-UR-102).
   const [historyReport, setHistoryReport] = useState<RunRef | null>(null);
-  const [historyNewest, setHistoryNewest] = useState(false);
-  useEffect(() => { if (run.report !== null) setHistoryNewest(false); }, [run.report?.instance_id, run.report?.run_id]);
-  const [history, historyActions] = useHistory(service.kind === "ready", published => { setHistoryReport(published); setHistoryNewest(true); }, view === "storico");
-  const published = historyNewest ? historyReport : run.report;
+  const [history, historyActions] = useHistory(service.kind === "ready", setHistoryReport, view === "storico");
+  const published = laterRun(run.report, historyReport);
+  const latest = laterRun(run.lastRun, history.run?.run ?? null);
   const reportAvailable = published !== null;
   const report = service.kind === "ready" ? published : null;
   const about = useReportAbout(report, view === "informazioni" || view === "risultati");
@@ -75,7 +75,7 @@ function App() {
   const described = about.status === "ready" && report !== null && sameRunRef(about.about.run, report) ? about.about : null;
   const exporting = useExport(report === null ? null : `${report.instance_id}:${report.run_id}`);
   const runView = run.view.status === "active" || run.view.status === "terminal" ? run.view : null;
-  const requested = runView && report !== null && sameRunRef(runView.run, report) ? runView.reports : DEFAULT_REPORTS;
+  const requested = runView && report !== null && sameRunRef(runView.run, report) && runView.reports ? runView.reports : DEFAULT_REPORTS;
   const exportCard = described ? <ExportCard about={described} initial={preferredFormat(requested)} view={exporting.view} previous={exporting.previous}
     onSave={exporting.save} onCancel={exporting.cancel} onCheck={exporting.check} /> : null;
   // Flow and version of the configuration Rust accepted for the current form.
@@ -86,9 +86,9 @@ function App() {
     service={service} reportAvailable={reportAvailable} running={running} activeFlow={activeFlow}
     analysis={service.kind === "ready" ? <>{account}<div className="analysis-layout">
       <AnalysisForm state={selection} onEvent={onSelection} onRefresh={onRefresh} importAction={held => <StructuralImport held={held} refresh={onRefresh} />} busy={running} />
-      <RunPanel state={run} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
+      <RunPanel state={run} published={published} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div></> : null}
-    results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(run)} /> : null}
+    results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(published, latest)} /> : null}
     history={service.kind === "ready" ? <>{account}<HistoryView model={history} actions={historyActions} /></> : null}
     information={<About version={service.kind === "ready" ? service.version : null}
       capabilities={service.kind === "ready" && info ? info.capabilities : null}

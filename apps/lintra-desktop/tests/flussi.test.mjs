@@ -85,7 +85,7 @@ test("Full from Analisi starts on the historical engine and falls back only when
   });
   await startRun(api({ run }), event => events.push(event), 1, "i_plan_3", null, "full");
   assert.deepEqual(calls, ["historical"]);
-  assert.deepEqual(events.at(-1), { type: "started", token: 1, run });
+  assert.deepEqual(events.at(-1), { type: "started", token: 1, run, historical: true });
   calls.length = 0;
   await startRun(api({ run: null, ordinary: true, message: "x" }), event => events.push(event), 2, "i_plan_3", null, "full");
   assert.deepEqual(calls, ["historical", "ordinary"]);
@@ -100,7 +100,7 @@ test("Full from Analisi starts on the historical engine and falls back only when
   assert.deepEqual(calls, ["ordinary"]);
 });
 
-test("Analisi says which archive is active, and what the run did to it", () => {
+test("Analisi says which archive is active, and what the run did to it", async () => {
   assert.match(activeArchiveText({ schemaVersion: 1, state: held, active, imported: null }), /storico-sioc \(predefinito del flusso\), chiave «synthetic-key»/);
   assert.match(activeArchiveText({ schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_missing" }, active: null, imported: null }),
     /non ha ancora un archivio storico: crealo o importalo in Storico/);
@@ -115,6 +115,25 @@ test("Analisi says which archive is active, and what the run did to it", () => {
   assert.deepEqual(commitText(partial), { title: "Storico non aggiornato", detail: "La run è parziale." });
   const refused = { ...finished, decision: "not_approved", approval: { ...finished.approval, outcome: "destination_not_local", revision: null } };
   assert.match(commitText(refused).detail, /non risulta locale: lo storico non è stato aggiornato/);
+  // T-UR-101: an uncertain write says what the read-only check found, and
+  // the files already saved are named whatever the archive holds.
+  const files = { schemaVersion: 1, published_roles: ["report", "summary", "audit", "audit_summary"], durability_confirmed: true };
+  const settled = (resolution, revision = null, extra = {}) => commitText({ ...finished, decision: "outcome_unknown",
+    approval: { schemaVersion: 1, outcome: "commit_outcome_unknown", revision, resolution, files, ...extra } });
+  const saved = /File salvati: report, riepilogo, diff di audit, riepilogo dell’audit\.$/;
+  assert.equal(settled("published", "5").title, "Storico aggiornato: revisione 5");
+  assert.match(settled("published", "5").detail, saved);
+  assert.equal(settled("unavailable").title, "Esito dello storico incerto");
+  assert.match(settled("unavailable").detail, /potrebbe contenere il candidato/);
+  assert.equal(settled("conflicting_submission").title, "Storico non aggiornato");
+  assert.match(settled("conflicting_submission").detail, /un’altra presentazione con lo stesso ID/);
+  assert.equal(settled("not_published").title, "Storico non aggiornato");
+  const partly = settled(null, null, { outcome: "publication_failed", files: { ...files, published_roles: ["report"] } });
+  assert.match(partly.detail, /l’archivio non è stato modificato\. File salvati: report\.$/);
+  const { outcomeText } = await import("../src/run.ts");
+  const failure = outcomeText({ schemaVersion: 1, kind: "technical_failure", error: {} }, false, true).detail;
+  assert.match(failure, /non ha un report in Risultati/);
+  assert.doesNotMatch(failure, /riprova|non ha prodotto/);
   assert.equal(commitText({ ...finished, phase: "running" }), null);
 });
 
@@ -346,4 +365,36 @@ test("after a restore Storico names and reads the same archive, and so after eve
   assert.match(html, /Nessun archivio storico in uso/);
   // «nuovo-cad» stays only as the typed value of the «Nuovo archivio» field.
   assert.doesNotMatch(html, /Archivio storico in uso: «nuovo-cad»|predefinito del flusso/);
+});
+
+test("T-UR-107: entering Analisi during a run rescans the schemas when the run ends, once", async () => {
+  const hooks = new URL("./hooks.mjs", import.meta.url).href;
+  const { live } = await import(hooks);
+  const { useAnalysisSelection } = await (await import("./tsx.mjs")).loadWithHooks("AnalysisForm", hooks);
+  let rescans = 0;
+  mockIPC((_, bytes) => {
+    const { request_id, operation } = JSON.parse(new TextDecoder().decode(bytes));
+    if (operation === "catalog_refresh") rescans += 1;
+    const payload = operation === "catalog_refresh" ? { schemaVersion: 1, catalog_ref: "c", selection_kept: true }
+      : { schemaVersion: 1, offset: "0", entries: [], next_offset: null, catalog_ref: "c" };
+    return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id, kind: "result", payload })).buffer;
+  });
+  const render = live(useAnalysisSelection);
+  const steps = [];
+  const step = async (label, ...args) => { const [, , refresh] = render(...args); await new Promise(resolve => setTimeout(resolve, 0)); steps.push([label, rescans]); return refresh; };
+  await step("service starting", false, true, false);
+  await step("first entry", true, true, false);
+  await step("run started here", true, true, true);
+  await step("run ended here", true, true, false);
+  await step("run again", true, true, true);
+  await step("in Risultati", true, false, true);
+  await step("back during the run", true, true, true);
+  await step("run ended", true, true, false);
+  await step("in Risultati, idle", true, false, false);
+  const refresh = await step("back, idle", true, true, false);
+  refresh();
+  await step("Aggiorna elenco", true, true, false);
+  render.end();
+  assert.deepEqual(steps, [["service starting", 0], ["first entry", 1], ["run started here", 1], ["run ended here", 1], ["run again", 1], ["in Risultati", 1],
+    ["back during the run", 1], ["run ended", 2], ["in Risultati, idle", 2], ["back, idle", 3], ["Aggiorna elenco", 4]]);
 });

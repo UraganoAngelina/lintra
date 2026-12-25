@@ -1,4 +1,4 @@
-import { useEffect, useReducer, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, type ReactNode } from "react";
 import { catalogPage, catalogRefresh, configurationPage, configurationSelect, planCreate, planInputChoose, planParameterSet, type InputPreviewDto } from "./ipc";
 import {
   INITIAL_SELECTION, REPORT_FORMATS, chooseInput, createPlan, flows, loadConfiguration, missingChoice, provenanceText, reduce, refreshCatalog, setParameter, versions,
@@ -9,13 +9,18 @@ const api: SelectionApi = { catalogPage, catalogRefresh, configurationSelect, co
 
 /** Owns the selection state for the whole window lifetime (it survives
  * switching sections) and runs the Rust requests each state asks for. Rust
- * rescans the schema sources each time the operator enters Analisi while no
- * run is active (D-11), and on «Aggiorna elenco» (the returned callback).
+ * rescans the schema sources each time the operator enters Analisi (D-11):
+ * at once, or when the run in progress ends (T-UR-107); and on «Aggiorna elenco» (the returned callback).
  * Late replies are discarded by the reducer's tokens. */
 export function useAnalysisSelection(serviceReady: boolean, entered: boolean, running: boolean): [SelectionState, (event: SelectionEvent) => void, () => void] {
   const [state, dispatch] = useReducer(reduce, INITIAL_SELECTION);
   const refresh = () => { void refreshCatalog(api, dispatch); };
-  useEffect(() => { if (serviceReady && entered && !running) refresh(); }, [serviceReady, entered]);
+  // One rescan for each entry; a run that ends later in the same visit adds none.
+  const rescanned = useRef(false);
+  useEffect(() => {
+    if (!entered) rescanned.current = false;
+    else if (serviceReady && !running && !rescanned.current) { rescanned.current = true; refresh(); }
+  }, [serviceReady, entered, running]);
   const configurationToken = state.configuration.status === "loading" ? state.configuration.token : null;
   useEffect(() => {
     if (configurationToken === null) return;

@@ -23,11 +23,17 @@ export const POLL_MS = 250;
 export type RunView =
   | { status: "idle" }
   | { status: "starting"; token: number; reports: ReportSelection; context: RunContext | null }
-  | { status: "active"; run: RunRef; reports: ReportSelection; context: RunContext | null; snapshot: RunSnapshot | null; progress: RunProgress | null;
+  // `reports` is null for a run found again after a reload of the page: the
+  // formats were a choice of the page that started it (T-UR-099).
+  // `historical`: a Full of Analisi on the historical engine; its terminal
+  // carries what it did to the archive, read once from Rust (T-UR-103).
+  | { status: "active"; run: RunRef; reports: ReportSelection | null; historical: boolean; context: RunContext | null; snapshot: RunSnapshot | null; progress: RunProgress | null;
       gate: BudgetGate | null; deciding: boolean; decisionFailed: boolean; cancel: CancelState }
-  | { status: "terminal"; run: RunRef; reports: ReportSelection; context: RunContext | null; outcome: RunOutcome; progress: RunProgress | null; gate: BudgetGate | null;
+  | { status: "terminal"; run: RunRef; reports: ReportSelection | null; historical: boolean; commit: CommitText | null; context: RunContext | null; outcome: RunOutcome; progress: RunProgress | null; gate: BudgetGate | null;
       acknowledged: boolean }
   | { status: "failed"; message: string };
+
+export type CommitText = { title: string; detail: string };
 
 /** Operator cancel of the active run (T-MIG-P5-06): what Rust answered. A
  * request proves nothing: only the terminal says whether it was cancelled. */
@@ -45,7 +51,9 @@ export type RunEvent =
   | { type: "budget_loaded"; budget: BudgetConfigState }
   | { type: "budget_failed" }
   | { type: "start"; reports: ReportSelection; context?: RunContext }
-  | { type: "started"; token: number; run: RunRef }
+  | { type: "started"; token: number; run: RunRef; historical?: boolean }
+  | { type: "recovered"; run: RunRef; mode: RunContext["mode"] }
+  | { type: "commit"; run: RunRef; commit: CommitText }
   | { type: "start_failed"; token: number; message: string }
   | { type: "snapshot"; snapshot: RunSnapshot }
   | { type: "progress"; progress: RunProgress }
@@ -67,19 +75,31 @@ export function busy(state: RunState): boolean {
   return state.view.status === "starting" || state.view.status === "active";
 }
 
+/** The later of two runs of this instance: Rust numbers the runs of Analisi
+ * and Storico in one increasing sequence (LIFECYCLE.md, RunRef). */
+export function laterRun(left: RunRef | null, right: RunRef | null): RunRef | null {
+  if (left === null || right === null) return left ?? right;
+  return BigInt(right.run_id) > BigInt(left.run_id) ? right : left;
+}
+
 /** T-MIG-P7-05: Risultati shows the last report Rust published, which after
  * a newer start (running, cancelled or failed) belongs to an earlier
- * analysis. It is shown as such, never as the outcome of the latest one. */
-export function previousReportShown(state: RunState): boolean {
-  return state.report !== null && state.lastRun !== null && !same(state.report, state.lastRun);
+ * analysis. It is shown as such, never as the outcome of the latest one,
+ * whichever section started either of them (T-UR-102). */
+export function previousReportShown(published: RunRef | null, latest: RunRef | null): boolean {
+  return published !== null && latest !== null && !same(published, latest);
 }
-export const PREVIOUS_REPORT_NOTE = "Questi risultati riguardano un'analisi precedente, non l'ultima avviata. Lo stato dell'ultima analisi è nella sezione Analisi.";
+export const PREVIOUS_REPORT_NOTE = "Questi risultati riguardano un'analisi precedente, non l'ultima avviata. Lo stato dell'ultima analisi è nella sezione da cui l'hai avviata.";
 
 /** A new start is possible once Rust has the previous terminal acknowledged
  * (LIFECYCLE.md: start is refused before the ack). The stored budget state
  * never blocks it: each start reads the configuration again (P505-02). */
 export function canStart(state: RunState): boolean {
   return !busy(state) && !(state.view.status === "terminal" && !state.view.acknowledged);
+}
+
+function attached(run: RunRef, reports: ReportSelection | null, context: RunContext | null, historical: boolean): RunView {
+  return { status: "active", run, reports, historical, context, snapshot: null, progress: null, gate: null, deciding: false, decisionFailed: false, cancel: "none" };
 }
 
 /** Pure transition; every Rust value is taken as is, never recomputed. */
@@ -93,8 +113,14 @@ export function reduceRun(state: RunState, event: RunEvent): RunState {
       return { ...state, view: { status: "starting", token: state.nextToken, reports: event.reports, context: event.context ?? null }, nextToken: state.nextToken + 1 };
     case "started":
       if (view.status !== "starting" || view.token !== event.token) return state;
-      return { ...state, lastRun: event.run, view: { status: "active", run: event.run, reports: view.reports, context: view.context, snapshot: null, progress: null,
-        gate: null, deciding: false, decisionFailed: false, cancel: "none" } };
+      return { ...state, lastRun: event.run, view: attached(event.run, view.reports, view.context, event.historical === true) };
+    case "recovered":
+      // Only while nothing newer is on screen: a start of this page wins.
+      if (view.status !== "idle" && view.status !== "failed") return state;
+      return { ...state, lastRun: event.run, view: attached(event.run, null, { mode: event.mode, traces: [] }, false) };
+    case "commit":
+      if (view.status !== "terminal" || !same(view.run, event.run)) return state;
+      return { ...state, view: { ...view, commit: event.commit } };
     case "start_failed":
       if (view.status !== "starting" || view.token !== event.token) return state;
       return { ...state, view: { status: "failed", message: event.message } };
@@ -124,7 +150,7 @@ export function reduceRun(state: RunState, event: RunEvent): RunState {
       // A terminal of this run is final: late samples cannot reopen it.
       if (view.status !== "active" || !same(view.run, event.run)) return state;
       return { ...state, report: event.outcome.kind === "validation" && event.outcome.report_available ? view.run : state.report,
-        view: { status: "terminal", run: view.run, reports: view.reports, context: view.context, outcome: event.outcome,
+        view: { status: "terminal", run: view.run, reports: view.reports, historical: view.historical, commit: null, context: view.context, outcome: event.outcome,
         progress: view.progress, gate: view.gate, acknowledged: event.acknowledged } };
     case "acknowledged":
       if (view.status !== "terminal" || !same(view.run, event.run)) return state;
@@ -230,7 +256,8 @@ export function counterRows(progress: RunProgress | null, context: RunContext | 
     if (progress && progress.cross_records !== "0") rows.push({ label: "Record nei controlli tra record", value: count(progress.cross_records) });
     return rows;
   }
-  const rows = [{ label: "Tracciati nell'analisi", value: context.traces.map(trace => trace.trace_id).join(", ") }];
+  // No traces: a run found again after a reload, whose list went with the page.
+  const rows = context.traces.length === 0 ? [] : [{ label: "Tracciati nell'analisi", value: context.traces.map(trace => trace.trace_id).join(", ") }];
   if (progress?.trace_ref != null) {
     const name = sampleTrace(progress, context);
     rows.push({ label: name === null ? "Record del tracciato in corso" : `Record del tracciato ${name}`, value: count(progress.trace_records) });
@@ -259,9 +286,14 @@ export function lastPhaseText(outcome: RunOutcome, progress: RunProgress | null,
 
 /** Outcome words; NotApplicable/Unknown/Partial are never merged into success.
  * `previousReport`: Rust still holds the report of an earlier run; it is
- * named as such and never presented as this run's result (T-MIG-P5-06). */
-export function outcomeText(outcome: RunOutcome, previousReport = false): { title: string; detail: string } {
+ * named as such and never presented as this run's result (T-MIG-P5-06).
+ * `historical`: a technical failure may follow files already saved and an
+ * uncertain commit, so only the report is denied and no retry is suggested;
+ * the text of the commit says the rest (T-UR-101). */
+export function outcomeText(outcome: RunOutcome, previousReport = false, historical = false): { title: string; detail: string } {
   const previous = previousReport ? " Il report dell'analisi precedente resta in Risultati: riguarda quell'analisi, non questa." : "";
+  if (outcome.kind === "technical_failure" && historical) return { title: "Errore tecnico",
+    detail: `L'analisi non si è conclusa regolarmente e non ha un report in Risultati.${previous}` };
   if (outcome.kind === "technical_failure") return { title: "Errore tecnico",
     detail: `L'analisi non è stata completata e non ha prodotto un report. Controlla che i file siano ancora disponibili e riprova; se il problema resta, chiudi e riapri Lintra.${previous}` };
   if (outcome.kind === "not_started") return { title: "Analisi annullata", detail: `L'analisi non è iniziata: nessun report è stato prodotto.${previous}` };
@@ -290,6 +322,9 @@ export type RunApi = {
   /** M-FLUSSI-02: Full of a historical profile (CAD, SIOC) on the historical
    * engine: the run, or the operator's text of Rust's refusal. */
   analysisHistoryStart?: (planRef: string) => Promise<{ run: RunRef } | { run: null; ordinary: boolean; message: string }>;
+  /** Rust's current historical run and, once finished, what it did to the
+   * archive in words (null while it runs). */
+  historicalRun?: () => Promise<{ run: RunRef | null; commit: CommitText | null }>;
 };
 type Dispatch = (event: RunEvent) => void;
 
@@ -315,7 +350,7 @@ export async function startRun(api: RunApi, dispatch: Dispatch, token: number, p
       // and commits by itself when the core allows it. Rust alone says
       // whether the schema is historical (`not_historical`: ordinary Full).
       const started = await api.analysisHistoryStart(planRef);
-      if (started.run !== null) return dispatch({ type: "started", token, run: started.run });
+      if (started.run !== null) return dispatch({ type: "started", token, run: started.run, historical: true });
       if (!started.ordinary) return dispatch({ type: "start_failed", token, message: started.message });
     }
     dispatch({ type: "started", token, run: await api.validationStart(planRef, mode) });
@@ -327,12 +362,41 @@ export async function startRun(api: RunApi, dispatch: Dispatch, token: number, p
       const current = await api.validationState(null);
       if (current.state !== "idle" && current.plan_ref === planRef && current.mode === mode
           && (previous === null || !same(previous, current.run))) {
-        return dispatch({ type: "started", token, run: current.run });
+        return dispatch({ type: "started", token, run: current.run, historical: mode === "full" && await isHistorical(api, current.run).catch(() => false) });
       }
     } catch { /* no authoritative state: report the failure */ }
     dispatch({ type: "start_failed", token, message: mode === "full" ? START_FAILED_FULL : START_FAILED });
     void loadBudget(api, dispatch);
   }
+}
+
+/** Whether `run` is the current historical run of Rust. */
+async function isHistorical(api: RunApi, run: RunRef): Promise<boolean> {
+  const historical = (await api.historicalRun?.())?.run ?? null;
+  return historical !== null && same(historical, run);
+}
+
+/** After a reload of the page Rust still holds the run it was carrying out,
+ * or its terminal (LIFECYCLE.md, "risposta persa o reload"): Analisi attaches
+ * to it again and the usual polling shows and acknowledges it. A historical
+ * run is recovered by Storico, which reads its whole state (T-UR-099). */
+export async function recoverRun(api: RunApi, dispatch: Dispatch): Promise<void> {
+  const current = await api.validationState(null);
+  if (current.state === "idle" || await isHistorical(api, current.run)) return;
+  dispatch({ type: "recovered", run: current.run, mode: current.mode });
+}
+
+export const COMMIT_UNREAD: CommitText = { title: "Esito dello storico non disponibile", detail: "Lo stato della run storica non si è potuto leggere: controlla in Storico." };
+
+/** What the finished historical Full did to the archive, read once at its
+ * terminal and kept with it, whatever section is on screen (T-UR-103). */
+export async function readCommit(api: RunApi, dispatch: Dispatch, run: RunRef): Promise<void> {
+  let commit: CommitText | null = null;
+  try {
+    const state = await api.historicalRun?.();
+    if (state?.run && same(state.run, run)) commit = state.commit;
+  } catch { /* said below: the archive may have changed */ }
+  dispatch({ type: "commit", run, commit: commit ?? COMMIT_UNREAD });
 }
 
 /** One throttled read of the run: state first (the terminal is authoritative

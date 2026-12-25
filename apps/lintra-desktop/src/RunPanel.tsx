@@ -6,14 +6,15 @@ import {
 import { missingTraces, runTraces, startablePlan, type SelectionState } from "./analysis";
 import { activeArchiveText, commitText, rejectionText } from "./historical";
 import {
-  INITIAL_RUN, POLL_MS, acknowledge, activeText, budgetText, bytes, canCancel, canStart, cancelRun, counterRows, decide, gateOpen, lastPhaseText, loadBudget,
-  outcomeText, phaseText, phaseTrace, pollRun, reduceRun, startRun, BUDGET_UNREADABLE, CANCEL_FAILED, CANCEL_TOO_LATE, DECISION_FAILED, type RunApi, type RunContext, type RunEvent, type RunState,
+  INITIAL_RUN, POLL_MS, acknowledge, activeText, budgetText, bytes, canCancel, canStart, cancelRun, counterRows, decide, gateOpen, lastPhaseText, laterRun, loadBudget,
+  outcomeText, phaseText, phaseTrace, pollRun, readCommit, recoverRun, reduceRun, startRun, BUDGET_UNREADABLE, CANCEL_FAILED, CANCEL_TOO_LATE, DECISION_FAILED, type RunApi, type RunContext, type RunEvent, type RunState,
 } from "./run";
 
 const api: RunApi = {
   resourceBudgetState, planPrepare, validationStart: (planRef, mode) => validationStart(planRef, mode),
   validationState: run => validationState(run), validationProgress, validationBudget, validationBudgetDecide, validationAcknowledge,
   validationCancel,
+  historicalRun: async () => { const state = await historyRunState(); return { run: state.run, commit: commitText(state) }; },
   analysisHistoryStart: async planRef => {
     const started = await analysisHistoryStart(planRef);
     return started.run === null ? { run: null, ordinary: started.rejection === "not_historical", message: rejectionText(started.rejection) }
@@ -26,7 +27,17 @@ const api: RunApi = {
 type StartRequest = { planRef: string; mode: "local_only" | "full" };
 export function useRun(serviceReady: boolean): [RunState, (event: RunEvent) => void, (plan: StartRequest) => void, (decision: "proceed" | "cancel") => void, () => void] {
   const [state, dispatch] = useReducer(reduceRun, INITIAL_RUN);
-  useEffect(() => { if (serviceReady) void loadBudget(api, dispatch); }, [serviceReady]);
+  useEffect(() => {
+    if (!serviceReady) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Asked until Rust answers: an unseen terminal would refuse every start.
+    const recover = () => void recoverRun(api, event => { if (alive) dispatch(event); })
+      .catch(() => { if (alive) timer = setTimeout(recover, POLL_MS); });
+    // The budget comes first: its read opens the instance in Rust.
+    void loadBudget(api, dispatch).then(() => { if (alive) recover(); });
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
+  }, [serviceReady]);
   const startToken = state.view.status === "starting" ? state.view.token : null;
   const pending = useRef<StartRequest | null>(null);
   useEffect(() => {
@@ -64,6 +75,8 @@ export function useRun(serviceReady: boolean): [RunState, (event: RunEvent) => v
     timer = setTimeout(() => void retry(), POLL_MS);
     return () => { alive = false; if (timer !== undefined) clearTimeout(timer); };
   }, [unacknowledged?.instance_id, unacknowledged?.run_id]);
+  const finished = view.status === "terminal" && view.historical && view.commit === null ? view.run : null;
+  useEffect(() => { if (finished !== null) void readCommit(api, dispatch, finished); }, [finished?.instance_id, finished?.run_id]);
   const start = (plan: StartRequest) => { pending.current = plan; };
   const choose = (decision: "proceed" | "cancel") => {
     if (view.status === "active" && view.gate && !view.deciding) void decide(api, dispatch, view.gate, decision);
@@ -90,9 +103,10 @@ function useFlowArchive(schemaRef: string | null, again: string | null): FlowArc
   return archive;
 }
 
-/** "Avvia analisi", budget configuration status, progress and outcome. */
-export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCancel }: {
-  state: RunState; selection: SelectionState; onEvent: (event: RunEvent) => void;
+/** "Avvia analisi", budget configuration status, progress and outcome.
+ * `published`: the run whose report Risultati shows, from either section. */
+export function RunPanel({ state, published = state.report, selection, onEvent, onStart, onDecide, onCancel }: {
+  state: RunState; published?: RunRef | null; selection: SelectionState; onEvent: (event: RunEvent) => void;
   onStart: (plan: StartRequest) => void; onDecide: (decision: "proceed" | "cancel") => void; onCancel: () => void;
 }) {
   const view = state.view;
@@ -113,20 +127,6 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
   // The stored budget state is information only: "Avvia" reads the file
   // again, so a corrected or removed file is honoured (P505-02).
   const ready = plan !== null && canStart(state) && archiveReady && missing.length === 0;
-  // What the last historical Full did to the archive, as Rust reports it.
-  const historicalRun = useRef<string | null>(null);
-  const [commit, setCommit] = useState<{ title: string; detail: string } | null>(null);
-  useEffect(() => {
-    setCommit(null);
-    if (terminal === null || historicalRun.current !== terminal) return;
-    let alive = true;
-    historyRunState().then(run => { if (alive) setCommit(commitText(run)); },
-      () => { if (alive) setCommit({ title: "Esito dello storico non disponibile", detail: "Lo stato della run storica non si è potuto leggere: controlla in Storico." }); });
-    return () => { alive = false; };
-  }, [terminal]);
-  useEffect(() => {
-    if (view.status === "active" && historicalRun.current === "") historicalRun.current = `${view.run.instance_id}:${view.run.run_id}`;
-  }, [view.status === "active" ? view.run.run_id : null]);
   const outcome = useRef<HTMLDivElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -144,7 +144,7 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
     {state.budgetFailed ? <p className="selection-status" role="alert">{BUDGET_UNREADABLE}</p>
       : state.budget && <p className="selection-status" role={state.budget.state === "invalid" ? "alert" : "status"}>{budgetText(state.budget)}</p>}
     <button type="button" ref={startButton} className="primary" aria-disabled={!ready}
-      onClick={() => { if (ready && plan) { historicalRun.current = historical ? "" : null; onStart({ planRef: plan.plan_ref, mode: plan.mode });
+      onClick={() => { if (ready && plan) { onStart({ planRef: plan.plan_ref, mode: plan.mode });
         onEvent({ type: "start", reports: selection.reports, context: { mode: plan.mode, traces: runTraces(selection) } }); } }}>
       Avvia analisi
     </button>
@@ -163,21 +163,21 @@ export function RunPanel({ state, selection, onEvent, onStart, onDecide, onCance
     {!busy && plan === null && <p className="selection-status">{selection.mode === "full"
       ? "Completa la selezione, scegli i file dei tracciati e applica i parametri per avviare l'analisi."
       : "Completa la selezione e scegli il file per avviare l'analisi."}</p>}
-    <div ref={outcome}><RunStatus state={state} />
-      {commit && <div className="run-state" role="status"><h3>{commit.title}</h3><p>{commit.detail}</p></div>}</div>
+    <div ref={outcome}><RunStatus state={state} published={published} />
+      {view.status === "terminal" && view.commit && <div className="run-state" role="status"><h3>{view.commit.title}</h3><p>{view.commit.detail}</p></div>}</div>
     {view.status === "active" && view.gate?.state === "confirmation_required" &&
       <BudgetDialog gate={view.gate} deciding={view.deciding} onDecide={onDecide} />}
   </section>;
 }
 
-function RunStatus({ state }: { state: RunState }) {
+function RunStatus({ state, published }: { state: RunState; published: RunRef | null }) {
   const view = state.view;
   if (view.status === "idle") return null;
   if (view.status === "failed") return <p className="selection-status" role="alert">{view.message}</p>;
   if (view.status === "starting") return <p className="selection-status" role="status">Il servizio prepara l'analisi…</p>;
-  const formats = Object.entries(view.reports).filter(([, on]) => on).map(([id]) => id.toUpperCase()).join(", ") || "nessuno";
+  const formats = view.reports && (Object.entries(view.reports).filter(([, on]) => on).map(([id]) => id.toUpperCase()).join(", ") || "nessuno");
   if (view.status === "terminal") {
-    const { title, detail } = outcomeText(view.outcome, previousReport(state.report, view.run));
+    const { title, detail } = outcomeText(view.outcome, previousReport(published, view.run), view.historical);
     const last = lastPhaseText(view.outcome, view.progress, view.context);
     return <div className="run-state" role="status">
       <h3>{title}</h3>
@@ -202,9 +202,9 @@ function RunStatus({ state }: { state: RunState }) {
   </div>;
 }
 
-/** Rust holds the report of an earlier run, not of `run`. */
+/** Rust holds the report of a run earlier than `run`. */
 function previousReport(report: RunRef | null, run: RunRef): boolean {
-  return report !== null && (report.instance_id !== run.instance_id || report.run_id !== run.run_id);
+  return report !== null && report.run_id !== run.run_id && laterRun(report, run) === run;
 }
 
 /** Trace of the D09 choice for this run, as Rust recorded it. */
@@ -216,10 +216,10 @@ function GateNote({ gate }: { gate: BudgetGate | null }) {
 }
 
 /** Last Rust sample as counted by the service; no total, share or ETA. */
-function RunCounters({ progress, context, formats }: { progress: RunProgress | null; context: RunContext | null; formats: string }) {
+function RunCounters({ progress, context, formats }: { progress: RunProgress | null; context: RunContext | null; formats: string | null }) {
   return <dl className="selection-summary" aria-label="Contatori del servizio">
     {counterRows(progress, context).map(row => <Fragment key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></Fragment>)}
-    <dt>Formati del report</dt><dd>{formats}</dd>
+    {formats !== null && <><dt>Formati del report</dt><dd>{formats}</dd></>}
   </dl>;
 }
 

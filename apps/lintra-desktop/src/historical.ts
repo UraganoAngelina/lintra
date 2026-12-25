@@ -94,7 +94,9 @@ export function archiveInUseText(archive: HistoryArchiveState | null, flow: Flow
 }
 
 /** What happened to the history after a Full run from Analisi (author,
- * 16/12): committed by itself, or why nothing was written. */
+ * 16/12): committed by itself, or why nothing was written. After an uncertain
+ * write the title says what the read-only check found, and the files already
+ * saved are always named (HISTORY.md, D-15). */
 export function commitText(run: HistoryRunState): { title: string; detail: string } | null {
   if (run.run === null || run.phase !== "finished") return null;
   if (run.approval?.outcome === "committed" && run.approval.revision !== null) {
@@ -103,8 +105,10 @@ export function commitText(run: HistoryRunState): { title: string; detail: strin
   }
   if (run.rejection !== null) return { title: "Storico non aggiornato", detail: rejectionText(run.rejection) };
   if (run.approval !== null) {
-    const known = REJECTIONS[run.approval.outcome];
-    return { title: "Storico non aggiornato", detail: known !== undefined ? known : approvalText(run.approval).text };
+    const { text, files } = approvalText(run.approval);
+    const title = run.approval.resolution === "published" ? `Storico aggiornato: revisione ${run.approval.revision}`
+      : run.approval.resolution === "unavailable" ? "Esito dello storico incerto" : "Storico non aggiornato";
+    return { title, detail: files === null ? text : `${text} ${files}` };
   }
   if (run.outcome !== null && !run.outcome.approvable) {
     const facts = blockingFacts(run.outcome);

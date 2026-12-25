@@ -11,8 +11,8 @@ import { loadComponent } from "./tsx.mjs";
 import { IpcError, resourceBudgetState, validationBudget, validationBudgetDecide } from "../src/ipc.ts";
 import { INITIAL_SELECTION, reduce } from "../src/analysis.ts";
 import {
-  BUDGET_INVALID, INITIAL_RUN, POLL_MS, PREVIOUS_REPORT_NOTE, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
-  previousReportShown, reduceRun, startRun,
+  BUDGET_INVALID, COMMIT_UNREAD, INITIAL_RUN, POLL_MS, PREVIOUS_REPORT_NOTE, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
+  laterRun, previousReportShown, readCommit, recoverRun, reduceRun, startRun,
 } from "../src/run.ts";
 
 globalThis.window = { crypto: globalThis.crypto };
@@ -326,7 +326,7 @@ test("T-MIG-P7-05: after a newer start the shown report is marked as an earlier 
   const cancelled = { ...valid, status: "cancelled", completeness: "partial", report_available: false };
   const steps = [];
   let state = INITIAL_RUN;
-  const step = (event, label) => { state = reduceRun(state, event); steps.push([label, previousReportShown(state)]); };
+  const step = (event, label) => { state = reduceRun(state, event); steps.push([label, previousReportShown(state.report, state.lastRun)]); };
   step({ type: "start", reports }, "first start");
   step({ type: "started", token: 1, run }, "first running");
   step({ type: "terminal", run, outcome: valid, acknowledged: true }, "first published");
@@ -346,4 +346,124 @@ test("T-MIG-P7-05: after a newer start the shown report is marked as an earlier 
   ]);
   assert.equal(state.report, third);
   assert.match(PREVIOUS_REPORT_NOTE, /analisi precedente, non l'ultima avviata/);
+});
+
+test("T-UR-102: the shown report is the last published and is compared with the last run of either section", () => {
+  const at = id => ({ ...run, run_id: id });
+  assert.equal(laterRun(null, null), null);
+  // Decimal u64 identities: compared as numbers, never as text.
+  assert.deepEqual(laterRun(at("9"), at("10")), at("10"));
+  assert.deepEqual(laterRun(at("18446744073709551615"), at("18446744073709551614")), at("18446744073709551615"));
+  const shown = (analysis, history) => {
+    const published = laterRun(analysis.report, history.report);
+    return [published?.run_id ?? null, previousReportShown(published, laterRun(analysis.last, history.last))];
+  };
+  const none = { report: null, last: null };
+  assert.deepEqual(shown(none, none), [null, false]);
+  // Storico publishes, then Analisi is cancelled: Storico's report is earlier.
+  assert.deepEqual(shown({ report: null, last: at("2") }, { report: at("1"), last: at("1") }), ["1", true]);
+  // Analisi publishes, then Storico fails.
+  assert.deepEqual(shown({ report: at("1"), last: at("1") }, { report: null, last: at("2") }), ["1", true]);
+  // Analisi publishes and is cancelled, then Storico publishes: current.
+  assert.deepEqual(shown({ report: at("1"), last: at("2") }, { report: at("3"), last: at("3") }), ["3", false]);
+  assert.deepEqual(shown({ report: at("4"), last: at("4") }, { report: at("3"), last: at("3") }), ["4", false]);
+  assert.match(PREVIOUS_REPORT_NOTE, /nella sezione da cui l'hai avviata/);
+  // The run screen never calls "earlier" a report published after its run.
+  const cancelled = { ...valid, status: "cancelled", completeness: "partial", report_available: false };
+  const events = [{ type: "start", reports }, { type: "started", token: 1, run: at("5") }, { type: "terminal", run: at("5"), outcome: cancelled, acknowledged: true }];
+  const state = events.reduce(reduceRun, INITIAL_RUN);
+  const view = published => renderToStaticMarkup(createElement(RunPanel, { state, published, selection, onEvent() {}, onStart() {}, onDecide() {}, onCancel() {} }));
+  assert.match(view(at("4")), /Il report dell&#x27;analisi precedente resta in Risultati/);
+  assert.doesNotMatch(view(at("6")), /analisi precedente/);
+});
+
+test("T-UR-099: after a reload Analisi attaches to the run Rust still holds, in any state", async () => {
+  const recovered = async (state, historical = null) => {
+    const events = [];
+    await recoverRun({ ...api({ validationState: [state] }), historicalRun: async () => ({ run: historical, commit: null }) }, event => events.push(event));
+    return events;
+  };
+  assert.deepEqual(await recovered({ schemaVersion: 1, state: "idle", run: null, outcome: null }), []);
+  // A historical run belongs to Storico, which recovers it by itself.
+  assert.deepEqual(await recovered(snapshot("running"), run), []);
+  for (const state of [snapshot("preparing"), snapshot("running"), { ...snapshot("cancelling"), cancel_requested: true }, snapshot("terminal", valid)]) {
+    const [event, ...more] = await recovered(state, other);
+    assert.deepEqual(more, []);
+    const view = reduceRun(INITIAL_RUN, event);
+    assert.ok(busy(view));
+    assert.deepEqual([view.view.run, view.lastRun], [run, run]);
+    // What the page knew is gone and is not invented.
+    const html = panel(view);
+    assert.doesNotMatch(html, /Formati del report|Tracciati nell/);
+    // A start of this page is never replaced by the late answer.
+    const started = reduceRun(INITIAL_RUN, { type: "start", reports });
+    assert.equal(reduceRun(started, event), started);
+  }
+});
+
+const hooks = new URL("./hooks.mjs", import.meta.url).href;
+const settle = async (render, done, args = [true]) => {
+  for (let turn = 0; turn < 400; turn += 1) {
+    const value = render(...args);
+    if (done(value[0])) return value;
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  assert.fail("the hook never settled");
+};
+
+test("T-UR-099: the reloaded page waits for the decision, cancels, and acknowledges the terminal", async () => {
+  const { live } = await import(hooks);
+  const { useRun } = await (await import("./tsx.mjs")).loadWithHooks("RunPanel", hooks);
+  let state = "preparing", gate = warned, lost = 2, acknowledged = 0;
+  const seen = [];
+  mockIPC((_, bytes) => {
+    const { request_id, operation } = JSON.parse(new TextDecoder().decode(bytes));
+    seen.push(operation);
+    // Reads lost right after the reload are asked again.
+    if (operation === "validation_state" && lost-- > 0) throw new Error("lost");
+    const payload = {
+      resource_budget_state: unconfigured, history_run_state: { schemaVersion: 1, run: null, archive_ref: null, phase: null, rejection: null, outcome: null, decision: null, approval: null, terminal: null },
+      validation_state: { ...snapshot(state, state === "terminal" ? { ...valid, status: "cancelled", completeness: "partial", report_available: false } : null), cancel_requested: state !== "preparing" },
+      validation_progress: progress("1"), validation_budget: gate,
+      validation_cancel: { schemaVersion: 1, run, disposition: "requested" },
+      validation_acknowledge: { schemaVersion: 1, run, acknowledged: true },
+    }[operation];
+    if (operation === "validation_acknowledge") acknowledged += 1;
+    return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id, kind: "result", payload })).buffer;
+  });
+  const render = live(useRun);
+  let [now] = await settle(render, value => value.view.status === "active" && value.view.gate !== null);
+  assert.equal(now.view.gate.confirmation_ref, warned.confirmation_ref, "the pending D09 decision is offered again");
+  gate = { ...warned, state: "proceeded", confirmation_ref: null };
+  let interrupt;
+  [now, , , , interrupt] = await settle(render, value => value.view.gate?.state === "proceeded");
+  interrupt();
+  await settle(render, value => value.view.cancel === "requested");
+  state = "terminal";
+  [now] = await settle(render, value => value.view.status === "terminal");
+  render.end();
+  assert.equal(now.view.outcome.status, "cancelled");
+  assert.equal(now.view.acknowledged, true);
+  assert.equal(acknowledged, 1);
+  assert.ok(canStart(now), "the next analysis can start");
+  assert.ok(!seen.includes("validation_start"));
+});
+
+test("T-UR-103: the outcome of the automatic commit stays with its run, whatever section is shown", async () => {
+  const commit = { title: "Storico aggiornato: revisione 4", detail: "" };
+  let state = reduceRun(INITIAL_RUN, { type: "start", reports });
+  await startRun({ ...api({ resourceBudgetState: [unconfigured], planPrepare: [{ plan_ref: "plan_1", mode: "full" }] }), analysisHistoryStart: async () => ({ run }) },
+    event => { state = reduceRun(state, event); }, state.view.token, "plan_1", null, "full");
+  assert.equal(state.view.historical, true);
+  state = reduceRun(state, { type: "terminal", run, outcome: valid, acknowledged: true });
+  assert.equal(state.view.commit, null);
+  const read = async historicalRun => { let next = state; await readCommit({ ...api({}), historicalRun }, event => { next = reduceRun(next, event); }, run); return next; };
+  assert.deepEqual((await read(async () => ({ run, commit }))).view.commit, commit);
+  // Another run's state, no state or a lost reply is never this run's outcome.
+  for (const reply of [async () => ({ run: other, commit }), async () => ({ run: null, commit: null }), async () => { throw new Error("lost"); }]) {
+    assert.deepEqual((await read(reply)).view.commit, COMMIT_UNREAD);
+  }
+  assert.equal(reduceRun(state, { type: "commit", run: other, commit }), state);
+  // Kept by the state of the window: a panel mounted again shows it at once.
+  assert.match(panel(await read(async () => ({ run, commit }))), /<h3>Storico aggiornato: revisione 4<\/h3>/);
 });
