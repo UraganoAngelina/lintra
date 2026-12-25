@@ -297,6 +297,24 @@ impl<'a> ProjectedEvaluationContext<'a> {
             })
     }
 
+    /// Bytes of a related field as evidence, for a reference this context
+    /// already resolved: a declared Missing has them too. Only one actual
+    /// record can show its bytes; a consensus of many stands for none of them.
+    pub(crate) fn related_bytes(&self, reference: &ResolvedFieldRef) -> Option<&[u8]> {
+        let ResolvedFieldRef::External {
+            field_id,
+            join_index,
+            ..
+        } = reference
+        else {
+            return None;
+        };
+        match self.scalar.get(join_index)? {
+            ScalarResolution::Record(record) => record.values.get(field_id).map(Vec::as_slice),
+            _ => None,
+        }
+    }
+
     fn resolve_value(
         &self,
         reference: &ResolvedFieldRef,

@@ -147,7 +147,9 @@ impl ErrorFactory<'_> {
                 ResolvedFieldRef::External { .. } => {
                     match input.context.resolve_raw_field(reference) {
                         ResolvedFieldValue::Present(value) => Some(value),
-                        _ => None,
+                        // Missing decides the rule; the record still has bytes.
+                        ResolvedFieldValue::Missing => input.context.related_bytes(reference),
+                        ResolvedFieldValue::Unavailable(_) => None,
                     }
                 }
             };

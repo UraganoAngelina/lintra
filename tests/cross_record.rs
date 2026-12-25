@@ -814,3 +814,49 @@ fn a_minimum_one_existence_rule_cannot_declare_a_missing_record_unknown() {
     compile(model("exactly_one", "unknown", comparison())).unwrap();
     compile(model("zero_or_one", "unknown", exists)).unwrap();
 }
+
+/// T-UR-039: a related field that is Missing still has bytes to show, when the
+/// related record is there and is one.
+#[test]
+fn a_missing_related_field_keeps_its_bytes_in_the_context() {
+    let present = json!({"kind":"field_present","field":external("T","DATA","S_T")});
+    let flow = compile(sample("unknown", present)).unwrap();
+    let outcome = |targets: &[(&[u8], u64)], available: bool| {
+        let mut store = InMemoryContextStore::new();
+        store.insert(project(&flow, "S", b"00AA01ZZ", 3)).unwrap();
+        for (bytes, line) in targets {
+            store.insert(project(&flow, "T", bytes, *line)).unwrap();
+        }
+        run(&flow, &store, available)
+    };
+    let (counts, sink, _) = outcome(&[(b"00AA  ZZ", 7)], true);
+    assert_eq!(counts.violations, 1);
+    let error = &sink.errors()[0];
+    error.validate().unwrap();
+    assert_eq!(error.code, ValidationCode::CrossField);
+    assert_eq!((&*error.trace_id.0, error.line_number), ("S", 3));
+    assert!(error.field.is_none() && error.actual.is_none());
+    assert_eq!(
+        error
+            .context
+            .iter()
+            .map(|item| (&*item.trace_id.0, &*item.field_id.0, &*item.value.display))
+            .collect::<Vec<_>>(),
+        [("T", "DATA", "  ")]
+    );
+    // No record, more than one, or no input: nothing to show.
+    for (targets, available) in [
+        (vec![], true),
+        (
+            vec![(b"00AA  ZZ".as_slice(), 7), (b"00AA  YY".as_slice(), 8)],
+            true,
+        ),
+        (vec![], false),
+    ] {
+        let (_, sink, _) = outcome(&targets, available);
+        assert!(sink.errors().iter().all(|error| {
+            error.code != ValidationCode::CrossField
+                && error.context.iter().all(|item| item.trace_id.0 != "T")
+        }));
+    }
+}
