@@ -1,5 +1,5 @@
 use crate::{
-    configuration::{Configuration, ConfigurationRequest},
+    configuration::{Configuration, ConfigurationRequest, Scan, Scanned},
     ipc::{self, ErrorCode},
     security::local_asset_origin,
 };
@@ -170,12 +170,60 @@ impl AppState {
         self.ready.load(Ordering::Acquire)
     }
 
+    /// Answer a request of the window, or hand over the rescan it asks for:
+    /// the caller runs it away from the window's thread, then `finish`es.
+    pub(crate) fn begin(
+        &self,
+        label: &str,
+        origin: &Url,
+        raw: Option<&[u8]>,
+        native: &dyn Native,
+    ) -> Result<Vec<u8>, Scan> {
+        let mut scan = None;
+        let answer = self.answer(label, origin, raw, native, Some(&mut scan));
+        scan.map_or(Ok(answer), Err)
+    }
+
+    /// Put a rescan in use and answer its request. The scan is returned while
+    /// a native dialog holds the configuration: try again after it.
+    pub(crate) fn finish(&self, scanned: Scanned) -> Result<Vec<u8>, Scanned> {
+        let id = scanned.request_id.clone();
+        if self.closed() {
+            return Ok(ipc::error(Some(&id), ErrorCode::StaleContext));
+        }
+        let mut permit = match self.gate.try_lock() {
+            Ok(permit) => permit,
+            Err(TryLockError::WouldBlock) => return Err(scanned),
+            Err(TryLockError::Poisoned(_)) => {
+                return Ok(ipc::error(Some(&id), ErrorCode::TechnicalFailure));
+            }
+        };
+        Ok(permit
+            .as_mut()
+            .ok_or(ErrorCode::InvalidState)
+            .and_then(|configuration| configuration.publish_scan(scanned))
+            .unwrap_or_else(|code| ipc::error(Some(&id), code)))
+    }
+
+    /// The whole request on this thread, a rescan included.
+    #[cfg(test)]
     pub(crate) fn handle(
         &self,
         label: &str,
         origin: &Url,
         raw: Option<&[u8]>,
         native: &dyn Native,
+    ) -> Vec<u8> {
+        self.answer(label, origin, raw, native, None)
+    }
+
+    fn answer(
+        &self,
+        label: &str,
+        origin: &Url,
+        raw: Option<&[u8]>,
+        native: &dyn Native,
+        aside: Option<&mut Option<Scan>>,
     ) -> Vec<u8> {
         let choose = &|| native.choose_input();
         if label != "main" || !local_asset_origin(origin) {
@@ -471,9 +519,12 @@ impl AppState {
             if let Err(code) = self.provision(&mut permit) {
                 return ipc::error(Some(id), code);
             }
-            return permit
-                .as_mut()
-                .expect("configuration acquired")
+            let configuration = permit.as_mut().expect("configuration acquired");
+            if let (ConfigurationRequest::Refresh, Some(aside)) = (&command, aside) {
+                *aside = Some(configuration.scan(id));
+                return Vec::new();
+            }
+            return configuration
                 .dispatch(command, id, choose)
                 .unwrap_or_else(|code| ipc::error(Some(id), code));
         }
@@ -543,6 +594,64 @@ mod tests {
             &|| Err(ErrorCode::TechnicalFailure),
         ))
         .unwrap()
+    }
+
+    /// T-UR-108: while a slow source is read the window's requests are still
+    /// answered, and a dialog holding the configuration only delays the scan.
+    #[test]
+    fn a_slow_rescan_leaves_the_window_answering() {
+        let state = state();
+        call(
+            &state,
+            Some(&request("app_info", json!({"schemaVersion":1}))),
+        );
+        let (release, slow) = std::sync::mpsc::channel::<()>();
+        let slow = Mutex::new(slow);
+        *state.gate.lock().unwrap() = Some(
+            Configuration::new(lintra::AnalysisBundle::builtin().unwrap())
+                .unwrap()
+                .with_loader(std::sync::Arc::new(move || {
+                    let _ = slow.lock().unwrap().recv();
+                    lintra::AnalysisBundle::builtin()
+                })),
+        );
+        let begin = |operation: &str, payload: Value| {
+            state.begin(
+                "main",
+                &Url::parse("tauri://localhost/").unwrap(),
+                Some(&request(operation, payload)),
+                &|| Err(ErrorCode::TechnicalFailure),
+            )
+        };
+        let refresh = json!({"schemaVersion":1});
+        // A malformed request is refused at once, without reading anything.
+        assert!(begin("catalog_refresh", json!({"schemaVersion":1,"path":"/x"})).is_ok());
+        let Err(scan) = begin("catalog_refresh", refresh.clone()) else {
+            panic!("the rescan ran on the window's thread")
+        };
+        let scanned = std::thread::scope(|scope| {
+            let worker = scope.spawn(|| scan.run());
+            let page = begin("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
+            let page: Value = serde_json::from_slice(&page.ok().unwrap()).unwrap();
+            assert_eq!(page["kind"], "result", "{page}");
+            assert!(!worker.is_finished());
+            release.send(()).unwrap();
+            worker.join().unwrap()
+        });
+        let dialog = state.gate.lock().unwrap();
+        let Err(waiting) = state.finish(scanned) else {
+            panic!("published under an open dialog")
+        };
+        drop(dialog);
+        let reply: Value = serde_json::from_slice(&state.finish(waiting).ok().unwrap()).unwrap();
+        assert_eq!(reply["request_id"], "test_1");
+        assert_eq!(reply["payload"]["selection_kept"], false, "{reply}");
+        // The window closed while the sources were read.
+        let scan = begin("catalog_refresh", refresh).err().unwrap();
+        state.close();
+        release.send(()).unwrap();
+        let reply: Value = serde_json::from_slice(&state.finish(scan.run()).ok().unwrap()).unwrap();
+        assert_eq!(reply["error"]["code"], "IPC_STALE_CONTEXT", "{reply}");
     }
 
     /// M-FLUSSI-02 regression: the budget is the renderer's first request

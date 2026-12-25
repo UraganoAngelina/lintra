@@ -52,6 +52,41 @@ fn listing_identity(bundle: &AnalysisBundle) -> Vec<ListingEntry> {
 pub(crate) type Loader =
     Arc<dyn Fn() -> Result<AnalysisBundle, Box<dyn std::error::Error + Send + Sync>> + Send + Sync>;
 
+/// One rescan of the schema sources (D-11), to run without the configuration:
+/// a slow source must not hold the thread of the window (T-UR-108).
+pub(crate) struct Scan {
+    pub(crate) request_id: String,
+    number: u64,
+    loader: Option<Loader>,
+}
+/// The catalog a scan read, with its identity.
+type Read = (AnalysisBundle, Vec<ListingEntry>);
+/// What a scan read, not yet in use.
+pub(crate) struct Scanned {
+    pub(crate) request_id: String,
+    number: u64,
+    found: Result<Option<Box<Read>>, ErrorCode>,
+}
+impl Scan {
+    /// All the reading of a rescan. A source that panics is a source that
+    /// fails: the request is always answered.
+    pub(crate) fn run(self) -> Scanned {
+        let found = self.loader.map(|loader| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let bundle = loader().map_err(|_| ErrorCode::TechnicalFailure)?;
+                let identity = listing_identity(&bundle);
+                Ok(Box::new((bundle, identity)))
+            }))
+            .unwrap_or(Err(ErrorCode::TechnicalFailure))
+        });
+        Scanned {
+            request_id: self.request_id,
+            number: self.number,
+            found: found.transpose(),
+        }
+    }
+}
+
 pub(crate) enum ConfigurationRequest {
     Catalog {
         offset: usize,
@@ -428,6 +463,52 @@ mod tests {
         let refreshed = call(&mut state, ConfigurationRequest::Refresh);
         assert_eq!(refreshed["payload"]["selection_kept"], false);
         assert!(state.selected.is_none() && state.plan.is_none());
+    }
+
+    /// T-UR-108: a scan reads apart from the configuration, which stays
+    /// usable meanwhile; overtaken scans and failing sources change nothing.
+    #[test]
+    fn a_scan_published_late_never_brings_an_older_listing_back() {
+        let (directory, state) = fixture(1);
+        let schemas = directory.path().join("schemas");
+        let reference = directory.path().join("reference-data");
+        let sources = (schemas.clone(), reference);
+        let mut state = state.with_loader(Arc::new(move || {
+            AnalysisBundle::merge(Some((&sources.0, &sources.1)), None)
+        }));
+        let sample = fs::read(schemas.join("SYNTHETIC/v000/flow.json")).unwrap();
+        let add = |flow: &str| {
+            let mut schema: Value = serde_json::from_slice(&sample).unwrap();
+            schema["flow_id"] = json!(flow);
+            let folder = schemas.join(flow).join("v000");
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("flow.json"), schema.to_string()).unwrap();
+        };
+        let kept = |bytes: Vec<u8>| {
+            serde_json::from_slice::<Value>(&bytes).unwrap()["payload"]["selection_kept"].clone()
+        };
+        let before = state.bundle.entries().len();
+        let (first, second) = (state.scan("one"), state.scan("two"));
+        let older = first.run();
+        add("ZZTEST");
+        let newer = second.run();
+        // The choice made while the sources were read is the one compared.
+        let chosen = state.synthetic_ref(0);
+        call(
+            &mut state,
+            ConfigurationRequest::Select { schema_ref: chosen },
+        );
+        assert_eq!(kept(state.publish_scan(newer).unwrap()), true);
+        let listing = (state.catalog_ref(), state.bundle.entries().len());
+        assert_eq!(listing.1, before + 1);
+        assert_eq!(kept(state.publish_scan(older).unwrap()), true);
+        assert_eq!((state.catalog_ref(), state.bundle.entries().len()), listing);
+        // A source that panics is refused like one that cannot be read.
+        state.loader = Some(Arc::new(|| panic!("simulated source")));
+        let failed = state.scan("three").run();
+        assert_eq!(state.publish_scan(failed), Err(ErrorCode::TechnicalFailure));
+        assert_eq!(state.catalog_ref(), listing.0);
+        assert!(state.selected.is_some());
     }
 
     #[test]
@@ -1841,6 +1922,9 @@ pub(crate) struct Configuration {
     catalog_generation: u64,
     // Identity of the listing when it was acquired (`listing_identity`).
     listing: Vec<ListingEntry>,
+    // Rescans asked for so far, and the one whose listing is in use.
+    scans: u64,
+    published_scan: u64,
     // Rebuilds the catalog on refresh (D-11); `None` keeps the one given.
     loader: Option<Loader>,
     pub(crate) import: structural::Import,
@@ -2538,6 +2622,12 @@ impl Configuration {
         self
     }
 
+    /// The validation slot (tests only), to observe its worker.
+    #[cfg(test)]
+    pub(crate) fn jobs_mut(&mut self) -> &mut crate::jobs::Jobs {
+        &mut self.jobs
+    }
+
     /// Production catalog: DET A.1 levels 1–3 when one selects a bundle,
     /// otherwise the account's default pair (S-01), merged with the embedded
     /// snapshots (D-12). The same loader serves every refresh (D-11).
@@ -2587,6 +2677,8 @@ impl Configuration {
             listing: listing_identity(&bundle),
             bundle: Arc::new(bundle),
             catalog_generation: 0,
+            scans: 0,
+            published_scan: 0,
             loader: None,
             import: Default::default(),
             budget_directory: None,
@@ -2669,25 +2761,39 @@ impl Configuration {
         )
     }
 
-    /// Rescan the schema sources (D-11): on entering Analisi, on «Aggiorna
-    /// elenco», after an import. All or nothing: a source that fails leaves
-    /// the previous catalog in place and the error is returned. A run in
-    /// progress keeps the source its intent holds. The selection survives
-    /// only if its key is still served by the same source with the same
-    /// schema hash; otherwise it and its plan are dropped, so nothing points
-    /// at a schema the catalog no longer offers.
-    fn refresh(&mut self) -> Result<Value, ErrorCode> {
-        let bundle = match &self.loader {
-            Some(loader) => loader().map_err(|_| ErrorCode::TechnicalFailure)?,
-            None => return Ok(self.refresh_dto(true)),
+    /// Prepare a rescan of the schema sources (D-11): on entering Analisi, on
+    /// «Aggiorna elenco», after an import.
+    pub(crate) fn scan(&mut self, request_id: &str) -> Scan {
+        self.scans += 1;
+        Scan {
+            request_id: request_id.to_owned(),
+            number: self.scans,
+            loader: self.loader.clone(),
+        }
+    }
+
+    /// Put a scanned catalog in use; nothing is read from disk here. All or
+    /// nothing: a source that failed leaves the previous catalog in place and
+    /// the error is returned. A run in progress keeps the source its intent
+    /// holds. The selection survives only if its key is still served by the
+    /// same source with the same schema hash; otherwise it and its plan are
+    /// dropped, so nothing points at a schema the catalog no longer offers.
+    pub(crate) fn publish_scan(&mut self, scanned: Scanned) -> Result<Vec<u8>, ErrorCode> {
+        let request_id = scanned.request_id;
+        let Some(found) = scanned.found? else {
+            return ipc::response(&request_id, self.refresh_dto(true));
         };
+        // A scan overtaken by a later one never brings its listing back.
+        if scanned.number < self.published_scan {
+            return ipc::response(&request_id, self.refresh_dto(true));
+        }
+        let (bundle, identity) = *found;
         // The same entries in the same order, each from the same source with
         // the same schema as when the current listing was acquired: its
         // references stay valid, so a selection sent while Analisi rescans
         // (D-11) is never stale. Compared with the identity taken at
         // acquisition, never with the files read again now (Codex R1-03).
         // The new bundle is still taken, with its current reference data.
-        let identity = listing_identity(&bundle);
         let generation = if identity == self.listing {
             self.catalog_generation
         } else {
@@ -2700,16 +2806,12 @@ impl Configuration {
                 flow_id: FlowId(selected.raw.flow_id.clone()),
                 version: SchemaVersion(selected.raw.schema_version.clone()),
             };
-            bundle.source(&key).is_some_and(|source| {
-                source.audit().source() == selected.source.audit().source()
-                    && source.audit().bundle_version() == selected.source.audit().bundle_version()
-                    && source
-                        .repository()
-                        .load_raw(&key)
-                        .ok()
-                        .and_then(|raw| schema_fingerprint(&raw).ok())
-                        .is_some_and(|hash| hash == selected.schema_hash)
-            })
+            let audit = selected.source.audit();
+            let source = (
+                audit.source().to_owned(),
+                audit.bundle_version().map(str::to_owned),
+            );
+            identity.contains(&(key, Some(source), Some(selected.schema_hash.clone())))
         });
         if !kept {
             self.selected = None;
@@ -2718,7 +2820,8 @@ impl Configuration {
         self.bundle = Arc::new(bundle);
         self.listing = identity;
         self.catalog_generation = generation;
-        Ok(self.refresh_dto(kept))
+        self.published_scan = scanned.number;
+        ipc::response(&request_id, self.refresh_dto(kept))
     }
 
     fn refresh_dto(&self, kept: bool) -> Value {
@@ -3118,8 +3221,9 @@ impl Configuration {
                 ipc::response(request_id, self.catalog_page(offset)?)
             }
             ConfigurationRequest::Refresh => {
-                let dto = self.refresh()?;
-                ipc::response(request_id, dto)
+                // The window's command scans aside (`AppState::begin`).
+                let scanned = self.scan(request_id).run();
+                self.publish_scan(scanned)
             }
             ConfigurationRequest::Descriptors {
                 configuration_ref,

@@ -210,6 +210,9 @@ schema pubblicato conserva i testi completi. ready
 aggiunge flow, version ed existing (versioni già elencate).
 Lettura, compilazione e scrittura avvengono sul worker Rust. La scelta del
 file resta sul thread GUI. Il renderer richiede catalog_refresh dopo saved.
+catalog_refresh legge le sorgenti su un worker e mette in uso il catalogo sul
+thread GUI: nel frattempo la finestra risponde alle altre richieste, che
+vedono il catalogo precedente (T-UR-108).
 Il workbook, il percorso e lo schema compilato restano in Rust.
 configuration_select per uno schema strutturale aggiunge il campo
 opzionale structural_only con valore true per dichiarare i limiti anche

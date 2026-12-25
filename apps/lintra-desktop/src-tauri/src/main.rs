@@ -25,7 +25,7 @@ use security::local_resource_origin;
 use state::AppState;
 #[cfg(target_os = "windows")]
 use state::GuardCounters;
-use tauri::{Manager, State, WebviewWindow, WebviewWindowBuilder, webview::NewWindowResponse};
+use tauri::{Manager, WebviewWindow, WebviewWindowBuilder, webview::NewWindowResponse};
 
 /// Native dialogs owned by the calling window. Each answer obtained while
 /// the application is closing is stale: a late dialog cannot resurrect a
@@ -118,19 +118,30 @@ impl exports::ExportDialogs for WindowNative<'_> {
     }
 }
 
-#[tauri::command]
-fn lintra_ipc(
-    window: WebviewWindow,
-    request: tauri::ipc::Request<'_>,
-    state: State<'_, AppState>,
-) -> tauri::ipc::Response {
-    let bytes = match window.url() {
+/// The one command of the window. It runs on the window's thread, where the
+/// native dialogs live, and answers there; only a rescan of the schema sources
+/// is read by a worker, so the window keeps handling events (T-UR-108).
+fn lintra_ipc(invoke: tauri::ipc::Invoke) -> bool {
+    let tauri::ipc::Invoke {
+        message, resolver, ..
+    } = invoke;
+    if message.command() != "lintra_ipc" {
+        return false;
+    }
+    let webview = message.webview_ref();
+    let Some(window) = webview.app_handle().get_webview_window(webview.label()) else {
+        let error = ipc::error(None, ipc::ErrorCode::Unauthorized);
+        resolver.resolve(tauri::ipc::Response::new(error));
+        return true;
+    };
+    let state = window.state::<AppState>();
+    let answer = match window.url() {
         Ok(origin) => {
-            let raw = match request.body() {
+            let raw = match message.payload() {
                 tauri::ipc::InvokeBody::Raw(bytes) => Some(bytes.as_slice()),
                 tauri::ipc::InvokeBody::Json(_) => None,
             };
-            state.handle(
+            state.begin(
                 window.label(),
                 &origin,
                 raw,
@@ -140,13 +151,53 @@ fn lintra_ipc(
                 },
             )
         }
-        Err(_) => ipc::error(None, ipc::ErrorCode::TechnicalFailure),
+        Err(_) => Ok(ipc::error(None, ipc::ErrorCode::TechnicalFailure)),
     };
     if state.smoke && state.ready() {
         println!("LINTRA_DESKTOP_READY");
         window.app_handle().exit(0);
     }
-    tauri::ipc::Response::new(bytes)
+    match answer {
+        Ok(bytes) => resolver.resolve(tauri::ipc::Response::new(bytes)),
+        Err(scan) => scan_aside(window.app_handle().clone(), scan, resolver),
+    }
+    true
+}
+
+/// Reads the schema sources on a worker and puts the result in use on the
+/// window's thread, like every other change of the configuration. The worker
+/// only reads and owns nothing: at exit it is not waited for.
+fn scan_aside(
+    app: tauri::AppHandle,
+    scan: configuration::Scan,
+    resolver: tauri::ipc::InvokeResolver<tauri::Wry>,
+) {
+    let (id, unanswered) = (scan.request_id.clone(), resolver.clone());
+    let worker = std::thread::Builder::new()
+        .name("lintra-desktop-catalog".into())
+        .spawn(move || {
+            let mut scanned = scan.run();
+            loop {
+                let (answer, answered) = std::sync::mpsc::channel();
+                let target = app.clone();
+                let sent = app.run_on_main_thread(move || {
+                    let _ = answer.send(target.state::<AppState>().finish(scanned));
+                });
+                // Without a window loop there is nobody left to answer.
+                let (Ok(()), Ok(finished)) = (sent, answered.recv()) else {
+                    return;
+                };
+                match finished {
+                    Ok(bytes) => return resolver.resolve(tauri::ipc::Response::new(bytes)),
+                    Err(waiting) => scanned = waiting,
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        });
+    if worker.is_err() {
+        let error = ipc::error(Some(&id), ipc::ErrorCode::TechnicalFailure);
+        unanswered.resolve(tauri::ipc::Response::new(error));
+    }
 }
 
 /// ADR-MIG-002: on Windows every mutable per-account file lives under
@@ -255,7 +306,7 @@ fn main() {
                 window.state::<AppState>().close();
             }
         })
-        .invoke_handler(tauri::generate_handler![lintra_ipc])
+        .invoke_handler(lintra_ipc)
         .build(tauri::generate_context!())
         .expect("cannot build the desktop adapter")
         .run(|app, event| {
