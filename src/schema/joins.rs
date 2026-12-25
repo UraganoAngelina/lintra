@@ -102,6 +102,20 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                     "minimum-one join cannot make a missing required relation not applicable",
                 ));
             }
+            // An explicit existence rule on a complete empty target is decided:
+            // Unknown belongs to an unavailable target, on_missing_trace.
+            if matches!(
+                cardinality,
+                JoinCardinality::ExactlyOne | JoinCardinality::OneOrMany
+            ) && matches!(on_missing_record, RelatedPolicy::Unknown { .. })
+                && source.rules.iter().flat_map(|rule| &rule.assertions).any(
+                    |assertion| matches!(assertion, RawAssertion::RecordExists { join: id } if *id == join.id),
+                )
+            {
+                return Err(invalid(
+                    "record_exists on a minimum-one join requires a violation for a missing record",
+                ));
+            }
             if !raw
                 .required_capabilities
                 .contains(&RawFlowSchemaRequiredCapabilitiesItem::JoinsV1)
@@ -176,20 +190,6 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
     }
     Ok(joins)
 }
-pub(super) fn policy(raw: &RawRelatedPolicy) -> Result<RelatedPolicy, (Code, String)> {
-    let diagnostic = diagnostic(&raw.diagnostic)?;
-    Ok(match (&raw.policy, &raw.error_code) {
-        (RawRelatedPolicyPolicy::Violation, Some(code)) => RelatedPolicy::Violation {
-            diagnostic,
-            error_code: code.parse().map_err(|_| {
-                (
-                    Code::InvalidDiagnosticCode,
-                    "invalid related violation code".into(),
-                )
-            })?,
-        },
-        (RawRelatedPolicyPolicy::NotApplicable, None) => {
-            RelatedPolicy::NotApplicable { diagnostic }
 /// A related diagnostic has no field of its own to name.
 pub(super) fn check_unbound_templates(join: &CompiledJoinSpec) -> Result<(), (Code, String)> {
     use crate::schema::rule_template::{Part, Token, parse};
@@ -217,6 +217,20 @@ pub(super) fn check_unbound_templates(join: &CompiledJoinSpec) -> Result<(), (Co
     }
     Ok(())
 }
+pub(super) fn policy(raw: &RawRelatedPolicy) -> Result<RelatedPolicy, (Code, String)> {
+    let diagnostic = diagnostic(&raw.diagnostic)?;
+    Ok(match (&raw.policy, &raw.error_code) {
+        (RawRelatedPolicyPolicy::Violation, Some(code)) => RelatedPolicy::Violation {
+            diagnostic,
+            error_code: code.parse().map_err(|_| {
+                (
+                    Code::InvalidDiagnosticCode,
+                    "invalid related violation code".into(),
+                )
+            })?,
+        },
+        (RawRelatedPolicyPolicy::NotApplicable, None) => {
+            RelatedPolicy::NotApplicable { diagnostic }
         }
         (RawRelatedPolicyPolicy::Unknown, None) => RelatedPolicy::Unknown { diagnostic },
         _ => {

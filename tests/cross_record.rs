@@ -774,3 +774,43 @@ fn actual_local_only_service_reports_omitted_cross_evaluations_without_false_com
     assert_eq!(summary["skipped_rules"], 2);
     assert_eq!(summary["validation_mode"], "local_only");
 }
+
+/// T-UR-020: an existence rule on a minimum-one join decides a missing record
+/// of a complete target; Unknown stays for a target that is not available.
+#[test]
+fn a_minimum_one_existence_rule_cannot_declare_a_missing_record_unknown() {
+    let model = |cardinality: &str, missing: &str, assertion: Value| {
+        let mut raw = sample(missing, assertion);
+        raw["required_capabilities"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("joins.sets.v1"));
+        raw["traces"][0]["joins"][0]["cardinality"] = json!(cardinality);
+        raw
+    };
+    let exists = json!({"kind":"record_exists","join":"S_T"});
+    for cardinality in ["exactly_one", "one_or_many"] {
+        let error = compile(model(cardinality, "unknown", exists.clone())).unwrap_err();
+        assert!(
+            error
+                .issues
+                .iter()
+                .any(|issue| issue.code == SchemaIssueCode::InvalidSchemaValue)
+        );
+        let flow = compile(model(cardinality, "violation", exists.clone())).unwrap();
+        for (available, violated) in [(true, 1), (false, 0)] {
+            let mut store = InMemoryContextStore::new();
+            store.insert(project(&flow, "S", b"01AAOKZZ", 1)).unwrap();
+            let (counts, sink, _) = run(&flow, &store, available);
+            assert_eq!(
+                (counts.violations, counts.unknown),
+                (violated, 1 - violated)
+            );
+            assert_eq!(sink.errors().len() as u64, violated);
+        }
+    }
+    // Without the rule nothing is synthesized, and a minimum of zero may
+    // still leave the missing record undecided.
+    compile(model("exactly_one", "unknown", comparison())).unwrap();
+    compile(model("zero_or_one", "unknown", exists)).unwrap();
+}
