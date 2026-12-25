@@ -708,3 +708,61 @@ fn historical_budget_preflight_accepts_the_cross_run_profile() {
         Err(ResourcePreflightError::ChangedFile)
     ));
 }
+
+/// The public engine boundary has no historical producer: it refuses the
+/// genuine operational schema before opening any input.
+#[test]
+fn the_public_flow_validator_refuses_full_without_the_cross_run_producer() {
+    let f = Fixture::new();
+    let registry = SchemaRegistry::new(
+        Arc::new(FileSystemSchemaRepository::new(root("schemas/operational")).unwrap()),
+        SchemaCompiler,
+        RawResolvedEncoding::Utf8,
+    );
+    let key = f.request("x", 2, &OPERATIONAL).validation.schema_key;
+    let historical = registry.resolve_historical_validation(&key).unwrap();
+    let local = registry.resolve_local_only(&key).unwrap();
+    for schema in [historical.schema(), local.schema()] {
+        let missing = f.path("must-not-open");
+        let inputs: Vec<_> = schema
+            .traces()
+            .iter()
+            .map(|t| FlowTraceInput {
+                trace_id: t.id(),
+                path: &missing,
+            })
+            .collect();
+        let audits = InputAuditSession::new();
+        let mut summary = ValidationSummaryBuilder::new(
+            schema.key().clone(),
+            ScopeSummary::Flow {
+                trace_ids: schema.traces().iter().map(|t| t.id().clone()).collect(),
+            },
+        );
+        let parameters = [
+            ("organisation_namespace", "1"),
+            ("reporting_year", "2026"),
+            ("reporting_month", "2"),
+        ]
+        .map(|(id, v)| (id.into(), JoinParameterValue::Integer(v.parse().unwrap())))
+        .into();
+        let result = FlowValidator::new(schema, NewlinePolicy::AutoLfOrCrlf)
+            .unwrap()
+            .validate(
+                &inputs,
+                &parameters,
+                FlowExecutionPorts {
+                    sink: &mut VecSink::default(),
+                    summary: &mut summary,
+                    audits: &audits,
+                    control: &mut FlowControl {
+                        is_cancelled: &|| false,
+                        on_event: &mut |_| panic!("no input may start"),
+                    },
+                    reference_observers: None,
+                    cross_observer: None,
+                },
+            );
+        assert!(matches!(result, Err(FlowValidationError::InvalidPlan)));
+    }
+}

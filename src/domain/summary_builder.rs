@@ -306,6 +306,7 @@ impl ValidationSummaryBuilder {
         traces: &[crate::TraceId],
         context_traces: Vec<crate::TraceId>,
         controls: Vec<(crate::TraceId, String)>,
+        cross_run: bool,
     ) -> Result<(), SummaryBuildError> {
         if self.failed
             || self.unreported_full_evidence
@@ -328,6 +329,7 @@ impl ValidationSummaryBuilder {
         self.expected_full = Some(FullExecutionExpectation {
             traces: context_traces,
             controls,
+            cross_run,
         });
         Ok(())
     }
@@ -405,6 +407,7 @@ impl ValidationSummaryBuilder {
                     .controls
                     .iter()
                     .map(|control| (&control.trace_id, control.rule_id.as_str())))
+            || expected.cross_run != audit.cross_run_validation.is_some()
         {
             return Err(SummaryBuildError::InconsistentFullAudit);
         }
@@ -488,6 +491,55 @@ impl ValidationSummaryBuilder {
 mod tests {
     use super::*;
     #[test]
+    fn full_summary_requires_exactly_the_cross_run_evidence_of_its_plan() {
+        let evidence = super::super::CrossRunValidationSummary {
+            format_version: 1,
+            namespace_generation: None,
+            reporting_year: 2026,
+            reporting_month: 1,
+            initial_baseline: true,
+            traces: vec![],
+            unreported_errors: 0,
+        };
+        for (expected, supplied) in [(false, false), (false, true), (true, false), (true, true)] {
+            let key = SchemaKey {
+                flow_id: super::super::FlowId("T".into()),
+                version: super::super::SchemaVersion("v1".into()),
+            };
+            let mut b = ValidationSummaryBuilder::new(
+                key.clone(),
+                ScopeSummary::Flow { trace_ids: vec![] },
+            );
+            b.begin_full(&key, &[], vec![], vec![], expected).unwrap();
+            let result = b.finish_full(
+                RunMetadata {
+                    validation_mode: super::super::ValidationMode::Full,
+                    validator_version: "synthetic".into(),
+                    schema_hash: "synthetic".into(),
+                    reference_data_versions: Default::default(),
+                    started_at: std::time::UNIX_EPOCH,
+                    inputs: vec![],
+                },
+                super::super::FullValidationSummary {
+                    cross_run_validation: supplied.then(|| evidence.clone()),
+                    completeness: super::super::ValidationCompleteness::Complete,
+                    parameters: Default::default(),
+                    traces: vec![],
+                    controls: vec![],
+                },
+                None,
+            );
+            if expected == supplied {
+                assert!(result.is_ok(), "{result:?}");
+            } else {
+                assert!(matches!(
+                    result,
+                    Err(SummaryBuildError::InconsistentFullAudit)
+                ));
+            }
+        }
+    }
+    #[test]
     fn all_counter_overflows_are_detected_and_terminal() {
         for kind in [
             SummaryCounter::Processed,
@@ -555,4 +607,5 @@ pub struct ValidationCounters {
 struct FullExecutionExpectation {
     traces: Vec<crate::TraceId>,
     controls: Vec<(crate::TraceId, String)>,
+    cross_run: bool,
 }

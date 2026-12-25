@@ -264,6 +264,21 @@ impl<'a> FlowValidator<'a> {
         {
             return Err(FlowValidationError::InvalidPlan);
         }
+        // A mandatory cross-run policy needs its producer before any input is
+        // read: without it no Full outcome can be definitive.
+        let cross_run = self
+            .schema
+            .persistence_policy()
+            .as_ref()
+            .is_some_and(|p| p.cross_run_validation.is_some());
+        if cross_run
+            && record_observer
+                .as_deref()
+                .and_then(|o| o.cross_run_summary())
+                .is_none()
+        {
+            return Err(FlowValidationError::InvalidPlan);
+        }
         let context = crate::VerifiedRunContext::new(
             self.schema,
             parameters.clone(),
@@ -307,6 +322,7 @@ impl<'a> FlowValidator<'a> {
                         )
                     })
                     .collect(),
+                cross_run,
             )
             .map_err(FlowValidationError::Summary)?;
         let mut state = FlowState::new(self.schema);
