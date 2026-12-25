@@ -549,11 +549,23 @@ pub fn export_captured_report_with_authorization(
     if let Err(error) = permission.verify_unchanged(&paths) {
         return Err(abort_all(ExportError::from(error).into(), guards));
     }
+    Ok(ExportReceipt {
+        files: publish(guards, paths, summary.run_status)?,
+        destination: permission.receipt(),
+    })
+}
+/// Publish the staged files in order; a failure says which ones are already
+/// visible and every temporary file seen to remain.
+fn publish(
+    mut guards: Vec<AtomicReportFile>,
+    paths: Vec<PathBuf>,
+    run_status: RunStatus,
+) -> Result<Vec<PathBuf>, ExportFailure> {
     let mut published = Vec::new();
     for destination in paths {
         let guard = guards.remove(0);
         match guard.complete(ReportCompletion {
-            run_status: summary.run_status,
+            run_status,
             truncated: false,
         }) {
             Ok(AtomicOutputOutcome::Published) => published.push(destination),
@@ -575,11 +587,25 @@ pub fn export_captured_report_with_authorization(
                 if e.output_was_published() {
                     published.push(destination);
                 }
+                // The guard that failed may also have left its own file.
+                let (cause, cleanup) = match e {
+                    ReportError::OutputCleanup {
+                        original: Some(original),
+                        source,
+                    } => (
+                        *original,
+                        vec![ReportError::OutputCleanup {
+                            original: None,
+                            source,
+                        }],
+                    ),
+                    e => (e, vec![]),
+                };
                 return Err(abort_all(
                     ExportFailure {
-                        cause: ExportError::Report(e),
+                        cause: ExportError::Report(cause),
                         published,
-                        cleanup: vec![],
+                        cleanup,
                         cancelled: false,
                     },
                     guards,
@@ -587,10 +613,7 @@ pub fn export_captured_report_with_authorization(
             }
         }
     }
-    Ok(ExportReceipt {
-        files: published,
-        destination: permission.receipt(),
-    })
+    Ok(published)
 }
 
 #[cfg(test)]
@@ -639,6 +662,47 @@ mod tests {
             preflight(&source, &other, ExportFormat::Jsonl, false).unwrap(),
             [other.clone(), summary_path(&other)]
         );
+    }
+
+    /// T-UR-091: the guard whose publication fails is the one that may leave
+    /// its file behind, so its cleanup failure belongs to the receipt too.
+    #[cfg(unix)]
+    #[test]
+    fn the_failed_file_reports_its_own_cleanup() {
+        for stuck in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = vec![
+                dir.path().join("report.csv"),
+                dir.path().join("summary.json"),
+            ];
+            let guards = paths
+                .iter()
+                .map(|path| {
+                    AtomicReportFile::create_replacing(path, PartialOutputPolicy::Delete).unwrap()
+                })
+                .collect();
+            if stuck {
+                // A folder can neither replace a file nor be removed as one.
+                let part = dir.path().join("summary.json.part");
+                fs::remove_file(&part).unwrap();
+                fs::create_dir(&part).unwrap();
+                fs::write(&paths[1], b"old").unwrap();
+            } else {
+                fs::create_dir(&paths[1]).unwrap();
+            }
+            let failure = publish(guards, paths.clone(), RunStatus::CompletedInvalid).unwrap_err();
+            assert_eq!(failure.published, paths[..1]);
+            assert!(!failure.cancelled);
+            assert!(matches!(
+                failure.cause,
+                ExportError::Report(ReportError::Output {
+                    operation: OutputOperation::Publish,
+                    ..
+                })
+            ));
+            assert_eq!(failure.cleanup.len(), usize::from(stuck));
+            assert_eq!(dir.path().join("summary.json.part").exists(), stuck);
+        }
     }
 
     /// Only the identity regressions (Unix and Windows) build sources by hand.
