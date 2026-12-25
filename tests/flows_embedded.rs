@@ -352,3 +352,54 @@ fn robustness_of_localonly_on_both_flows() {
         "{errors:?}"
     );
 }
+
+/// T-UR-026: a schema the external manifest declares and does not hold makes
+/// the external source unusable; the embedded one never answers for it. A key
+/// outside the manifest stays with the embedded snapshot.
+#[test]
+fn a_declared_but_missing_external_schema_never_falls_back() {
+    let file = format!("schemas/SIOC/{SIOC}/flow.json");
+    let sioc =
+        include_bytes!("../bundles/embedded/schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json");
+    let dir = external_with(&[("SIOC", SIOC, serde_json::from_slice(sioc).unwrap())]);
+    fs::write(dir.path().join(&file), sioc).unwrap();
+    let embedded: serde_json::Value =
+        serde_json::from_slice(include_bytes!("../bundles/embedded/MANIFEST.json")).unwrap();
+    let declare = |files: serde_json::Value| {
+        let mut manifest = embedded.clone();
+        manifest["files"] = files;
+        fs::write(dir.path().join("MANIFEST.json"), manifest.to_string()).unwrap();
+    };
+    // A missing reference file stays with the policy of its preparer.
+    let reference = "reference-data/data/icd9-membership.json";
+    declare(serde_json::json!({
+        file.as_str(): embedded["files"][&file],
+        reference: embedded["files"][reference],
+    }));
+    let catalog = merged(dir.path());
+    let source = |flow, version| {
+        let source = catalog.source(&key(flow, version)).unwrap();
+        source.audit().source().to_owned()
+    };
+    assert_eq!(source("SIOC", SIOC), "external");
+    assert_eq!(source("CAD", CAD), "embedded");
+    fs::remove_file(dir.path().join(&file)).unwrap();
+    let roots = (
+        dir.path().join("schemas"),
+        dir.path().join("reference-data"),
+    );
+    let error = AnalysisBundle::merge(Some((&roots.0, &roots.1)), None)
+        .err()
+        .unwrap();
+    assert!(error.to_string().contains(&file), "{error}");
+    // No declaration, no file: the embedded profile answers.
+    declare(serde_json::json!({ reference: embedded["files"][reference] }));
+    assert_eq!(
+        merged(dir.path())
+            .source(&key("SIOC", SIOC))
+            .unwrap()
+            .audit()
+            .source(),
+        "embedded"
+    );
+}

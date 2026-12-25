@@ -51,6 +51,21 @@ impl BundleSource {
             .transpose()?;
         let filesystem = Arc::new(FileSystemSchemaRepository::new(schema.to_owned())?);
         let entries = filesystem.list_schemas()?;
+        // A declared schema that is not there would let the embedded snapshot
+        // answer for it: the source is broken, like one with an invalid schema.
+        let listed = |file: &str| {
+            entries.iter().any(|entry| {
+                file == format!(
+                    "schemas/{}/{}/flow.json",
+                    entry.key.flow_id.0, entry.key.version.0
+                )
+            })
+        };
+        if let Some(file) = manifest.iter().flat_map(|m| m.files().keys()).find(|file| {
+            file.starts_with("schemas/") && file.ends_with("/flow.json") && !listed(file)
+        }) {
+            return Err(BundleError::MissingFile(file.clone()).into());
+        }
         let audit = BundleAudit::external(manifest.as_ref());
         let (repository, references): (Arc<dyn SchemaRepository>, Arc<dyn ReferenceDataPreparer>) =
             match manifest {
