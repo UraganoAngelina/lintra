@@ -1406,6 +1406,57 @@ fn a_reused_historical_identity_is_a_normative_outcome() {
     );
 }
 
+/// T-UR-053: a present trace with a record whose key is not proven has no
+/// reliable inventory, so the run cannot be approved.
+#[test]
+fn an_inconclusive_key_of_a_present_trace_leaves_nothing_to_approve() {
+    let mut v = model();
+    let mut extra = serde_json::from_str::<Value>(include_str!("golden/synthetic/v1/schema.json"))
+        .unwrap()["traces"][0]
+        .clone();
+    extra["id"] = json!("X");
+    extra["fields"][0]["missing_value"] = json!({"kind":"spaces"});
+    v["traces"].as_array_mut().unwrap().push(extra);
+    v["persistence_policy"]["cross_run_audit"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"trace":"X","key":"record_key"}));
+    let f = Fixture::with_model(v);
+    let (_dir, repo) = archive();
+    let run = |id: &str, quarter, extra: &str| {
+        let mut request = f.request(id, "501", quarter, "E01\n", Some("E01011A\n"));
+        let path = f.dir.path().join("X.dat");
+        fs::write(&path, extra).unwrap();
+        let ValidationScope::Flow(flow) = &mut request.validation.validation.scope else {
+            unreachable!()
+        };
+        flow.traces.push(TraceValidationInput {
+            trace_id: TraceId("X".into()),
+            source: InputSource::Path(path),
+        });
+        execute(&f, &repo, request).0
+    };
+    approve(run("T1", 1, "AAAAAA\n"));
+    let HistoricalValidationOutcome::ValidationOnly(outcome) = run("T2", 2, "      \n") else {
+        panic!("the inventory of X is not known")
+    };
+    assert_eq!(outcome.status, RunStatus::CompletedValid);
+    assert_eq!(
+        outcome.summary.completeness(),
+        ValidationCompleteness::Partial
+    );
+    let full = outcome.summary.full_validation.as_ref().unwrap();
+    assert_eq!(full.traces[2].inconclusive_record_keys, 1);
+    assert!(full.has_non_definitive_evaluations());
+    assert_eq!(
+        repo.current_generation(&unit_501()).unwrap(),
+        Some(SnapshotRevision::new(1))
+    );
+    // Proven keys and a proven empty trace keep their meaning.
+    approve(run("T2", 2, "BBBBBB\n"));
+    approve(run("T3", 3, ""));
+}
+
 /// Answers with an error on the chosen load, as a file replaced between reads.
 struct Flaky(Value, std::sync::atomic::AtomicUsize, usize);
 impl SchemaRepository for Flaky {

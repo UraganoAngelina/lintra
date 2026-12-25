@@ -86,12 +86,16 @@ impl FullValidationSummary {
             .controls
             .iter()
             .any(|control| control.unknown > 0 || control.skipped > 0)
+            // A record without a proven key leaves the inventory of its trace open.
+            || self
+                .traces
+                .iter()
+                .any(|trace| trace.inconclusive_record_keys > 0)
     }
     pub(crate) fn partial(&self, scope: &ScopeSummary) -> bool {
         self.has_non_definitive_evaluations() || self.traces.iter().any(|trace| {
             matches!(scope,ScopeSummary::Flow {trace_ids} if trace_ids.contains(&trace.trace_id))
-                && (trace.coverage != ContextCoverage::Complete
-                    || trace.inconclusive_record_keys > 0)
+                && trace.coverage != ContextCoverage::Complete
         })
     }
     pub(crate) fn valid(&self, summary: &super::ValidationSummary) -> bool {
