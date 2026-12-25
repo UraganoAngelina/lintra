@@ -677,11 +677,10 @@ impl FlowRecordObserver for ProtectedCollector<'_> {
         }
         Ok(())
     }
-    fn begin_pass_two(&mut self) -> Result<Vec<ValidationError>, Box<dyn Error + Send + Sync>> {
-        Ok(self
-            .cross_run
+    fn take_deferred(&mut self) -> Vec<ValidationError> {
+        self.cross_run
             .as_mut()
-            .map_or_else(Vec::new, |v| v.take_errors()))
+            .map_or_else(Vec::new, |v| v.take_errors())
     }
     fn cross_run_summary(&self) -> Option<CrossRunValidationSummary> {
         self.cross_run.as_ref().map(|v| v.summary())

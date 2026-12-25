@@ -1352,3 +1352,46 @@ fn a_sink_failure_on_a_deferred_duplicate_is_a_report_failure() {
         Some(SnapshotRevision::new(1))
     );
 }
+
+/// T-UR-010: many repetitions of one key keep the ratified order, the counters
+/// and the first diagnostic of a limited run, next to a historical mismatch.
+#[test]
+fn many_deferred_diagnostics_keep_order_counters_and_the_limited_prefix() {
+    const REPEATED: u64 = 5_000; // beyond the in-memory buffer
+    let f = Fixture::new();
+    let repo = initialized_repo(&f);
+    f.cumulative(&[1001]);
+    f.put("4.2", b"8001AA\n");
+    commit(&mut preview(f.run(&repo, f.request("jan", 1, 1)).0));
+    f.put("3", b"1001BB\n");
+    f.put("4.1", "9001AA\n".repeat(REPEATED as usize + 1).as_bytes());
+    let mut expected = vec![("3".to_owned(), 1)];
+    expected.extend((2..=REPEATED + 1).map(|line| ("4.1".to_owned(), line)));
+    expected.push(("4.2".to_owned(), 1));
+    let (result, sink) = f.run(&repo, f.request("feb", 2, 1));
+    let positions: Vec<_> = sink
+        .errors()
+        .iter()
+        .map(|e| (e.trace_id.0.clone(), e.line_number))
+        .collect();
+    assert_eq!(positions, expected);
+    let all = summary(&result);
+    assert_eq!(all.total_errors, REPEATED + 2);
+    assert_eq!(all.invalid_records, REPEATED + 2);
+    for limit in [1, 3] {
+        let mut request = f.request("feb", 2, 1);
+        request.validation.options.max_errors = Some(limit);
+        let (result, limited) = f.run(&repo, request);
+        assert_eq!(limited.errors(), &sink.errors()[..limit as usize]);
+        assert!(summary(&result).truncated);
+        let evidence = summary(&result).full_validation.as_ref().unwrap();
+        assert_eq!(
+            evidence
+                .cross_run_validation
+                .as_ref()
+                .unwrap()
+                .unreported_errors,
+            REPEATED + 2 - limit
+        );
+    }
+}

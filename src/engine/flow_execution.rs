@@ -1,6 +1,7 @@
 //! Two-pass, single-run execution. Historical storage and application request
 //! handling remain outside this module. All input I/O goes through TraceValidator.
 use super::{
+    deferred::DeferredDiagnostics,
     flow_validator::{CrossPassControl, run_cross_record_rules},
     trace_validator::{FullRecordCollector, TracePassOnePorts},
 };
@@ -22,8 +23,9 @@ pub(crate) trait FlowRecordObserver {
     fn record_eligible(&self, _trace: &TraceId, _line: u64) -> bool {
         true
     }
-    fn begin_pass_two(&mut self) -> Result<Vec<ValidationError>, TechnicalError> {
-        Ok(Vec::new())
+    /// Diagnostics of the record just observed that belong to pass two.
+    fn take_deferred(&mut self) -> Vec<ValidationError> {
+        Vec::new()
     }
     fn cross_run_summary(&self) -> Option<CrossRunValidationSummary> {
         None
@@ -428,25 +430,14 @@ impl<'a> FlowValidator<'a> {
         }
         // All normative historical errors are emitted in pass two, sharing the
         // existing cancellation, error budget and checked record accounting.
-        let mut pending = std::mem::take(&mut state.deferred_duplicates);
-        if let Some(producer) = record_observer.as_deref_mut() {
-            pending.extend(
-                producer
-                    .begin_pass_two()
-                    .map_err(FlowValidationError::ReferenceObserver)?,
-            );
+        if let Some(producer) = record_observer.as_deref() {
             state.cross_run_validation = producer.cross_run_summary();
         }
-        pending.sort_by_key(|e| {
-            (
-                self.schema
-                    .traces()
-                    .iter()
-                    .position(|t| t.id() == &e.trace_id),
-                e.line_number,
-            )
-        });
-        for (emitted, error) in pending.iter().enumerate() {
+        let report = |e| FlowValidationError::Cross(CrossRecordValidationError::Report(e));
+        let deferred = std::mem::replace(&mut state.deferred, DeferredDiagnostics::new());
+        let pending = deferred.count();
+        let mut deferred = deferred.read().map_err(report)?;
+        for emitted in 0..pending {
             let stop = if (ports.control.is_cancelled)() {
                 Some(ExecutionStop::Cancelled)
             } else if ports.summary.error_limit_reached() {
@@ -456,14 +447,14 @@ impl<'a> FlowValidator<'a> {
             };
             if let Some(stop) = stop {
                 if let Some(evidence) = &mut state.cross_run_validation {
-                    evidence.unreported_errors = (pending.len() - emitted) as u64;
+                    evidence.unreported_errors = pending - emitted;
                 }
                 return state.finish(stop, ports);
             }
-            ports
-                .sink
-                .on_error(error)
-                .map_err(|e| FlowValidationError::Cross(CrossRecordValidationError::Report(e)))?;
+            let error = deferred
+                .next()
+                .map_err(FlowValidationError::ReferenceObserver)?;
+            ports.sink.on_error(&error).map_err(report)?;
             ports
                 .summary
                 .error_emitted(&error.code)
@@ -522,7 +513,7 @@ struct FlowState {
     record_keys: Vec<RecordKeyEvidence>,
     cross: Vec<CrossControlEvidence>,
     totals: CrossRecordPassSummary,
-    deferred_duplicates: Vec<ValidationError>,
+    deferred: DeferredDiagnostics,
     cross_run_validation: Option<CrossRunValidationSummary>,
 }
 impl FlowState {
@@ -562,7 +553,7 @@ impl FlowState {
                     non_definitive: Vec::new(),
                 })
                 .collect(),
-            deferred_duplicates: Vec::new(),
+            deferred: DeferredDiagnostics::new(),
             cross_run_validation: None,
             totals: CrossRecordPassSummary::default(),
         }
@@ -577,20 +568,7 @@ impl FlowState {
         // mismatches. Keep their evidence, but never emit pass-two diagnostics
         // during cancellation or turn them into fictitious emitted errors.
         if let Some(mut evidence) = producer.and_then(|p| p.cross_run_summary()) {
-            let overflow = || {
-                FlowValidationError::Summary(SummaryBuildError::CounterOverflow(
-                    SummaryCounter::Errors,
-                ))
-            };
-            let mut pending =
-                u64::try_from(self.deferred_duplicates.len()).map_err(|_| overflow())?;
-            for trace in &evidence.traces {
-                pending = pending
-                    .checked_add(trace.historical_key_content_mismatch)
-                    .and_then(|v| v.checked_add(trace.reused_records))
-                    .ok_or_else(overflow)?;
-            }
-            evidence.unreported_errors = pending;
+            evidence.unreported_errors = self.deferred.count();
             self.cross_run_validation = Some(evidence);
         }
         self.finish(completion, ports)
@@ -637,6 +615,21 @@ impl FlowState {
     }
 }
 
+/// Hand one record to its producer and keep what it defers to pass two.
+fn observe(
+    deferred: &mut DeferredDiagnostics,
+    observer: &mut dyn FlowRecordObserver,
+    trace: &CompiledRecordSchema,
+    record: &RawRecord<'_>,
+    key: &JoinKey,
+    operands: &[super::record_validator::OperandValidity],
+) -> Result<(), TechnicalError> {
+    observer.on_record(trace, record, key, operands)?;
+    for error in observer.take_deferred() {
+        deferred.push(&error)?;
+    }
+    Ok(())
+}
 struct ProjectionCollector<'a, 'schema, 'observer> {
     flow: &'schema CompiledFlowSchema,
     trace_index: usize,
@@ -698,7 +691,14 @@ impl FullRecordCollector for ProjectionCollector<'_, '_, '_> {
                 // The exact PK already extracted for uniqueness is borrowed;
                 // the producer must finish before this row buffer is reused.
                 if !deferred_duplicate && let Some(observer) = self.record_observer.as_deref_mut() {
-                    observer.on_record(trace, &record, &key, operands)?;
+                    observe(
+                        &mut self.state.deferred,
+                        observer,
+                        trace,
+                        &record,
+                        &key,
+                        operands,
+                    )?;
                 }
                 if let Some(first) = self.keys.get(&key) {
                     key_evidence.duplicates += 1;
@@ -715,7 +715,7 @@ impl FullRecordCollector for ProjectionCollector<'_, '_, '_> {
                         *first,
                     );
                     if deferred_duplicate {
-                        self.state.deferred_duplicates.push(error);
+                        self.state.deferred.push(&error)?;
                         // Input byte/hash evidence remains physical; this row
                         // cannot become a second logical identity or join row.
                         return Ok(());
@@ -733,7 +733,14 @@ impl FullRecordCollector for ProjectionCollector<'_, '_, '_> {
                     if deferred_duplicate
                         && let Some(observer) = self.record_observer.as_deref_mut()
                     {
-                        observer.on_record(trace, &record, &key, operands)?;
+                        observe(
+                            &mut self.state.deferred,
+                            observer,
+                            trace,
+                            &record,
+                            &key,
+                            operands,
+                        )?;
                     }
                     self.keys.insert(key, record.line_number);
                 }
