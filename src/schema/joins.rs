@@ -180,6 +180,7 @@ pub(super) fn compile_joins(raw: &RawFlowSchema) -> Result<Vec<CompiledJoinSpec>
                 scope: match join.scope {
                     RawJoinSpecScope::CurrentSubmission => JoinScope::CurrentSubmission,
                     RawJoinSpecScope::HistoryIncludingCurrent => JoinScope::HistoryIncludingCurrent,
+                    RawJoinSpecScope::HistoryUnlessCurrent => JoinScope::HistoryUnlessCurrent,
                 },
                 namespace_parameters,
                 on_missing_record,

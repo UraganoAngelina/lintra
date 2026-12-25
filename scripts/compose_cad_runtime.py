@@ -107,9 +107,13 @@ for trace,event in [('B1','2.1'),('B2','3.1'),('C','4.1'),('D','5.1')]:
  j=relation(f'{trace}_TO_A_EVENT','A',[event],['1.23'],'exactly_one');by[trace]['joins'].append(j)
  by[trace]['rules'].append(rule(f'CAD-{trace}-PARENT-EVENT',{'const':True},[{'kind':'record_exists','join':j['id']}],'E_CAD_EVENT_PARENT_MISSING','Record has no parent event in its namespace.'))
 j=relation('D_TO_C_ACCESS','C',['5.1','5.2','5.3','5.4'],['4.1','4.2','4.4','4.5']);by['D']['joins'].append(j)
+j['on_missing_record']=violation('E_CAD_MISSING_ACCESS_FOR_PROVISION','Provision has no related access.') # An empty lookup answers with the join's own code.
 by['D']['rules'].append(rule('CAD-PROVISION-ACCESS',{'const':True},[{'kind':'set_exists','join':j['id'],'predicate':{'const':True}}],'E_CAD_MISSING_ACCESS_FOR_PROVISION','Provision has no related access.'))
 j=relation('B1_INITIAL_HISTORY','B1',['2.1'],['2.1']);j['scope']='history_including_current';by['B1']['joins'].append(j)
 by['B1']['rules'].append(rule('CAD-INITIAL-HISTORY',{'eq':{'ref':{'field':'2.8'},'value':'2'}},[{'kind':'set_exists','join':j['id'],'predicate':{'eq':{'ref':{'field':'2.8'},'value':'1'}}}],'E_CAD_INITIAL_EVALUATION_REQUIRED','A reevaluation requires a valid initial evaluation in approved history or current input.'))
+# The requirement is of the event: one without B1 rows in the input has it too.
+j=relation('A_INITIAL_HISTORY','B1',['1.23'],['2.1']);j['scope']='history_unless_current';by['A']['joins'].append(j)
+by['A']['rules'].append(rule('CAD-EVENT-INITIAL-HISTORY',{'const':True},[{'kind':'set_exists','join':j['id'],'predicate':{'eq':{'ref':{'field':'2.8'},'value':'1'}}}],'E_CAD_INITIAL_EVALUATION_REQUIRED','An event requires a valid initial evaluation in approved history or current input.'))
 # The professional-code rule is a declarative comparison with a qualified
 # consensus start, never a first B1 row or an engine branch on a clinical ID.
 for trace,professional,event in [('C','4.5','4.1'),('D','5.4','5.1')]:

@@ -1516,7 +1516,8 @@
         "scope": {
           "enum": [
             "current_submission",
-            "history_including_current"
+            "history_including_current",
+            "history_unless_current"
           ]
         },
         "namespace_parameters": {

@@ -283,6 +283,33 @@ fn independent_local_violation_preserves_positive_but_invalid_operand_does_not()
     }
 }
 
+/// T-UR-081: a row refused for its duplicated key attests nothing.
+#[test]
+fn a_row_with_a_duplicate_key_is_not_a_historical_witness() {
+    let f = Fixture::new();
+    let (_dir, repo) = archive();
+    for (rows, proven) in [
+        ("E01012A\nE01011A\n", false),
+        ("E01012A\nE01011A\nE01021A\n", true),
+        ("E01011A\nE01012A\n", true),
+    ] {
+        let (result, sink) = execute(&f, &repo, f.request("T1", "501", 1, "E01\n", Some(rows)));
+        let HistoricalValidationOutcome::ValidationOnly(outcome) = result else {
+            panic!("invalid run cannot approve")
+        };
+        assert_eq!(outcome.status, RunStatus::CompletedInvalid);
+        assert_eq!(sink.errors().len(), 1, "{:?}", sink.errors());
+        assert_eq!(sink.errors()[0].line_number, 2);
+        let control = &outcome.summary.full_validation.as_ref().unwrap().controls[0];
+        assert_eq!(control.satisfied, u64::from(proven), "{rows}");
+        assert_eq!(control.unknown, u64::from(!proven), "{rows}");
+        assert_eq!(
+            outcome.summary.completeness() == ValidationCompleteness::Partial,
+            !proven
+        );
+    }
+}
+
 #[test]
 fn compiler_binds_semantics_and_rejects_unsupported_historical_operations() {
     let baseline = model();

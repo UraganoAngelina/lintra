@@ -589,6 +589,14 @@ pub enum JoinCardinality {
 pub enum JoinScope {
     CurrentSubmission,
     HistoryIncludingCurrent,
+    /// The same question, put only for entities without a record of their own
+    /// in the current input: where there is one, its trace has the rule.
+    HistoryUnlessCurrent,
+}
+impl JoinScope {
+    pub fn is_historical(self) -> bool {
+        self != Self::CurrentSubmission
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -710,6 +718,8 @@ pub struct CrossRecordValidationPlan {
 #[derive(Debug, Clone)]
 pub struct HistoryExistencePlan {
     pub(crate) join_index: usize,
+    /// Joins of other sources that read this same set of facts.
+    pub(crate) other_joins: Vec<usize>,
     pub(crate) operand: usize,
     pub(crate) equality: Vec<u8>,
     pub(crate) definition: crate::Sha256Digest,
@@ -718,6 +728,10 @@ pub struct HistoryExistencePlan {
 impl HistoryExistencePlan {
     pub fn join_index(&self) -> usize {
         self.join_index
+    }
+    /// Every join that reads the set, the one that defines it first.
+    pub fn joins(&self) -> impl Iterator<Item = usize> + '_ {
+        std::iter::once(self.join_index).chain(self.other_joins.iter().copied())
     }
     pub fn operand_index(&self) -> usize {
         self.operand

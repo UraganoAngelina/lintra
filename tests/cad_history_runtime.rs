@@ -792,6 +792,154 @@ fn missing_origin_is_listed_by_the_same_run_and_its_attestation_resolves_it() {
     assert!(missing.is_empty());
 }
 
+/// T-UR-078: the initial evaluation is a requirement of the event, so an event
+/// left without B1 rows has it too.
+#[test]
+fn an_event_without_evaluations_still_needs_a_live_initial() {
+    let f = Fixture::new();
+    for (attested, sent) in [(true, true), (false, true), (true, false)] {
+        let (_dir, repo) = archive();
+        let mut first = f.request("T1", "501", 1, &rows("501", 1));
+        if attested {
+            first.origins.push(origin());
+        }
+        approve(execute(&f, &repo, first).unwrap().0);
+        let mut records = rows("501", 2);
+        for trace in ["B1", "B2", "C", "D"] {
+            records.insert(trace.into(), Vec::new());
+        }
+        if !sent {
+            records.remove("B1");
+        }
+        let mut request = f.request("T2", "501", 2, &records);
+        if !sent {
+            request.proceed_consent = Some(
+                MissingTraceProceedConsent::new(
+                    vec![TraceId("B1".into())],
+                    FixedClock.now().into(),
+                )
+                .unwrap(),
+            );
+        }
+        let protector = protector();
+        let mut sink = VecSink::default();
+        let mut missing = Vec::new();
+        let result = HistoricalValidationService::new(&f.service, &repo, &protector)
+            .validate_snapshot_with_missing_origins(
+                request,
+                &mut sink,
+                &mut Audit,
+                &mut |_| {},
+                &CancellationToken::default(),
+                &mut missing,
+            )
+            .unwrap();
+        let found: Vec<_> = sink
+            .errors()
+            .iter()
+            .map(|e| (e.code.as_symbol().unwrap(), e.trace_id.0.as_str()))
+            .collect();
+        let control = summary(&result)
+            .full_validation
+            .as_ref()
+            .unwrap()
+            .controls
+            .iter()
+            .find(|c| c.rule_id == "CAD-EVENT-INITIAL-HISTORY")
+            .unwrap()
+            .clone();
+        match (attested, sent) {
+            // Annulled, with its whole history covered.
+            (true, true) => assert_eq!(found, [("E_CAD_INITIAL_EVALUATION_REQUIRED", "A")]),
+            // Annulled, but nobody attests where the event began.
+            (false, true) => {
+                assert!(found.is_empty(), "{found:?}");
+                assert_eq!(control.unknown, 1);
+                assert_eq!(missing.len(), 1);
+                assert_eq!(missing[0].join_id(), &JoinId("A_INITIAL_HISTORY".into()));
+                assert_eq!(missing[0].trace_id(), &TraceId("A".into()));
+            }
+            // B1 not sent annuls nothing: the approved initial is still alive.
+            _ => {
+                assert!(found.is_empty(), "{found:?}");
+                assert_eq!(control.satisfied, 1);
+            }
+        }
+        assert!(matches!(
+            result,
+            HistoricalValidationOutcome::ValidationOnly(_)
+        ));
+    }
+}
+
+/// T-UR-079: the prescribed code for a provision without its access.
+#[test]
+fn a_provision_without_access_has_the_prescribed_code() {
+    let f = Fixture::new();
+    let mut other = rows("501", 1);
+    set("C", &mut other.get_mut("C").unwrap()[0], "4.4", "2");
+    let mut empty = rows("501", 1);
+    empty.insert("C".into(), Vec::new());
+    for (records, missing) in [(empty, true), (other, true), (rows("501", 1), false)] {
+        let (_dir, repo) = archive();
+        let (_, sink) = execute(&f, &repo, f.request("T1", "501", 1, &records)).unwrap();
+        assert_eq!(
+            has_code(&sink, "E_CAD_MISSING_ACCESS_FOR_PROVISION"),
+            missing,
+            "{:?}",
+            sink.errors()
+        );
+        assert!(!has_code(&sink, "E_CAD_RELATED_RECORD_MISSING"));
+    }
+    let (_dir, repo) = archive();
+    let mut records = rows("501", 1);
+    records.remove("C");
+    let mut request = f.request("T1", "501", 1, &records);
+    request.proceed_consent = Some(
+        MissingTraceProceedConsent::new(vec![TraceId("C".into())], FixedClock.now().into())
+            .unwrap(),
+    );
+    let (result, sink) = execute(&f, &repo, request).unwrap();
+    assert!(sink.errors().is_empty(), "{:?}", sink.errors());
+    assert_eq!(
+        summary(&result).completeness(),
+        ValidationCompleteness::Partial
+    );
+}
+
+/// T-UR-080: two accesses or two provisions of one event cannot share the
+/// identifier. The second row is the violation and nothing is published.
+#[test]
+fn a_progressive_repeated_within_the_event_is_a_violation_of_its_row() {
+    let f = Fixture::new();
+    for (trace, date) in [("C", "4.2"), ("D", "5.2")] {
+        let (_dir, repo) = archive();
+        let mut records = rows("501", 1);
+        if trace == "D" {
+            let mut access = records["C"][0].clone();
+            set("C", &mut access, "4.2", "02032026");
+            set("C", &mut access, "4.11", "000000000002");
+            records.get_mut("C").unwrap().push(access);
+        }
+        let mut second = records[trace][0].clone();
+        set(trace, &mut second, date, "02032026");
+        records.get_mut(trace).unwrap().push(second);
+        let (result, sink) = execute(&f, &repo, f.request("T1", "501", 1, &records)).unwrap();
+        assert_eq!(summary(&result).run_status, RunStatus::CompletedInvalid);
+        let found: Vec<_> = sink
+            .errors()
+            .iter()
+            .map(|e| (e.trace_id.0.as_str(), e.line_number))
+            .collect();
+        assert_eq!(found, [(trace, 2)], "{:?}", sink.errors());
+        assert!(matches!(
+            result,
+            HistoricalValidationOutcome::ValidationOnly(_)
+        ));
+        assert_eq!(repo.current_generation(&namespace("501")).unwrap(), None);
+    }
+}
+
 // U-CAD-07: read-only consultation of the committed history.
 
 /// Audit sink that keeps what the core emitted, to compare a later read.

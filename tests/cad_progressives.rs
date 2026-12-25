@@ -634,12 +634,13 @@ fn raw_tokens_missing_projections_and_ambiguous_secondary_keys_cannot_enter_appr
         "C".into(),
         vec![bytes, row("C", "501", 1, 1, "1", "02012026")],
     );
-    assert!(matches!(
-        candidate(&p, &key, &ambiguous, "501", "ambiguous", (2026, 1), &[]),
-        Err(SessionApprovalError::Persistence(
-            PersistenceError::DuplicateIdentity
-        ))
-    ));
+    // T-UR-080: a repeated identifier is an error of the data, on its row.
+    let Err(SessionApprovalError::InvariantRejected(error)) =
+        candidate(&p, &key, &ambiguous, "501", "ambiguous", (2026, 1), &[])
+    else {
+        panic!("a repeated identifier is a violation")
+    };
+    assert_eq!((error.trace_id.0.as_str(), error.line_number), ("C", 2));
 }
 
 #[test]

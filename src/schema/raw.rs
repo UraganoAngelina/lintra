@@ -683,6 +683,8 @@ pub enum RawJoinSpecScope {
     CurrentSubmission,
     #[serde(rename = "history_including_current")]
     HistoryIncludingCurrent,
+    #[serde(rename = "history_unless_current")]
+    HistoryUnlessCurrent,
 }
 
 object! {

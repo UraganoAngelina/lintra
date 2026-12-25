@@ -582,7 +582,7 @@ fn reads_history(raw: &RawFlowSchema) -> bool {
     raw.traces
         .iter()
         .flat_map(|trace| &trace.joins)
-        .any(|join| matches!(join.scope, RawJoinSpecScope::HistoryIncludingCurrent))
+        .any(|join| !matches!(join.scope, RawJoinSpecScope::CurrentSubmission))
 }
 
 /// The history reader takes an approved source for its own only when the scope

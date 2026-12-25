@@ -46,6 +46,8 @@ pub(crate) trait FlowRecordObserver {
         key: &JoinKey,
         operands: &[super::record_validator::OperandValidity],
     ) -> Result<(), TechnicalError>;
+    /// The record just observed repeats the key of an earlier one.
+    fn duplicate_record(&mut self) {}
 }
 
 pub struct FlowTraceInput<'a> {
@@ -719,6 +721,9 @@ impl FullRecordCollector for ProjectionCollector<'_, '_, '_> {
                         // Input byte/hash evidence remains physical; this row
                         // cannot become a second logical identity or join row.
                         return Ok(());
+                    }
+                    if let Some(observer) = self.record_observer.as_deref_mut() {
+                        observer.duplicate_record();
                     }
                     sink.on_error(&error)?;
                     summary.error_emitted(&error.code)?;

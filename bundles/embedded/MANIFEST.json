@@ -4,7 +4,7 @@
   "files": {
     "reference-data/data/icd9-membership.json": "645ebe2d375842055ff579fcddac44343ca3843cf474697cb23448d87d14bff6",
     "reference-data/data/prestations-membership.json": "2c7b12dac959b89f5f0e93c1324b2b38ffffee5d62a45a2ada0b699c430512a6",
-    "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "78c3e8d2702ff2c787c986643c0f73ef4f7dc66a13a6e1c1632bb24adb134abb",
+    "schemas/CAD/2024-06.runtime-candidate.1/flow.json": "f54f6c93c235dcd00d6d409ad0de4139b864b5db30a16b0d744b45be383409fd",
     "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json": "8995882a7fc51663e38ff16cbb93d6f36884bd8916b34d48c66bbddfe49979b9"
   }
 }

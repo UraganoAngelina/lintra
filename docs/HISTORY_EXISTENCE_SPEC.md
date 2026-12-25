@@ -74,7 +74,7 @@ nessun costruttore da bool/token pubblici e nessuna deserializzazione come prova
 | namespace_parameters | binding dello stesso run e namespace continuo, mai trimestre implicito |
 | predicate | minimo Eq(LocalFieldRef, literalbytes) su target; no coercizioni |
 | dependency_projection | campo operando, tuple/PK, policy di presenza/validità e dipendenze locali necessarie |
-| scope | history_including_current obbligatorio, nessun fallback |
+| scope | history_including_current, o history_unless_current per le sole entità senza record target nell'invio (T-UR-078); nessun fallback |
 | compatibility | prima attuazione: stessa schema version/hash e stesso digestpiano |
 | diagnostic_policies | Unknown/violazione e testi dichiarati nello schema; nessun codice clinico nel core |
 

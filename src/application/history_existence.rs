@@ -8,7 +8,7 @@ use crate::persistence::history::*;
 use crate::*;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     error::Error,
     fmt,
 };
@@ -300,6 +300,8 @@ pub(crate) struct HistoryCollector<'a> {
     results: HashMap<(usize, TraceId, u64), TruthValue>,
     pub(crate) projections: Vec<ProjectedHistoricalRecord>,
     token_count: u64,
+    /// Ordinal of the first token of the record last observed.
+    record_ordinal: u64,
     finished: bool,
 }
 pub(crate) struct HistoryCollectorSetup<'a> {
@@ -349,6 +351,7 @@ impl<'a> HistoryCollector<'a> {
             results: HashMap::new(),
             projections: Vec::new(),
             token_count: 0,
+            record_ordinal: 0,
             finished: false,
         };
         result.load_history(replay_submission)?;
@@ -357,7 +360,9 @@ impl<'a> HistoryCollector<'a> {
                 .history_existence()
                 .iter()
                 .position(|p| {
-                    schema.cross_record_plan().joins[p.join_index()].id == attestation.claim.join_id
+                    p.joins().any(|join| {
+                        schema.cross_record_plan().joins[join].id == attestation.claim.join_id
+                    })
                 })
                 .ok_or(HistoricalValidationError::InvalidRequest)?;
             if attestation.claim.correlation_arity
@@ -625,10 +630,10 @@ impl HistoricalSetContext for HistoryCollector<'_> {
                 self.schema
                     .history_existence()
                     .iter()
-                    .find(|p| p.join_index() == join)
-                    .filter(|p| {
+                    .find(|p| p.joins().any(|index| index == join))
+                    .filter(|_| {
                         self.schema.traces()
-                            [self.schema.cross_record_plan().joins[p.join_index()].source_trace]
+                            [self.schema.cross_record_plan().joins[join].source_trace]
                             .id()
                             == trace
                     })
@@ -677,9 +682,13 @@ impl FlowRecordObserver for HistoryCollector<'_> {
             self.protector,
         )?;
         let physical = &projection.tokens[0];
+        self.record_ordinal = self.token_count;
         for (index, plan) in self.schema.history_existence().iter().enumerate() {
-            let join = &self.schema.cross_record_plan().joins[plan.join_index()];
-            if self.schema.traces()[join.source_trace].id() == trace.id() {
+            for join_index in plan.joins() {
+                let join = &self.schema.cross_record_plan().joins[join_index];
+                if self.schema.traces()[join.source_trace].id() != trace.id() {
+                    continue;
+                }
                 let key = correlation(trace, record, &join.source_fields, operands)?;
                 let entity = key
                     .as_ref()
@@ -688,13 +697,10 @@ impl FlowRecordObserver for HistoryCollector<'_> {
                 if let (Some(key), Some(entity)) = (key, &entity) {
                     self.keys.entry((index, entity.clone())).or_insert(key);
                 }
-                self.sources.push((
-                    plan.join_index(),
-                    trace.id().clone(),
-                    record.line_number,
-                    entity,
-                ));
+                self.sources
+                    .push((join_index, trace.id().clone(), record.line_number, entity));
             }
+            let join = &self.schema.cross_record_plan().joins[plan.join_index()];
             if self.schema.traces()[join.target_trace].id() == trace.id() {
                 let key = correlation(trace, record, &join.target_fields, operands)?;
                 let entity = key
@@ -739,7 +745,7 @@ impl FlowRecordObserver for HistoryCollector<'_> {
                 };
                 self.current[index].push(HistoryFactRow {
                     entity,
-                    witness_ordinal: self.token_count,
+                    witness_ordinal: self.record_ordinal,
                     witness_key: physical.identity().key_fingerprint().clone(),
                     witness_record: physical.record_fingerprint().clone(),
                     assessment,
@@ -752,6 +758,20 @@ impl FlowRecordObserver for HistoryCollector<'_> {
             .ok_or(PersistenceError::RevisionOverflow)?;
         self.projections.push(projection);
         Ok(())
+    }
+    /// A row refused for its duplicated key qualifies no fact, whatever its
+    /// fields say.
+    fn duplicate_record(&mut self) {
+        for facts in &mut self.current {
+            if let Some(row) = facts
+                .last_mut()
+                .filter(|row| row.witness_ordinal == self.record_ordinal)
+            {
+                row.assessment = HistoryAssessment::Indeterminate {
+                    reason: HistoryIndeterminate::UnqualifiedCorrelation,
+                };
+            }
+        }
     }
     fn finish_pass_one(&mut self, coverage: &[TraceCoverageEvidence]) -> Result<(), Technical> {
         self.checkpoint()?;
@@ -774,17 +794,31 @@ impl FlowRecordObserver for HistoryCollector<'_> {
                 &[],
             )?;
         }
+        let recorded: Vec<HashSet<_>> = self
+            .current
+            .iter()
+            .map(|facts| facts.iter().filter_map(|row| row.entity.as_ref()).collect())
+            .collect();
         for (join, trace, line, entity) in &self.sources {
             let index = self
                 .schema
                 .history_existence()
                 .iter()
-                .position(|p| p.join_index() == *join)
+                .position(|p| p.joins().any(|index| index == *join))
                 .ok_or(PersistenceError::CorruptStorage)?;
-            let truth = entity
-                .as_ref()
-                .map(|entity| self.views[index].exists(entity, self.period))
-                .unwrap_or(TruthValue::Unknown(UnknownReason::InvalidFieldValue));
+            let truth = match entity {
+                None => TruthValue::Unknown(UnknownReason::InvalidFieldValue),
+                Some(entity) => {
+                    let elsewhere = self.schema.cross_record_plan().joins[*join].scope
+                        == crate::JoinScope::HistoryUnlessCurrent
+                        && recorded[index].contains(entity);
+                    if elsewhere {
+                        TruthValue::True
+                    } else {
+                        self.views[index].exists(entity, self.period)
+                    }
+                }
+            };
             self.results.insert((*join, trace.clone(), *line), truth);
         }
         self.checkpoint()?;
@@ -793,7 +827,7 @@ impl FlowRecordObserver for HistoryCollector<'_> {
     }
 }
 impl HistoryCollector<'_> {
-    /// Source entities with neither a live initial nor any origin, archived
+    /// Source entities asked about with neither a live initial nor any origin, archived
     /// or attested with this run, in order of their first source record;
     /// empty before PASS1 completes. Exactly the entities `exists` answers
     /// Unknown for without looking at periods: an origin alone may change it.
@@ -809,15 +843,19 @@ impl HistoryCollector<'_> {
                 .schema
                 .history_existence()
                 .iter()
-                .position(|p| p.join_index() == *join)
+                .position(|p| p.joins().any(|index| index == *join))
                 .ok_or(PersistenceError::CorruptStorage)?;
             let view = &self.views[index];
-            if view.live.get(entity).copied().unwrap_or(false) || view.origins.contains_key(entity)
+            if view.origins.contains_key(entity)
+                || self.results.get(&(*join, trace.clone(), *line)) == Some(&TruthValue::True)
             {
                 continue;
             }
             if let Some(&position) = seen.get(&(index, entity)) {
-                missing[position].lines.push(*line);
+                // The lines are those of the trace the entity was first met in.
+                if &missing[position].trace_id == trace {
+                    missing[position].lines.push(*line);
+                }
                 continue;
             }
             let plan = &self.schema.cross_record_plan().joins[*join];

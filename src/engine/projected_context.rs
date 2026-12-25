@@ -205,7 +205,7 @@ impl<'a> ProjectedEvaluationContext<'a> {
                 join_id: join.id.clone(),
                 side: JoinProjectionSide::Source,
             };
-            let resolution = if join.scope == crate::JoinScope::HistoryIncludingCurrent {
+            let resolution = if join.scope.is_historical() {
                 RelatedResolution::Unavailable(UnknownReason::IncompleteRelatedContext)
             } else if !available.contains(target.id()) {
                 RelatedResolution::Unavailable(UnknownReason::TraceInputUnavailable)

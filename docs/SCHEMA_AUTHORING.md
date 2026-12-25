@@ -347,7 +347,8 @@ compiled plan; no PHI in log, path o file di fixture.
 Join dichiara id, target_trace, source_fields e target_fields ordinate,
 cardinality, scope, namespace_parameters, on_missing_record e on_missing_trace.
 Tuple collision-safe, non concat con separatore ambiguo. Scope esplicito
-current_submission oppure history_including_current; parametri di namespace
+current_submission, history_including_current oppure history_unless_current;
+parametri di namespace
 richiesti e verificati prima di qualsiasi join/storico.
 
 | cardinality | Insieme di riscontri ammesso |
@@ -429,6 +430,11 @@ un literal. Richiede policy snapshot, compatibilità esatta di schema/hash,
 namespace dichiarato, zero_or_many senza consensus e dipendenze when locali
 risolte. Una join identifica un solo predicato semantico; AST differenti,
 riduzioni scalari o temporali storiche non implementate sono rifiutate.
+`history_unless_current` pone la stessa domanda da un altro tracciato, soltanto
+per le entità senza un record target nell'invio corrente: un requisito
+dell'evento vale così anche quando il suo file è vuoto, e non è segnalato due
+volte quando il record c'è. Due join con stesso target, stessa correlazione e
+stesso predicato condividono fatti e origini (T-UR-078).
 I percorsi ordinario e audit-only conservano il rifiuto di questo profilo.
 
 PASS1 produce fatti minimi dalla stessa riga e validità dei singoli operandi;

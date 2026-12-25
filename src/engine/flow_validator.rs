@@ -246,7 +246,7 @@ fn existence<'a>(
         .cross_record_plan()
         .joins
         .get(join_index)
-        .is_some_and(|j| j.scope == JoinScope::HistoryIncludingCurrent)
+        .is_some_and(|j| j.scope.is_historical())
     {
         return match context
             .historical_truth(join_index)

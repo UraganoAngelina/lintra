@@ -1752,6 +1752,36 @@
               "message_template": "Input necessario non disponibile: inattivit\u00e0 non valutabile."
             }
           }
+        },
+        {
+          "id": "A_INITIAL_HISTORY",
+          "target_trace": "B1",
+          "source_fields": [
+            "1.23"
+          ],
+          "target_fields": [
+            "2.1"
+          ],
+          "cardinality": "zero_or_many",
+          "scope": "history_unless_current",
+          "namespace_parameters": [
+            "sending_ulss"
+          ],
+          "on_missing_record": {
+            "policy": "violation",
+            "error_code": "E_CAD_RELATED_RECORD_MISSING",
+            "diagnostic": {
+              "code": "E_CAD_RELATED_RECORD_MISSING",
+              "message_template": "Required related record is absent."
+            }
+          },
+          "on_missing_trace": {
+            "policy": "unknown",
+            "diagnostic": {
+              "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
+              "message_template": "Required input is unavailable."
+            }
+          }
         }
       ],
       "identity": [],
@@ -1791,6 +1821,28 @@
           ],
           "error_code": "E_CONDITIONAL_REQUIRED",
           "message_template": "Il campo 1.24 \u00e8 richiesto alla soglia di et\u00e0 dichiarata dallo schema."
+        },
+        {
+          "id": "CAD-EVENT-INITIAL-HISTORY",
+          "when": {
+            "const": true
+          },
+          "assertions": [
+            {
+              "kind": "set_exists",
+              "join": "A_INITIAL_HISTORY",
+              "predicate": {
+                "eq": {
+                  "ref": {
+                    "field": "2.8"
+                  },
+                  "value": "1"
+                }
+              }
+            }
+          ],
+          "error_code": "E_CAD_INITIAL_EVALUATION_REQUIRED",
+          "message_template": "An event requires a valid initial evaluation in approved history or current input."
         }
       ],
       "documented_non_executable_rules": [
@@ -5548,10 +5600,10 @@
           ],
           "on_missing_record": {
             "policy": "violation",
-            "error_code": "E_CAD_RELATED_RECORD_MISSING",
+            "error_code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
             "diagnostic": {
-              "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
+              "message_template": "Provision has no related access."
             }
           },
           "on_missing_trace": {

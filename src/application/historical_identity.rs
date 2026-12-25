@@ -485,7 +485,13 @@ pub(crate) fn check_current_bindings(
                     anchor.line_number,
                 ));
             }
-            return Err(PersistenceError::DuplicateIdentity.into());
+            // Each identifier is used once, whatever the event: a second row is
+            // as invalid as one of another event.
+            return Err(repeated_error(
+                profile,
+                anchor.trace_index,
+                anchor.line_number,
+            ));
         }
         bindings.insert(current.identity(), anchor.event_index);
     }
@@ -497,6 +503,34 @@ pub(crate) fn reassignment_error(
     profile: &CompiledPersistenceProfile,
     trace_index: usize,
     line_number: u64,
+) -> SessionApprovalError {
+    invariant_error(
+        profile,
+        trace_index,
+        line_number,
+        "lo stesso evento a cui l’identificativo è già associato",
+        "Identificativo già associato a un evento diverso.",
+    )
+}
+fn repeated_error(
+    profile: &CompiledPersistenceProfile,
+    trace_index: usize,
+    line_number: u64,
+) -> SessionApprovalError {
+    invariant_error(
+        profile,
+        trace_index,
+        line_number,
+        "un identificativo usato una sola volta nell’invio",
+        "Identificativo già usato da un altro record dello stesso invio.",
+    )
+}
+fn invariant_error(
+    profile: &CompiledPersistenceProfile,
+    trace_index: usize,
+    line_number: u64,
+    expected: &str,
+    message: &str,
 ) -> SessionApprovalError {
     let Some(plan) = profile
         .identity_projections()
@@ -520,8 +554,8 @@ pub(crate) fn reassignment_error(
         record_identity: RecordIdentity::default(),
         field: None,
         actual: None,
-        expected: Some("lo stesso evento a cui l’identificativo è già associato".into()),
+        expected: Some(expected.into()),
         context: vec![],
-        message: "Identificativo già associato a un evento diverso.".into(),
+        message: message.into(),
     }))
 }
