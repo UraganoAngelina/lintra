@@ -194,15 +194,19 @@ Le operazioni seguenti indicano i campi oltre a schemaVersion.
 | Operazione | Campi | Effetto |
 | --- | --- | --- |
 | xlsx_choose | nessuno | Scelta nativa. Restituisce cancelled senza riferimento o working con riferimento. |
-| xlsx_state | import_ref | Legge lo stato del lavoro, senza riavviarlo. |
+| xlsx_state | import_ref, missing_offset | Legge lo stato del lavoro, senza riavviarlo. In preview missing_offset (u64 in testo) sceglie la pagina dei campi senza tipo. |
 | xlsx_prepare | import_ref, flow, date, types | Da preview. Ogni scelta ha schemaVersion, row e kind (AN, N o D). Solo righe senza tipo. Avvia la compilazione. |
 | xlsx_save | import_ref, confirm_existing | Da ready. Il booleano deve essere vero se il flusso esiste. Avvia la pubblicazione. |
 | xlsx_cancel | import_ref | Scarta l’anteprima o la proposta prima del salvataggio e risponde cancelled. |
 
 Le risposte di stato contengono phase e import_ref. working e saved
 non hanno altri dati. failed aggiunge message senza percorsi. preview
-aggiunge sheet, cached e traces. Ogni tracciato contiene schemaVersion, id,
-fields, bytes, keys (ID) e missing (schemaVersion, row e name). ready
+aggiunge sheet, cached, traces, trace_count, missing, missing_offset e
+missing_count. traces elenca al massimo i primi 64 tracciati, ciascuno con
+schemaVersion, id, fields, bytes e keys (ID separati da virgola). missing
+elenca al massimo 64 campi senza tipo da missing_offset, con schemaVersion,
+row e name. sheet, id, keys e name sono preview da 256 byte (T-UR-033): lo
+schema pubblicato conserva i testi completi. ready
 aggiunge flow, version ed existing (versioni già elencate).
 Lettura, compilazione e scrittura avvengono sul worker Rust. La scelta del
 file resta sul thread GUI. Il renderer richiede catalog_refresh dopo saved.

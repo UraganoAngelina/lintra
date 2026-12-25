@@ -1,9 +1,13 @@
 //! Single native import slot. Workbook bytes and paths stay here. Workers
 //! own their snapshot and are joined on polling or configuration shutdown.
 use super::{ErrorCode, fields, ipc};
+use crate::results::{canonical_u64, preview};
 use lintra::{StructuralPlan, StructuralWorkbook, structural_import_error};
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc, thread::JoinHandle};
+/// Traces and fields without a type listed in one reply (T-UR-033): with
+/// bounded texts it stays far below the message limit.
+const PAGE: usize = 64;
 type Failure = Box<dyn std::error::Error + Send + Sync>;
 type Pair = (PathBuf, PathBuf);
 pub(super) type Roots = Arc<dyn Fn() -> Result<Option<Pair>, Failure> + Send + Sync>;
@@ -70,6 +74,7 @@ impl Import {
         if op != "xlsx_state" && self.worker.is_some() {
             return Err(ErrorCode::Busy);
         }
+        let mut offset = 0;
         match op {
             "xlsx_choose" => {
                 fields(p, &[])?;
@@ -79,7 +84,9 @@ impl Import {
                 self.start(move || Ok(Stage::Preview(Arc::new(StructuralWorkbook::read(&path)?))))?;
             }
             "xlsx_state" => {
-                fields(p, &["import_ref"])?;
+                fields(p, &["import_ref", "missing_offset"])?;
+                offset = usize::try_from(canonical_u64(&p["missing_offset"])?)
+                    .map_err(|_| InvalidMessage)?;
                 if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
                     let handle = self.worker.take().ok_or(InvalidState)?;
                     self.stage = Some(
@@ -169,19 +176,25 @@ impl Import {
             Some(Stage::Saved) => json!({"schemaVersion":1,"phase":"saved","import_ref":token}),
             Some(Stage::Preview(book)) => {
                 let mut rows = Vec::new();
-                for t in book.traces() {
-                    let Some(last) = t.fields.last() else {
-                        return Err(InvalidState);
-                    };
-                    let mut missing = Vec::new();
-                    for f in t.fields.iter().filter(|f| f.kind.is_none()) {
-                        missing
-                            .push(json!({"schemaVersion":1,"row":f.row.to_string(),"name":f.name}));
-                    }
-                    rows.push(json!({"schemaVersion":1,"id":t.id,"fields":t.fields.len().to_string(),"bytes":(last.start+last.length-1).to_string(),
-                    "keys":t.fields.iter().filter(|f|f.key).map(|f|&f.id).collect::<Vec<_>>(),"missing":missing}));
+                for t in book.traces().iter().take(PAGE) {
+                    let last = t.fields.last().ok_or(InvalidState)?;
+                    let keys = t.fields.iter().filter(|f| f.key).map(|f| f.id.as_str());
+                    rows.push(json!({"schemaVersion":1,"id":preview(&t.id),
+                        "fields":t.fields.len().to_string(),"bytes":last.last_byte().to_string(),
+                        "keys":preview(&keys.collect::<Vec<_>>().join(", "))}));
                 }
-                json!({"schemaVersion":1,"phase":"preview","import_ref":token,"sheet":book.sheet(),"cached":book.cached_coordinates().len().to_string(),"traces":rows})
+                let missing: Vec<_> = (book.traces().iter().flat_map(|t| &t.fields))
+                    .filter(|f| f.kind.is_none())
+                    .collect();
+                let page: Vec<_> = (missing.get(offset..).ok_or(InvalidMessage)?.iter())
+                    .take(PAGE)
+                    .map(|f| json!({"schemaVersion":1,"row":f.row.to_string(),"name":preview(&f.name)}))
+                    .collect();
+                json!({"schemaVersion":1,"phase":"preview","import_ref":token,
+                    "sheet":preview(book.sheet()),"cached":book.cached_coordinates().len().to_string(),
+                    "traces":rows,"trace_count":book.traces().len().to_string(),
+                    "missing":page,"missing_offset":offset.to_string(),
+                    "missing_count":missing.len().to_string()})
             }
             Some(Stage::Ready(plan, _)) => {
                 json!({"schemaVersion":1,"phase":"ready","import_ref":token,"flow":plan.schema().flow_id,
@@ -189,5 +202,187 @@ impl Import {
             }
         };
         ipc::response(id, payload)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    /// A workbook of one trace whose fields, one byte each, have no type.
+    fn workbook(path: &std::path::Path, fields: usize, name: usize) {
+        const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const PKG: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
+        let mut rows = vec![
+            vec!["1. TRACCIATO Esempio".to_owned()],
+            [
+                "N",
+                "Chiave",
+                "Descrizione Campo",
+                "LUNGH.",
+                "POS. INIZ.",
+                "TIPO",
+                "OBB",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        ];
+        for i in 1..=fields {
+            let key = if i == 1 { "X" } else { "" };
+            rows.push(vec![
+                i.to_string(),
+                key.into(),
+                format!("{i:0>5}{}", "n".repeat(name)),
+                "#1".into(),
+                format!("#{i}"),
+                String::new(),
+                "OBB".into(),
+            ]);
+        }
+        let mut sheet = String::new();
+        for (r, row) in rows.iter().enumerate() {
+            sheet += &format!("<row r=\"{}\">", r + 1);
+            for (column, value) in "ABCDEFG".chars().zip(row) {
+                sheet += &match value.strip_prefix('#') {
+                    Some(number) => format!("<c r=\"{column}{}\"><v>{number}</v></c>", r + 1),
+                    None if value.is_empty() => String::new(),
+                    None => format!(
+                        "<c r=\"{column}{}\" t=\"inlineStr\"><is><t>{value}</t></is></c>",
+                        r + 1
+                    ),
+                };
+            }
+            sheet += "</row>";
+        }
+        let link = |kind: &str, target: &str| {
+            format!(
+                "<Relationships xmlns=\"{PKG}\"><Relationship Id=\"rId1\" Type=\"{REL}/{kind}\" Target=\"{target}\"/></Relationships>"
+            )
+        };
+        let mut archive = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+        for (part, xml) in [
+            ("_rels/.rels", link("officeDocument", "xl/workbook.xml")),
+            (
+                "xl/workbook.xml",
+                format!(
+                    "<workbook xmlns=\"{MAIN}\" xmlns:r=\"{REL}\"><sheets><sheet name=\"Tracciati\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+                ),
+            ),
+            (
+                "xl/_rels/workbook.xml.rels",
+                link("worksheet", "worksheets/sheet1.xml"),
+            ),
+            (
+                "xl/worksheets/sheet1.xml",
+                format!("<worksheet xmlns=\"{MAIN}\"><sheetData>{sheet}</sheetData></worksheet>"),
+            ),
+        ] {
+            archive
+                .start_file(part, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            archive.write_all(xml.as_bytes()).unwrap();
+        }
+        archive.finish().unwrap();
+    }
+    struct Session {
+        import: Import,
+        workbook: PathBuf,
+    }
+    impl Session {
+        fn call(&mut self, op: &str, payload: Value) -> Result<Value, ErrorCode> {
+            let path = self.workbook.clone();
+            let native = move || Ok(Some(path.clone()));
+            let bytes = self
+                .import
+                .handle(op, payload.as_object().unwrap(), "test_1", &native)?;
+            assert!(bytes.len() <= ipc::MAX_BYTES);
+            Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
+        }
+        /// Start the work and read its state once it has ended.
+        fn done(&mut self, op: &str, payload: Value) -> Value {
+            let started = self.call(op, payload).unwrap();
+            loop {
+                let state = self.state(&started["import_ref"], "0").unwrap();
+                if state["phase"] != "working" {
+                    return state;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+        fn state(&mut self, token: &Value, offset: &str) -> Result<Value, ErrorCode> {
+            self.call(
+                "xlsx_state",
+                json!({"schemaVersion":1,"import_ref":token,"missing_offset":offset}),
+            )
+        }
+    }
+
+    /// T-UR-033: names of any length and any number of fields without a type
+    /// leave the import usable, and the schema keeps the names whole.
+    #[test]
+    fn a_large_preview_is_read_in_pages_and_the_schema_keeps_every_name() {
+        for (fields, name) in [(36, 30_000), (5000, 400)] {
+            let dir = tempfile::tempdir().unwrap();
+            let pair = (
+                dir.path().join("schemas"),
+                dir.path().join("reference-data"),
+            );
+            std::fs::create_dir(&pair.0).unwrap();
+            std::fs::create_dir(&pair.1).unwrap();
+            let path = dir.path().join("spec.xlsx");
+            workbook(&path, fields, name);
+            let roots = pair.clone();
+            let mut session = Session {
+                import: Import::default(),
+                workbook: path.clone(),
+            };
+            session.import.roots = Some(Arc::new(move || Ok(Some(roots.clone()))));
+            let first = session.done("xlsx_choose", json!({"schemaVersion":1}));
+            assert_eq!(first["phase"], "preview", "{first}");
+            assert_eq!(first["missing_count"], fields.to_string());
+            assert_eq!(first["traces"][0]["bytes"], fields.to_string());
+            let token = first["import_ref"].clone();
+            let mut rows = Vec::new();
+            while rows.len() < fields {
+                let page = session.state(&token, &rows.len().to_string()).unwrap();
+                let page = page["missing"].as_array().unwrap().clone();
+                assert!((1..=PAGE).contains(&page.len()));
+                rows.extend(page);
+            }
+            assert_eq!(rows[0]["row"], "3");
+            assert_eq!(rows[0]["name"]["complete"], false);
+            assert_eq!(
+                session.state(&token, &(fields + 1).to_string()),
+                Err(ErrorCode::InvalidMessage)
+            );
+            let choices: Vec<_> = rows
+                .iter()
+                .map(|r| json!({"schemaVersion":1,"row":r["row"],"kind":"AN"}))
+                .collect();
+            let prepare = |types: &[Value]| {
+                json!({"schemaVersion":1,"import_ref":token,"flow":"ESEMPIO","date":"2026-03",
+                    "types":types})
+            };
+            let ready = session.done("xlsx_prepare", prepare(&choices));
+            assert_eq!(ready["phase"], "ready", "{ready}");
+            let saved = session.done(
+                "xlsx_save",
+                json!({"schemaVersion":1,"import_ref":ready["import_ref"],"confirm_existing":false}),
+            );
+            assert_eq!(saved["phase"], "saved");
+            // The same schema the CLI compiles, names included.
+            let book = StructuralWorkbook::read(&path).unwrap();
+            let types = (3..fields as u32 + 3)
+                .map(|row| (row, "AN".into()))
+                .collect();
+            let expected = book.compile("ESEMPIO", "2026-03", &[], &types).unwrap();
+            assert_eq!(
+                std::fs::read(pair.0.join("ESEMPIO/2026-03.struttura.1/flow.json")).unwrap(),
+                lintra::canonical_schema_bytes(&expected).unwrap()
+            );
+            assert_eq!(expected.traces[0].fields[0].name.len(), name + 5);
+        }
     }
 }

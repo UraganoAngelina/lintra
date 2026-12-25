@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { errorText, xlsx, IpcError, type XlsxState } from "./ipc";
+import { PreviewText } from "./Results";
 import { POLL_MS } from "./run";
+
+/** Fields without a type in one page of the preview, as Rust pages them. */
+const MISSING_PAGE = 64n;
 
 /** A modal keeps the selection stable until publication. Only explicit
  * actions prepare or save; polling can never repeat a publication. */
@@ -14,6 +18,7 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
   const [types, setTypes] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
   const [saved, setSaved] = useState("");
+  const progress = useRef<HTMLParagraphElement>(null);
   const visible = Boolean(error || state);
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -35,7 +40,7 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const result = await xlsx("xlsx_state", { schemaVersion: 1, import_ref: working });
+        const result = await xlsx("xlsx_state", { schemaVersion: 1, import_ref: working, missing_offset: "0" });
         if (!live) return;
         if (result.phase === "working") timer = setTimeout(poll, POLL_MS);
         else if (result.phase === "saved") {
@@ -60,6 +65,15 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
     void request(xlsx("xlsx_cancel", { schemaVersion: 1, import_ref: state.token }));
   }
   const collision = state?.phase === "ready" && state.existing.length > 0;
+  const chosen = Object.values(types).filter(Boolean).length;
+  const paged = state?.phase === "preview" && BigInt(state.missingCount) > MISSING_PAGE;
+  // The choices of the other pages stay in `types`; the focus goes to the line
+  // that says which fields are shown.
+  const turn = async (offset: bigint) => {
+    if (state?.phase !== "preview") return;
+    await request(xlsx("xlsx_state", { schemaVersion: 1, import_ref: state.token, missing_offset: offset.toString() }));
+    progress.current?.focus();
+  };
   return <>
     <button className="secondary" type="button" disabled={held || pending} onClick={() => {
       setFlow(""); setDate(""); setTypes({}); setConfirmed(false); setSaved("");
@@ -73,19 +87,28 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
         : working ? <p role="status">Operazione in corso…</p> : <>
           <p>Lintra verifica lunghezze, posizioni, tipi e campi obbligatori. In Full verifica anche l’unicità delle chiavi per tracciato. I campi NBB sono facoltativi. Condizioni, regole normative e storico restano esclusi.</p>
           {state?.phase === "preview" && <>
-            <h3>Foglio «{state.sheet}»</h3>
+            <h3>Foglio «<PreviewText preview={state.sheet} />»</h3>
             <table><thead><tr><th>Tracciato</th><th>Campi</th><th>Byte</th><th>Chiave</th></tr></thead>
-              <tbody>{state.traces.map(t => <tr key={t.id}><td>{t.id}</td><td>{t.fields}</td><td>{t.bytes}</td><td>{t.keys.join(", ")}</td></tr>)}</tbody>
+              <tbody>{state.traces.map((t, index) => <tr key={index}><td><PreviewText preview={t.id} /></td><td>{t.fields}</td><td>{t.bytes}</td><td><PreviewText preview={t.keys} /></td></tr>)}</tbody>
             </table>
+            {BigInt(state.traceCount) > BigInt(state.traces.length) && <p>Elenco dei primi {state.traces.length} tracciati su {state.traceCount}.</p>}
             {state.cached !== "0" && <p>Per {state.cached} coordinate Lintra usa il risultato salvato nel file, senza ricalcolare le formule.</p>}
             <div className="fields">
               <label className="field">Codice del flusso<input id="xlsx-flow" type="text" value={flow} maxLength={255} onChange={e => setFlow(e.target.value)} /></label>
               <label className="field">Data normativa<input id="xlsx-date" type="text" placeholder="AAAA-MM o AAAA-MM-GG" value={date} maxLength={10} onChange={e => setDate(e.target.value)} /></label>
-              {state.traces.flatMap(t => t.missing).map(f => <label key={f.row} className="field">Tipo mancante alla riga {f.row} ({f.name})
+              {state.missing.map(f => <label key={f.row} className="field"><span>Tipo mancante alla riga {f.row} (<PreviewText preview={f.name} />)</span>
                 <select id={`xlsx-type-${f.row}`} value={types[f.row] ?? ""} onChange={e => setTypes({ ...types, [f.row]: e.target.value })}>
                   <option value="">Scegli il tipo</option><option value="AN">AN (testo)</option><option value="N">N (cifre)</option><option value="D">D (data GGMMAAAA)</option>
                 </select></label>)}
             </div>
+            {paged && <>
+              <p role="status" ref={progress} tabIndex={-1}>Campi senza tipo {(BigInt(state.missingOffset) + 1n).toString()}–{(BigInt(state.missingOffset) + BigInt(state.missing.length)).toString()} di {state.missingCount}. Tipi scelti: {chosen}.</p>
+              <div className="dialog-actions">
+                <button type="button" disabled={pending || state.missingOffset === "0"} onClick={() => turn(BigInt(state.missingOffset) - MISSING_PAGE)}>Campi precedenti</button>
+                <button type="button" disabled={pending || BigInt(state.missingOffset) + BigInt(state.missing.length) >= BigInt(state.missingCount)}
+                  onClick={() => turn(BigInt(state.missingOffset) + MISSING_PAGE)}>Campi successivi</button>
+              </div>
+            </>}
           </>}
           {state?.phase === "ready" && <>
             <p>Salverai <strong>{state.flow}</strong> nella versione <strong>{state.version}</strong>.</p>
@@ -96,7 +119,7 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
       <div className="dialog-actions">
         <button type="button" disabled={pending || Boolean(working && !error)} onClick={close}>{error || state?.phase === "failed" ? "Chiudi" : "Annulla"}</button>
         {!error && state?.phase === "preview" && <button className="primary" type="button"
-          disabled={pending || !flow.trim() || !date || state.traces.some(t => t.missing.some(f => !types[f.row]))}
+          disabled={pending || !flow.trim() || !date || BigInt(chosen) !== BigInt(state.missingCount)}
           onClick={() => void request(xlsx("xlsx_prepare", { schemaVersion: 1, import_ref: state.token, flow, date,
             types: Object.entries(types).map(([row, kind]) => ({ schemaVersion: 1, row, kind })) }))}>Verifica schema</button>}
         {!error && state?.phase === "ready" && <button className="primary" type="button" disabled={pending || (collision && !confirmed)}

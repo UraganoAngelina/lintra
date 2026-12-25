@@ -51,6 +51,13 @@ pub struct StructuralField {
     pub kind: Option<String>,
 }
 
+impl StructuralField {
+    /// Position of the last byte. `read` has checked that it is a u32.
+    pub fn last_byte(&self) -> u32 {
+        self.start - 1 + self.length
+    }
+}
+
 fn cell(sheet: &str, row: u32, column: u32, reason: &'static str) -> ImportError {
     ImportError::Cell {
         sheet: sheet.into(),
@@ -162,11 +169,18 @@ impl StructuralWorkbook {
             return Err(cell("—", 1, 1, "è richiesto un file .xlsx"));
         }
         let mut bytes = Vec::new();
+        // Opening a FIFO waits for a writer, so the kind is asked first, and
+        // again on what was opened.
+        let regular = |metadata: std::fs::Metadata| {
+            if metadata.is_file() {
+                Ok(metadata)
+            } else {
+                Err(invalid())
+            }
+        };
+        regular(std::fs::metadata(path).map_err(ImportError::Io)?)?;
         let input = File::open(path).map_err(ImportError::Io)?;
-        let metadata = input.metadata().map_err(ImportError::Io)?;
-        if !metadata.is_file() {
-            return Err(invalid());
-        }
+        let metadata = regular(input.metadata().map_err(ImportError::Io)?)?;
         if metadata.len() > MAX {
             return Err(cell("—", 1, 1, "file XLSX oltre 64 MiB"));
         }
@@ -223,7 +237,8 @@ impl StructuralWorkbook {
         let mut ids = BTreeSet::new();
         let mut names = BTreeSet::new();
         let mut sections = BTreeSet::new();
-        let mut next = 1;
+        // One past the last byte: it exceeds u32 when the last byte is u32::MAX.
+        let mut next = 1_u64;
         let value = |y: u32, c: u32| {
             sheet
                 .values
@@ -308,20 +323,22 @@ impl StructuralWorkbook {
             if length == 0 {
                 return Err(sheet.error(y, x + 3, "lunghezza nulla"));
             }
-            if start != next {
+            let start_byte = u64::from(start);
+            if start_byte != next {
                 return Err(sheet.error(
                     y,
                     x + 4,
-                    if start < next {
+                    if start_byte < next {
                         "posizioni sovrapposte"
                     } else {
                         "buco tra posizioni"
                     },
                 ));
             }
-            next = start
-                .checked_add(length)
-                .ok_or_else(|| sheet.error(y, x + 3, "lunghezza eccessiva"))?;
+            next += u64::from(length);
+            if next > u64::from(u32::MAX) + 1 {
+                return Err(sheet.error(y, x + 3, "lunghezza eccessiva"));
+            }
             for c in [x + 3, x + 4] {
                 if sheet.formula(y, c).is_some() {
                     self.cached.push((y, c))
@@ -418,7 +435,7 @@ impl StructuralWorkbook {
                 };
                 let start = f.start;
                 let length = f.length;
-                record_length = start + length - 1; // checked while reading geometry
+                record_length = f.last_byte(); // checked while reading geometry
                 let physical = match kind.as_str() {
                     "AN" => RawPhysical::Alphanumeric {
                         start,

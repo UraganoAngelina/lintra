@@ -180,7 +180,7 @@ export function grouped(value: string): string {
 }
 
 /** A preview is shown as Rust sent it; an incomplete one says so. */
-function PreviewText({ preview }: { preview: Preview }) {
+export function PreviewText({ preview }: { preview: Preview }) {
   return <>{previewText(preview)}{!preview.complete && <span className="sr-only"> (anteprima incompleta)</span>}</>;
 }
 

@@ -910,7 +910,7 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
         assert_eq!(start["phase"], "working");
         app.until(
             "xlsx_state",
-            json!({"schemaVersion":1,"import_ref":start["import_ref"]}),
+            json!({"schemaVersion":1,"import_ref":start["import_ref"],"missing_offset":"0"}),
             |p| p["phase"] != "working",
         )
     };
@@ -919,7 +919,7 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
             .expect([Dialog::Input(fixtures.join("regionale.xlsx"))]);
         let preview = ready(app, "xlsx_choose", json!({"schemaVersion":1}));
         assert_eq!(preview["phase"], "preview", "{preview}");
-        assert_eq!(preview["traces"][0]["missing"][0]["row"], "4");
+        assert_eq!(preview["missing"][0]["row"], "4");
         let bad = json!({"schemaVersion":1,"import_ref":preview["import_ref"],"flow":"ESEMPIO","date":"2026-03",
             "types":[{"schemaVersion":2,"row":"4","kind":"N"}]});
         assert_eq!(app.error("xlsx_prepare", bad), "IPC_UNSUPPORTED_VERSION");

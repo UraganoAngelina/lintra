@@ -19,7 +19,7 @@ type RequestPayloads = {
   catalog_page: { schemaVersion: 1; offset: string };
   catalog_refresh: { schemaVersion: 1 };
   xlsx_choose: { schemaVersion: 1 };
-  xlsx_state: { schemaVersion: 1; import_ref: string };
+  xlsx_state: { schemaVersion: 1; import_ref: string; missing_offset: string };
   xlsx_cancel: { schemaVersion: 1; import_ref: string };
   xlsx_prepare: { schemaVersion: 1; import_ref: string; flow: string; date: string; types: { schemaVersion: 1; row: string; kind: string }[] };
   xlsx_save: { schemaVersion: 1; import_ref: string; confirm_existing: boolean };
@@ -1924,12 +1924,13 @@ export async function historyReadRecord(line: Line, traceId: string): Promise<Hi
   }
 }
 
-type XlsxTrace = { id: string; fields: string; bytes: string; keys: string[]; missing: { row: string; name: string }[] };
+type XlsxTrace = { id: Preview; fields: string; bytes: string; keys: Preview };
 export type XlsxState =
   | { phase: "cancelled" }
   | { phase: "working" | "saved"; token: string }
   | { phase: "failed"; token: string; message: string }
-  | { phase: "preview"; token: string; sheet: string; cached: string; traces: XlsxTrace[] }
+  | { phase: "preview"; token: string; sheet: Preview; cached: string; traces: XlsxTrace[]; traceCount: string;
+      missing: { row: string; name: Preview }[]; missingOffset: string; missingCount: string }
   | { phase: "ready"; token: string; flow: string; version: string; existing: string[] };
 
 /** No native path crosses the bridge. Only the current phase's reference
@@ -1960,19 +1961,18 @@ export async function xlsx<K extends "xlsx_choose" | "xlsx_state" | "xlsx_cancel
     return { phase, token, flow: text(dto.flow), version: text(dto.version), existing: dto.existing.map(text) };
   }
   if (phase !== "preview") invalid();
-  exact(dto, [...base, "sheet", "cached", "traces"]);
-  if (!Array.isArray(dto.traces) || !dto.traces.length) invalid();
-  return { phase, token, sheet: text(dto.sheet), cached: unsigned(dto.cached), traces: dto.traces.map(item => {
-    const trace = object(item);
-    version(trace);
-    exact(trace, ["schemaVersion", "id", "fields", "bytes", "keys", "missing"]);
-    if (!Array.isArray(trace.keys) || !trace.keys.length || !Array.isArray(trace.missing)) invalid();
-    return { id: text(trace.id), fields: unsigned(trace.fields), bytes: unsigned(trace.bytes), keys: trace.keys.map(text),
-      missing: trace.missing.map(value => {
-        const field = object(value);
-        version(field);
-        exact(field, ["schemaVersion", "row", "name"]);
-        return { row: unsigned(field.row), name: text(field.name) };
-      }) };
-  }) };
+  exact(dto, [...base, "sheet", "cached", "traces", "trace_count", "missing", "missing_offset", "missing_count"]);
+  if (!Array.isArray(dto.traces) || !dto.traces.length || !Array.isArray(dto.missing)) invalid();
+  const traceCount = unsigned(dto.trace_count), missingOffset = unsigned(dto.missing_offset), missingCount = unsigned(dto.missing_count);
+  if (BigInt(traceCount) < BigInt(dto.traces.length) || BigInt(missingOffset) + BigInt(dto.missing.length) > BigInt(missingCount)
+      || ("missing_offset" in input && input.missing_offset !== missingOffset)) invalid();
+  return { phase, token, sheet: readPreview(dto.sheet), cached: unsigned(dto.cached), traceCount, missingOffset, missingCount,
+    traces: dto.traces.map(item => {
+      const trace = versioned(item, ["schemaVersion", "id", "fields", "bytes", "keys"]);
+      return { id: readPreview(trace.id), fields: unsigned(trace.fields), bytes: unsigned(trace.bytes), keys: readPreview(trace.keys) };
+    }),
+    missing: dto.missing.map(item => {
+      const field = versioned(item, ["schemaVersion", "row", "name"]);
+      return { row: unsigned(field.row), name: readPreview(field.name) };
+    }) };
 }
