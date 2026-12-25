@@ -1081,3 +1081,41 @@ fn a_listed_origin_cannot_be_attested_in_another_namespace() {
         );
     }
 }
+
+/// T-UR-022: a snapshot approved for a scope other than its namespace could
+/// never be read back as history, so such a profile does not compile, alone or
+/// as another version of the group.
+#[test]
+fn history_needs_the_approval_scope_on_the_namespace_parameters() {
+    let mut split = model();
+    split["parameters"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"site","type":"string","allowed_values":["A"]}));
+    split["persistence_policy"]["snapshot"]["scope_parameters"] = json!(["site"]);
+    let refused = |current: &Value, others: &[RawFlowSchema]| {
+        SchemaCompiler
+            .compile_historical_snapshot(raw(current.clone()), others)
+            .err()
+            .unwrap()
+            .issues
+            .iter()
+            .any(|issue| issue.message.contains("scope and namespace"))
+    };
+    assert!(refused(&split, &[]));
+    assert!(refused(&model(), &[raw(split.clone())]));
+    let mut wider = split.clone();
+    wider["persistence_policy"]["snapshot"]["scope_parameters"] = json!(["sending_ulss", "site"]);
+    assert!(refused(&wider, &[]));
+    // A profile that never reads history back is not concerned.
+    for part in ["joins", "rules"] {
+        split["traces"][0][part] = json!([]);
+    }
+    split["required_capabilities"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|c| c != "history.existence.v1" && !c.as_str().unwrap().starts_with("joins"));
+    SchemaCompiler
+        .compile_persistence_profile(&raw(split), &[])
+        .unwrap();
+}

@@ -573,6 +573,37 @@ fn compatibility(
     }
 }
 
+/// The history reader takes an approved source for its own only when the scope
+/// of the approval is the namespace of the source. A profile that reads history
+/// must hold to that in every version whose sources it can read back.
+fn check_history_scope(
+    raw: &RawFlowSchema,
+    other_versions: &[RawFlowSchema],
+) -> Result<(), Failure> {
+    if !raw
+        .traces
+        .iter()
+        .flat_map(|trace| &trace.joins)
+        .any(|join| matches!(join.scope, RawJoinSpecScope::HistoryIncludingCurrent))
+    {
+        return Ok(());
+    }
+    for policy in std::iter::once(raw)
+        .chain(other_versions)
+        .filter_map(|schema| schema.persistence_policy.as_ref())
+    {
+        if let Some(snapshot) = &policy.snapshot
+            && snapshot.scope_parameters.iter().collect::<HashSet<_>>()
+                != policy.namespace_parameters.iter().collect::<HashSet<_>>()
+        {
+            return Err(invalid(
+                "a snapshot read as history needs scope and namespace on the same parameters",
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Lower only the already specified immutable/explicit/atomic contract. Bool
 /// flags are checked even for callers constructing RawSnapshot directly.
 fn compile_snapshot(
@@ -714,6 +745,7 @@ impl SchemaCompiler {
                 ));
             }
             let namespace_parameters = namespace(raw, &policy.namespace_parameters)?;
+            check_history_scope(raw, other_versions)?;
             let run_uniqueness = keys(raw, &policy.run_uniqueness, &mut profile.record_keys)?;
             let cross_run_audit = keys(raw, &policy.cross_run_audit, &mut profile.record_keys)?;
             let history_identity_invariants = invariants(raw, policy, &mut profile.record_keys)?;
