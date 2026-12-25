@@ -572,6 +572,36 @@ impl SchemaCompiler {
                 "local.v1 is required by the physical AST",
             );
         }
+        for record in &raw.traces {
+            use RawFlowSchemaRequiredCapabilitiesItem as Need;
+            let expressions = !record.named_conditions.is_empty()
+                || !record.rules.is_empty()
+                || record.fields.iter().any(|field| {
+                    !field.presence.required_if.is_empty()
+                        || !field.presence.forbidden_if.is_empty()
+                });
+            let derived = record.derived_values.values().map(|plan| match plan {
+                RawDerived::Substring { .. } => Need::DerivedSubstringV1,
+                RawDerived::AgeInCompletedYears { .. } => Need::DerivedAgeInCompletedYearsV1,
+                RawDerived::CalendarYearDelta { .. } => Need::DerivedCalendarYearDeltaV1,
+            });
+            let mut needs = expressions
+                .then_some(Need::ExpressionsV1)
+                .into_iter()
+                .chain(derived)
+                .collect::<Vec<_>>();
+            needs.dedup();
+            for need in needs {
+                if !raw.required_capabilities.contains(&need) {
+                    checks.error(
+                        Code::MissingCapability,
+                        Some(&record.id),
+                        None,
+                        format!("declared operations require capability {need:?}"),
+                    );
+                }
+            }
+        }
         for (index, capability) in raw.required_capabilities.iter().enumerate() {
             if raw.required_capabilities[..index].contains(capability) {
                 checks.error(

@@ -195,6 +195,7 @@ fn local_capability_is_required_and_other_capabilities_are_never_silently_accept
 #[test]
 fn lint_errors_and_unsupported_constructs_are_aggregated_with_context() {
     let mut value = sample();
+    value["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
     value["traces"][0]["fields"][0]["physical"]["start"] = json!(0);
     value["traces"][0]["fields"][1]["presence"]["required_if"] = json!([
         {"eq":{"ref":{"trace":"FUTURE","field":"F","join":"J"},"value":"1"}}
@@ -481,4 +482,79 @@ fn local_expression_model_errors_remain_typed_with_presence_execution_available(
     value["traces"][0]["named_conditions"] = json!({"loop":{"condition":"loop"}});
     let result = error(value);
     assert!(has(&result, Code::SelfReferentialRule));
+}
+
+/// T-UR-013: every operation family needs its declared capability.
+#[test]
+fn undeclared_expression_and_derived_capabilities_are_refused() {
+    let derived = |kind: &str| match kind {
+        "substring" => {
+            json!({"kind":kind,"source_ref":{"field":"Z"},"target":"raw","start":1,"length":1})
+        }
+        "age_in_completed_years" => {
+            json!({"kind":kind,"birth_date_ref":{"field":"Z"},"reference_date_ref":{"field":"N"},"date_format":"DDMMYYYY","leap_day_anniversary":"feb28"})
+        }
+        _ => {
+            json!({"kind":kind,"birth_date_ref":{"field":"Z"},"reference_date_ref":{"field":"N"},"date_format":"DDMMYYYY"})
+        }
+    };
+    let rule = json!({"id":"R","when":{"const":true},"assertions":[{"kind":"field_present","field":{"field":"Z"}}],
+        "error_code":"E_CROSS_FIELD","message_template":"x"});
+    let cases: [(&str, &str, Value); 7] = [
+        (
+            "expressions.v1",
+            "/traces/0/fields/1/presence/required_if",
+            json!([{"const":true}]),
+        ),
+        (
+            "expressions.v1",
+            "/traces/0/fields/1/presence/forbidden_if",
+            json!([{"const":false}]),
+        ),
+        (
+            "expressions.v1",
+            "/traces/0/named_conditions",
+            json!({"C":{"const":true}}),
+        ),
+        ("expressions.v1", "/traces/0/rules", json!([rule])),
+        (
+            "derived.substring.v1",
+            "/traces/0/derived_values",
+            json!({"D":derived("substring")}),
+        ),
+        (
+            "derived.age_in_completed_years.v1",
+            "/traces/0/derived_values",
+            json!({"D":derived("age_in_completed_years")}),
+        ),
+        (
+            "derived.calendar_year_delta.v1",
+            "/traces/0/derived_values",
+            json!({"D":derived("calendar_year_delta")}),
+        ),
+    ];
+    for (capability, pointer, plan) in cases {
+        let mut value = sample();
+        // Two exact calendar dates, so that every derived family compiles.
+        for (field, start) in [(0, 1), (2, 11)] {
+            let field = &mut value["traces"][0]["fields"][field];
+            field["physical"] = json!({"type":"date","start":start,"length":8,"format":"DDMMYYYY","alignment":{"kind":"exact"}});
+            field["missing_value"] = json!({"kind":"spaces"});
+        }
+        value["traces"][0]["fields"][1]["physical"]["start"] = json!(9);
+        value["traces"][0]["record_length"] = json!(18);
+        *value.pointer_mut(pointer).unwrap() = plan;
+        let missing = error(value.clone());
+        assert_eq!(
+            missing
+                .issues
+                .iter()
+                .map(|issue| &issue.code)
+                .collect::<Vec<_>>(),
+            [&Code::MissingCapability],
+            "{capability}: {missing:?}"
+        );
+        value["required_capabilities"] = json!(["local.v1", capability]);
+        SchemaCompiler.compile(bound(value)).unwrap();
+    }
 }
