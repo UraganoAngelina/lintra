@@ -1,12 +1,17 @@
 //! Post-analysis JSONL to XLSX export. No ValidationSink or engine loop wiring.
 use crate::{ERROR_COLUMNS, ReportError, ValidationError, ValidationSummary};
 use rust_xlsxwriter::{DocProperties, Workbook, Worksheet, XlsxError};
-use serde::Deserialize;
+use serde::{
+    Deserialize, Deserializer,
+    de::{MapAccess, Visitor, value::MapAccessDeserializer},
+};
 use std::{
     collections::BTreeMap,
     error::Error,
     fmt,
     io::{self, BufRead, Write},
+    marker::PhantomData,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::Arc,
 };
@@ -43,13 +48,15 @@ pub enum XlsxReportError {
 impl fmt::Display for XlsxReportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
+            Self::Write(source) => {
+                return write!(f, "impossibile scrivere il foglio XLSX: {source}");
+            }
             Self::Summary(_) => "XLSX summary is invalid",
             Self::InvalidRowLimit => {
                 "XLSX sheet row limit must include a header and at least one data row"
             }
             Self::CancelledRun => "cancelled validation cannot produce a final XLSX report",
             Self::Read(_) => "cannot read canonical JSONL report",
-            Self::Write(_) => "cannot flush XLSX output",
             Self::JsonLine { .. } => "canonical JSONL contains a malformed diagnostic line",
             Self::Diagnostic { .. } | Self::InvalidCode { .. } => {
                 "canonical JSONL contains an invalid diagnostic"
@@ -114,7 +121,26 @@ impl XlsxReportWriter {
     }
     /// Read source strictly in order; publish no bytes until parsing/count/scope
     /// checks finish. The caller owns atomic file publication and rollback.
+    ///
+    /// The backend panics when it cannot write or read back its temporary
+    /// sheets, for example on a full disk. That is an ordinary I/O failure
+    /// here: the workbook is dropped and the output is left to the caller.
     pub fn write<R: BufRead, W: Write + Send>(
+        self,
+        source: R,
+        summary: &ValidationSummary,
+        output: W,
+    ) -> Result<W, XlsxReportError> {
+        catch_unwind(AssertUnwindSafe(|| self.generate(source, summary, output))).unwrap_or_else(
+            |panic| {
+                let cause = panic
+                    .downcast::<String>()
+                    .map_or_else(|_| "errore interno".to_owned(), |text| *text);
+                Err(XlsxReportError::Write(io::Error::other(cause)))
+            },
+        )
+    }
+    fn generate<R: BufRead, W: Write + Send>(
         self,
         mut source: R,
         summary: &ValidationSummary,
@@ -285,11 +311,37 @@ pub(crate) fn read_canonical_diagnostic(
     bytes: &[u8],
     line: u64,
 ) -> Result<ValidationError, XlsxReportError> {
-    let diagnostic: JsonDiagnostic = serde_json::from_slice(bytes)
+    let Object(diagnostic): Object<JsonDiagnostic> = serde_json::from_slice(bytes)
         .map_err(|source| XlsxReportError::JsonLine { line, source })?;
     diagnostic.into_error(line)
 }
 
+/// A value written as a JSON object: serde would also fill `T` from an array.
+struct Object<T>(T);
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct ObjectOnly<T>(PhantomData<T>);
+        impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectOnly<T> {
+            type Value = Object<T>;
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+                T::deserialize(MapAccessDeserializer::new(map)).map(Object)
+            }
+        }
+        deserializer.deserialize_map(ObjectOnly(PhantomData))
+    }
+}
+/// A property that may be null but must be there: serde reads a missing
+/// `Option` as null unless the field names its own function.
+fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    Option::deserialize(deserializer)
+}
+
+// The shapes of docs/reports/errors-jsonl.v1.schema.json, exactly.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JsonDiagnostic {
@@ -298,18 +350,24 @@ struct JsonDiagnostic {
     schema_version: String,
     trace: String,
     line: u64,
-    record_identity: JsonIdentity,
-    field: Option<JsonField>,
-    actual: Option<JsonValue>,
+    record_identity: Object<JsonIdentity>,
+    #[serde(deserialize_with = "nullable")]
+    field: Option<Object<JsonField>>,
+    #[serde(deserialize_with = "nullable")]
+    actual: Option<Object<JsonValue>>,
+    #[serde(deserialize_with = "nullable")]
     expected: Option<String>,
-    context: Vec<JsonContext>,
+    context: Vec<Object<JsonContext>>,
     message: String,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JsonIdentity {
+    #[serde(deserialize_with = "nullable")]
     sioc_record_id: Option<String>,
+    #[serde(deserialize_with = "nullable")]
     fiscal_code: Option<String>,
+    #[serde(deserialize_with = "nullable")]
     episode_id: Option<String>,
     technical_ids: BTreeMap<String, String>,
 }
@@ -325,6 +383,7 @@ struct JsonField {
 #[serde(deny_unknown_fields)]
 struct JsonValue {
     display: String,
+    #[serde(deserialize_with = "nullable")]
     raw_hex: Option<String>,
 }
 #[derive(Deserialize)]
@@ -332,10 +391,10 @@ struct JsonValue {
 struct JsonContext {
     trace: String,
     field_id: String,
-    value: JsonValue,
+    value: Object<JsonValue>,
 }
-impl From<JsonValue> for crate::DiagnosticValue {
-    fn from(value: JsonValue) -> Self {
+impl From<Object<JsonValue>> for crate::DiagnosticValue {
+    fn from(Object(value): Object<JsonValue>) -> Self {
         Self {
             display: value.display,
             raw_hex: value.raw_hex,
@@ -344,6 +403,7 @@ impl From<JsonValue> for crate::DiagnosticValue {
 }
 impl JsonDiagnostic {
     fn into_error(self, line: u64) -> Result<ValidationError, XlsxReportError> {
+        let Object(identity) = self.record_identity;
         let error = ValidationError {
             code: self
                 .code
@@ -354,17 +414,16 @@ impl JsonDiagnostic {
             trace_id: crate::TraceId(self.trace),
             line_number: self.line,
             record_identity: crate::RecordIdentity {
-                sioc_record_id: self.record_identity.sioc_record_id.map(Arc::from),
-                fiscal_code: self.record_identity.fiscal_code.map(Arc::from),
-                episode_id: self.record_identity.episode_id.map(Arc::from),
-                technical_ids: self
-                    .record_identity
+                sioc_record_id: identity.sioc_record_id.map(Arc::from),
+                fiscal_code: identity.fiscal_code.map(Arc::from),
+                episode_id: identity.episode_id.map(Arc::from),
+                technical_ids: identity
                     .technical_ids
                     .into_iter()
                     .map(|(key, value)| (Arc::from(key), Arc::from(value)))
                     .collect(),
             },
-            field: self.field.map(|field| crate::FieldDiagnostic {
+            field: self.field.map(|Object(field)| crate::FieldDiagnostic {
                 id: crate::FieldId(field.id),
                 name: Arc::from(field.name),
                 start_one_based: field.start,
@@ -375,7 +434,7 @@ impl JsonDiagnostic {
             context: self
                 .context
                 .into_iter()
-                .map(|item| crate::DiagnosticContextItem {
+                .map(|Object(item)| crate::DiagnosticContextItem {
                     trace_id: crate::TraceId(item.trace),
                     field_id: crate::FieldId(item.field_id),
                     value: item.value.into(),

@@ -142,6 +142,23 @@ fn xlsx_rows(path: &Path) -> Vec<Vec<String>> {
         .collect()
 }
 
+/// The text received: `display` unless it is escaped, then the exact bytes.
+/// Bytes that are not UTF-8 have no text and keep the display (DET §34).
+fn original(actual: &Value) -> String {
+    let display = actual["display"].as_str().unwrap_or_default();
+    raw(actual)
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .unwrap_or_else(|| display.to_owned())
+}
+fn raw(actual: &Value) -> Option<Vec<u8>> {
+    let hex = actual["raw_hex"].as_str()?;
+    Some(
+        hex.split(' ')
+            .map(|byte| u8::from_str_radix(byte, 16).unwrap())
+            .collect(),
+    )
+}
+
 /// The JSONL line projected onto the 14 columns, as DET A.2 defines them.
 fn projection(line: &Value) -> Vec<String> {
     let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
@@ -159,7 +176,7 @@ fn projection(line: &Value) -> Vec<String> {
         text(&field["name"]),
         number(&field["start"]),
         number(&field["end"]),
-        text(&line["actual"]["display"]),
+        original(&line["actual"]),
         text(&line["expected"]),
         text(&line["message"]),
     ]
@@ -228,7 +245,7 @@ fn check_agreement(run: &Run, input: &[u8], what: &str) {
             let record = records[line["line"].as_u64().unwrap() as usize - 1];
             assert_eq!(
                 &record[start as usize - 1..end as usize],
-                display.as_bytes(),
+                raw(&line["actual"]).unwrap_or_else(|| display.as_bytes().to_vec()),
                 "{what}: raw value of {}",
                 line["field"]["id"]
             );
@@ -263,7 +280,7 @@ fn the_three_exports_agree_on_every_fixture_of_both_flows() {
             }
         }
     }
-    assert_eq!(runs, 37);
+    assert_eq!(runs, 40);
 }
 
 /// R3.4, R3.5 (c, d): an 8-byte date slot of the block 04 structural schema
@@ -289,7 +306,12 @@ fn quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format() {
     .unwrap()
     .publish(false)
     .unwrap();
-    let records = ["ABC01=1+1,\"è", "ABD0100123456", "ABE01001.1000"];
+    let records = [
+        "ABC01=1+1,\"è",
+        "ABD0100123456",
+        "ABE01001.1000",
+        "ABF01C:\\dati\t",
+    ];
     let input: PathBuf = dir.path().join("esempio è.txt");
     fs::write(&input, records.map(|r| format!("{r}\r\n")).concat()).unwrap();
     let out = dir.path().join("out");
@@ -324,7 +346,13 @@ fn quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format() {
             ("E_INVALID_DATE", "1", "3", "6", "13", "=1+1,\"è"),
             ("E_INVALID_DATE", "2", "3", "6", "13", "00123456"),
             ("E_INVALID_DATE", "3", "3", "6", "13", "001.1000"),
+            ("E_INVALID_DATE", "4", "3", "6", "13", "C:\\dati\t"),
         ]
+    );
+    // T-UR-094: the reading form stays in the JSONL beside the exact bytes.
+    assert_eq!(
+        run.jsonl[3]["actual"],
+        serde_json::json!({"display":"C:\\\\dati\\t","raw_hex":"43 3A 5C 64 61 74 69 09"})
     );
     // The quoted CSV cell is the RFC 4180 form of the raw value.
     let csv = fs::read_to_string(out.join("errors.csv")).unwrap();

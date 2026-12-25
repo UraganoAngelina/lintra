@@ -249,6 +249,75 @@ fn malformed_missing_or_mixed_jsonl_is_rejected_before_output_bytes() {
             if matches!(*error, rust_xlsxwriter::XlsxError::MaxStringLengthExceeded)
     ));
 }
+/// T-UR-092: the decoder shared by replay, index and XLSX takes a line only in
+/// the shape of docs/reports/errors-jsonl.v1.schema.json.
+#[test]
+fn a_diagnostic_line_must_have_every_property_and_every_object() {
+    use serde_json::{Value, json};
+    let f = Fixture::new();
+    let summary = f.run(1);
+    let mut line: Value =
+        serde_json::from_slice(&fs::read(f.root.join("errors.jsonl")).unwrap()).unwrap();
+    line["field"] = json!({"id":"F1","name":"F1","start":1,"end":2});
+    line["actual"] = json!({"display":"05","raw_hex":null});
+    line["context"] =
+        json!([{"trace":"T1","field_id":"F1","value":{"display":"x","raw_hex":null}}]);
+    let accepted = |line: &Value| {
+        let bytes = [serde_json::to_vec(line).unwrap(), b"\n".to_vec()].concat();
+        let workbook = XlsxReportWriter::new()
+            .write(Cursor::new(&bytes), &summary, Vec::new())
+            .is_ok();
+        let mut replayed = VecSink::default();
+        let replay = replay_canonical_report(
+            Cursor::new(&bytes),
+            &summary,
+            &mut replayed,
+            &CancellationToken::default(),
+        )
+        .is_ok();
+        assert_eq!(workbook, replay);
+        workbook
+    };
+    assert!(accepted(&line));
+    // Every declared property, at every level, and every object as an array.
+    let objects = [
+        "",
+        "/record_identity",
+        "/field",
+        "/actual",
+        "/context/0",
+        "/context/0/value",
+    ];
+    let mut checked = 0;
+    for path in objects {
+        let keys: Vec<String> = line
+            .pointer(path)
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        for key in &keys {
+            let mut missing = line.clone();
+            let object = missing.pointer_mut(path).unwrap().as_object_mut().unwrap();
+            object.remove(key);
+            assert!(!accepted(&missing), "{path}/{key}");
+            checked += 1;
+        }
+        let mut array = line.clone();
+        let object = array.pointer_mut(path).unwrap();
+        *object = object.as_object().unwrap().values().cloned().collect();
+        assert!(!accepted(&array), "{path} as an array");
+    }
+    assert_eq!(checked, 11 + 4 + 4 + 2 + 3 + 2);
+    // An explicit null stays a null.
+    for nullable in ["field", "actual", "expected"] {
+        let mut null = line.clone();
+        null[nullable] = Value::Null;
+        assert!(accepted(&null), "{nullable}");
+    }
+}
 #[test]
 fn io_failures_and_cancellation_remain_technical_and_keep_their_causes() {
     let f = Fixture::new();

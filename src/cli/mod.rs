@@ -24,6 +24,7 @@ pub fn run() -> u8 {
             return code;
         }
     };
+    quiet_workbook_panics();
     let result = match args {
         args::CliCommand::Validate(args) => command::validate(*args).map(exit_code::from_status),
         args::CliCommand::HistoryInit(args) => historical::initialize(args).map(|()| 0),
@@ -50,6 +51,20 @@ pub fn run() -> u8 {
             exit_code::TECHNICAL
         }
     }
+}
+
+/// The workbook library reports a full disk as a panic, which the writer turns
+/// into an error (T-UR-093): only that error belongs on the terminal.
+fn quiet_workbook_panics() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if !info
+            .location()
+            .is_some_and(|place| place.file().contains("rust_xlsxwriter"))
+        {
+            report(info);
+        }
+    }));
 }
 
 /// What to do about a rejected BOM (DEC-12): the outer messages name only the

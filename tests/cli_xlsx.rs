@@ -300,3 +300,54 @@ fn no_error_format_is_a_parser_error_and_xlsx_does_not_replace_summary_requireme
     assert_eq!(out.status.code(), Some(1));
     f.clean();
 }
+
+/// T-UR-093: the workbook library panics when its temporary sheet cannot grow.
+/// The run ends as any other output failure: exit 1, a cause, nothing published.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_temporary_sheet_that_cannot_grow_is_a_technical_error() {
+    let f = Fixture::new(&b"XXA  \n".repeat(4_000));
+    f.old();
+    let limited = |blocks: u32| {
+        // Past the limit a write fails with EFBIG once SIGXFSZ is ignored.
+        let mut c = Command::new("sh");
+        c.args([
+            "-c",
+            &format!("trap '' XFSZ; ulimit -f {blocks}; exec \"$@\""),
+            "sh",
+        ]);
+        let direct = f.command();
+        c.arg(direct.get_program()).args(direct.get_args());
+        c.current_dir(direct.get_current_dir().unwrap());
+        for (key, value) in direct.get_envs() {
+            match value {
+                Some(value) => c.env(key, value),
+                None => c.env_remove(key),
+            };
+        }
+        c.arg("--xlsx")
+            .arg(f.root.join("report.xlsx"))
+            .arg("--summary")
+            .arg(f.root.join("summary.json"))
+            .arg("--errors")
+            .arg(f.root.join("errors.jsonl"));
+        c.output().unwrap()
+    };
+    let full = limited(1_000_000);
+    assert_eq!(full.status.code(), Some(2));
+    let sheet = xml(&f, "xl/worksheets/sheet2.xml").len();
+    let errors = fs::read(f.root.join("errors.jsonl")).unwrap().len();
+    f.old();
+    // Halfway between the two files, in the 512-byte units of POSIX.
+    let failed = limited(((sheet + errors) / 2 / 512) as u32);
+    let stderr = String::from_utf8_lossy(&failed.stderr);
+    assert_eq!(failed.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.contains("impossibile scrivere il foglio XLSX"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("FileTooLarge"), "{stderr}");
+    assert!(!stderr.contains("panicked"), "{stderr}");
+    f.assert_old();
+    f.clean();
+}

@@ -17,6 +17,11 @@ come testo prima di caricare i valori. L'apertura con doppio clic non fa parte
 del contratto di preservazione dei tipi. Non viene creata una variante CSV
 sanificata, né aggiunto un apostrofo ai dati canonici.
 
+La colonna `actual` di CSV e XLSX riporta il testo ricevuto, compresi backslash
+e caratteri di controllo. In JSONL `display` è la forma leggibile, con questi
+caratteri in escape, e `raw_hex` dà allora i byte esatti. Se i byte non sono
+UTF-8 tutti i formati usano `display` (DET §34).
+
 L'app desktop esporta tramite i writer Rust, come faceva la GUI Slint ritirata. La CLI offre
 JSONL (`--errors`), CSV (`--csv`, da M-FLUSSI-05) e XLSX (`--xlsx`): CSV e XLSX
 si ricavano dal JSONL canonico come nell'export della GUI, quindi i tre formati

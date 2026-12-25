@@ -1,6 +1,7 @@
 //! Explicit encoding checks and diagnostic rendering. Source bytes stay unchanged.
 pub use crate::domain::DiagnosticValue;
 use crate::schema::compiled::EncodingSpec;
+use std::borrow::Cow;
 
 // Unicode/Microsoft mapping 2.01, CP1252.TXT (1998-04-15):
 // https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP1252.TXT
@@ -89,6 +90,23 @@ fn escaped_display(text: &str) -> (String, bool) {
         }
     }
     (display, changed)
+}
+
+/// The text received, for the exported columns (R3.6). `display` escapes
+/// backslashes and controls for reading; the exact bytes are in `raw_hex`. A
+/// value whose bytes were not decoded as UTF-8 keeps its display (DET §34).
+pub(crate) fn original_text(value: &DiagnosticValue) -> Cow<'_, str> {
+    value
+        .raw_hex
+        .as_ref()
+        .and_then(|hex| {
+            hex.split(' ')
+                .map(|byte| u8::from_str_radix(byte, 16).ok())
+                .collect::<Option<Vec<_>>>()
+        })
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .filter(|text| escaped_display(text).0 == value.display)
+        .map_or(Cow::Borrowed(value.display.as_str()), Cow::Owned)
 }
 
 /// Rendering is explicitly selected by the caller and intended for diagnostics.

@@ -2,6 +2,8 @@
 use crate::ValidationError;
 use std::borrow::Cow;
 
+use crate::input::encoding::original_text;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorColumn {
     Code,
@@ -89,7 +91,12 @@ impl ErrorColumn {
                     Cow::Owned(f.end_one_based_inclusive.to_string())
                 }));
             }
-            Self::Actual => error.actual.as_ref().map_or("", |v| v.display.as_str()),
+            Self::Actual => {
+                return Ok(error
+                    .actual
+                    .as_ref()
+                    .map_or(Cow::Borrowed(""), original_text));
+            }
             Self::Expected => error.expected.as_deref().unwrap_or(""),
             Self::Message => &error.message,
         };
