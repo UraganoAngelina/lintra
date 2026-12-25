@@ -728,3 +728,29 @@ fn a_named_pipe_input_is_refused_without_waiting_for_a_writer() {
     assert_eq!(status.code(), Some(1)); // technical, not a normative outcome
     file.assert_old();
 }
+/// T-UR-001, DEC-12: the operator reads which BOM was found and what to do. The
+/// other technical input errors do not receive that advice.
+#[test]
+fn a_rejected_bom_is_named_with_the_way_to_proceed() {
+    for (bom, kind) in [
+        (b"\xef\xbb\xbf".as_slice(), "UTF-8"),
+        (b"\xff\xfe".as_slice(), "UTF-16LE"),
+        (b"\xfe\xff".as_slice(), "UTF-16BE"),
+        (b"\xff\xfe\x00\x00".as_slice(), "UTF-32LE"),
+        (b"\x00\x00\xfe\xff".as_slice(), "UTF-32BE"),
+    ] {
+        let file = Fixture::new(&[bom, b"001A  \n"].concat());
+        file.old_reports();
+        let out = file.run();
+        assert_eq!(out.status.code(), Some(1));
+        let message = text(&out.stderr);
+        assert!(message.contains(&format!("BOM {kind}, ")), "{message}");
+        assert!(message.contains("Salvarlo senza BOM"), "{message}");
+        file.assert_old();
+    }
+    let file = Fixture::new(b"001A  \n");
+    fs::remove_file(file.root.join("input data.txt")).unwrap();
+    let out = file.run();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(!text(&out.stderr).contains("BOM"));
+}

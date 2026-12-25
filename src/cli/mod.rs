@@ -46,10 +46,24 @@ pub fn run() -> u8 {
     match result {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("command failed: {error}");
+            eprintln!("command failed: {error}{}", bom_advice(error.as_ref()));
             exit_code::TECHNICAL
         }
     }
+}
+
+/// What to do about a rejected BOM (DEC-12): the outer messages name only the
+/// phase that failed, and the cause is further down the chain.
+fn bom_advice(error: &(dyn std::error::Error + 'static)) -> String {
+    std::iter::successors(Some(error), |error| error.source())
+        .find_map(|error| match error.downcast_ref() {
+            Some(lintra::InputError::BomRejected(kind)) => Some(format!(
+                ": il file inizia con un BOM {kind}, che Lintra non accetta. \
+                 Salvarlo senza BOM, nella codifica indicata con --encoding, e ripetere il comando"
+            )),
+            _ => None,
+        })
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
