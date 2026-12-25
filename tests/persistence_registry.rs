@@ -279,3 +279,30 @@ fn manifest_verified_filesystem_registration_rejects_changed_schema_bytes() {
         )))
     ));
 }
+/// T-UR-027: a group that repeats a version is malformed by itself, so no
+/// member is read, whether it exists or not.
+#[test]
+fn a_repeated_group_version_is_refused_before_any_member_is_read() {
+    let mut v = group();
+    v["persistence_policy"]["version_compatibility"]["schema_versions"] = json!([
+        "synthetic-registration-v1",
+        "synthetic-registration-v2",
+        "synthetic-registration-v2"
+    ]);
+    let mut member = model();
+    member["schema_version"] = json!("synthetic-registration-v2");
+    for member in [Some(raw(member)), None] {
+        for historical in [false, true] {
+            let current = raw(v.clone());
+            let k = key(&current);
+            let (registry, reads) = recording(current, member.clone());
+            let error = if historical {
+                registry.resolve_historical_validation(&k).err()
+            } else {
+                registry.resolve_persistence_profile(&k).err()
+            };
+            assert!(matches!(error, Some(SchemaResolutionError::Compilation(_))));
+            assert_eq!(*reads.lock().unwrap(), [k]);
+        }
+    }
+}

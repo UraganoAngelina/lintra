@@ -76,27 +76,7 @@ impl SchemaRegistry {
         {
             return Err(SchemaCompilationError { issues }.into());
         }
-        let mut members = Vec::new();
-        if let Some(policy) = &raw.persistence_policy
-            && let super::raw::RawPersistenceVersionCompatibility::DeclaredGroup {
-                schema_versions,
-                ..
-            } = &policy.version_compatibility
-        {
-            for version in schema_versions {
-                if version == &raw.schema_version {
-                    continue;
-                }
-                let member_key = SchemaKey {
-                    flow_id: key.flow_id.clone(),
-                    version: SchemaVersion(version.clone()),
-                };
-                let mut member = self.repository.load_raw(&member_key)?;
-                check_selected(&member, &member_key)?;
-                member.encoding.resolved = Some(self.encoding.clone());
-                members.push(member);
-            }
-        }
+        let members = self.group_members(&raw, key)?;
         // One selected source supplies both the bindings and their fingerprint.
         // No second load can replace the schema between identity and compilation.
         Ok(self.compiler.compile_persistence_profile(&raw, &members)?)
@@ -153,27 +133,7 @@ impl SchemaRegistry {
         {
             return Err(SchemaCompilationError { issues }.into());
         }
-        let mut members = Vec::new();
-        if let Some(policy) = &raw.persistence_policy
-            && let super::raw::RawPersistenceVersionCompatibility::DeclaredGroup {
-                schema_versions,
-                ..
-            } = &policy.version_compatibility
-        {
-            for version in schema_versions {
-                if version == &raw.schema_version {
-                    continue;
-                }
-                let member_key = SchemaKey {
-                    flow_id: key.flow_id.clone(),
-                    version: SchemaVersion(version.clone()),
-                };
-                let mut member = self.repository.load_raw(&member_key)?;
-                check_selected(&member, &member_key)?;
-                member.encoding.resolved = Some(self.encoding.clone());
-                members.push(member);
-            }
-        }
+        let members = self.group_members(&raw, key)?;
         let compiled = if snapshot {
             self.compiler.compile_historical_snapshot(raw, &members)?
         } else if allow_cross_run
@@ -217,6 +177,36 @@ impl SchemaRegistry {
             profile,
             definitions,
         })
+    }
+    /// The other versions of a declared compatibility group, each loaded by its
+    /// exact key. The caller has already linted `raw`, the group included.
+    fn group_members(
+        &self,
+        raw: &super::raw::RawFlowSchema,
+        key: &SchemaKey,
+    ) -> Result<Vec<super::raw::RawFlowSchema>, SchemaResolutionError> {
+        let mut members = Vec::new();
+        if let Some(policy) = &raw.persistence_policy
+            && let super::raw::RawPersistenceVersionCompatibility::DeclaredGroup {
+                schema_versions,
+                ..
+            } = &policy.version_compatibility
+        {
+            for version in schema_versions {
+                if version == &raw.schema_version {
+                    continue;
+                }
+                let member_key = SchemaKey {
+                    flow_id: key.flow_id.clone(),
+                    version: SchemaVersion(version.clone()),
+                };
+                let mut member = self.repository.load_raw(&member_key)?;
+                check_selected(&member, &member_key)?;
+                member.encoding.resolved = Some(self.encoding.clone());
+                members.push(member);
+            }
+        }
+        Ok(members)
     }
     /// Encoding is a runtime binding, never read from locale or inferred from data.
     /// This caller-supplied profile is authoritative for each resolution; repository
@@ -298,12 +288,18 @@ impl SchemaRegistry {
         raw.encoding.resolved = Some(self.encoding.clone());
         // Preserve authoring warnings from this exact loaded snapshot; compiler
         // remains authoritative and failures carry its own issue sequence.
-        let warnings = crate::lint_raw_schema(&raw)
+        let (warnings, errors): (Vec<_>, Vec<_>) = crate::lint_raw_schema(&raw)
             .into_iter()
-            .filter(|issue| issue.severity == crate::SchemaIssueSeverity::Warning)
-            .collect();
+            .partition(|issue| issue.severity == crate::SchemaIssueSeverity::Warning);
+        // A binding-only profile runs here too, and its group is verified on
+        // the real members. What the compiler refuses anyway reads nothing.
+        let members = if errors.is_empty() && SchemaCompiler::ordinary_policy(&raw) {
+            self.group_members(&raw, key)?
+        } else {
+            Vec::new()
+        };
         Ok(ResolvedSchema {
-            schema: Arc::new(self.compiler.compile(raw)?),
+            schema: Arc::new(self.compiler.compile_ordinary(raw, &members)?),
             schema_hash,
             warnings,
         })

@@ -944,3 +944,64 @@ fn a_binding_on_a_field_its_dataset_left_undecided_proves_nothing() {
         );
     }
 }
+/// T-UR-021: a binding-only profile of a declared group runs in the ordinary
+/// service, on the members the repository really holds.
+#[test]
+fn a_binding_only_group_runs_when_its_members_are_present_and_compatible() {
+    let version = |id: &str| {
+        let mut v = model();
+        v["schema_version"] = json!(id);
+        v["persistence_policy"]["version_compatibility"] =
+            json!({"kind":"declared_group","id":"g","schema_versions":["v1","v2"]});
+        v
+    };
+    let mut other_key = version("v2");
+    other_key["traces"][0]["record_key"]["fields"] = json!(["F2"]);
+    let mut other_binding = version("v2");
+    other_binding["persistence_policy"]["namespace_bindings"][0]["field"] = json!("F2");
+    for mode in [ValidationMode::LocalOnly, ValidationMode::Full] {
+        for (member, runs) in [
+            (Some(version("v2")), true),
+            (None, false),
+            (Some(other_key.clone()), false),
+            (Some(other_binding.clone()), false),
+        ] {
+            let mut repo = InMemorySchemaRepository::new();
+            repo.insert(raw(version("v1"))).unwrap();
+            if let Some(member) = member {
+                repo.insert(raw(member)).unwrap();
+            }
+            let registry = Arc::new(SchemaRegistry::new(
+                Arc::new(repo),
+                SchemaCompiler,
+                RawResolvedEncoding::Utf8,
+            ));
+            let file = Fixture::new(b"501A  \n502A  ");
+            let request = file.request(mode);
+            let profile = registry.resolve_persistence_profile(&request.schema_key);
+            assert_eq!(profile.is_ok(), runs);
+            let mut sink = VecSink::default();
+            let out = ValidationService::new(registry).validate_with_typed_parameters(
+                request,
+                values("501"),
+                &mut sink,
+                &mut |_| {},
+                &CancellationToken::default(),
+            );
+            assert_eq!(out.is_ok(), runs, "{mode:?}");
+            if let Ok(out) = out {
+                assert_eq!(out.summary.schema_key.version.0, "v1");
+                assert_eq!(
+                    (out.summary.valid_records, out.summary.invalid_records),
+                    (1, 1)
+                );
+                assert_eq!(
+                    sink.errors()[0].code.as_symbol(),
+                    Ok("E_NAMESPACE_VALUE_MISMATCH")
+                );
+            }
+        }
+    }
+    // The compiler alone has no members to verify, and still refuses.
+    assert!(SchemaCompiler.compile(raw(version("v1"))).is_err());
+}

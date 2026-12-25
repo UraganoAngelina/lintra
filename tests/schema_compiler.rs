@@ -558,3 +558,45 @@ fn undeclared_expression_and_derived_capabilities_are_refused() {
         SchemaCompiler.compile(bound(value)).unwrap();
     }
 }
+/// T-UR-014: the name of a condition follows the rule of every other
+/// identifier, also when nothing refers to it.
+#[test]
+fn a_named_condition_needs_a_well_formed_identifier() {
+    for id in ["", " ", " IF", "IF ", "\tIF"] {
+        for referenced in [false, true] {
+            let mut value = sample();
+            value["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
+            value["traces"][0]["named_conditions"] = json!({id: {"const": true}});
+            if referenced {
+                value["traces"][0]["fields"][1]["presence"]["required_if"] =
+                    json!([{"condition": id}]);
+            }
+            assert!(
+                has(&error(value.clone()), Code::InvalidIdentifier),
+                "{id:?}"
+            );
+            let mut repository = lintra::InMemorySchemaRepository::new();
+            repository.insert(bound(value)).unwrap();
+            let key = lintra::SchemaKey {
+                flow_id: lintra::FlowId("EXAMPLE-MINIMAL".into()),
+                version: lintra::SchemaVersion("v1".into()),
+            };
+            assert!(
+                lintra::SchemaRegistry::new(
+                    std::sync::Arc::new(repository),
+                    SchemaCompiler,
+                    RawResolvedEncoding::Utf8
+                )
+                .resolve(&key)
+                .is_err()
+            );
+        }
+    }
+    // Inner spaces and case are part of the name.
+    let mut value = sample();
+    value["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
+    value["traces"][0]["named_conditions"] =
+        json!({"A b": {"const": true}, "a b": {"const": false}});
+    value["traces"][0]["fields"][1]["presence"]["required_if"] = json!([{"condition": "A b"}]);
+    SchemaCompiler.compile(bound(value)).unwrap();
+}

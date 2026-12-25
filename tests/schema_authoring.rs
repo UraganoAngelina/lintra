@@ -245,3 +245,44 @@ fn changed_displayed_note_cannot_keep_an_old_review_or_hide_behind_original_text
     );
     assert!(review_imported_note(&mut r, "T1", "F1", reason()).is_err());
 }
+/// T-UR-028: a digest that no note can have is a malformed review, never one
+/// that became stale.
+#[test]
+fn a_review_with_an_impossible_digest_is_an_error() {
+    let review = |digest: &str, rule: &str| {
+        let mut r = noted();
+        r.traces[0].fields[0]
+            .regulatory_metadata
+            .as_mut()
+            .unwrap()
+            .insert(
+                "xlsx_note_review".into(),
+                json!({"note_sha256":digest,"disposition":if rule.is_empty() {
+                    json!({"kind":"metadata","reason":"Reviewed"})
+                } else {
+                    json!({"kind":"mapped","rule_ids":[rule]})
+                }}),
+            );
+        let compiled = SchemaCompiler.compile(r.clone()).is_ok();
+        let issues = lint_raw_schema(&r);
+        assert_eq!(issues.len(), 1);
+        (issues[0].severity, issues[0].code, compiled)
+    };
+    let refused = (
+        SchemaIssueSeverity::Error,
+        SchemaIssueCode::InvalidImportedNoteReview,
+        false,
+    );
+    for digest in ["", "abc", &"g".repeat(64), &"A".repeat(64), &"a".repeat(63)] {
+        assert_eq!(review(digest, "ASSENTE"), refused, "{digest}");
+        assert_eq!(review(digest, ""), refused, "{digest}");
+    }
+    assert_eq!(
+        review(&"a".repeat(64), ""),
+        (
+            SchemaIssueSeverity::Warning,
+            SchemaIssueCode::UnreviewedImportedNote,
+            true
+        )
+    );
+}

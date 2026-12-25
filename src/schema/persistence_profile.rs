@@ -456,6 +456,30 @@ fn binding_value_signature(field: &RawFieldSpec) -> (RawPhysical, RawMissing) {
     (physical, field.missing_value.clone())
 }
 
+/// What a compatibility group must be by itself, before any of its members is
+/// read: an ID and distinct versions, the current one included.
+pub(crate) fn declared_group(raw: &RawFlowSchema) -> Result<HashSet<&str>, Failure> {
+    let Some(RawPersistenceVersionCompatibility::DeclaredGroup {
+        id,
+        schema_versions,
+    }) = (raw.persistence_policy.as_ref()).map(|policy| &policy.version_compatibility)
+    else {
+        return Ok(HashSet::new());
+    };
+    let mut versions = HashSet::new();
+    if !label(id)
+        || schema_versions
+            .iter()
+            .any(|v| !label(v) || !versions.insert(v.as_str()))
+        || !versions.contains(raw.schema_version.as_str())
+    {
+        return Err(invalid(
+            "compatibility group requires an explicit ID and unique versions including the current schema",
+        ));
+    }
+    Ok(versions)
+}
+
 fn compatibility(
     raw: &RawFlowSchema,
     policy: &RawPersistence,
@@ -476,18 +500,7 @@ fn compatibility(
             id,
             schema_versions,
         } => {
-            let mut versions = HashSet::new();
-            if !label(id)
-                || schema_versions.is_empty()
-                || schema_versions
-                    .iter()
-                    .any(|v| !label(v) || !versions.insert(v.as_str()))
-                || !versions.contains(raw.schema_version.as_str())
-            {
-                return Err(invalid(
-                    "compatibility group requires an explicit ID and unique versions including the current schema",
-                ));
-            }
+            let versions = declared_group(raw)?;
             let mut members = BTreeMap::new();
             for member in other_versions {
                 if member.flow_id != raw.flow_id

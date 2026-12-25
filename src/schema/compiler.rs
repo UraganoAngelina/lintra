@@ -11,7 +11,7 @@ mod history_existence;
 #[path = "joins.rs"]
 mod joins;
 #[path = "persistence_profile.rs"]
-mod persistence_profile;
+pub(crate) mod persistence_profile;
 #[path = "projection.rs"]
 mod projection;
 #[path = "reference.rs"]
@@ -516,8 +516,16 @@ impl SchemaCompiler {
         &self,
         raw: RawFlowSchema,
     ) -> Result<CompiledFlowSchema, SchemaCompilationError> {
+        self.compile_ordinary(raw, &[])
+    }
+    /// `compile` with the sources of the other versions of a declared group.
+    pub(crate) fn compile_ordinary(
+        &self,
+        raw: RawFlowSchema,
+        other_versions: &[RawFlowSchema],
+    ) -> Result<CompiledFlowSchema, SchemaCompilationError> {
         if crate::schema::namespace_binding::binding_only(&raw) || temporal::read_only(&raw) {
-            let profile = self.compile_persistence_profile(&raw, &[])?;
+            let profile = self.compile_persistence_profile(&raw, other_versions)?;
             self.compile_scoped(raw, profile.policy().cloned())
         } else {
             self.compile_scoped(raw, None)

@@ -133,6 +133,13 @@ pub struct ImportedNoteReview {
 pub(crate) fn note_hash(note: &str) -> String {
     Sha256Digest(Sha256::digest(note.as_bytes()).into()).to_string()
 }
+/// The form `note_hash` writes: 64 lowercase hexadecimal digits.
+pub(crate) fn is_note_hash(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
 pub(crate) fn valid_disposition(
     disposition: &ImportedNoteDisposition,
     rules: &[crate::RawRule],

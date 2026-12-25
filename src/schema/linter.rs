@@ -281,6 +281,11 @@ pub fn lint_raw_schema(raw: &RawFlowSchema) -> Vec<SchemaIssue> {
     if let Err((code, message)) = crate::schema::namespace_binding::compile(raw) {
         diagnostics.error(code, None, None, message);
     }
+    if let Err((code, message)) =
+        super::compiled::compiler::persistence_profile::declared_group(raw)
+    {
+        diagnostics.error(code, None, None, message);
+    }
     diagnostics.identifier(&raw.flow_id, None, None);
     diagnostics.identifier(&raw.schema_version, None, None);
     if let Some(message) = EngineCapabilities::current()
@@ -313,6 +318,9 @@ pub fn lint_raw_schema(raw: &RawFlowSchema) -> Vec<SchemaIssue> {
             );
         }
         diagnostics.record(record);
+        for id in record.named_conditions.keys() {
+            diagnostics.identifier(id, Some(&record.id), None);
+        }
         lint_authoring(raw, record, &mut diagnostics.issues);
     }
     diagnostics.issues
@@ -321,7 +329,7 @@ pub fn lint_raw_schema(raw: &RawFlowSchema) -> Vec<SchemaIssue> {
 /// Inspect only the importer's owned note namespace; arbitrary metadata is not DSL.
 fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Vec<SchemaIssue>) {
     use super::{
-        authoring::{ImportedNoteReview, note_hash, valid_disposition},
+        authoring::{ImportedNoteReview, is_note_hash, note_hash, valid_disposition},
         raw::{RawConstraint, RawConstraintAllowedValuesTarget, RawPresenceBase},
     };
     use std::collections::BTreeSet;
@@ -361,14 +369,20 @@ fn lint_authoring(raw: &RawFlowSchema, record: &RawRecordSchema, issues: &mut Ve
                     ),
                     Some(value) => {
                         match serde_json::from_value::<ImportedNoteReview>(value.clone()) {
-                            Ok(review) if review.note_sha256 != note_hash(note) => emit(
-                                SchemaIssueCode::UnreviewedImportedNote,
-                                SchemaIssueSeverity::Warning,
-                                "Source note changed after review; acknowledgement is stale",
-                                Some(note),
-                            ),
-                            Ok(review) if valid_disposition(&review.disposition, &record.rules) => {
+                            Ok(review)
+                                if is_note_hash(&review.note_sha256)
+                                    && review.note_sha256 != note_hash(note) =>
+                            {
+                                emit(
+                                    SchemaIssueCode::UnreviewedImportedNote,
+                                    SchemaIssueSeverity::Warning,
+                                    "Source note changed after review; acknowledgement is stale",
+                                    Some(note),
+                                )
                             }
+                            Ok(review)
+                                if is_note_hash(&review.note_sha256)
+                                    && valid_disposition(&review.disposition, &record.rules) => {}
                             _ => emit(
                                 SchemaIssueCode::InvalidImportedNoteReview,
                                 SchemaIssueSeverity::Error,
