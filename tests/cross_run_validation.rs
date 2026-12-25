@@ -1193,3 +1193,68 @@ fn strict_keys_outside_january_are_unknown_until_the_archive_is_initialized() {
         assert_eq!(summary(&result).run_status, RunStatus::CompletedInvalid);
     }
 }
+
+/// T-UR-052: with `latest` emptied under an otherwise intact archive, a key
+/// approved in January is not a new acquisition in February, and one of the
+/// previous year is not new in January: the run ends as a technical failure.
+#[test]
+fn an_incomplete_latest_index_never_turns_a_known_key_into_a_new_record() {
+    let parent =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/cross-run-sqlite-tests");
+    fs::create_dir_all(&parent).unwrap();
+    let dir = tempfile::tempdir_in(parent).unwrap();
+    let archive = dir.path().join("private");
+    let f = Fixture::new();
+    f.cumulative(&[1001]);
+    f.put("4.1", b"1001AA\n");
+    {
+        let repo = SQLitePersistenceAdapter::create(&archive, Some("synthetic"), &Key).unwrap();
+        initialize(&f, &repo, 1);
+        commit(&mut preview(f.run(&repo, f.request("jan", 1, 1)).0));
+    }
+    let next_year = || {
+        let mut request = f.request("jan-2027", 1, 1);
+        request
+            .parameters
+            .insert("year".into(), NamespaceValue::Integer(2027));
+        request
+    };
+    let open = || SQLitePersistenceAdapter::open(&archive, Some("synthetic"), &Key).unwrap();
+    let run = |request, repo: &SQLitePersistenceAdapter| {
+        let mut sink = VecSink::default();
+        HistoricalValidationService::new(&f.service, repo, &protector())
+            .validate(
+                request,
+                &mut sink,
+                &mut Audit,
+                &mut |_| {},
+                &CancellationToken::default(),
+            )
+            .map(|result| summary(&result).clone())
+    };
+    // Healthy archive: the strict key is a reuse, the changed one an error.
+    let healthy = run(f.request("feb", 2, 1), &open()).unwrap();
+    assert_eq!(stats(&healthy, "4.1").reused_records, 1);
+    rusqlite::Connection::open(archive.join("lintra.db"))
+        .unwrap()
+        .execute_batch("DELETE FROM latest")
+        .unwrap();
+    let repo = open();
+    let strict = run(f.request("feb", 2, 1), &repo);
+    f.put("4.1", b"");
+    for id in ["1", "2", "3"] {
+        f.put(id, b"1001BB\n");
+    }
+    let cumulative = run(next_year(), &repo);
+    for (case, result) in [("strict", strict), ("cumulative", cumulative)] {
+        let error = result.map(|s| s.run_status).expect_err(case);
+        assert!(
+            format!("{error:?}").contains("CorruptStorage"),
+            "{case}: {error:?}"
+        );
+    }
+    assert_eq!(
+        repo.current_generation(&namespace(1)).unwrap(),
+        Some(SnapshotRevision::new(2))
+    );
+}

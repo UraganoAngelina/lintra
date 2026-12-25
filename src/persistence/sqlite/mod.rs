@@ -23,12 +23,17 @@ CREATE TABLE latest(ns BLOB NOT NULL,identity BLOB NOT NULL,revision INTEGER NOT
 CREATE TABLE history_batches(ns BLOB NOT NULL,revision INTEGER NOT NULL,definition BLOB NOT NULL CHECK(length(definition)=32),payload BLOB NOT NULL,seal BLOB NOT NULL,key_proof BLOB NOT NULL CHECK(length(key_proof)=32),record_proof BLOB NOT NULL CHECK(length(record_proof)=32),PRIMARY KEY(ns,revision,definition),FOREIGN KEY(ns,revision) REFERENCES snapshots(ns,revision)) WITHOUT ROWID;
 CREATE TABLE snapshot_manifests(ns BLOB NOT NULL,revision INTEGER NOT NULL,payload BLOB NOT NULL,seal BLOB NOT NULL,key_proof BLOB NOT NULL CHECK(length(key_proof)=32),record_proof BLOB NOT NULL CHECK(length(record_proof)=32),PRIMARY KEY(ns,revision),FOREIGN KEY(ns,revision) REFERENCES snapshots(ns,revision)) WITHOUT ROWID;
 "#;
-// LEFT joins retain a corrupt/dangling latest entry so decoding fails rather
-// than misreporting a known identity as absent. Existing PKs serve every seek.
+// T-UR-052: `records` says which occurrence is the newest (same walk as below)
+// and `latest` must point at that very row. When its entry is missing or stale
+// the LEFT join yields a NULL revision, so decoding fails instead of reporting
+// a known identity as absent or as it was. Existing keys serve every seek.
 const OCCURRENCE_SQL: &str = "SELECT l.revision,r.payload,r.key_proof,r.record_proof,s.source,s.proof \
-    FROM latest l LEFT JOIN records r ON r.ns=l.ns AND r.revision=l.revision AND r.ordinal=l.ordinal \
-    LEFT JOIN snapshots s ON s.ns=l.ns AND s.revision=l.revision \
-    WHERE l.ns=?1 AND l.identity=?2";
+    FROM snapshots s JOIN records r ON r.ns=s.ns AND r.revision=s.revision AND r.identity=?2 \
+    LEFT JOIN latest l ON l.ns=s.ns AND l.identity=r.identity AND l.revision=s.revision AND l.ordinal=r.ordinal \
+    WHERE s.ns=?1 ORDER BY s.revision DESC LIMIT 1";
+// An identity no record holds must have no `latest` entry either.
+const DANGLING_SQL: &str = "SELECT 1 FROM latest l WHERE l.ns=?1 AND l.identity=?2 AND NOT EXISTS \
+    (SELECT 1 FROM records r WHERE r.ns=l.ns AND r.revision=l.revision AND r.ordinal=l.ordinal AND r.identity=l.identity)";
 // U-CAD-07: walk the namespace's snapshots below a revision, newest first, and
 // seek the identity in each through UNIQUE(ns,revision,identity); the first
 // hit ends the walk. No records table scan, no materialized snapshot.
@@ -163,9 +168,18 @@ impl SQLitePersistenceAdapter {
         }
         .map_err(sql)?;
         let Some(row) = rows.next().map_err(sql)? else {
-            return Ok(None);
+            let dangling = before.is_none()
+                && c.prepare_cached(DANGLING_SQL)
+                    .map_err(sql)?
+                    .exists(params![encoded_ns, encoded_id])
+                    .map_err(sql)?;
+            return if dangling {
+                Err(PersistenceError::CorruptStorage)
+            } else {
+                Ok(None)
+            };
         };
-        let revision: i64 = row.get(0).map_err(sql)?;
+        let revision: i64 = row.get(0).map_err(|_| PersistenceError::CorruptStorage)?;
         if revision <= 0 {
             return Err(PersistenceError::CorruptStorage);
         }
@@ -852,9 +866,9 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
             .protector
             .verify_identity(id)
             .map_err(PersistenceError::Protection)?;
-        // All joins seek existing primary keys: one latest identity, one record,
-        // one source. A single SQLite statement sees one consistent read view;
-        // no storage migration, historical scan, or materialized snapshot needed.
+        // Every join seeks an existing key, one per revision of the namespace. A
+        // single SQLite statement sees one consistent read view; no storage
+        // migration, records scan, or materialized snapshot needed.
         self.occurrence(ns, id, OCCURRENCE_SQL, None)
     }
     fn lookup_identity_occurrence_before(
@@ -878,32 +892,9 @@ impl PersistentContextRepository for SQLitePersistenceAdapter {
         ns: &PersistenceNamespace,
         id: &PersistentRecordIdentity,
     ) -> Result<Option<StoredIdentity>, PersistenceError> {
-        if id.namespace() != ns {
-            return Err(PersistenceError::NamespaceMismatch);
-        }
-        self.inner
-            .protector
-            .verify_identity(id)
-            .map_err(PersistenceError::Protection)?;
-        let ns = codec::encode(ns)?;
-        let key = codec::encode(id)?;
-        let c = self.lock()?;
-        // Preserve a dangling latest pointer so corruption cannot masquerade as
-        // absence. Only a missing latest entry is an ordinary unknown identity.
-        let mut statement = c.prepare_cached("SELECT r.payload,r.key_proof,r.record_proof FROM latest l LEFT JOIN records r ON r.ns=l.ns AND r.revision=l.revision AND r.ordinal=l.ordinal WHERE l.ns=?1 AND l.identity=?2").map_err(sql)?;
-        let mut rows = statement.query(params![ns, key]).map_err(sql)?;
-        let Some(row) = rows.next().map_err(sql)? else {
-            return Ok(None);
-        };
-        let blob = |index| {
-            row.get::<_, Vec<u8>>(index)
-                .map_err(|_| PersistenceError::CorruptStorage)
-        };
-        let record = codec::read_record(&blob(0)?, &blob(1)?, &blob(2)?, &self.inner.protector)?;
-        if record.identity() != id {
-            return Err(PersistenceError::CorruptStorage);
-        }
-        Ok(Some(record))
+        Ok(self
+            .lookup_identity_occurrence(ns, id)?
+            .map(|occurrence| occurrence.record().clone()))
     }
     fn load_history_facts(
         &self,

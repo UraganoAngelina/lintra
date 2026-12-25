@@ -1703,3 +1703,42 @@ fn private_directory_is_created_private_reopened_and_never_repaired() {
         );
     }
 }
+
+/// T-UR-052: a row `latest` lost, or one left on an older revision, is
+/// corruption for every lookup, never an absence or an older provenance.
+#[test]
+fn lookups_do_not_trust_a_latest_index_the_records_contradict() {
+    for mutation in ["DELETE FROM latest", "UPDATE latest SET revision=1"] {
+        let dir = parent();
+        let repo = create(&dir.path().join("archive"));
+        let (ns, p) = (namespace("A"), repo.protector());
+        let (first, second) = (row(p, "A", 1, "A"), row(p, "A", 1, "C"));
+        for (revision, id, record) in [(1, "one", &first), (2, "two", &second)] {
+            publish(
+                &repo,
+                &snapshot(&repo, "A", revision, id, vec![record.clone()]),
+            )
+            .unwrap();
+        }
+        let newest = repo
+            .lookup_identity_occurrence(&ns, first.identity())
+            .unwrap()
+            .unwrap();
+        assert_eq!(newest.revision(), SnapshotRevision::new(2));
+        assert_eq!(newest.record(), &second);
+        let never = row(p, "A", 9, "A");
+        assert_eq!(repo.lookup_identity(&ns, never.identity()), Ok(None));
+        repo.lock().unwrap().execute_batch(mutation).unwrap();
+        assert_eq!(
+            repo.lookup_identity(&ns, first.identity()),
+            Err(PersistenceError::CorruptStorage),
+            "{mutation}"
+        );
+        assert_eq!(
+            repo.lookup_identity_occurrence(&ns, first.identity()).err(),
+            Some(PersistenceError::CorruptStorage),
+            "{mutation}"
+        );
+        assert_eq!(repo.lookup_identity(&ns, never.identity()), Ok(None));
+    }
+}

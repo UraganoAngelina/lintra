@@ -1598,3 +1598,38 @@ mod missing_trace_acceptance {
         assert!(serde_json::from_value::<MissingTraceProceedConsent>(json!({"decision":"proceed","traces":["B2"],"recorded_at":"2026-06-01T00:01:00Z","implicit":true})).is_err());
     }
 }
+
+/// T-UR-052: losing only the index entry of a progressive's event binding is
+/// a technical failure of the next preview, not a free progressive.
+#[test]
+fn a_binding_missing_from_the_latest_index_does_not_free_its_progressive() {
+    let p = profile(model());
+    let key = protector();
+    let (_dir, root) = archive();
+    let mut data = rows("501");
+    approve(
+        &candidate(&p, &key, &data, "501", "T1", (2026, 1), &[]).unwrap(),
+        &open(&root),
+    );
+    rusqlite::Connection::open(root.join("lintra.db"))
+        .unwrap()
+        .execute_batch("DELETE FROM latest")
+        .unwrap();
+    data.insert("C".into(), vec![row("C", "501", 2, 1, "1", "01012026")]);
+    let repo = open(&root);
+    let error = candidate(&p, &key, &data, "501", "T2", (2026, 2), &[])
+        .unwrap()
+        .preview(&repo)
+        .unwrap_err();
+    assert!(
+        matches!(
+            error,
+            SessionApprovalError::Persistence(PersistenceError::CorruptStorage)
+        ),
+        "{error:?}"
+    );
+    assert_eq!(
+        repo.current_generation(&namespace("501")).unwrap(),
+        Some(SnapshotRevision::new(1))
+    );
+}
