@@ -191,16 +191,14 @@ impl FileSystemSchemaRepository {
 impl SchemaRepository for FileSystemSchemaRepository {
     fn load_raw(&self, key: &SchemaKey) -> Result<RawFlowSchema, SchemaLoadError> {
         let path = self.schema_path(key)?;
-        let bytes = read_regular(&path).map_err(|source| {
-            if source.kind() == io::ErrorKind::NotFound {
-                SchemaLoadError::NotFound { key: key.clone() }
-            } else {
-                SchemaLoadError::Io {
-                    path: path.clone(),
-                    source,
-                }
-            }
-        })?;
+        let unreadable = |source| SchemaLoadError::Io {
+            path: path.clone(),
+            source,
+        };
+        if is_absent(&self.root, &path).map_err(unreadable)? {
+            return Err(SchemaLoadError::NotFound { key: key.clone() });
+        }
+        let bytes = read_regular(&path).map_err(unreadable)?;
         let raw = parse_raw_schema(&bytes, &path)?;
         let found = schema_key(&raw);
         if found != *key {
@@ -261,6 +259,27 @@ fn schema_key(raw: &RawFlowSchema) -> SchemaKey {
 
 /// Opening a pipe would wait for its writer, out of reach of cancellation: the
 /// path is checked first and the open handle again.
+/// True when an entry between `root` and `path` does not exist. A link whose
+/// target is gone does exist: its schema is broken, and no other source may
+/// answer in its place.
+pub(crate) fn is_absent(root: &Path, path: &Path) -> io::Result<bool> {
+    let entries: Vec<_> = path
+        .ancestors()
+        .take_while(|entry| *entry != root)
+        .collect();
+    for entry in entries.into_iter().rev() {
+        match fs::symlink_metadata(entry) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(true),
+            Err(error) => return Err(error),
+            Ok(metadata) if metadata.is_symlink() => {
+                fs::metadata(entry)?;
+            }
+            Ok(_) => {}
+        }
+    }
+    Ok(false)
+}
+
 pub(crate) fn read_regular(path: &Path) -> io::Result<Vec<u8>> {
     use io::Read;
     let regular = |metadata: fs::Metadata| {

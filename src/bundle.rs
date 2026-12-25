@@ -46,7 +46,11 @@ pub struct BundleManifest {
 impl BundleManifest {
     pub fn parse(bytes: &[u8]) -> Result<Self, BundleError> {
         validate_unique_json(bytes).map_err(BundleError::Json)?;
-        let value: Self = serde_json::from_slice(bytes).map_err(BundleError::Json)?;
+        // An object, as manifest.schema.json asks: serde would also read the
+        // three values by position from an array.
+        let object: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_slice(bytes).map_err(BundleError::Json)?;
+        let value: Self = serde_json::from_value(object.into()).map_err(BundleError::Json)?;
         if value.bundle_version.is_empty() || value.files.is_empty() {
             return Err(BundleError::InvalidManifest(
                 "version and payload inventory required",
@@ -270,7 +274,8 @@ impl crate::SchemaRepository for ManifestSchemaRepository {
         use crate::SchemaLoadError;
         let path = self.repository.schema_path(key)?;
         let file = format!("schemas/{}/{}/flow.json", key.flow_id.0, key.version.0);
-        if matches!(std::fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+        if crate::schema::repository::is_absent(self.repository.root(), &path)
+            .map_err(|source| SchemaLoadError::Bundle(BundleError::Io(source)))?
         {
             // Not offered by this bundle, or offered and lost: only the first
             // lets another source answer.

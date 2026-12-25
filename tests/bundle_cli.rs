@@ -601,3 +601,60 @@ fn a_pipe_in_place_of_the_schema_is_refused_without_waiting() {
         }
     }
 }
+/// T-UR-025: the three values by position are not a manifest.
+#[test]
+fn a_manifest_written_as_an_array_is_refused() {
+    let t = tempfile::tempdir().unwrap();
+    let r = t.path();
+    install(r);
+    manifest(r);
+    let object: Value =
+        serde_json::from_slice(&fs::read(r.join("MANIFEST.json")).unwrap()).unwrap();
+    let array = json!([
+        object["bundle_version"],
+        object["schema_format_version"],
+        object["files"]
+    ]);
+    fs::write(r.join("MANIFEST.json"), array.to_string()).unwrap();
+    assert_code(command(r, true).output().unwrap(), 1);
+    assert!(!r.join("summary.json").exists());
+    assert!(BundleManifest::parse(array.to_string().as_bytes()).is_err());
+    BundleManifest::parse(object.to_string().as_bytes()).unwrap();
+}
+/// T-UR-029: a schema that is a link to nothing is a broken schema. Only an
+/// entry that does not exist lets the embedded bundle answer.
+#[cfg(unix)]
+#[test]
+fn a_dangling_schema_link_never_falls_back() {
+    use std::os::unix::fs::symlink;
+    for (entry, with_manifest) in [
+        ("schemas/SYNTHETIC/v1/flow.json", false),
+        ("schemas/SYNTHETIC/v1", false),
+        ("schemas/SYNTHETIC", false),
+        ("schemas/SYNTHETIC/v1/flow.json", true),
+    ] {
+        let t = tempfile::tempdir().unwrap();
+        let r = t.path();
+        install(r);
+        if with_manifest {
+            manifest(r);
+        }
+        fs::rename(r.join(entry), r.join("moved")).unwrap();
+        symlink(r.join("gone"), r.join(entry)).unwrap();
+        assert_code(command(r, true).output().unwrap(), 1);
+        assert!(!r.join("summary.json").exists());
+        let repository = FileSystemSchemaRepository::new(r.join("schemas")).unwrap();
+        let load = || {
+            repository.load_raw(&SchemaKey {
+                flow_id: FlowId("SYNTHETIC".into()),
+                version: SchemaVersion("v1".into()),
+            })
+        };
+        assert!(matches!(load(), Err(SchemaLoadError::Io { .. })), "{entry}");
+        fs::remove_file(r.join(entry)).unwrap();
+        assert!(
+            matches!(load(), Err(SchemaLoadError::NotFound { .. })),
+            "{entry}"
+        );
+    }
+}
