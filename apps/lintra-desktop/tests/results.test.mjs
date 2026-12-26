@@ -42,7 +42,7 @@ test("queries send exact filter DTOs and keep u64 totals as text", async () => {
 test("query status rejects stale runs, foreign refs and inconsistent totals", async () => {
   for (const payload of [{ ...ready, run: other }, { ...ready, total_matches: "6", total_diagnostics: "5" },
     { ...ready, total_matches: 3 }, { ...ready, total_matches: null }, { ...building, total_matches: "0" },
-    { ...ready, state: "done" }, { ...ready, offsets: ["0"] }, { ...ready, query_ref: "q/1" }]) {
+    { ...ready, state: "done" }, { ...ready, state: ["ready"] }, { ...building, state: ["building"] }, { ...ready, offsets: ["0"] }, { ...ready, query_ref: "q/1" }]) {
     mock(payload); await assert.rejects(() => resultsQuery(run, { schemaVersion: 1 }), IpcError);
   }
   mock({ ...building, state: "failed" });

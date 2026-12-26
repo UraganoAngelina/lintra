@@ -477,7 +477,7 @@ function readOutcome(value: unknown): RunOutcome {
     return { schemaVersion: 1, kind: "technical_failure", error: { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } };
   }
   exact(dto, ["schemaVersion", "kind", "status", "completeness", "truncated", "report_available"]);
-  if (dto.kind !== "validation" || !["completed_valid", "completed_invalid", "cancelled"].includes(String(dto.status))
+  if (dto.kind !== "validation" || !(["completed_valid", "completed_invalid", "cancelled"] as unknown[]).includes(dto.status)
       || (dto.completeness !== "complete" && dto.completeness !== "partial") || typeof dto.truncated !== "boolean" || typeof dto.report_available !== "boolean") invalid();
   const partial = dto.status === "cancelled" || dto.truncated;
   if ((partial && dto.completeness !== "partial") || dto.report_available === partial) invalid();
@@ -599,8 +599,8 @@ export async function validationCancel(run: RunRef): Promise<"requested" | "alre
   readRun(run);
   const dto = await exchange("validation_cancel", { schemaVersion: 1, run });
   exact(dto, ["schemaVersion", "run", "disposition"]);
-  if (!sameRun(run, readRun(dto.run)) || !["requested", "already_requested", "too_late", "already_terminal"].includes(String(dto.disposition))) invalid();
-  return dto.disposition as "requested" | "already_requested" | "too_late" | "already_terminal";
+  if (!sameRun(run, readRun(dto.run))) invalid();
+  return oneOf(dto.disposition, ["requested", "already_requested", "too_late", "already_terminal"] as const);
 }
 
 // Results browsing (T-MIG-P4-08). Filtering, ordering and paging run in Rust;
@@ -650,7 +650,7 @@ function readStatus(dto: ObjectDto, queryRef: string | null, run: RunRef | null)
   const current = readRun(dto.run);
   const reference = identifier(dto.query_ref);
   if ((run !== null && !sameRun(run, current)) || (queryRef !== null && queryRef !== reference)
-      || !["building", "ready", "failed"].includes(String(dto.state))) invalid();
+      || !(["building", "ready", "failed"] as unknown[]).includes(dto.state)) invalid();
   if (dto.state !== "ready") {
     if (dto.total_matches !== null || dto.total_diagnostics !== null) invalid();
     return { schemaVersion: 1, run: current, query_ref: reference, state: dto.state as "building" | "failed", total_matches: null, total_diagnostics: null };

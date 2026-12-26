@@ -84,3 +84,12 @@ test("Full start sends the exact mode and keeps Full snapshots and partial outco
     mock({ ...full, mode }); await assert.rejects(validationState(run), IpcError);
   }
 });
+// T-UR-096: a value that only turns into the expected word is not that word.
+test("enumerations accept strings only, never a value that converts to one", async () => {
+  for (const disposition of [["requested"], [["too_late"]], null, 0, true, { toString: "requested" }]) {
+    mock({ schemaVersion: 1, run, disposition }); await assert.rejects(() => validationCancel(run), IpcError);
+  }
+  for (const status of [["cancelled"], ["completed_valid"], null, 1]) {
+    mock({ ...snapshot, outcome: { ...snapshot.outcome, status } }); await assert.rejects(() => validationState(run), IpcError);
+  }
+});

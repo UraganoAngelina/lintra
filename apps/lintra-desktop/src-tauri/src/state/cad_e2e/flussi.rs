@@ -1078,7 +1078,9 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
     let plan = prepare(&mut app);
     let cancel = json!({"schemaVersion":1,"import_ref":plan["import_ref"]});
     app.ok("xlsx_cancel", cancel.clone());
-    assert_eq!(app.error("xlsx_state", cancel), "IPC_STALE_CONTEXT");
+    let mut stale = cancel;
+    stale["missing_offset"] = json!("0");
+    assert_eq!(app.error("xlsx_state", stale), "IPC_STALE_CONTEXT");
     let plan = prepare(&mut app);
     assert_eq!(plan["version"], "2026-03.struttura.1");
     assert_eq!(

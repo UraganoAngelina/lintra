@@ -65,6 +65,13 @@ fn start(jobs: &mut Jobs, preflight: Option<Preflight>) -> tempfile::TempDir {
         .unwrap();
     directory
 }
+/// Another run after an acknowledged one: a new start needs a new request id.
+fn start_again(jobs: &mut Jobs, preflight: Option<Preflight>) -> tempfile::TempDir {
+    let (directory, intent, refs) = fixture();
+    jobs.start_budgeted(INSTANCE, "again", "plan_2".into(), intent, refs, preflight)
+        .unwrap();
+    directory
+}
 fn warned(jobs: &mut Jobs) -> (Value, String) {
     let value = wait_gate(jobs, |v| v["state"] == "confirmation_required");
     let handle = value["confirmation_ref"].as_str().unwrap().to_owned();
@@ -346,4 +353,41 @@ fn a_configured_run_is_never_reported_unconfigured_before_its_worker_runs() {
     assert_eq!(gate(&mut jobs)["state"], "unconfigured");
     terminal(&mut jobs);
     assert_eq!(gate(&mut jobs)["state"], "unconfigured");
+}
+
+/// T-UR-105: a cancel recorded before the worker enters ends the gate too.
+#[test]
+fn a_cancel_before_the_worker_enters_leaves_no_gate_checking() {
+    let entry = Arc::new(std::sync::Barrier::new(2));
+    let mut jobs = Jobs {
+        entry: Some(entry.clone()),
+        ..Jobs::default()
+    };
+    let _directory = start(&mut jobs, preflight(1));
+    assert_eq!(gate(&mut jobs)["state"], "checking");
+    let current = run(&jobs);
+    let mut cancel = || {
+        let run = current.clone();
+        payload(jobs.dispatch(JobRequest::Cancel { run }, "cancel"))["disposition"].clone()
+    };
+    assert_eq!(cancel(), "requested");
+    assert_eq!(cancel(), "already_requested");
+    entry.wait();
+    let ended = terminal(&mut jobs);
+    assert_eq!(ended["outcome"]["kind"], "not_started");
+    let settled = gate(&mut jobs);
+    assert_eq!(settled["state"], "not_completed");
+    assert!(settled["audit"].is_null() && settled["confirmation_ref"].is_null());
+    let run = current.clone();
+    let late = payload(jobs.dispatch(JobRequest::Cancel { run }, "cancel"));
+    assert_eq!(late["disposition"], "already_terminal");
+    jobs.dispatch(JobRequest::Acknowledge { run: current }, "ack")
+        .unwrap();
+    // The next run has a gate of its own.
+    jobs.entry = None;
+    let _directory = start_again(&mut jobs, preflight(1));
+    let (_, handle) = warned(&mut jobs);
+    decide(&mut jobs, &handle, false).unwrap();
+    terminal(&mut jobs);
+    assert_eq!(gate(&mut jobs)["state"], "declined");
 }

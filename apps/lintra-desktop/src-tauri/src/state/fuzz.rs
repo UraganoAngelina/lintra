@@ -504,6 +504,48 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
                 "reference_policy":"strict"}),
         ),
         ("history_run_state", json!({"schemaVersion":1})),
+        // No archive per flow here (no account folder) and no key: state errors.
+        (
+            "history_archive_default",
+            json!({"schemaVersion":1,"schema_ref":schema_ref}),
+        ),
+        (
+            "history_archive_create_default",
+            json!({"schemaVersion":1,"schema_ref":schema_ref}),
+        ),
+        (
+            "history_archive_select",
+            json!({"schemaVersion":1,"schema_ref":schema_ref}),
+        ),
+        (
+            "history_archive_import",
+            json!({"schemaVersion":1,"schema_ref":schema_ref}),
+        ),
+        (
+            "analysis_history_start",
+            json!({"schemaVersion":1,"plan_ref":plan_ref}),
+        ),
+        ("catalog_refresh", json!({"schemaVersion":1})),
+        // The picker answers a text file, which is no workbook, and no import
+        // is ever current: well-formed references are stale.
+        ("xlsx_choose", json!({"schemaVersion":1})),
+        (
+            "xlsx_state",
+            json!({"schemaVersion":1,"import_ref":unknown("import"),"missing_offset":"0"}),
+        ),
+        (
+            "xlsx_prepare",
+            json!({"schemaVersion":1,"import_ref":unknown("import"),"flow":"ZZTEST","date":"2026-12-01",
+                "types":[{"schemaVersion":1,"row":"3","kind":"AN"}]}),
+        ),
+        (
+            "xlsx_save",
+            json!({"schemaVersion":1,"import_ref":unknown("import"),"confirm_existing":false}),
+        ),
+        (
+            "xlsx_cancel",
+            json!({"schemaVersion":1,"import_ref":unknown("import")}),
+        ),
     ];
     (s, seeds)
 }
@@ -674,7 +716,6 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
 fn every_operation_rejects_mutated_payloads_with_typed_errors_and_never_panics() {
     let mut rng = Rng(0x5EED_1A7A_2026_1127);
     let operations = session().1.len();
-    assert_eq!(operations, 59, "every IPC v1 operation has a seed");
     let (mut calls, mut strict) = (0usize, 0usize);
     for index in 0..operations {
         // A fresh live session per operation, so its handles are current.
@@ -854,6 +895,34 @@ fn the_reply_oracle_refuses_frames_outside_the_contract() {
         assert!(
             catch_unwind(|| typed(b"\"fuzz_1\"", &bytes)).is_err(),
             "accepted {bad}"
+        );
+    }
+}
+
+/// T-UR-098: the operations fuzzed are the ones the client can send, read from
+/// its own registry, and the dispatcher knows each of them. A new operation
+/// without a seed fails here, whatever the total is.
+#[test]
+fn every_registered_operation_has_one_seed_the_dispatcher_knows() {
+    let client = include_str!("../../../src/ipc.ts");
+    let (_, list) = client.split_once("|| ![\"app_info\"").unwrap();
+    let (list, _) = list.split_once("].includes(operation)").unwrap();
+    let mut registered: Vec<&str> = list
+        .split(',')
+        .map(|name| name.trim().trim_matches('"'))
+        .filter(|name| !name.is_empty())
+        .chain(["app_info"])
+        .collect();
+    registered.sort_unstable();
+    let (s, seeds) = session();
+    let mut seeded: Vec<&str> = seeds.iter().map(|(operation, _)| *operation).collect();
+    seeded.sort_unstable();
+    assert_eq!(seeded, registered);
+    for (operation, payload) in &seeds {
+        let code = s.op(operation, payload)["error"]["code"].clone();
+        assert!(
+            code != "IPC_UNKNOWN_OPERATION" && code != "IPC_INVALID_MESSAGE",
+            "{operation}: {code}"
         );
     }
 }

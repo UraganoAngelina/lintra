@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 
 mod structural;
+pub(crate) use structural::ImportRequest;
 const PAGE_SIZE: usize = 64;
 
 /// The embedded SYNTHETIC/v1 development source (tests only).

@@ -44,7 +44,7 @@ Stati di `validation_budget` (gate del run, catturato all'avvio):
 | `confirmation_required` | presente, almeno una soglia superata | handle | il worker attende Annulla / Procedi comunque |
 | `proceeded` | presente, soglia superata | null | Procedi comunque per questo preflight |
 | `declined` | presente | null | Annulla o cancel mentre l'avviso era aperto |
-| `not_completed` | null | null | preflight interrotto da cancel o errore hard: vale l'outcome del run |
+| `not_completed` | null | null | preflight interrotto da cancel (anche prima che il worker lo inizi, T-UR-105) o errore hard: vale l'outcome del run |
 
 `audit` ha esattamente `schemaVersion`, `input_bytes`, `reference_bytes`,
 `missing_reference_files`, `input_budget`, `reference_budget`,
@@ -81,6 +81,10 @@ o dato di record attraversa l'IPC.
   terminale progress e gate sono letture accessorie in best effort: il
   terminale viene mostrato anche se falliscono, e un ack fallito viene
   ritentato a parte (il nuovo start attende l'ack, come da lifecycle).
+- La decisione è fallita solo se fallisce `validation_budget_decide`. La
+  rilettura del gate che segue è accessoria: se non riesce, la mostra il
+  polling. Una risposta persa resta incerta finché il gate non esce da
+  `confirmation_required` (T-UR-104).
 - La scelta è tracciata: il gate del run la espone fino al nuovo run, e il
   processo scrive su stderr la stessa riga aggregata della CLI
   (`ResourceBudgetAudit`, nessun path o identificativo).

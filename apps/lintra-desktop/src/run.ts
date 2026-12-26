@@ -139,13 +139,15 @@ export function reduceRun(state: RunState, event: RunEvent): RunState {
     }
     case "gate":
       if (view.status !== "active" || !same(view.run, event.gate.run)) return state;
-      return { ...state, view: { ...view, gate: event.gate, deciding: view.deciding && event.gate.state === "confirmation_required" } };
+      return { ...state, view: { ...view, gate: event.gate, deciding: view.deciding && event.gate.state === "confirmation_required",
+        // A lost reply proves nothing: the state Rust shows settles it (T-UR-104).
+        decisionFailed: view.decisionFailed && event.gate.state === "confirmation_required" } };
     case "decide":
       if (view.status !== "active" || view.deciding || view.gate?.state !== "confirmation_required") return state;
       return { ...state, view: { ...view, deciding: true, decisionFailed: false } };
     case "decide_failed":
       if (view.status !== "active") return state;
-      return { ...state, view: { ...view, deciding: false, decisionFailed: true } };
+      return { ...state, view: { ...view, deciding: false, decisionFailed: view.gate?.state === "confirmation_required" } };
     case "terminal":
       // A terminal of this run is final: late samples cannot reopen it.
       if (view.status !== "active" || !same(view.run, event.run)) return state;
@@ -433,10 +435,12 @@ export async function decide(api: RunApi, dispatch: Dispatch, gate: BudgetGate, 
   dispatch({ type: "decide" });
   try {
     await api.validationBudgetDecide(gate.run, gate.confirmation_ref, decision);
-    dispatch({ type: "gate", gate: await api.validationBudget(gate.run) });
   } catch {
     dispatch({ type: "decide_failed" });
+    return;
   }
+  // Rust took the decision: reading the gate again only shows it sooner.
+  try { dispatch({ type: "gate", gate: await api.validationBudget(gate.run) }); } catch { /* the next poll reads it */ }
 }
 
 /** Retry of a failed terminal ack (idempotent in Rust); the outcome shown

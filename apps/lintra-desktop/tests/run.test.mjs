@@ -237,6 +237,31 @@ test("Annulla and Procedi comunque send the exact handle once; a refused decisio
   assert.equal(pending.view.gate.state, "confirmation_required");
 });
 
+// T-UR-104: the message follows the decision Rust holds, not the reads around it.
+test("an accepted decision is never shown as failed and a lost reply is settled by the next poll", async () => {
+  const proceeded = { ...warned, state: "proceeded", confirmation_ref: null };
+  const warnedView = () => reduceRun(active(), { type: "gate", gate: warned });
+  // Accepted, but the gate cannot be read again: still being decided, not failed.
+  let state = warnedView();
+  await decide(api({ validationBudgetDecide: ["proceeding"], validationBudget: [new IpcError("IPC_BUSY")] }), e => { state = reduceRun(state, e); }, warned, "proceed");
+  assert.deepEqual([state.view.deciding, state.view.decisionFailed], [true, false]);
+  assert.equal(reduceRun(state, { type: "decide" }), state, "the handle is not sent twice");
+  state = reduceRun(state, { type: "gate", gate: proceeded });
+  assert.deepEqual([state.view.gate.state, state.view.deciding, state.view.decisionFailed], ["proceeded", false, false]);
+  // Reply lost: unknown until the poll shows what Rust did.
+  for (const settled of [proceeded, { ...warned, state: "declined", confirmation_ref: null }]) {
+    const calls = [];
+    state = warnedView();
+    await decide(api({ validationBudgetDecide: [new IpcError("IPC_TECHNICAL_FAILURE")] }, calls), e => { state = reduceRun(state, e); }, warned, "proceed");
+    assert.equal(calls.length, 1);
+    assert.equal(state.view.decisionFailed, true);
+    assert.equal(reduceRun(state, { type: "gate", gate: warned }).view.decisionFailed, true, "still to decide: the notice stays");
+    assert.equal(reduceRun(state, { type: "gate", gate: settled }).view.decisionFailed, false);
+    // The poll can also come first.
+    assert.equal(reduceRun(reduceRun(warnedView(), { type: "gate", gate: settled }), { type: "decide_failed" }).view.decisionFailed, false);
+  }
+});
+
 test("words follow the Rust outcome without merging partial, cancelled or technical", () => {
   assert.equal(outcomeText(valid).title, "Nessuna violazione nei controlli eseguiti");
   assert.equal(outcomeText({ ...valid, completeness: "partial" }).title, "Controlli incompleti");

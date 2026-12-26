@@ -253,6 +253,13 @@ impl AppState {
             request.operation.as_str(),
             "xlsx_choose" | "xlsx_state" | "xlsx_prepare" | "xlsx_save" | "xlsx_cancel"
         ) {
+            let command = match crate::configuration::ImportRequest::decode(
+                &request.operation,
+                &request.payload,
+            ) {
+                Ok(command) => command,
+                Err(code) => return ipc::error(Some(id), code),
+            };
             if !self.info_sent.load(Ordering::Acquire) {
                 return ipc::error(Some(id), ErrorCode::InvalidState);
             }
@@ -262,10 +269,7 @@ impl AppState {
             return permit
                 .as_mut()
                 .ok_or(ErrorCode::InvalidState)
-                .and_then(|c| {
-                    c.import
-                        .handle(&request.operation, &request.payload, id, native)
-                })
+                .and_then(|c| c.import.handle(command, id, native))
                 .unwrap_or_else(|code| ipc::error(Some(id), code));
         }
         if matches!(

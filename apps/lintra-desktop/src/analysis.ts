@@ -93,6 +93,7 @@ export type SelectionState = {
 
 export type SelectionEvent =
   | { type: "catalog_loaded"; entries: SchemaDescriptor[]; keep: boolean }
+  | { type: "configuration_revoked" }
   | { type: "catalog_failed"; message: string }
   | { type: "catalog_refresh_failed"; message: string }
   | { type: "select_flow"; flow: string | null }
@@ -184,11 +185,17 @@ export function reduce(state: SelectionState, event: SelectionEvent): SelectionS
       if (same) return { ...state, catalog, schemaRef: same.schema_ref };
       return { ...INITIAL_SELECTION, catalog, reports: state.reports, nextToken: state.nextToken };
     }
+    // Rust dropped the acquired configuration (T-UR-109). Said at once, before
+    // the pages are read: whatever is chosen meanwhile is newer than this.
+    case "configuration_revoked":
+      return state.configuration.status !== "ready" ? state
+        : { ...INITIAL_SELECTION, catalog: state.catalog, reports: state.reports, nextToken: state.nextToken };
     case "catalog_failed":
       return { ...INITIAL_SELECTION, catalog: { status: "failed", message: event.message }, reports: state.reports, nextToken: state.nextToken };
     case "catalog_refresh_failed":
       return state.catalog.status === "ready" ? { ...state, catalog: { ...state.catalog, notice: event.message } }
-        : { ...INITIAL_SELECTION, catalog: { status: "failed", message: event.message }, reports: state.reports, nextToken: state.nextToken };
+        // No listing to keep: the first read failed (T-UR-110).
+        : { ...INITIAL_SELECTION, catalog: { status: "failed", message: CATALOG_FIRST_FAILED }, reports: state.reports, nextToken: state.nextToken };
     case "select_flow": {
       if (event.flow !== null && !flows(state).includes(event.flow)) return state;
       const next = { ...state, flow: event.flow, schemaRef: null, configuration: { status: "idle" as const }, traceRef: null, plan: { status: "idle" as const } };
@@ -348,6 +355,7 @@ export const PLAN_FAILED = "Il servizio non ha accettato la selezione. Scegli di
 export const CATALOG_FAILED = "Non è stato possibile leggere il catalogo degli schemi. Chiudi e riapri Lintra.";
 // The form completes this with what is still assigned (P503-01).
 export const CATALOG_REFRESH_FAILED = "L'elenco degli schemi non si è potuto aggiornare: una cartella esterna contiene uno schema non valido o non leggibile. Resta l'elenco precedente; correggi la cartella e premi «Aggiorna elenco».";
+export const CATALOG_FIRST_FAILED = "Non è stato possibile leggere l'elenco degli schemi: una cartella esterna contiene uno schema non valido o non leggibile. Correggi la cartella e premi «Aggiorna elenco».";
 export const PARAMETER_NOT_INTEGER = "Inserisci un numero intero, solo cifre con un eventuale segno meno.";
 export const PARAMETER_FAILED = "Il servizio non ha accettato questo valore per il parametro.";
 export const INPUT_FAILED = "Non è stato possibile usare il file scelto: potrebbe essere illeggibile o iniziare con un BOM non ammesso.";
@@ -395,7 +403,10 @@ export async function refreshCatalog(api: SelectionApi, dispatch: Dispatch): Pro
     dispatch({ type: "catalog_refresh_failed", message: CATALOG_REFRESH_FAILED });
     return;
   }
-  await loadCatalog(api, dispatch, kept);
+  // The answer is about the configuration Rust held now. One acquired while
+  // the pages are read is not touched by it (T-UR-109).
+  if (!kept) dispatch({ type: "configuration_revoked" });
+  await loadCatalog(api, dispatch, true);
 }
 
 /** Captures the chosen schema in Rust and lists its traces. The schema shown

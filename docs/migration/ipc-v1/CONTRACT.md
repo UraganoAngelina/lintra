@@ -212,7 +212,13 @@ Lettura, compilazione e scrittura avvengono sul worker Rust. La scelta del
 file resta sul thread GUI. Il renderer richiede catalog_refresh dopo saved.
 catalog_refresh legge le sorgenti su un worker e mette in uso il catalogo sul
 thread GUI: nel frattempo la finestra risponde alle altre richieste, che
-vedono il catalogo precedente (T-UR-108).
+vedono il catalogo precedente (T-UR-108). selection_kept riguarda la
+configurazione acquisita quando il catalogo entra in uso: se è false il renderer
+la abbandona subito, prima di leggere le pagine, e tiene una scelta fatta nel
+frattempo (T-UR-109).
+Le richieste xlsx sono decodificate per intero prima di toccare configurazione
+e importazione: un payload malformato è IPC_INVALID_MESSAGE anche con un
+import_ref scaduto (T-UR-097).
 Il workbook, il percorso e lo schema compilato restano in Rust.
 configuration_select per uno schema strutturale aggiunge il campo
 opzionale structural_only con valore true per dichiarare i limiti anche

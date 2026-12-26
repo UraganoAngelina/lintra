@@ -32,6 +32,105 @@ impl Drop for Import {
     }
 }
 
+/// One decoded structural request. Decoding reads nothing of the import and
+/// changes nothing: a malformed payload leaves worker and preview as they were
+/// (CONTRACT.md, T-UR-097).
+pub(crate) enum ImportRequest {
+    Choose,
+    State {
+        token: String,
+        offset: usize,
+    },
+    Cancel {
+        token: String,
+    },
+    Prepare {
+        token: String,
+        flow: String,
+        date: String,
+        types: BTreeMap<u32, String>,
+    },
+    Save {
+        token: String,
+        confirmed: bool,
+    },
+}
+impl ImportRequest {
+    pub(crate) fn decode(op: &str, p: &Map<String, Value>) -> Result<Self, ErrorCode> {
+        use ErrorCode::InvalidMessage;
+        let text = |key: &str| p[key].as_str().map(str::to_owned).ok_or(InvalidMessage);
+        Ok(match op {
+            "xlsx_choose" => {
+                fields(p, &[])?;
+                Self::Choose
+            }
+            "xlsx_state" => {
+                fields(p, &["import_ref", "missing_offset"])?;
+                Self::State {
+                    token: text("import_ref")?,
+                    offset: usize::try_from(canonical_u64(&p["missing_offset"])?)
+                        .map_err(|_| InvalidMessage)?,
+                }
+            }
+            "xlsx_cancel" => {
+                fields(p, &["import_ref"])?;
+                Self::Cancel {
+                    token: text("import_ref")?,
+                }
+            }
+            "xlsx_prepare" => {
+                fields(p, &["import_ref", "flow", "date", "types"])?;
+                let mut types = BTreeMap::new();
+                for choice in p["types"].as_array().ok_or(InvalidMessage)? {
+                    let item = choice.as_object().ok_or(InvalidMessage)?;
+                    fields(item, &["row", "kind"])?;
+                    ipc::version(item)?;
+                    let row = item["row"]
+                        .as_str()
+                        .ok_or(InvalidMessage)?
+                        .parse::<u32>()
+                        .map_err(|_| InvalidMessage)?;
+                    let kind = item["kind"]
+                        .as_str()
+                        .filter(|s| matches!(*s, "AN" | "N" | "D"))
+                        .ok_or(InvalidMessage)?;
+                    if types.insert(row, kind.to_owned()).is_some() {
+                        return Err(InvalidMessage);
+                    }
+                }
+                Self::Prepare {
+                    token: text("import_ref")?,
+                    flow: Some(text("flow")?)
+                        .filter(|s| !s.is_empty() && s.len() <= 255)
+                        .ok_or(InvalidMessage)?,
+                    date: Some(text("date")?)
+                        .filter(|s| s.len() <= 10)
+                        .ok_or(InvalidMessage)?,
+                    types,
+                }
+            }
+            "xlsx_save" => {
+                fields(p, &["import_ref", "confirm_existing"])?;
+                Self::Save {
+                    token: text("import_ref")?,
+                    confirmed: p["confirm_existing"].as_bool().ok_or(InvalidMessage)?,
+                }
+            }
+            _ => return Err(ErrorCode::UnknownOperation),
+        })
+    }
+    /// The import the request is about; a choice starts a new one.
+    fn token(&self) -> Option<&str> {
+        match self {
+            Self::Choose => None,
+            Self::State { token, .. }
+            | Self::Cancel { token }
+            | Self::Prepare { token, .. }
+            | Self::Save { token, .. } => Some(token),
+        }
+    }
+}
+
 impl Import {
     fn start(
         &mut self,
@@ -50,43 +149,40 @@ impl Import {
     }
     pub(crate) fn handle(
         &mut self,
-        op: &str,
-        p: &Map<String, Value>,
+        request: ImportRequest,
         id: &str,
         native: &dyn crate::state::Native,
     ) -> Result<Vec<u8>, ErrorCode> {
         use ErrorCode::{InvalidMessage, InvalidState, StaleContext};
-        if op != "xlsx_choose"
-            && (self.token.is_empty()
-                || p.get("import_ref").and_then(Value::as_str) != Some(self.token.as_str()))
+        let choosing = matches!(request, ImportRequest::Choose);
+        if request
+            .token()
+            .is_some_and(|token| self.token.is_empty() || token != self.token)
         {
             return Err(StaleContext);
         }
         // A reload can lose the last polling reply. Reap an already
         // finished worker before allowing a fresh, explicit file choice.
-        if op == "xlsx_choose"
+        if choosing
             && self.worker.as_ref().is_some_and(JoinHandle::is_finished)
             && let Some(worker) = self.worker.take()
         {
             worker.join().map_err(|_| ErrorCode::TechnicalFailure)?.ok();
             self.token.clear();
         }
-        if op != "xlsx_state" && self.worker.is_some() {
+        if !matches!(request, ImportRequest::State { .. }) && self.worker.is_some() {
             return Err(ErrorCode::Busy);
         }
         let mut offset = 0;
-        match op {
-            "xlsx_choose" => {
-                fields(p, &[])?;
+        match request {
+            ImportRequest::Choose => {
                 let Some(path) = native.choose_workbook()? else {
                     return ipc::response(id, json!({"schemaVersion":1,"phase":"cancelled"}));
                 };
                 self.start(move || Ok(Stage::Preview(Arc::new(StructuralWorkbook::read(&path)?))))?;
             }
-            "xlsx_state" => {
-                fields(p, &["import_ref", "missing_offset"])?;
-                offset = usize::try_from(canonical_u64(&p["missing_offset"])?)
-                    .map_err(|_| InvalidMessage)?;
+            ImportRequest::State { offset: asked, .. } => {
+                offset = asked;
                 if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
                     let handle = self.worker.take().ok_or(InvalidState)?;
                     self.stage = Some(
@@ -97,56 +193,26 @@ impl Import {
                     );
                 }
             }
-            "xlsx_cancel" => {
-                fields(p, &["import_ref"])?;
+            ImportRequest::Cancel { .. } => {
                 self.stage = None;
                 self.token.clear();
                 return ipc::response(id, json!({"schemaVersion":1,"phase":"cancelled"}));
             }
-            "xlsx_prepare" => {
-                fields(p, &["import_ref", "flow", "date", "types"])?;
+            ImportRequest::Prepare {
+                flow, date, types, ..
+            } => {
                 let Some(Stage::Preview(book)) = &self.stage else {
                     return Err(InvalidState);
                 };
                 let book = book.clone();
                 let roots = self.roots.clone().ok_or(InvalidState)?;
-                let flow = p["flow"]
-                    .as_str()
-                    .filter(|s| !s.is_empty() && s.len() <= 255)
-                    .ok_or(InvalidMessage)?
-                    .to_owned();
-                let date = p["date"]
-                    .as_str()
-                    .filter(|s| s.len() <= 10)
-                    .ok_or(InvalidMessage)?
-                    .to_owned();
-                let mut choices = BTreeMap::new();
-                for choice in p["types"].as_array().ok_or(InvalidMessage)? {
-                    let item = choice.as_object().ok_or(InvalidMessage)?;
-                    fields(item, &["row", "kind"])?;
-                    ipc::version(item)?;
-                    let row = item["row"]
-                        .as_str()
-                        .ok_or(InvalidMessage)?
-                        .parse::<u32>()
-                        .map_err(|_| InvalidMessage)?;
-                    let kind = item["kind"]
-                        .as_str()
-                        .filter(|s| matches!(*s, "AN" | "N" | "D"))
-                        .ok_or(InvalidMessage)?;
-                    if choices.insert(row, kind.to_owned()).is_some() {
-                        return Err(InvalidMessage);
-                    }
-                }
                 self.start(move || {
                     let pair = roots()?.ok_or("missing external catalog")?;
-                    let plan = book.prepare(&pair.0, &pair.1, &flow, &date, &choices)?;
+                    let plan = book.prepare(&pair.0, &pair.1, &flow, &date, &types)?;
                     Ok(Stage::Ready(Box::new(plan), pair))
                 })?;
             }
-            "xlsx_save" => {
-                fields(p, &["import_ref", "confirm_existing"])?;
-                let confirmed = p["confirm_existing"].as_bool().ok_or(InvalidMessage)?;
+            ImportRequest::Save { confirmed, .. } => {
                 let roots = self.roots.clone().ok_or(InvalidState)?;
                 let Some(Stage::Ready(plan, _)) = &self.stage else {
                     return Err(InvalidState);
@@ -165,7 +231,6 @@ impl Import {
                     Ok(Stage::Saved)
                 })?;
             }
-            _ => return Err(ErrorCode::UnknownOperation),
         }
         let token = &self.token;
         let payload = match &self.stage {
@@ -294,9 +359,11 @@ mod tests {
         fn call(&mut self, op: &str, payload: Value) -> Result<Value, ErrorCode> {
             let path = self.workbook.clone();
             let native = move || Ok(Some(path.clone()));
-            let bytes = self
-                .import
-                .handle(op, payload.as_object().unwrap(), "test_1", &native)?;
+            let bytes = self.import.handle(
+                ImportRequest::decode(op, payload.as_object().unwrap())?,
+                "test_1",
+                &native,
+            )?;
             assert!(bytes.len() <= ipc::MAX_BYTES);
             Ok(serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone())
         }
@@ -384,5 +451,87 @@ mod tests {
             );
             assert_eq!(expected.traces[0].fields[0].name.len(), name + 5);
         }
+    }
+
+    /// T-UR-097: a malformed request is refused for what it is, whatever
+    /// reference it names, and leaves the worker and the preview alone.
+    #[test]
+    fn a_malformed_request_is_a_protocol_error_that_changes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tracciati.xlsx");
+        workbook(&path, 2, 1);
+        let mut session = Session {
+            import: Import::default(),
+            workbook: path,
+        };
+        let started = session
+            .call("xlsx_choose", json!({"schemaVersion":1}))
+            .unwrap();
+        let token = started["import_ref"].clone();
+        while !session.import.worker.as_ref().unwrap().is_finished() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let malformed = |token: &Value| {
+            [
+                ("xlsx_choose", json!({"schemaVersion":1,"extra":1})),
+                ("xlsx_state", json!({"schemaVersion":1,"import_ref":token})),
+                (
+                    "xlsx_state",
+                    json!({"schemaVersion":1,"import_ref":token,"missing_offset":"01"}),
+                ),
+                (
+                    "xlsx_state",
+                    json!({"schemaVersion":1,"import_ref":7,"missing_offset":"0"}),
+                ),
+                (
+                    "xlsx_cancel",
+                    json!({"schemaVersion":1,"import_ref":token,"extra":1}),
+                ),
+                (
+                    "xlsx_prepare",
+                    json!({"schemaVersion":1,"import_ref":token,"flow":"","date":"","types":[]}),
+                ),
+                (
+                    "xlsx_prepare",
+                    json!({"schemaVersion":1,"import_ref":token,"flow":"F","date":"","types":[{"schemaVersion":1,"row":"3","kind":"X"}]}),
+                ),
+                (
+                    "xlsx_save",
+                    json!({"schemaVersion":1,"import_ref":token,"confirm_existing":"yes"}),
+                ),
+            ]
+        };
+        for named in [token.clone(), json!("unknown")] {
+            for (op, payload) in malformed(&named) {
+                assert_eq!(
+                    session.call(op, payload.clone()),
+                    Err(ErrorCode::InvalidMessage),
+                    "{op} {payload}"
+                );
+                assert!(session.import.worker.is_some(), "{op} reaped the worker");
+                assert_eq!(json!(session.import.token), token, "{op}");
+            }
+        }
+        assert_eq!(session.state(&token, "0").unwrap()["phase"], "preview");
+        for (op, payload) in malformed(&token) {
+            assert_eq!(session.call(op, payload), Err(ErrorCode::InvalidMessage));
+        }
+        assert_eq!(session.state(&token, "0").unwrap()["phase"], "preview");
+        // Well formed, for an import that is not this one: still stale.
+        assert_eq!(
+            session.state(&json!("unknown"), "0"),
+            Err(ErrorCode::StaleContext)
+        );
+        // A valid new choice still takes over a finished worker nobody read.
+        let again = session
+            .call("xlsx_choose", json!({"schemaVersion":1}))
+            .unwrap();
+        while !session.import.worker.as_ref().unwrap().is_finished() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let last = session
+            .call("xlsx_choose", json!({"schemaVersion":1}))
+            .unwrap();
+        assert_ne!(again["import_ref"], last["import_ref"]);
     }
 }

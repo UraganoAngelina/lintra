@@ -759,6 +759,9 @@ pub(crate) struct Jobs {
     // progress event is recorded.
     #[cfg(test)]
     probe: Option<Probe>,
+    /// Holds the worker before its first check (tests only).
+    #[cfg(test)]
+    entry: Option<Arc<std::sync::Barrier>>,
     // `spool` of the per-account data root (U-OPS-03). Without it no run
     // starts in production; unit tests without one use the system temporary
     // directory.
@@ -961,11 +964,23 @@ impl Jobs {
             .collect();
         #[cfg(test)]
         let probe = self.probe.clone();
+        #[cfg(test)]
+        let entry = self.entry.clone();
         let spool_root = self.spool_root.clone();
         let thread = thread::Builder::new()
             .name("lintra-desktop-validation".into())
             .spawn(move || {
+                #[cfg(test)]
+                if let Some(entry) = &entry {
+                    entry.wait();
+                }
                 if cancellation.is_cancelled() {
+                    // The preflight never ran: its gate says so too, or it
+                    // would stay "checking" for good (T-UR-105).
+                    if preflight.is_some() {
+                        let mut state = state.lock().map_err(|_| ErrorCode::TechnicalFailure)?;
+                        state.gate = Gate::NotCompleted;
+                    }
                     return Ok(Completion::NotStarted);
                 }
                 let accepted = match &preflight {
@@ -1655,6 +1670,7 @@ pub(crate) mod tests {
                 last_report: None,
                 read: Vec::new(),
                 probe: None,
+                entry: None,
                 spool_root: None,
             },
             tx,

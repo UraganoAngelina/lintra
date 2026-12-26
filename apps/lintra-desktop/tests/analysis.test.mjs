@@ -309,3 +309,68 @@ test("a refresh keeps the selection only when Rust kept it, and a failed one kee
   assert.equal(noticed.configuration, ready.configuration);
   assert.equal(reduce(INITIAL_SELECTION, sink.events[0]).catalog.status, "failed");
 });
+
+// T-UR-109: the refresh judged the configuration held when it answered.
+test("a schema chosen while the pages of a refresh are read is kept, a revoked one is not", async () => {
+  const pages = () => {
+    let release;
+    const last = new Promise(resolve => { release = resolve; });
+    return { release, catalogPage: async offset => offset === "0" ? { entries: catalog.slice(0, 1), next_offset: "1", catalog_ref: "i_catalog_0" }
+      : (await last, { entries: catalog.slice(1), next_offset: null, catalog_ref: "i_catalog_0" }) };
+  };
+  const answer = async selection_kept => ({ catalog_ref: "i_catalog_0", selection_kept });
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  const choose = [{ type: "select_flow", flow: "SYNTHETIC" }, { type: "select_version", schemaRef: "s_v2" }];
+  const acquired = state => reduce(state, { type: "configuration_loaded", token: state.configuration.token, selection: configuration(), traces });
+  const during = async (before, meanwhile) => {
+    let state = before;
+    const { release, catalogPage } = pages();
+    const refresh = refreshCatalog(fakeApi({ catalogRefresh: () => answer(false), catalogPage }).api, event => { state = reduce(state, event); });
+    await settle();
+    state = meanwhile(state);
+    release();
+    await refresh;
+    return state;
+  };
+  // Nothing was selected, then a choice was acquired before the last page.
+  const chosen = await during(loaded(), state => acquired(choose.reduce(reduce, state)));
+  assert.equal(chosen.configuration.status, "ready");
+  assert.equal(chosen.schemaRef, "s_v2");
+  // Still being acquired: kept, and its reply is still accepted.
+  const loading = await during(loaded(), state => choose.reduce(reduce, state));
+  assert.equal(loading.configuration.status, "loading");
+  assert.equal(acquired(loading).configuration.status, "ready");
+  // Really revoked: gone at once, and nothing brings it back.
+  const held = acquired(choose.reduce(reduce, loaded()));
+  const revoked = await during(held, state => {
+    assert.equal(state.configuration.status, "idle");
+    assert.equal(state.catalog.status, "ready", "the list stays usable while it is read again");
+    return state;
+  });
+  assert.deepEqual([revoked.configuration.status, revoked.flow, revoked.schemaRef], ["idle", null, null]);
+  // Revoked, then another choice in the meantime: that one stays.
+  assert.equal((await during(held, state => acquired(choose.reduce(reduce, state)))).configuration.status, "ready");
+});
+
+// T-UR-110: with no list yet there is no previous list to speak of.
+test("the first catalog failure does not claim a previous list, and a retry fills the form", async () => {
+  const { AnalysisForm } = await loadComponent("AnalysisForm");
+  const markup = state => renderToStaticMarkup(createElement(AnalysisForm, { state, onEvent: () => {}, onRefresh: () => {} }));
+  const failing = fakeApi({ catalogRefresh: async () => { throw new Error("IPC_TECHNICAL_FAILURE"); } }).api;
+  const working = fakeApi({ catalogRefresh: async () => ({ catalog_ref: "i_catalog_0", selection_kept: false }) }).api;
+  let state = INITIAL_SELECTION;
+  const dispatch = event => { state = reduce(state, event); };
+  const selector = html => html.match(/<select id="selection-flow"[^>]*>/)[0];
+  await refreshCatalog(failing, dispatch);
+  assert.equal(state.catalog.status, "failed");
+  assert.doesNotMatch(markup(state), /elenco precedente/);
+  assert.match(markup(state), /role="alert">Non è stato possibile leggere l(&#x27;|')elenco degli schemi/);
+  assert.match(selector(markup(state)), /disabled/);
+  await refreshCatalog(working, dispatch);
+  assert.equal(state.catalog.status, "ready");
+  assert.doesNotMatch(selector(markup(state)), /disabled/);
+  await refreshCatalog(failing, dispatch);
+  assert.match(markup(state), /Resta l(&#x27;|')elenco precedente/);
+  assert.doesNotMatch(selector(markup(state)), /disabled/);
+  assert.ok(flows(state).includes("SYNTHETIC"));
+});
