@@ -198,6 +198,10 @@ fn conforms_to_schema_keys(line: &Value) {
         k
     };
     let p = &schema["properties"];
+    // T-UR-095: the reserved technical code is no diagnostic, here as in Rust.
+    let reserved = p["code"]["not"]["const"].as_str().unwrap();
+    assert!(reserved.parse::<lintra::ValidationCode>().is_err());
+    assert_ne!(line["code"], reserved);
     assert_eq!(keys(line), required(&schema));
     assert_eq!(
         keys(&line["record_identity"]),

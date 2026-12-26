@@ -134,7 +134,7 @@ def main(lintra, base):
             "message": "m"}
     validator.validate(good)
     for bad in [{k: v for k, v in good.items() if k != "expected"}, {**good, "line": 0},
-                {**good, "extra": 1}, {**good, "code": "e_lower"}, {**good, "field": {"id": "3"}},
+                {**good, "extra": 1}, {**good, "code": "e_lower"}, {**good, "code": "E_SCHEMA_ERROR"}, {**good, "field": {"id": "3"}},
                 {**good, "actual": {"display": "x"}}, {**good, "trace": ""}]:
         assert not validator.is_valid(bad), bad
     base.mkdir(parents=True)
