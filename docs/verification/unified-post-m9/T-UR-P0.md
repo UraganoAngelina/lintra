@@ -3,9 +3,9 @@
 Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 134 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-134 (13 P0, 58 P1, 49 P2, 14 P3). L'audit di Codex era ancora in corso: sono corretti anche i rilievi
-F-UR-148 e F-UR-149, che al momento del commit `32473e5` non avevano una scheda. L'autore ha
+Fonte: le 136 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-136 (13 P0, 58 P1, 49 P2, 16 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
 ## Task e commit
@@ -149,8 +149,8 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-132 | P3 | Ripetere la lettura del report alla riapertura di Informazioni | `bfd3363` |
 | T-UR-133 | P3 | Garantire il contrasto dei pulsanti primari disabilitati | `943a8d8` |
 | T-UR-134 | P3 | Verificare la destinazione effettiva dei probe nativi di tastiera | `540ece4` |
-| senza scheda | F-UR-148 | Il controllo privacy multitraccia cerca il percorso nativo nel testo JSON | `32473e5` |
-| senza scheda | F-UR-149 | La verifica di bundle_version accetta una chiave assente | `32473e5` |
+| T-UR-135 | P3 | Verificare il basename decodificato nel summary multitraccia | `32473e5`, completato dal commit `test(T-UR-135)` |
+| T-UR-136 | P3 | Distinguere bundle_version: null da una chiave assente nel test del writer | `32473e5` |
 
 ### Comportamento, P0
 
@@ -181,8 +181,8 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-132 | Dopo una lettura fallita, rientrare in Informazioni rilegge la provenienza anche arrivando da Risultati |
 | T-UR-133 | I pulsanti non disponibili usano una coppia di colori piena, almeno 4,5:1 nei due temi, senza opacità |
 | T-UR-134 | I probe nativi contano i Tab da una sola tabella, controllata contro i componenti veri, e falliscono se il controllo a fuoco non è quello atteso |
-| F-UR-148 | Il test decodifica il JSON prima di cercare percorsi; un caso Linux usa una cartella non UTF-8 |
-| F-UR-149 | `bundle_version` deve essere presente e null: una chiave assente fa fallire il test |
+| T-UR-135 | Il test decodifica il JSON e controlla i nomi delle due tracce prima di cercare percorsi; un caso Linux usa una cartella non UTF-8 |
+| T-UR-136 | `bundle_version` deve essere presente e null: una chiave assente fa fallire il test |
 
 ## Verifiche locali, Linux, 26 dicembre 2026
 
@@ -227,7 +227,7 @@ accessibilità, quindi ora l'harness lo toglie all'app.
 
 ### Regressioni viste fallire senza la correzione
 
-T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133 e F-UR-149; T-UR-064
+T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133 e 136; T-UR-064
 rimettendo la pulizia precedente. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
