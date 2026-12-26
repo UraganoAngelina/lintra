@@ -1,5 +1,7 @@
 //! Synthetic component acceptance. Outcomes below are explicit summary fixtures,
 //! not claims that the still-gated historical ValidationService has executed.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use chrono::{TimeZone, Utc};
 use lintra::*;
 use serde_json::{Value, json};
@@ -447,9 +449,7 @@ fn stale_preview_and_double_transaction_do_not_publish_second_approval() {
 }
 #[test]
 fn sqlite_restart_metadata_cursor_and_legacy_history_fail_closed() {
-    let temp =
-        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-            .unwrap();
+    let temp = target_dir::target_dir();
     let root = temp.path().join("archive");
     let v = validated("UNIT-A", "run-1", 1);
     let repo = SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
@@ -648,9 +648,7 @@ fn storage_failure_and_ambiguous_commit_require_explicit_read_only_resolution() 
 }
 #[test]
 fn sqlite_cursor_crosses_page_boundaries_without_loading_record_payloads() {
-    let temp =
-        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-            .unwrap();
+    let temp = target_dir::target_dir();
     let root = temp.path().join("archive");
     let repo = SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
     let p = profile();
@@ -762,9 +760,7 @@ fn schema_version_change_does_not_unlock_a_session_and_cancelled_preview_is_read
 #[test]
 fn corrupt_metadata_indexes_cannot_masquerade_as_an_empty_or_different_session() {
     for broken_head in [false, true] {
-        let temp =
-            tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-                .unwrap();
+        let temp = target_dir::target_dir();
         let root = temp.path().join("archive");
         let repo =
             SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
@@ -924,9 +920,7 @@ fn nonempty_candidate_requires_declared_verified_identities_before_sqlite_sees_i
         .unwrap()
         .validated(&result, vec![row.clone()], &protection)
         .unwrap();
-    let temp =
-        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-            .unwrap();
+    let temp = target_dir::target_dir();
     let root = temp.path().join("archive");
     let repo = SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
     approve(&v, &repo);
@@ -1012,9 +1006,7 @@ fn a_gap_in_the_revisions_is_not_the_absence_of_an_approval() {
             ))
         )
     };
-    let temp =
-        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-            .unwrap();
+    let temp = target_dir::target_dir();
     let root = temp.path().join("archive");
     let repo = SQLitePersistenceAdapter::create(&root, Some("synthetic-key"), &Provider).unwrap();
     approve(&validated("UNIT-A", "first", 1), &repo);

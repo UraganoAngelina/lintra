@@ -1,5 +1,7 @@
 //! CAD-11: real reference provider/service over explicitly scoped byte layouts.
 //! Only the declared component fields are validated; filler is synthetic.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -75,9 +77,7 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
-        let dir =
-            tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-                .unwrap();
+        let dir = target_dir::target_dir();
         fs::create_dir(dir.path().join("data")).unwrap();
         for name in ["icd9-membership.json", "prestations-membership.json"] {
             fs::copy(

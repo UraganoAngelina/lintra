@@ -1,6 +1,8 @@
 //! Real Full/audit application execution on synthetic SIOC rows. The fixture
 //! combines the already scoped referential component with the source audit
 //! declarations; it makes no claim of complete normative SIOC validation.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -408,7 +410,7 @@ fn source_pk_tuples_are_exact_and_compiler_does_not_enable_history_implicitly() 
 fn five_trace_pk_tokens_survive_sqlite_restart_and_cross_run_is_audit_only() {
     let fixture = Fixture::new();
     let protector = protector();
-    let root = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("target")).unwrap();
+    let root = target_dir::target_dir();
     let store = root.path().join("archive");
     let repository =
         SQLitePersistenceAdapter::create(&store, Some("synthetic-key"), &Provider(0xaa)).unwrap();

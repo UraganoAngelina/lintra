@@ -311,6 +311,7 @@ mod tests {
     /// refused before anything is created.
     #[test]
     fn a_shared_parent_is_refused_before_the_root_exists() {
+        fs::create_dir_all("target").unwrap();
         let parent = tempfile::tempdir_in("target").unwrap();
         let path = std::path::absolute(parent.path()).unwrap();
         for (mode, safe) in [(0o777, false), (0o1777, true)] {

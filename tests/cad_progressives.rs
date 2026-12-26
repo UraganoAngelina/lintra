@@ -1,6 +1,8 @@
 //! Protected projection/approval component acceptance. Public summary fixtures
 //! do NOT attest a clinical Full CAD execution. Real compiler, HMAC, SQLite,
 //! diff, restart and approval paths operate on synthetic original-width rows.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use chrono::{TimeZone, Utc};
 use lintra::*;
 use serde_json::{Value, json};
@@ -267,8 +269,7 @@ fn candidate<'key>(
     draft.validated_with_identity_records(&outcome, projected(p, key, data, unit, absent), key)
 }
 fn archive() -> (tempfile::TempDir, std::path::PathBuf) {
-    let dir = tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-        .unwrap();
+    let dir = target_dir::target_dir();
     let root = dir.path().join("archive");
     SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider(0xaa)).unwrap();
     (dir, root)

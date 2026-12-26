@@ -10,6 +10,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "support/reference_modes.rs"]
+mod reference_modes;
+
 #[derive(Deserialize)]
 struct Case {
     name: String,
@@ -69,7 +72,9 @@ impl Fixture {
         fs::write(target, decode(&case.bytes_hex)).unwrap();
         binding(key, path, &case.sha256)
     }
+    /// The tree conforms from here on: vary a component after this call.
     fn provider(&self, deps: Vec<ReferenceDependency>) -> FileSystemReferenceDataProvider {
+        reference_modes::settle(&self.root);
         FileSystemReferenceDataProvider::new(self.root.join("data"), deps).unwrap()
     }
 }
@@ -100,17 +105,23 @@ fn shared_mutation_on_root_directory_or_dataset_is_fatal_without_chmod_repair() 
             let fixture = Fixture::new();
             let dependency =
                 fixture.put(&case("valid"), "nested/codes.json", key("synthetic", "1"));
+            let provider = fixture.provider(vec![dependency.clone()]);
+            provider.prepare(policy).unwrap();
             let target = fixture.root.join("data").join(component);
             let original = fs::metadata(&target).unwrap().permissions().mode();
             fs::set_permissions(&target, fs::Permissions::from_mode(original | 0o020)).unwrap();
-            let provider = fixture.provider(vec![dependency]);
-            assert!(matches!(
-                provider.prepare(policy),
-                Err(FilesystemReferenceError::UntrustedTree {
-                    violation: ReferenceTreeViolation::SharedMutation,
-                    ..
-                })
-            ));
+            // The root is refused before any dataset; the others name theirs.
+            let Err(FilesystemReferenceError::UntrustedTree {
+                key,
+                violation: ReferenceTreeViolation::SharedMutation,
+            }) = provider.prepare(policy)
+            else {
+                panic!("{component:?} writable by the group was accepted")
+            };
+            assert_eq!(
+                key,
+                (!component.is_empty()).then_some(dependency.key.clone())
+            );
             assert_eq!(
                 fs::metadata(&target).unwrap().permissions().mode(),
                 original | 0o020
@@ -128,11 +139,9 @@ fn read_only_shared_reference_contents_are_allowed_and_loaded_from_exact_bytes()
     let fixture = Fixture::new();
     let dependency = fixture.put(&case("valid"), "codes.json", key("synthetic", "1"));
     let path = fixture.root.join("data/codes.json");
+    let provider = fixture.provider(vec![dependency]);
     fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
-    let prepared = fixture
-        .provider(vec![dependency])
-        .prepare(DatasetPreparationPolicy::Strict)
-        .unwrap();
+    let prepared = provider.prepare(DatasetPreparationPolicy::Strict).unwrap();
     assert_eq!(
         prepared.datasets()[0].availability(),
         DatasetAvailability::Verified

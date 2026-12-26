@@ -1,5 +1,7 @@
 //! Independent expectations from the regional worksheets, before import.
 //! Neither workbook is published as a new profile.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::{ImportError, StructuralWorkbook, structural_import_error};
 use std::{collections::BTreeMap, path::Path};
 
@@ -427,6 +429,8 @@ fn sioc_matches_every_reviewed_structural_coordinate_type_and_key() {
 /// roots are spelled, before anything is written.
 #[test]
 fn a_manifest_bound_catalog_refuses_the_import_with_mixed_root_spellings() {
+    // This test is about a path relative to the working directory.
+    fs::create_dir_all("target").unwrap();
     let dir = tempfile::tempdir_in("target").unwrap();
     let relative = Path::new("target").join(dir.path().file_name().unwrap());
     let absolute = fs::canonicalize(&relative).unwrap();
@@ -595,7 +599,7 @@ fn the_proposed_version_avoids_names_the_catalog_does_not_list() {
 /// import; the one inside an installation does not.
 #[test]
 fn a_catalog_beside_the_program_accepts_imports_unless_it_is_installed() {
-    let dir = tempfile::tempdir_in("target").unwrap();
+    let dir = target_dir::target_dir();
     let home = fs::canonicalize(dir.path()).unwrap();
     let program = home.join(format!("lintra{}", std::env::consts::EXE_SUFFIX));
     fs::hard_link(env!("CARGO_BIN_EXE_lintra"), &program).unwrap();

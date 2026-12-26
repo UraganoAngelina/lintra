@@ -1,5 +1,7 @@
 //! CAD09 calendar-year age rules through the real two-pass service. All rows
 //! are synthetic; fields outside the versioned component are explicit filler.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, sync::Arc};
@@ -104,10 +106,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         Self {
-            dir: tempfile::tempdir_in(
-                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"),
-            )
-            .unwrap(),
+            dir: target_dir::target_dir(),
         }
     }
     fn run(

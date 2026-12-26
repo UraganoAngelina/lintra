@@ -10,6 +10,8 @@ use std::{
     },
     time::{SystemTime, UNIX_EPOCH},
 };
+#[path = "support/reference_modes.rs"]
+mod reference_modes;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 struct Fixture {
     root: PathBuf,
@@ -29,6 +31,7 @@ impl Fixture {
         fs::create_dir_all(root.join("data")).unwrap();
         let input = root.join("input.txt");
         fs::write(&input, bytes).unwrap();
+        reference_modes::settle(&root);
         Self { root, input }
     }
     fn schema(&self, available: [bool; 3], degraded_a: bool, rule: bool) -> RawFlowSchema {
@@ -53,6 +56,7 @@ impl Fixture {
         serde_json::from_value(json!({"schema_format_version":1,"flow_id":"SYNTHETIC","schema_version":"v1","regulatory_version":"test","source":{},"encoding":{"mode":"runtime_required","position_unit":"byte"},"required_capabilities":["local.v1","expressions.v1"],"parameters":[],"reference_data":deps,"persistence_policy":null,"traces":[{"id":"T","name":"synthetic","record_length":4,"fields":fields,"record_key":{"fields":["CODE"],"uniqueness_scope":"trace","error_code":"E_DUPLICATE_RECORD_KEY"},"joins":[],"identity":[],"named_conditions":{},"derived_values":{},"repeated_groups":[],"rules":if rule{vec![json!({"id":"R-MEMBER","when":{"const":true},"assertions":[{"kind":"constraint","field":{"field":"CODE"},"constraint":reference}],"error_code":"E_REFERENCE_DATA","message_template":"reference membership"})]}else{vec![]},"documented_non_executable_rules":[]}]})).unwrap()
     }
     fn service(&self, raw: RawFlowSchema, policy: DatasetPreparationPolicy) -> ValidationService {
+        reference_modes::settle(&self.root);
         service(raw).with_reference_data(
             Arc::new(FileSystemReferenceDataPreparer::new(self.root.join("data")).unwrap()),
             policy,
@@ -502,6 +506,7 @@ fn inconsistent_preparation_policy_is_rejected_before_input_access() {
     }
     let f = Fixture::new(b"AAOK\n");
     let raw = f.schema([true; 3], false, false);
+    reference_modes::settle(&f.root);
     let svc = service(raw).with_reference_data(
         Arc::new(WrongPolicy {
             root: f.root.join("data"),

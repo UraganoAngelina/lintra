@@ -1,4 +1,6 @@
 //! Synthetic CAD07 component executed through the actual two-pass service.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, sync::Arc};
@@ -103,10 +105,7 @@ impl Fixture {
         Self {
             max_errors: None,
             cancellation: CancellationToken::default(),
-            dir: tempfile::tempdir_in(
-                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"),
-            )
-            .unwrap(),
+            dir: target_dir::target_dir(),
         }
     }
     fn run(

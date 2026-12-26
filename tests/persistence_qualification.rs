@@ -1,4 +1,6 @@
 //! Synthetic storage privacy/closed-copy qualification; no production restore API.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
@@ -40,8 +42,7 @@ fn scan(root: &Path) {
 #[test]
 fn both_shapes_keep_raw_values_out_of_storage_audit_and_diagnostics() {
     for shape in [Shape::Sioc, Shape::Cad] {
-        let dir =
-            tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("target")).unwrap();
+        let dir = target_dir::target_dir();
         let root = dir.path().join("archive");
         let repo = SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider(0xab)).unwrap();
         let fixture = Fixture::new(shape, 20);
@@ -101,7 +102,7 @@ fn both_shapes_keep_raw_values_out_of_storage_audit_and_diagnostics() {
 
 #[test]
 fn closed_copy_restores_exact_history_and_wrong_key_or_damage_never_become_empty() {
-    let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("target")).unwrap();
+    let dir = target_dir::target_dir();
     let root = dir.path().join("original");
     let repo = SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider(0xab)).unwrap();
     let fixture = Fixture::new(Shape::Cad, 10);

@@ -93,6 +93,7 @@ fn execute_real(
     rows: &[Option<Vec<Vec<u8>>>],
     quarter: u32,
 ) -> Executed {
+    std::fs::create_dir_all("target").unwrap();
     let dir = tempfile::tempdir_in("target").unwrap();
     let mut paths = vec![];
     for (i, rows) in rows.iter().enumerate() {
@@ -269,6 +270,7 @@ fn cad12_actual_full_projection_approval_t1_t2_t3_and_missing_pause_restart() {
     assert!(SchemaCompiler.compile(raw.clone()).is_err());
     assert!(SchemaCompiler.compile_historical_audit(raw, &[]).is_err());
     let protector = IdentityProtector::preflight(Some(KEY_ID), &PublicKey, None).unwrap();
+    std::fs::create_dir_all("target").unwrap();
     let dir = tempfile::tempdir_in("target").unwrap();
     let root = dir.path().join("archive");
     drop(SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &PublicKey).unwrap());

@@ -1,6 +1,8 @@
 //! CAD session-policy acceptance at the existing core approval boundary.
 //! Summary values are explicit component fixtures, NOT historical/clinical Full
 //! execution. SQLite, metadata protection and approval transactions are real.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use chrono::{TimeZone, Utc};
 use lintra::*;
 use serde_json::{Value, json};
@@ -327,8 +329,7 @@ fn cad_policy_binds_the_approved_scope_without_enabling_incomplete_runtime() {
 
 #[test]
 fn three_quarters_survive_restart_and_cannot_be_replaced_even_by_new_schema_version() {
-    let tmp = tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-        .unwrap();
+    let tmp = target_dir::target_dir();
     let root = tmp.path().join("history");
     let ns = namespace("501");
     let mut originals = Vec::new();
@@ -394,8 +395,7 @@ fn three_quarters_survive_restart_and_cannot_be_replaced_even_by_new_schema_vers
 
 #[test]
 fn revision_before_approval_and_abort_are_private_and_the_reviewed_candidate_is_exact() {
-    let tmp = tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-        .unwrap();
+    let tmp = target_dir::target_dir();
     let root = tmp.path().join("history");
     let repo = SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider).unwrap();
     let p = profile();
@@ -462,8 +462,7 @@ fn same_quarter_is_independent_across_ulss_and_next_year_preserves_the_namespace
 
 #[test]
 fn report_failure_cancellation_and_stale_approval_leave_sqlite_generation_unchanged() {
-    let tmp = tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target"))
-        .unwrap();
+    let tmp = target_dir::target_dir();
     let root = tmp.path().join("history");
     let repo = SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider).unwrap();
     let v = candidate("501", "one", 2026, 1);

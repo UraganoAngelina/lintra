@@ -1,5 +1,7 @@
 //! Full 83-field CAD profile through filesystem schema/catalogs and the public
 //! snapshot service. Every value below is a public synthetic fixture, no PHI.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -66,7 +68,7 @@ impl Fixture {
                 DatasetPreparationPolicy::Strict,
             );
         Self {
-            dir: tempfile::tempdir_in("target").unwrap(),
+            dir: target_dir::target_dir(),
             service,
         }
     }
@@ -146,7 +148,7 @@ fn execute<'a>(
     Ok((result, sink))
 }
 fn archive() -> (tempfile::TempDir, SQLitePersistenceAdapter) {
-    let dir = tempfile::tempdir_in("target").unwrap();
+    let dir = target_dir::target_dir();
     let repo =
         SQLitePersistenceAdapter::create(&dir.path().join("archive"), Some(KEY), &Keys).unwrap();
     (dir, repo)
