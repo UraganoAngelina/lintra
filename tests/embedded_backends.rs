@@ -181,12 +181,31 @@ fn malformed_bytes_are_unavailable_not_a_salvaged_empty_set() {
 #[test]
 fn manifest_duplicates_unsafe_paths_missing_and_modified_assets_fail() {
     let original = include_bytes!("../bundles/synthetic/MANIFEST.json");
-    assert!(
+    // T-UR-148: one repeated key at each level of a manifest that is accepted
+    // without it. The inventory is full and its two entries are equal, so only
+    // the check of the keys can refuse the second one.
+    let entry = format!(r#""schemas/SYNTHETIC/v1/flow.json":"{}""#, "0".repeat(64));
+    let manifest = |top: &str, files: &str| {
         BundleManifest::parse(
-            br#"{"bundle_version":"a","bundle_version":"b","schema_format_version":1,"files":{}}"#
+            format!(
+                r#"{{"bundle_version":"a",{top}"schema_format_version":1,"files":{{{files}}}}}"#
+            )
+            .as_bytes(),
         )
-        .is_err()
-    );
+    };
+    assert_eq!(manifest("", &entry).unwrap().files().len(), 1);
+    for (top, files) in [
+        (r#""bundle_version":"a","#, entry.clone()),
+        ("", format!("{entry},{entry}")),
+    ] {
+        let Err(BundleError::Json(error)) = manifest(top, &files) else {
+            panic!("a repeated key was accepted or refused for something else")
+        };
+        assert!(
+            error.to_string().starts_with("duplicate JSON key"),
+            "{error}"
+        );
+    }
     let mut manifest: serde_json::Value = serde_json::from_slice(original).unwrap();
     manifest["files"]["schemas/../escape.json"] = "0".repeat(64).into();
     assert!(BundleManifest::parse(&serde_json::to_vec(&manifest).unwrap()).is_err());

@@ -368,17 +368,51 @@ fn binding_changes_fingerprint_and_cross_version_compatibility_but_run_values_do
         VerifiedRunContext::new(&schema, values(unit), ValidationMode::Full).unwrap();
         assert_eq!(schema_fingerprint(&a).unwrap(), before);
     }
-    let mut v = model();
-    v["persistence_policy"]["version_compatibility"] =
-        json!({"kind":"declared_group","id":"g","schema_versions":["v1","v2"]});
-    let mut other = v.clone();
-    other["schema_version"] = json!("v2");
-    other["persistence_policy"]["namespace_bindings"][0]["parameter"] = json!("other");
-    assert!(
+}
+/// T-UR-147: two members, each valid alone, that differ only in the binding
+/// they declare are refused by the comparison of the group, not by the lint.
+#[test]
+fn a_compatibility_group_refuses_valid_members_with_different_bindings() {
+    let member = |version: &str, message: &str| {
+        let mut v = model();
+        v["schema_version"] = json!(version);
+        v["persistence_policy"]["namespace_bindings"][0]["message_template"] = json!(message);
+        // Alone, under its own version, the definition compiles.
+        assert!(SchemaCompiler.compile(raw(v.clone())).is_ok(), "{version}");
+        assert!(
+            SchemaCompiler
+                .compile_persistence_profile(&raw(v.clone()), &[])
+                .is_ok(),
+            "{version}"
+        );
+        v["persistence_policy"]["version_compatibility"] =
+            json!({"kind":"declared_group","id":"g","schema_versions":["v1","v2"]});
+        raw(v)
+    };
+    let (message, other) = ("Organizzazione diversa.", "Altro messaggio.");
+    let group = |a: &RawFlowSchema, b: &RawFlowSchema| {
         SchemaCompiler
-            .compile_persistence_profile(&raw(v), &[raw(other)])
-            .is_err()
-    );
+            .compile_persistence_profile(a, std::slice::from_ref(b))
+            .map(|_| ())
+            .map_err(|error| {
+                error
+                    .issues
+                    .into_iter()
+                    .map(|issue| issue.message)
+                    .collect::<Vec<_>>()
+            })
+    };
+    let first = member("v1", message);
+    assert_eq!(group(&first, &member("v2", message)), Ok(()));
+    let changed = member("v2", other);
+    for (a, b) in [(&first, &changed), (&changed, &first)] {
+        assert_eq!(
+            group(a, b),
+            Err(vec![
+                "compatibility group changes the declared namespace projection".to_owned()
+            ])
+        );
+    }
 }
 
 struct Provider;
