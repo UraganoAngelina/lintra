@@ -4,17 +4,6 @@ use super::*;
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 
-/// A failed assertion must not leave a paused child running. Even after an
-/// explicit kill/wait, the cached exit status prevents another kill request.
-struct OwnedChild(Child);
-impl Drop for OwnedChild {
-    fn drop(&mut self) {
-        if !matches!(self.0.try_wait(), Ok(Some(_))) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-}
 fn wait_for_marker(child: &mut OwnedChild, marker: &Path) {
     let start = Instant::now();
     while !marker.exists() {
@@ -60,7 +49,7 @@ fn readers_never_observe_staged_or_uncommitted_rows_and_killed_writer_recovers()
         let reader = open(&root); // genuinely independent SQLite connection
         let pending = row(repo.protector(), "A", 2, "B");
         drop(repo);
-        let mut writer = OwnedChild(child(&root, mode, Some(dir.path())));
+        let mut writer = child(&root, mode, Some(dir.path()));
         wait_for_marker(&mut writer, &dir.path().join(format!("{mode}.ready")));
         let sql_phase = mode == "write-pause";
         committed_or_busy(
@@ -159,7 +148,7 @@ fn killed_history_publication_recovers_signed_facts_manifest_and_idempotent_reso
         // Opening/configuring a new connection under that lock may legitimately
         // return StorageBusy; it would not test visibility of committed facts.
         let reader = open(&root);
-        let mut writer = OwnedChild(child(&root, mode, Some(dir.path())));
+        let mut writer = child(&root, mode, Some(dir.path()));
         if matches!(mode, "history-stage-pause" | "history-write-pause") {
             let barrier = if mode == "history-write-pause" {
                 "write-pause"

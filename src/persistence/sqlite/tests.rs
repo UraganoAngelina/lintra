@@ -594,7 +594,18 @@ fn unsafe_paths_permissions_and_foreign_sidecars_fail_closed() {
         ));
     }
 }
-fn child(root: &Path, mode: &str, barrier: Option<&Path>) -> Child {
+/// A failed assertion must not leave a paused child running. Even after an
+/// explicit kill/wait, the cached exit status prevents another kill request.
+struct OwnedChild(Child);
+impl Drop for OwnedChild {
+    fn drop(&mut self) {
+        if !matches!(self.0.try_wait(), Ok(Some(_))) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+fn child(root: &Path, mode: &str, barrier: Option<&Path>) -> OwnedChild {
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
         .args([
@@ -608,7 +619,7 @@ fn child(root: &Path, mode: &str, barrier: Option<&Path>) -> Child {
     if let Some(barrier) = barrier {
         command.env("LINTRA_SQLITE_TEST_BARRIER", barrier);
     }
-    command.spawn().unwrap()
+    OwnedChild(command.spawn().unwrap())
 }
 fn wait_at_barrier(mode: &str) {
     let barrier = PathBuf::from(std::env::var_os("LINTRA_SQLITE_TEST_BARRIER").unwrap());
@@ -698,9 +709,9 @@ fn process_restart_and_abrupt_exit_inside_or_after_commit_recover_coherently() {
         );
         publish(&repo, &base).unwrap();
         drop(repo);
-        assert!(child(&root, "restart", None).wait().unwrap().success());
+        assert!(child(&root, "restart", None).0.wait().unwrap().success());
         assert_eq!(
-            child(&root, mode, None).wait().unwrap().code(),
+            child(&root, mode, None).0.wait().unwrap().code(),
             Some(if mode == "during" { 86 } else { 87 })
         );
         if mode == "during" {
@@ -744,6 +755,28 @@ fn two_process_contenders_preserve_cas_and_resolved_retry_publishes_one_generati
     // the zero-winner branch deterministically rather than relying on timing.
     exercise_contenders(true);
 }
+/// T-UR-076: whatever fails after the first worker started, a second spawn or
+/// a deadline included, no worker outlives the test.
+#[cfg(unix)]
+#[test]
+fn a_failure_after_the_first_contender_leaves_no_worker() {
+    let dir = parent();
+    let root = dir.path().join("archive");
+    let repo = create(&root);
+    publish(&repo, &snapshot(&repo, "A", 1, "one", vec![])).unwrap();
+    drop(repo);
+    let pid = std::cell::Cell::new(0);
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let a = child(&root, "a", Some(dir.path()));
+        pid.set(a.0.id() as libc::pid_t);
+        // SAFETY: signal 0 only asks whether the process exists.
+        assert_eq!(unsafe { libc::kill(pid.get(), 0) }, 0);
+        panic!("the second contender could not start");
+    }));
+    assert!(failed.is_err() && pid.get() > 0);
+    // SAFETY: as above; a child still running or not waited for would exist.
+    assert_eq!(unsafe { libc::kill(pid.get(), 0) }, -1);
+}
 fn exercise_contenders(hold_reader: bool) {
     let dir = parent();
     let root = dir.path().join("archive");
@@ -754,11 +787,10 @@ fn exercise_contenders(hold_reader: bool) {
     let mut b = child(&root, "b", Some(dir.path()));
     let start = Instant::now();
     while !dir.path().join("a.ready").exists() || !dir.path().join("b.ready").exists() {
-        if start.elapsed() > Duration::from_secs(25) {
-            let _ = a.kill();
-            let _ = b.kill();
-            panic!("contenders did not stage within deadline");
-        }
+        assert!(
+            start.elapsed() < Duration::from_secs(25),
+            "contenders did not stage within deadline"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
     let reader = hold_reader.then(|| {
@@ -772,7 +804,7 @@ fn exercise_contenders(hold_reader: bool) {
         reader
     });
     fs::write(dir.path().join("go"), []).unwrap();
-    let mut codes = [a.wait().unwrap().code(), b.wait().unwrap().code()];
+    let mut codes = [a.0.wait().unwrap().code(), b.0.wait().unwrap().code()];
     codes.sort();
     drop(reader);
     if hold_reader {
@@ -1822,14 +1854,14 @@ fn other_adapters_of_the_process_never_release_a_writer_lock() {
         let start = Instant::now();
         while !dir.path().join(format!("{mode}.ready")).exists() {
             if start.elapsed() > Duration::from_secs(25) {
-                let _ = child.kill();
+                let _ = child.0.kill();
                 panic!("{mode} did not stage within deadline");
             }
             std::thread::sleep(Duration::from_millis(10));
         }
         during();
         fs::write(dir.path().join("go"), []).unwrap();
-        child.wait().unwrap().code()
+        child.0.wait().unwrap().code()
     };
     let writer = repo.lock().unwrap();
     let mut already_open = Some(already_open);
