@@ -175,3 +175,64 @@ fn long_named_chain_uses_explicit_work_stack() {
         CompiledExpr::Const(true)
     ));
 }
+
+/// T-UR-017: `levels` conditions, each using the previous one twice, are
+/// 2^(levels+1)-1 nodes once inlined.
+fn doubling(levels: usize) -> RawRecordSchema {
+    let mut record = record();
+    record
+        .named_conditions
+        .insert("C0".into(), Box::new(expr(json!({"const":true}))));
+    for level in 1..=levels {
+        let previous = json!({"condition":format!("C{}", level - 1)});
+        record.named_conditions.insert(
+            format!("C{level}"),
+            Box::new(expr(json!({"and":[previous, previous]}))),
+        );
+    }
+    record
+}
+#[test]
+fn doubling_named_conditions_fail_before_the_plan_grows() {
+    fn nodes(expression: &CompiledExpr) -> usize {
+        match expression {
+            CompiledExpr::And(children) => 1 + children.iter().map(nodes).sum::<usize>(),
+            _ => 1,
+        }
+    }
+    let used = expr(json!({"condition":"C8"}));
+    assert_eq!(
+        nodes(&compile_local_expr(&used, &doubling(8)).unwrap()),
+        511
+    );
+    for levels in [20, 64, 4096] {
+        let used = expr(json!({"condition":format!("C{levels}")}));
+        assert_eq!(
+            compile_local_expr(&used, &doubling(levels)).unwrap_err().0,
+            Code::UnsupportedConstruct
+        );
+    }
+    // What the schema writes out is not bounded.
+    let wide = json!({"or": vec![json!({"const":false}); MAX_INLINED_NODES + 1]});
+    assert!(compile_local_expr(&expr(wide), &record()).is_ok());
+}
+#[test]
+fn an_unused_doubling_definition_is_a_typed_schema_issue() {
+    let compiled = |levels| {
+        let mut raw: Value = serde_json::from_slice(include_bytes!(
+            "../../tests/fixtures/application/schema.json"
+        ))
+        .unwrap();
+        raw["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
+        let mut raw: RawFlowSchema = serde_json::from_value(raw).unwrap();
+        raw.encoding.resolved = Some(crate::RawResolvedEncoding::Utf8);
+        raw.traces[0].named_conditions = doubling(levels).named_conditions;
+        crate::SchemaCompiler.compile(raw)
+    };
+    assert!(compiled(8).is_ok(), "{:?}", compiled(8).err());
+    let error = compiled(64).unwrap_err();
+    assert!(
+        format!("{error:?}").contains("UnsupportedConstruct"),
+        "{error:?}"
+    );
+}

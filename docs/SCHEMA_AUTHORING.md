@@ -105,7 +105,9 @@ sono tracciati in lowering.json. `structure_only` significa controlli fisici
 senza ulteriore semantica: si conserva in metadata, non si crea un executor
 fittizio. `_if_present` passa dallo stage comune missing/presence, senza
 saltare il controllo di obbligatorietà. Le formule named sono risolte e
-inlined con rilevamento dei cicli.
+inlined con rilevamento dei cicli. Ogni uso ne copia il contenuto: oltre
+65.536 nodi copiati in una sola espressione il compiler rifiuta lo schema con
+`UnsupportedConstruct`, prima di esaurire la memoria (T-UR-017).
 
 ## Trace, campi e range fisici
 

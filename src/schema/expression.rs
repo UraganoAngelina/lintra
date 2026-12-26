@@ -9,6 +9,14 @@ use std::collections::HashSet;
 
 type Issue = (Code, String);
 
+/// Expression nodes and names one expression may take from named conditions,
+/// counted at every use. A condition is inlined where it is referenced, so a
+/// few definitions that reuse each other would double the plan at each step:
+/// past this bound compilation fails with a typed issue instead of exhausting
+/// memory (T-UR-017). What the author writes out in the schema is not counted:
+/// it is as long as the file.
+const MAX_INLINED_NODES: usize = 65_536;
+
 /// Checked reference binding over an already compiled flow. Public flow
 /// compilation still gates cross-rule AST until the pass-2 integration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,7 +136,19 @@ pub(crate) fn compile_expr(
     let mut work = vec![Step::Expr(expression)];
     let mut values = Vec::new();
     let mut active_names = HashSet::new();
+    let mut inlined = 0usize;
     while let Some(step) = work.pop() {
+        if matches!(step, Step::Expr(_)) && !active_names.is_empty() {
+            inlined += 1;
+            if inlined > MAX_INLINED_NODES {
+                return Err((
+                    Code::UnsupportedConstruct,
+                    format!(
+                        "named conditions expand to more than {MAX_INLINED_NODES} nodes; reuse them fewer times"
+                    ),
+                ));
+            }
+        }
         match step {
             Step::Expr(expression) => match expression {
                 RawExpr::Eq(node) => values.push(CompiledExpr::Eq(
