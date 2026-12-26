@@ -7,18 +7,25 @@
 // Native dialogs are answered in Rust, in the order of that test's `dialogs()`.
 import { mockIPC } from "@tauri-apps/api/mocks";
 
+type Shown = { outcome: string; scope: string; records: string; diagnostics: string };
 type Scenario = { key_id: string; cad: string[]; sioc: string[] };
 
 const replies = new Map<string, number>();
 const sent: string[] = [];
+/** Run of the last start and of the last answers Risultati shows (T-UR-137). */
+const runs = new Map<string, string>();
 mockIPC(async (command, args) => {
   if (command !== "lintra_ipc" || !(args instanceof Uint8Array)) throw new Error(`unexpected command ${command}`);
-  const operation: string = JSON.parse(new TextDecoder().decode(args)).operation;
+  const request = JSON.parse(new TextDecoder().decode(args));
+  const operation: string = request.operation;
   sent.push(operation);
   const response = await fetch("/ipc", { method: "POST", body: args as Uint8Array<ArrayBuffer> });
   if (!response.ok) throw new Error(`bridge ${response.status}`);
   const raw = await response.arrayBuffer();
   replies.set(operation, count(operation) + 1);
+  const reply = JSON.parse(new TextDecoder().decode(raw));
+  const run = operation === "validation_start" ? reply.payload : reply.payload?.run;
+  if (reply.kind === "result" && run?.run_id) runs.set(operation, run.run_id);
   return raw;
 });
 const count = (operation: string) => replies.get(operation) ?? 0;
@@ -108,6 +115,23 @@ async function localOnly(id: string, trace: string): Promise<string> {
   return title;
 }
 
+/** Risultati of the run that just ended: what the four cards say once Rust
+ * has answered for that very run. A card still loading, failed or of an
+ * earlier run never satisfies it (T-UR-137, R1.4). */
+async function results(id: string, trace: string): Promise<Shown> {
+  await view("Risultati");
+  const card = (title: string) => [...document.querySelectorAll(".summary .kpi")].find(item => text(item.querySelector("h2")) === title);
+  const field = (title: string, part: string) => text(card(title)?.querySelector(part) ?? null).trim();
+  const run = runs.get("validation_start");
+  return until(() => {
+    if (!run || runs.get("report_about") !== run || runs.get("results_overview") !== run) return null;
+    const shown = { outcome: field("Esito", ".kpi-value"), scope: field("Esito", ".kpi-note"),
+      records: field("Record analizzati", ".kpi-value"), diagnostics: field("Diagnostiche nel report", ".kpi-value") };
+    return Object.values(shown).every(value => value !== "" && value !== "—") && field("Record analizzati", ".kpi-note") === "Controlli locali sul tracciato"
+      ? shown : null;
+  }, `Risultati of ${id} ${trace}`);
+}
+
 /** Storico: the key once, then the flow's archive created if missing. */
 async function archive(id: string, firstKey: boolean) {
   await view("Storico");
@@ -165,13 +189,16 @@ try {
   await shot("analisi-flussi");
   // R1.4: every trace of both flows in LocalOnly, the outcome on screen.
   const outcomes: Record<string, string> = {};
-  for (const trace of scenario.cad) outcomes[`CAD ${trace}`] = await localOnly("CAD", trace);
-  await view("Risultati");
-  await until(() => text().includes("Record analizzati"), "Risultati CAD");
+  const shown: Record<string, Shown> = {};
+  for (const trace of scenario.cad) {
+    outcomes[`CAD ${trace}`] = await localOnly("CAD", trace);
+    shown[`CAD ${trace}`] = await results("CAD", trace);
+  }
   await shot("risultati-cad");
-  for (const trace of scenario.sioc) outcomes[`SIOC ${trace}`] = await localOnly("SIOC", trace);
-  await view("Risultati");
-  await until(() => text().includes("Record analizzati"), "Risultati SIOC");
+  for (const trace of scenario.sioc) {
+    outcomes[`SIOC ${trace}`] = await localOnly("SIOC", trace);
+    shown[`SIOC ${trace}`] = await results("SIOC", trace);
+  }
   await shot("risultati-sioc");
   log(JSON.stringify(outcomes));
   // D-09, D-07 (author 16/12): Full with the flow's archive, committed by itself.
@@ -219,7 +246,7 @@ try {
   outcomes["ESEMPIO invalid"] = await localOnly("ESEMPIO", "1");
   check(outcomes["ESEMPIO invalid"] === "Violazioni rilevate", "non-leap February 29 rejected");
   await shot("xlsx-invalid");
-  await post("/done", { ok: true, sent: sent.length, outcomes });
+  await post("/done", { ok: true, sent: sent.length, outcomes, shown });
 } catch (error) {
   log(String(error));
   await post("/done", { ok: false, error: String(error), run: runPanel().slice(0, 1500), last: sent.slice(-30) });

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
+/* Also when another page builds the app from its own root (tests/*-gui). */
+@source ".";
 /* T-MIG-P6-01: SaaS layout of lintra_tauri_ui.png (white side bar, cool
    background, white cards, breadcrumb and large title, compact table) in the
    logo book palette. Colours, sizes and spacing come only from tokens.css;

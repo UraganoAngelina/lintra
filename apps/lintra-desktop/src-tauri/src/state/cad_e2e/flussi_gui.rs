@@ -36,6 +36,37 @@ fn fixture(flow: &str, trace: &str) -> PathBuf {
         .join("valid.dat")
 }
 
+/// What Risultati must show for each LocalOnly run of a valid file (R1.4): one
+/// record, no diagnostic, and the checks between records and traces skipped
+/// (D-07) for every trace but SIOC 1, the only one without any.
+fn expected_results() -> Value {
+    let combinations = CAD_TRACES
+        .iter()
+        .map(|trace| ("CAD", *trace))
+        .chain(SIOC_TRACES.iter().map(|trace| ("SIOC", *trace)));
+    let mut expected = serde_json::Map::new();
+    for (flow, trace) in combinations {
+        let version = match flow {
+            "CAD" => "2024-06.runtime-candidate.1",
+            _ => "2026-04-20.cross-run-monthly.1",
+        };
+        let (partial, checks) = match (flow, trace) {
+            ("SIOC", "1") => ("", "complete nell'ambito richiesto"),
+            _ => (", controlli incompleti", "parziali"),
+        };
+        expected.insert(
+            format!("{flow} {trace}"),
+            json!({
+                "outcome": format!("Nessuna violazione nei controlli eseguiti{partial}"),
+                "scope": format!("{flow} · {version} · verifiche {checks}"),
+                "records": "1",
+                "diagnostics": "0",
+            }),
+        );
+    }
+    Value::Object(expected)
+}
+
 /// Every native dialog of `probe.ts`, in its order.
 fn dialogs(files: &Files) -> Vec<Dialog> {
     let mut script = Vec::new();
@@ -324,6 +355,7 @@ fn flussi_gui_cad_and_sioc_driven_by_the_real_react_app() {
     };
     println!("page report: {report:#}");
     assert_eq!(report["ok"], true, "{report:#}");
+    assert_eq!(report["shown"], expected_results(), "Risultati (R1.4)");
     assert!(operator.0.borrow().is_empty(), "unanswered native dialogs");
     assert_eq!(
         taken,
