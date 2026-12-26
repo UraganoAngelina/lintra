@@ -3,8 +3,8 @@
 Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 136 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-136 (13 P0, 58 P1, 49 P2, 16 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 140 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-140 (13 P0, 58 P1, 49 P2, 20 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -151,6 +151,10 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-134 | P3 | Verificare la destinazione effettiva dei probe nativi di tastiera | `540ece4` |
 | T-UR-135 | P3 | Verificare il basename decodificato nel summary multitraccia | `32473e5`, completato dal commit `test(T-UR-135)` |
 | T-UR-136 | P3 | Distinguere bundle_version: null da una chiave assente nel test del writer | `32473e5` |
+| T-UR-137 | P3 | Verificare l’esito in Risultati per tutte le combinazioni M-FLUSSI | `9752262` |
+| T-UR-138 | P3 | Verificare separatamente il mancato invio delle richieste non valide | `f7a1cf2` |
+| T-UR-139 | P3 | Isolare la regola verificata nelle asserzioni negative del decoder TypeScript | `d309da1` |
+| T-UR-140 | P3 | Verificare quantità e ordine delle voci nel markup di navigazione | `81e9839` |
 
 ### Comportamento, P0
 
@@ -183,6 +187,10 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-134 | I probe nativi contano i Tab da una sola tabella, controllata contro i componenti veri, e falliscono se il controllo a fuoco non è quello atteso |
 | T-UR-135 | Il test decodifica il JSON e controlla i nomi delle due tracce prima di cercare percorsi; un caso Linux usa una cartella non UTF-8 |
 | T-UR-136 | `bundle_version` deve essere presente e null: una chiave assente fa fallire il test |
+| T-UR-137 | La prova GUI apre Risultati dopo ognuna delle otto run LocalOnly, attende la risposta di Rust per quella run e confronta esito, ambito, record e diagnostiche con una tabella scritta a mano |
+| T-UR-138 | Il trasporto finto conta gli invii e l'asserzione è fuori: un invio inatteso non passa più per un rifiuto locale. Corretto anche in `history-read.test.mjs`, che la scheda non cita |
+| T-UR-139 | Ogni risposta malformata è completa e ha un solo difetto, accanto alla stessa risposta senza difetto, che è accettata |
+| T-UR-140 | Le voci del menu si leggono una a una: quattro, in ordine; mancante, doppia o spostata fa fallire il test |
 
 ## Verifiche locali, Linux, 26 dicembre 2026
 
@@ -199,8 +207,9 @@ La suite completa del core è girata su `205029d`. Da lì a `32473e5` nel core �
 | `cargo test -p lintra --no-default-features --locked` | `205029d` | PASS, 1210 superati, 8 ignorati |
 | `cargo test --locked --test input_audit_summary` | `32473e5` | PASS, 20 superati |
 | `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `205029d` | PASS, 22 superati |
-| Desktop: `cargo test --locked` e clippy, profilo debug | `32473e5` | PASS, 196 superati, 8 ignorati |
-| Desktop: `npm run lint`, `npm test`, `npm run build` | `32473e5` | PASS, 301 test Node |
+| Desktop: `cargo test --locked` e clippy, profilo debug | `81e9839` | PASS, 196 superati, 8 ignorati |
+| Desktop: `npm run lint`, `npm test`, `npm run build` | `81e9839` | PASS, 303 test Node |
+| Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | `81e9839` | PASS |
 | Smoke dei tre benchmark | `32473e5` | PASS |
 | `check_workspace.py`, autotest dei quattro harness nativi | `32473e5` | PASS |
 | Test degli script | `205029d` | PASS, 51 superati |
@@ -211,8 +220,7 @@ La suite completa del core è girata su `205029d`. Da lì a `32473e5` nel core �
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`) | | NOT_RUN |
 
 I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. Le
-verifiche del desktop sono state eseguite sull'albero poi salvato nei commit da `27ae18b` a `32473e5`;
-dopo il test Rust è cambiata solo la posizione di una funzione TypeScript, seguita da `npm test` e lint.
+verifiche del desktop sono state eseguite sull'albero poi salvato nei commit fino a `81e9839`.
 
 ### Probe di tastiera (T-UR-134)
 
@@ -225,10 +233,19 @@ Non è la sessione dell'harness su Hyprland: dimensioni delle finestre e scherma
 Il banco di prova non è nel repository. `NO_AT_BRIDGE=1` nell'ambiente nasconde l'albero di
 accessibilità, quindi ora l'harness lo toglie all'app.
 
+### Prova GUI (T-UR-137)
+
+Otto combinazioni su otto: un record, nessuna diagnostica, SIOC 1 completo nell'ambito richiesto e le
+altre con controlli incompleti (D-07). Le catture nuove sono in `T-UR-P0-evidence/`; quelle di
+M-FLUSSI-02 restano com'erano, con la loro attribuzione. La build di prova non includeva le classi
+Tailwind: ora sì, con `@source "."` in `src/style.css`, e il CSS del prodotto è identico byte per byte.
+Con un esito diverso o mai mostrato la prova fallisce, verificato modificando `Results.tsx`.
+
 ### Regressioni viste fallire senza la correzione
 
-T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133 e 136; T-UR-064
-rimettendo la pulizia precedente. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133, 136 e 137; T-UR-064
+rimettendo la pulizia precedente. Per T-UR-138, 139 e 140 i test nuovi falliscono togliendo o
+alterando la regola in `ipc.ts` e in `AppShell.tsx`, una alla volta. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
