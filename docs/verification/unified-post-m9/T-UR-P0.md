@@ -1,12 +1,158 @@
-# T-UR-P0: correzioni P0 della ultrareview
+# T-UR: correzioni della ultrareview
 
-Stato al 25 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
-revisionato. Non ancora in review, non pubblicato.
+Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
+revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 13 task P0 di `TASK_INDEX.md` nella cartella `remediation` della ultrareview. L'autore ha
-autorizzato lo sviluppo; merge e push restano da autorizzare.
+Fonte: le 134 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-134 (13 P0, 58 P1, 49 P2, 14 P3). L'audit di Codex era ancora in corso: sono corretti anche i rilievi
+F-UR-148 e F-UR-149, che al momento del commit `32473e5` non avevano una scheda. L'autore ha
+autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
-## Che cosa cambia
+## Task e commit
+
+La colonna centrale è il titolo della scheda. Il comportamento dopo la correzione è nel corpo dei
+commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successive.
+
+| Task | Priorità | Che cosa chiede la scheda | Commit |
+|---|---|---|---|
+| T-UR-001 | P2 | Rendere esplicito il rifiuto BOM nella CLI | `ddfe562` |
+| T-UR-002 | P1 | Rifiutare sorgenti FIFO senza bloccare la validazione | `dd1f1a9` |
+| T-UR-003 | P1 | Conservare il contesto determinante nelle diagnostiche di presenza condizionale | `fb99a9e` |
+| T-UR-004 | P2 | Verificare la coerenza del digest nelle constraint reference dell'API pubblica | `896e60c` |
+| T-UR-005 | P0 | Correggere la completezza LocalOnly in assenza del parametro namespace | `5726a81` |
+| T-UR-006 | P1 | Consentire un audit Full coerente con binding namespace opzionale assente | `a496efd` |
+| T-UR-007 | P1 | Rifiutare summary validi con una violazione reference definitiva incompatibile | `8bb69a9` |
+| T-UR-008 | P1 | Rifiutare max_errors=0 prima dell'I/O nel preflight risorse | `ae16ce6` |
+| T-UR-009 | P1 | Preservare la categoria Report per i guasti del sink nei duplicati Full | `f1855d0` |
+| T-UR-010 | P1 | Limitare la memoria dei diagnostici differiti durante la PASS2 SIOC | `53ea3f3` |
+| T-UR-011 | P0 | Impedire Full senza produttore cross-run per profili storici obbligatori | `de19bd8` |
+| T-UR-012 | P1 | Rifiutare audit cross-run Full strutturalmente incompleti o contraddittori | `02956e7` |
+| T-UR-013 | P1 | Rifiutare espressioni e derivati privi delle capability obbligatorie | `d5ebce4`, `b092b33` |
+| T-UR-014 | P2 | Validare gli identificatori delle condizioni nominate | `68eb3c0` |
+| T-UR-015 | P1 | Imporre la grammatica a oggetti nel caricamento degli schemi raw JSON | `ebdc2b1` |
+| T-UR-016 | P1 | Rifiutare domini stringa vuoti e valori vuoti in compilazione | `99f24b4` |
+| T-UR-017 | P1 | Rendere fallibile e limitata l'espansione delle condizioni nominate | `f60c5e0` |
+| T-UR-018 | P0 | Impedire la falsa completezza del controllo di inattività senza valutazioni B1 | `e8cbeeb` |
+| T-UR-019 | P2 | Verificare i placeholder dei diagnostici join nelle regole temporali | `87228ed`, `10c8173` |
+| T-UR-020 | P1 | Rifiutare la policy Unknown per assenza accertata nelle join esplicite obbligatorie | `19716db` |
+| T-UR-021 | P2 | Risolvere i membri reali del gruppo compatibile per gli schemi binding-only | `68eb3c0` |
+| T-UR-022 | P1 | Garantire coerenza tra scope snapshot, namespace e rilettura della fonte storica | `a07060b` |
+| T-UR-023 | P1 | Consentire il fallback dello schema incorporato quando la chiave manca nel bundle esterno valido | `73436e8` |
+| T-UR-024 | P2 | Rifiutare le date impossibili nella selezione della versione predefinita | `b0abb54` |
+| T-UR-025 | P2 | Imporre la struttura a oggetto per il manifest del bundle | `11b1655` |
+| T-UR-026 | P1 | Rifiutare il fallback GUI per lo schema dichiarato ma mancante nel manifest esterno | `db3958b` |
+| T-UR-027 | P2 | Rifiutare dichiarazioni di compatibilità duplicate prima delle letture secondarie | `68eb3c0` |
+| T-UR-028 | P2 | Rifiutare una review XLSX con digest strutturalmente invalido | `68eb3c0` |
+| T-UR-029 | P2 | Rifiutare collegamenti pendenti durante la risoluzione dello schema esterno | `11b1655` |
+| T-UR-030 | P0 | Riconoscere il manifest comune con root equivalenti e impedire la sua sovrascrittura | `8c90201` |
+| T-UR-031 | P1 | Rifiutare sorgenti schema FIFO prima della lettura bloccante | `73436e8` |
+| T-UR-032 | P1 | Impedire la perdita silenziosa delle sezioni XLSX disallineate | `33d3548` |
+| T-UR-033 | P2 | Consentire la scelta dei tipi XLSX con anteprime estese entro il limite IPC | `1774868` |
+| T-UR-034 | P1 | Allocare la prima versione strutturale con percorso effettivamente libero | `33d3548` |
+| T-UR-035 | P2 | Gestire l’ultimo byte u32 rappresentabile nell’import strutturale | `1774868` |
+| T-UR-036 | P2 | Rifiutare i workbook FIFO prima dell’apertura bloccante | `9cf4579` |
+| T-UR-037 | P2 | Verificare la coppia esterna prima della pubblicazione strutturale CLI | `9cf4579` |
+| T-UR-038 | P1 | Consentire la pubblicazione verso cataloghi esterni adiacenti e scrivibili ammessi | `33d3548` |
+| T-UR-039 | P1 | Conservare l’evidenza fisica di un campo correlato Missing nei diagnostici cross-record | `f036106` |
+| T-UR-040 | P1 | Includere la data sorgente determinante nei diagnostici temporali Full | `92bf93b` |
+| T-UR-041 | P0 | Qualificare con gli esiti PASS1 gli operandi di correlazione C/D dell’inattività | `aafad3e` |
+| T-UR-042 | P1 | Impedire binding namespace definitivo con membership reference non definitiva sul campo stesso | `6b9407c` |
+| T-UR-043 | P1 | Propagare l’annullamento dell’audit storico come cancellazione CLI | `a4a3319` |
+| T-UR-044 | P1 | Vincolare l’audit committed all’inventario della revisione archiviata | `a4a3319` |
+| T-UR-045 | P2 | Rifiutare SystemTime fuori intervallo nell’attestazione C1 | `f76e773` |
+| T-UR-046 | P1 | Ricostruire il replay esatto sulla frontiera originale dell’audit storico | `a4a3319` |
+| T-UR-047 | P1 | Riportare il rifiuto dell’invariante storico come violazione normativa | `a4a3319` |
+| T-UR-048 | P0 | Impedire replay storico con submission ID associato a un altro periodo | `67f1a95` |
+| T-UR-049 | P1 | Verificare base e cancellazione prima di restituire preview snapshot dopo i callback | `a4a3319` |
+| T-UR-050 | P1 | Vincolare --review al profilo realmente risolto prima degli input | `a4a3319` |
+| T-UR-051 | P0 | Preservare il vincolo di namespace dell’attestazione C1 creata dal core | `06c5955` |
+| T-UR-052 | P0 | Impedire che un indice storico incompleto azzeri l’invariante di riassegnazione | `55527f4` |
+| T-UR-053 | P1 | Non offrire approvazione Full se la chiave di una traccia presente è inconclusiva | `f1edb17` |
+| T-UR-054 | P1 | Trattare componente secondaria Missing dell’identità storica come input normativamente invalido | `9d32fe5` |
+| T-UR-055 | P0 | Vincolare la preview alla generazione utilizzata per la verifica normativa cross-run | `3984993` |
+| T-UR-056 | P1 | Validare il dominio persistibile dei timestamp UTC | `4d4184f` |
+| T-UR-057 | P0 | Richiedere prova storica iniziale anche per modalità cross-run strict | `1ea277d` |
+| T-UR-058 | P1 | Allineare il controllo dei conteggi storici al piano compilato di audit | `b1aab95` |
+| T-UR-059 | P1 | Rifiutare replay SIOC nello stesso periodo se la sorgente approvata è cambiata | `b1aab95` |
+| T-UR-060 | P1 | Rilevare lacune nella sequenza delle revisioni durante la ricerca di un’approvazione | `9d32fe5` |
+| T-UR-061 | P1 | Verificare l’inventario di identità nel Draft pubblico audit-only | `9d32fe5` |
+| T-UR-062 | P1 | Vincolare l’approvazione pubblica history.existence alla qualificazione storica obbligatoria | `9d32fe5` |
+| T-UR-063 | P2 | Applicare la validazione della label submission già nel preflight | `f76e773` |
+| T-UR-064 | P0 | Limitare il cleanup di backup e restore agli artefatti effettivamente creati dall’operazione | `fc45b8f` |
+| T-UR-065 | P0 | Preservare i lock POSIX SQLite durante apertura e chiusura degli adapter | `fc45b8f` |
+| T-UR-066 | P1 | Verificare la coerenza del metadato submission con la provenienza autenticata | `8aff25a` |
+| T-UR-067 | P1 | Rifiutare provenienza e record incompatibili prima di pubblicare uno snapshot | `8aff25a` |
+| T-UR-068 | P1 | Validare la coerenza tra formato SQLite, struttura obbligatoria e inventario storico | `8aff25a` |
+| T-UR-069 | P1 | Far rispettare la coerenza della generazione in lettura, transazione e risoluzione del commit | `8aff25a` |
+| T-UR-070 | P2 | Conservare la classificazione StorageBusy nelle letture SQLite | `0b3320a` |
+| T-UR-071 | P1 | Verificare i risultati del lookup storico before rispetto all'identità autenticata | `8aff25a` |
+| T-UR-072 | P2 | Leggere una vista coerente dello storico durante la verifica di integrità | `0b3320a` |
+| T-UR-073 | P2 | Legare la versione della prova di backup alla copia effettivamente verificata | `0b3320a` |
+| T-UR-074 | P2 | Classificare fuori intervallo la revisione richiesta nel lookup before | `0b3320a` |
+| T-UR-075 | P1 | Rendere esplicito il fallimento di cleanup delle copie non verificate | `8aff25a` |
+| T-UR-076 | P3 | Terminare e raccogliere i processi di prova della contesa anche in errore | `87f2276` |
+| T-UR-077 | P0 | Conservare le regole normative T70 nel profilo operativo CAD composto | `e820057` |
+| T-UR-078 | P1 | Verificare il requisito iniziale CAD per ogni evento con B1 vuoto | `89fb56d` |
+| T-UR-079 | P1 | Usare il codice diagnostico CAD prescritto per D senza accesso C | `89fb56d` |
+| T-UR-080 | P1 | Classificare come violazione normativa il progressivo CAD duplicato nello stesso evento | `89fb56d` |
+| T-UR-081 | P1 | Escludere dai testimoni storici CAD le righe con PK duplicata invalida | `89fb56d` |
+| T-UR-082 | P2 | Completare la matrice di prova SIOC per gli errori di tipo supportati | `eb10503` |
+| T-UR-083 | P2 | Rendere riproducibili le summary e il manifest dell'oracolo SIOC referenziale | `eb10503` |
+| T-UR-084 | P1 | Proteggere gli antenati Unix degli archivi da sostituzioni di altri account | `f11ded1` |
+| T-UR-085 | P1 | Impedire che le impostazioni desktop sovrascrivano la chiave | `551e759` |
+| T-UR-086 | P2 | Applicare i controlli di percorso originale all’importazione degli archivi | `2f6e557` |
+| T-UR-087 | P2 | Verificare la coerenza interna dell’audit delle sorgenti reference prima della pubblicazione | `a4257fe` |
+| T-UR-088 | P3 | Rendere riconoscibile nella CLI il rifiuto di una reference tree non attendibile | `875e226` |
+| T-UR-089 | P1 | Vincolare il consenso di sovrascrittura a ogni destinazione confermata | `ee6466c` |
+| T-UR-090 | P1 | Classificare la destinazione effettiva di staging e pubblicazione CLI | `a8451a8` |
+| T-UR-091 | P2 | Riportare nella receipt ogni errore di cleanup dei file in pubblicazione | `c53e065` |
+| T-UR-092 | P2 | Rifiutare diagnostiche JSONL con proprietà obbligatorie nullable mancanti | `057cb56` |
+| T-UR-093 | P2 | Gestire errori I/O durante la scrittura temporanea XLSX | `057cb56` |
+| T-UR-094 | P2 | Preservare i valori UTF-8 originali nei report esportati | `057cb56` |
+| T-UR-095 | P3 | Allineare lo schema JSONL al codice tecnico riservato | `b4e8319` |
+| T-UR-096 | P3 | Validare rigorosamente i tipi degli stati IPC nel client | `205029d` |
+| T-UR-097 | P3 | Validare i DTO di importazione XLSX prima degli effetti sullo stato | `205029d` |
+| T-UR-098 | P3 | Riconciliare la copertura dichiarata del test IPC con il registro corrente | `205029d` |
+| T-UR-099 | P2 | Riconnettere il frontend al job ordinario dopo reload | `6131cfb` |
+| T-UR-100 | P2 | Classificare correttamente la cancellazione storica dopo ingresso nel validatore | `08d0d27` |
+| T-UR-101 | P2 | Mostrare gli effetti effettivi della riconciliazione del commit automatico | `6131cfb` |
+| T-UR-102 | P2 | Unificare l’indicazione di attualità del report fra Storico e Analisi | `6131cfb` |
+| T-UR-103 | P2 | Preservare il collegamento al commit automatico al cambio sezione | `6131cfb` |
+| T-UR-104 | P3 | Riconciliare la conferma D09 con lo stato autorevole | `205029d` |
+| T-UR-105 | P3 | Chiudere il gate budget dopo cancel prima dell’ingresso worker | `205029d` |
+| T-UR-106 | P3 | Aggiornare il banco lifecycle nativo alla root spool applicativa | `40fc099` |
+| T-UR-107 | P2 | Recuperare il refresh del catalogo al rientro in Analisi durante una run | `6131cfb` |
+| T-UR-108 | P2 | Mantenere reattiva la finestra durante il refresh del catalogo | `2addc83` |
+| T-UR-109 | P3 | Associare l’esito di refresh alla selezione valutata | `205029d` |
+| T-UR-110 | P3 | Distinguere il primo errore di catalogo da una rilettura fallita | `205029d` |
+| T-UR-111 | P1 | Applicare il limite di minimizzazione anche alle anteprime della griglia | `ab16422` |
+| T-UR-112 | P2 | Rilasciare il report precedente dopo la pubblicazione del successivo | `08d0d27` |
+| T-UR-113 | P2 | Ripristinare il salvataggio dopo un errore di avvio dell’export | `08d0d27` |
+| T-UR-114 | P2 | Rappresentare l’esito incerto quando il worker di export si arresta | `08d0d27` |
+| T-UR-115 | P1 | Rendere consultabili a pagine i controlli di una validazione Full | `42391a6` |
+| T-UR-116 | P2 | Consentire il recupero del dominio reference dopo un errore di polling | `3f95aff` |
+| T-UR-117 | P2 | Mantenere una sola finestra di testo per il dettaglio | `3f95aff` |
+| T-UR-118 | P2 | Indicare separatamente il formato del report e del riepilogo nell’export | `3f95aff` |
+| T-UR-119 | P1 | Associare il backup all’archivio mostrato in Storico | `28e105f` |
+| T-UR-120 | P1 | Ripristinare la disponibilità dell’archivio dopo un import interrotto | `28e105f` |
+| T-UR-121 | P2 | Mostrare separatamente l’esito dell’import e lo stato dell’archivio | `28e105f` |
+| T-UR-122 | P1 | Rendere visibile l’errore nel salvataggio della scelta di archivio | `28e105f` |
+| T-UR-123 | P2 | Mostrare l’avviso quando il ricaricamento iniziale della chiave fallisce | `28e105f` |
+| T-UR-124 | P1 | Riconciliare la prima run storica dopo una risposta di avvio persa | `28e105f` |
+| T-UR-125 | P2 | Pubblicare una decisione storica coerente con la fase terminale | `28e105f` |
+| T-UR-126 | P1 | Conservare la consultabilità delle revisioni con identificativi CLI più lunghi | `28e105f` |
+| T-UR-127 | P2 | Allineare il riepilogo di import ai limiti verificati prima dell’attivazione | `28e105f` |
+| T-UR-128 | P2 | Indicare nel dialogo C1 la durata effettiva dell’attestazione | `28e105f` |
+| T-UR-129 | P2 | Etichettare correttamente la data mostrata nella tabella delle revisioni | `28e105f` |
+| T-UR-130 | P2 | Correggere la provenienza del CAD83 nel pannello Informazioni | `27ae18b` |
+| T-UR-131 | P2 | Rendere visibile in Analisi l’occupazione dello slot da Storico | `bfd3363` |
+| T-UR-132 | P3 | Ripetere la lettura del report alla riapertura di Informazioni | `bfd3363` |
+| T-UR-133 | P3 | Garantire il contrasto dei pulsanti primari disabilitati | `943a8d8` |
+| T-UR-134 | P3 | Verificare la destinazione effettiva dei probe nativi di tastiera | `540ece4` |
+| senza scheda | F-UR-148 | Il controllo privacy multitraccia cerca il percorso nativo nel testo JSON | `32473e5` |
+| senza scheda | F-UR-149 | La verifica di bundle_version accetta una chiave assente | `32473e5` |
+
+### Comportamento, P0
 
 | Task | Commit | Comportamento dopo la correzione |
 |---|---|---|
@@ -26,48 +172,83 @@ autorizzato lo sviluppo; merge e push restano da autorizzare.
 T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione di
 `file_security.rs`.
 
-## Verifiche locali, Linux, 25 dicembre 2026
+### Comportamento, T-UR-130 e successive
 
-| Verifica | Esito |
+| Task | Comportamento dopo la correzione |
 |---|---|
-| `cargo fmt --all -- --check`, core, `xtask` e desktop | PASS |
-| `cargo clippy --workspace --all-targets --locked -- -D warnings`, anche con `--all-features` | PASS |
-| `cargo test --workspace --locked` | PASS, 1135 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | PASS, 1157 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | PASS, 1135 superati, 8 ignorati |
-| `xtask`: clippy e test con `--include-ignored` | PASS |
-| Desktop: `cargo test --locked` e clippy, profilo debug | PASS, 190 superati |
-| Desktop: `npm run lint`, `npm test`, `npm run build` | PASS, 273 test Node |
-| Test degli script, `check_workspace.py`, smoke dei tre benchmark | PASS |
-| `cargo clippy -p lintra --all-targets --target x86_64-pc-windows-gnu` con compilatore C fittizio | PASS, solo controllo dei tipi |
-| `cargo check --all-targets` su ogni commit del branch | PASS |
-| CI remota, test eseguiti su Windows, VM | NOT_RUN |
-| Build release del desktop, smoke Xvfb, riproducibilità, SBOM | NOT_RUN |
+| T-UR-130 | Informazioni dice che CAD83 è incorporato e che un bundle esterno con lo stesso flusso e la stessa versione ha la precedenza; un test lo confronta con il catalogo reale |
+| T-UR-131 | Con una run dello storico in corso o in attesa di decisione, «Avvia analisi» non è disponibile e il testo dice dove concluderla; un `IPC_BUSY` ha un messaggio suo |
+| T-UR-132 | Dopo una lettura fallita, rientrare in Informazioni rilegge la provenienza anche arrivando da Risultati |
+| T-UR-133 | I pulsanti non disponibili usano una coppia di colori piena, almeno 4,5:1 nei due temi, senza opacità |
+| T-UR-134 | I probe nativi contano i Tab da una sola tabella, controllata contro i componenti veri, e falliscono se il controllo a fuoco non è quello atteso |
+| F-UR-148 | Il test decodifica il JSON prima di cercare percorsi; un caso Linux usa una cartella non UTF-8 |
+| F-UR-149 | `bundle_version` deve essere presente e null: una chiave assente fa fallire il test |
 
-I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug.
-Dopo la corsa completa è cambiato soltanto un attributo `allow(dead_code)` in un file di supporto
-dei test.
+## Verifiche locali, Linux, 26 dicembre 2026
 
-Regressioni viste fallire senza la correzione: T-UR-005, 030 (CLI e import strutturale), 052, 065 e
-077 sul codice originale; T-UR-064 rimettendo nel codice nuovo la pulizia precedente. Per T-UR-011,
-018, 041, 048, 051, 055 e 057 questa prova non è stata eseguita.
+La suite completa del core è girata su `205029d`. Da lì a `32473e5` nel core è cambiato solo
+`tests/input_audit_summary.rs`, rieseguito su `32473e5` con le feature predefinite e con tutte.
 
-Costo di T-UR-052, misurato con 1000 eventi per namespace e tre trimestri in debug: due corse con la
-query precedente e tre con la nuova. Una delle tre coincide con le precedenti in cinque campioni
-su sei, le altre due sono più lente del 15-35%. Su un archivio con molte revisioni non è misurato.
+| Verifica | SHA | Esito |
+|---|---|---|
+| `cargo fmt --all -- --check`, core e desktop | `32473e5` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `32473e5` | PASS |
+| Clippy del core con le feature predefinite, di `xtask` | `205029d` | PASS |
+| `cargo test --workspace --locked` | `205029d` | PASS, 1210 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `205029d` | PASS, 1234 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `205029d` | PASS, 1210 superati, 8 ignorati |
+| `cargo test --locked --test input_audit_summary` | `32473e5` | PASS, 20 superati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `205029d` | PASS, 22 superati |
+| Desktop: `cargo test --locked` e clippy, profilo debug | `32473e5` | PASS, 196 superati, 8 ignorati |
+| Desktop: `npm run lint`, `npm test`, `npm run build` | `32473e5` | PASS, 301 test Node |
+| Smoke dei tre benchmark | `32473e5` | PASS |
+| `check_workspace.py`, autotest dei quattro harness nativi | `32473e5` | PASS |
+| Test degli script | `205029d` | PASS, 51 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `32473e5` | PASS, solo controllo dei tipi |
+| Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
+| CI remota, test eseguiti su Windows, VM | | NOT_RUN |
+| Build release del desktop, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
+| Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`) | | NOT_RUN |
+
+I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. Le
+verifiche del desktop sono state eseguite sull'albero poi salvato nei commit da `27ae18b` a `32473e5`;
+dopo il test Rust è cambiata solo la posizione di una funzione TypeScript, seguita da `npm test` e lint.
+
+### Probe di tastiera (T-UR-134)
+
+L'app in debug, con il frontend incorporato, è stata aperta su uno schermo `broadwayd` con bus,
+configurazione e dati privati. I tasti erano quelli di `SCENARIOS` e il giudizio quello di
+`native_capture.py` (`accessible` e `problem`). Gli otto scenari raggiungono il controllo atteso:
+collegamento iniziale, Risultati, Informazioni, licenza, tema chiaro, tema scuro, selezione LocalOnly
+e Full. Con un Tab in meno i quattro provati (Informazioni, tema scuro, le due selezioni) falliscono.
+Non è la sessione dell'harness su Hyprland: dimensioni delle finestre e schermate non sono provate.
+Il banco di prova non è nel repository. `NO_AT_BRIDGE=1` nell'ambiente nasconde l'albero di
+accessibilità, quindi ora l'harness lo toglie all'app.
+
+### Regressioni viste fallire senza la correzione
+
+T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133 e F-UR-149; T-UR-064
+rimettendo la pulizia precedente. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
 
-- T-UR-077 cambia l'hash di `CAD/2024-06.runtime-candidate.1` senza cambiarne la versione. Un
-  archivio approvato con l'hash precedente non è più compatibile.
-- `work/SIAR-01` ha lo stesso difetto in `CAD/2024-06.runtime-candidate.1`,
-  `CAD/2024-06.runtime-candidate.2` e `CAD/2026-11.runtime-candidate.1`: in B1 mancano le due regole
-  T70. Vanno corretti lì.
-- La fusione di prova con `work/SIAR-01` dà conflitti in 7 file: `ci.yml`, i due transcript
-  desktop, `MANIFEST.json`, `src/application/cross_run.rs`, `tests/cross_run_validation.rs` e
-  `tests/flows_embedded.rs`.
+- **Fusione con `work/SIAR-01`**: la prova dà conflitti in 33 file (erano 7 con le sole P0), fra cui
+  `src/cli/mod.rs`, `src/schema/compiler.rs`, `src/schema/raw.rs`, `src/persistence/mod.rs` e i due
+  profili CAD 2024-06. Va decisa a parte.
+- I tre profili CAD di `work/SIAR-01` hanno ancora in B1 il difetto di T-UR-077 (mancano le due regole T70).
+- T-UR-077 e il commit di T-UR-078…081 cambiano l'hash di `CAD/2024-06.runtime-candidate.1` senza cambiarne la
+  versione. Un archivio approvato con l'hash precedente non è più compatibile.
+- T-UR-017 introduce un limite tecnico nuovo, 65 536 nodi espansi per schema (`MAX_INLINED_NODES`).
+- T-UR-115 aggiunge l'operazione IPC `report_controls`, a pagine di 64.
+- T-UR-097: la richiesta del test end-to-end in `state/cad_e2e/flussi.rs` era malformata e ora manda
+  `missing_offset`; l'asserzione non è cambiata.
+- T-UR-134: alcuni percorsi nativi presuppongono il flusso SYNTHETIC, che il prodotto non incorpora.
+  Gli script Windows non sono stati eseguiti né analizzati da PowerShell.
 - T-UR-041: gli stati di PASS1 arrivano dall'osservatore storico. `FlowValidator::validate` senza
   osservatore non li ha, come per gli altri operandi.
+- T-UR-052: ogni ricerca percorre le revisioni del namespace. Misurato solo con tre trimestri da 1000
+  eventi, con corse fino al 35% più lente.
 - T-UR-057: un tracciato stretto sempre assente in una storia approvata è giudicato dall'archivio,
   non reso Unknown.
 - T-UR-064: chi scrive in una cartella di backup prima che la copia sia verificata perde quanto
