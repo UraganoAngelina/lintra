@@ -5,8 +5,8 @@ Personal CachyOS evidence, not a CI or release gate. Usage:
   TMPDIR=<disk dir> python3 tests/lifecycle_native.py --capture <binary> <output-dir>
   python3 tests/lifecycle_native.py --self-test
 
-Each session has private XDG directories and TMPDIR (where the run spool
-lands; keep it on disk). The window is closed through the compositor, as the
+Each session has private XDG directories under TMPDIR (the run spool lands
+in the data one; keep it on disk). The window is closed through the compositor, as the
 operator closes it, in three states:
 - idle: nothing selected;
 - running-1m: 1M records (one E_RECORD_LENGTH each), closed 300 ms after the
@@ -15,7 +15,7 @@ operator closes it, in three states:
   selected.
 Measured from the close dispatch: the app process exit and the end of every
 descendant (WebKit web and network processes); the exit code, the spools left
-in TMPDIR and stderr are recorded. The compositor call is timed apart.
+in it and stderr are recorded. The compositor call is timed apart.
 Before each session MemAvailable must exceed LINTRA_PERF_MIN_AVAILABLE_MIB
 (default 1536), else the session is SKIPPED_LOW_MEMORY.
 """
@@ -79,7 +79,7 @@ def private_env(temporary):
         env[key] = str(directory)
     env.pop("LINTRA_SCHEMA_DIR", None)
     env.pop("LINTRA_REFERENCE_DATA_DIR", None)
-    return env, Path(temporary) / "tmp"
+    return env, nc.spool_root(temporary)
 
 
 def session(binary, scenario, minimum):

@@ -7,7 +7,7 @@ Usage: python3 tests/native_run.py <binary> <output-dir> [records]
 CachyOS/Hyprland only (hyprctl, grim), like native_capture.py, whose helpers
 it reuses. The input is synthetic ("001A  " records of the embedded SYNTHETIC
 schema: one valid key, every later record is a duplicate-key violation), the
-run spool goes to a private disk directory (TMPDIR) and everything is removed
+run spool goes to a private data directory on disk and everything is removed
 afterwards. Evidence in <output-dir>: screenshots every 5 s, a keyboard probe
 during the run, the terminal screen and run.json (durations, RSS samples of
 the app process and of the WebKit renderer, image hashes).
@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from native_capture import SELECT, drive_dialog, hypr, owned_window  # noqa: E402
+from native_capture import SELECT, drive_dialog, hypr, owned_window, spool_root  # noqa: E402
 
 WORK = Path.home() / "lintrarun"  # typeable path for the GTK dialog
 MIN_SECONDS = 60
@@ -82,23 +82,22 @@ def main():
     records = int(sys.argv[3]) if len(sys.argv) > 3 else 4_000_000
     output.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(exist_ok=False)
-    spool = WORK / "tmp"
-    spool.mkdir(mode=0o700)
+    (WORK / "tmp").mkdir(mode=0o700)
     try:
         with (WORK / "run.txt").open("wb") as file:
             chunk = b"001A  \n" * 100_000
             for _ in range(records // 100_000):
                 file.write(chunk)
-        with tempfile.TemporaryDirectory(prefix="lintra-desktop-run-test-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="lintra-desktop-run-test-", dir=WORK) as temporary:
             env = os.environ.copy()
             for key, folder in [("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")]:
                 (Path(temporary) / folder).mkdir(mode=0o700)
                 env[key] = str(Path(temporary) / folder)
-            env["TMPDIR"] = str(spool)
+            env["TMPDIR"] = str(WORK / "tmp")
             process = subprocess.Popen([str(binary)], env=env, cwd=temporary,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             try:
-                result = drive(process, output, records, spool)
+                result = drive(process, output, records, spool_root(temporary))
             finally:
                 process.terminate()
                 try:

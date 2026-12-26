@@ -500,7 +500,7 @@ def full_bundle(root):
 def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=False):
     with tempfile.TemporaryDirectory(prefix="lintra-desktop-capture-") as temporary:
         env = os.environ.copy()
-        # A private TMPDIR too: run spools of an analysis still open when the
+        # A private TMPDIR too: temporaries of an analysis still open when the
         # scenario terminates the app are removed with this directory, instead
         # of piling up in the system /tmp (a tmpfs: RAM) across campaigns.
         for key, folder in [("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"),
@@ -602,11 +602,17 @@ def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=F
                 process.wait(timeout=10)
 
 
-def active_run_spools(tmp):
+def spool_root(temporary):
+    """Where the app keeps its run spools in a session whose XDG_DATA_HOME is
+    `<temporary>/data` (U-OPS-03): no longer in TMPDIR (T-UR-106)."""
+    return Path(temporary) / "data/Lintra/spool"
+
+
+def active_run_spools(spool):
     """Run spools whose report is still being written: the atomic writer keeps
     `errors.jsonl.part` until publication renames it to `errors.jsonl`, so a
     completed report (spool kept with `errors.jsonl`) is never counted."""
-    return sorted(p.name for p in Path(tmp).glob("lintra-desktop-run-*")
+    return sorted(p.name for p in Path(spool).glob("lintra-desktop-run-*")
                   if (p / "errors.jsonl.part").is_file() and not (p / "errors.jsonl").exists())
 
 
@@ -614,7 +620,7 @@ def close_during_run(binary, output):
     """T-MIG-P5-08, Slint parity "Annulla/chiudi": the owned window is closed
     by the compositor while a 245 MB run is active. The process must exit on
     its own with code 0 (cancel + join, P4-12) and leave no run spool in its
-    private TMPDIR. A capture just before closing shows the run active."""
+    private data root. A capture just before closing shows the run active."""
     with tempfile.TemporaryDirectory(prefix="lintra-desktop-close-") as temporary:
         env = os.environ.copy()
         for key, folder in [("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"),
@@ -652,13 +658,13 @@ def close_during_run(binary, output):
             image = output / "close-during-run-1366x768.png"
             subprocess.run(["grim", "-g", f"{x},{y} {w}x{h}", str(image)], check=True, timeout=15)
             # Checked last before closing: a run completed earlier must fail here.
-            spools_running = active_run_spools(Path(temporary) / "tmp")
+            spools_running = active_run_spools(spool_root(temporary))
             assert spools_running, "no spool with a pending report: the run was not active when closed"
             closed_at = time.monotonic()
             hypr(f'hl.dsp.window.close({{{target}}})')
             code = process.wait(timeout=60)
             elapsed = round(time.monotonic() - closed_at, 2)
-            left_over = sorted(p.name for p in (Path(temporary) / "tmp").glob("lintra-desktop-run-*"))
+            left_over = sorted(p.name for p in spool_root(temporary).glob("lintra-desktop-run-*"))
             result = {"name": "close-during-run-1366x768", "exit_code": code, "seconds_to_exit": elapsed,
                       "spools_while_running": spools_running, "spools_after_exit": left_over,
                       "image_sha256": hashlib.sha256(image.read_bytes()).hexdigest()}

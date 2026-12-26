@@ -8,8 +8,8 @@ Personal CachyOS evidence, not a CI or release gate. Usage:
 copied for the file dialog and the copy must hash the same; the receipt
 records both with the embedded schema file the binary compiles in.
 
-One session per stress scenario, private XDG directories and TMPDIR (the run
-spool lands there; keep it on disk, a tmpfs /tmp is RAM). Measured:
+One session per stress scenario, private XDG directories under TMPDIR (the run
+spool lands in the data one; keep it on disk, a tmpfs /tmp is RAM). Measured:
 - run: from the Return on «Avvia analisi» to the published spool
   (errors.jsonl renamed from .part), polled every 10 ms;
 - input → first visible change of the window: Home/End in the grid (the
@@ -193,7 +193,7 @@ def session(binary, output, name, sample, minimum, frames=False):
             env[key] = str(directory)
         env.pop("LINTRA_SCHEMA_DIR", None)
         env.pop("LINTRA_REFERENCE_DATA_DIR", None)
-        tmp = Path(temporary) / "tmp"
+        tmp = nc.spool_root(temporary)
         log = Path(temporary) / "wayland.log"
         stream = subprocess.PIPE
         if frames:

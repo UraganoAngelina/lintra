@@ -7,7 +7,7 @@ A synthetic sentinel stands for personal data: it is the value of field F2
 of the only record, so Rust reports it as the observed value of an
 allowed-values diagnostic and the grid shows it. Each session runs the
 product binary with private XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME
-and TMPDIR (where WebKitGTK and the run spool live), drives only the window
+and TMPDIR (the run spool lives in XDG_DATA_HOME/Lintra/spool), drives only the window
 it owns, as tests/native_capture.py, and then searches every file for the
 sentinel in ASCII and UTF-16LE:
 
@@ -174,13 +174,17 @@ def scan(root):
 
 
 def surfaces(temporary):
-    """Profile, cache and configuration of the session; TMPDIR apart."""
-    return {folder: scan(Path(temporary) / folder) for folder in ("data", "cache", "config")}
+    """Profile, cache and configuration of the session; TMPDIR apart, and the
+    run spools too: they hold the report by design and `run_spools` lists them."""
+    spool = str(nc.spool_root(temporary).relative_to(temporary)) + "/lintra-desktop-run-"
+    found = {folder: scan(Path(temporary) / folder) for folder in ("data", "cache", "config")}
+    found["data"] = [item for item in found["data"] if not f"data/{item['path']}".startswith(spool)]
+    return found
 
 
 def run_spools(temporary):
     spools = []
-    for directory in sorted((Path(temporary) / "tmp").glob("lintra-desktop-run-*")):
+    for directory in sorted(nc.spool_root(temporary).glob("lintra-desktop-run-*")):
         info = directory.stat()
         entries = []
         for file in sorted(directory.iterdir()):
