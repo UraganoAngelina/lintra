@@ -71,6 +71,15 @@ changes = {
 for trace, record in valid.items():
     cases = {"valid": record, "length": record + b"0"}
     cases.update({name: put(record, *change) for name, change in changes[trace].items()})
+    # The lookup class, for the two traces that declare one (T-UR-146).
+    if trace == "B1":
+        # Only a UCPDOM evaluation carries symptoms: 2.3, then the fields it
+        # requires (2.5, item 60 of 2.22, 2.27, 2.34, 2.35).
+        for start, text in [(15, "2"), (24, "1"), (126, "1"), (158, "2"), (185, "11")]:
+            record = put(record, start, text)
+        cases["reference"] = put(record, 160, "99999")
+    if trace == "D":
+        cases["reference"] = put(record, 24, "34")
     write("CAD", trace, cases)
 
 golden = ROOT / "tests/golden/cross-trace/sioc-referential/v1/valid"

@@ -3,6 +3,8 @@
 //! columns of DET A.2, the fixtures' diagnostics of R1.8 and the structural
 //! ESEMPIO records below. D-20: "file" is the trace, every row is an error.
 #![cfg(feature = "embedded-bundle")]
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use calamine::{Data, Reader, Xlsx, open_workbook};
 use serde_json::Value;
 use std::{
@@ -284,7 +286,7 @@ fn the_three_exports_agree_on_every_fixture_of_both_flows() {
             }
         }
     }
-    assert_eq!(runs, 40);
+    assert_eq!(runs, 42);
 }
 
 /// R3.4, R3.5 (c, d): an 8-byte date slot of the block 04 structural schema
@@ -491,7 +493,7 @@ fn sigint_during_the_csv_keeps_the_completed_outcome() {
 #[test]
 fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD");
-    let dir = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("target")).unwrap();
+    let dir = target_dir::target_dir();
     let key = dir.path().join("key/k.key");
     // The key file must sit in an owner-only folder on each OS (0700, or a
     // protected DACL on Windows), as the CLI checks before reading it.

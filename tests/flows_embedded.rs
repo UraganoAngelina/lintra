@@ -310,8 +310,9 @@ fn fixtures_per_flow_and_trace_give_exactly_the_hand_written_diagnostics() {
             }
         }
     }
-    // 5 CAD traces x 5 cases, 3 SIOC traces x 5 cases (no SIOC date field).
-    assert_eq!(checked, 40);
+    // 5 CAD traces x 5 cases, 3 SIOC traces x 5 cases (no SIOC date field), and
+    // the lookups of CAD B1 and D (T-UR-146), the only traces that have one.
+    assert_eq!(checked, 42);
 }
 
 /// R1.10: an empty file, CRLF and LF, a file of the other flow and accented
@@ -335,6 +336,21 @@ fn robustness_of_localonly_on_both_flows() {
     let (_, errors) = local_only(&catalog, key("CAD", CAD), "A", &sioc_1);
     let codes: Vec<_> = errors.iter().map(|e| e.code.as_symbol().unwrap()).collect();
     assert_eq!(codes, ["E_RECORD_LENGTH"]);
+    // T-UR-145, the direction R1.10 names: a CAD A record validated as SIOC 1,
+    // 218 bytes against 206. One diagnostic of the record, no field is read.
+    let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), "1", &cad_a);
+    let found: Vec<_> = errors
+        .iter()
+        .map(|e| {
+            (
+                e.code.as_symbol().unwrap(),
+                e.line_number,
+                e.field.is_none(),
+            )
+        })
+        .collect();
+    assert_eq!(found, [("E_RECORD_LENGTH", 1, true)]);
+    assert_eq!((summary.records_processed, summary.invalid_records), (1, 1));
     // Accented UTF-8 in a free-text field: two bytes for one letter, so the
     // record is one byte too long; then the same letter in place of two
     // spaces keeps the length and is accepted as text.
