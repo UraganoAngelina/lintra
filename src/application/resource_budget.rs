@@ -405,7 +405,10 @@ fn checked_reference(root: &Path, relative: &str) -> Result<(), ResourcePrefligh
         Err(PathFailure::FileType(_)) => Err(ResourcePreflightError::NotRegularFile),
         Err(PathFailure::Trust(violation)) => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            format!("reference tree permissions are not controlled: {violation:?}"),
+            crate::FilesystemReferenceError::UntrustedTree {
+                key: None,
+                violation,
+            },
         )
         .into()),
     }

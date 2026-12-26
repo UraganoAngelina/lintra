@@ -619,6 +619,78 @@ fn cli_wires_reference_root_and_publishes_partial_summary_with_no_error_jsonl() 
     assert!(!f.root.join("errors.jsonl.part").exists());
 }
 
+/// T-UR-088: the operator reads why the tree is refused, with either policy
+/// and also when the budget preflight meets it first; other failures keep
+/// their own words.
+#[cfg(unix)]
+#[test]
+fn cli_names_an_untrusted_reference_tree_without_its_path() {
+    use std::{os::unix::fs::PermissionsExt, process::Command};
+    let f = Fixture::new(b"AAOK\n");
+    let schemas = f.root.join("schemas");
+    fs::create_dir_all(schemas.join("SYNTHETIC/v1")).unwrap();
+    let mut json: Value =
+        serde_json::from_str(include_str!("golden/synthetic/v1/schema.json")).unwrap();
+    json["traces"][0]["fields"][0]["constraints"] = json!([{"kind":"reference_data","datasets":["A"],"fallback_values":[],"metadata_bindings":[]}]);
+    json["reference_data"] = json!([{"id":"A","dataset_id":"union-A","version":"1","path":"A.json","sha256":"16693471e9fe33bdf8dfe07f1901d41803db09adc6495d9adbe98b48825c61a7","metadata_attributes":[]}]);
+    fs::write(
+        schemas.join("SYNTHETIC/v1/flow.json"),
+        serde_json::to_vec(&json).unwrap(),
+    )
+    .unwrap();
+    fs::write(&f.input, b"QQQQQQ\n").unwrap();
+    let budget = f.root.join("budget.json");
+    fs::write(
+        &budget,
+        br#"{"version":1,"measurement_source":"synthetic","input_bytes":1000000,"reference_bytes":1000000}"#,
+    )
+    .unwrap();
+    let data = f.root.join("data");
+    let run = |policy: &str, with_budget: bool| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_lintra"));
+        command
+            .args(["validate", "--flow", "SYNTHETIC", "--schema-version", "v1"])
+            .args(["--trace", "T1", "--encoding", "utf8"])
+            .args(["--reference-policy", policy])
+            .arg("--input")
+            .arg(&f.input)
+            .arg("--schema-dir")
+            .arg(&schemas)
+            .arg("--reference-data-dir")
+            .arg(&data)
+            .arg("--errors")
+            .arg(f.root.join("errors.jsonl"))
+            .arg("--summary")
+            .arg(f.root.join("summary.json"));
+        if with_budget {
+            command.arg("--resource-budget").arg(&budget);
+        }
+        let output = command.output().unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        (output.status.code(), stderr)
+    };
+    let original = fs::metadata(&data).unwrap().permissions();
+    fs::set_permissions(&data, fs::Permissions::from_mode(0o775)).unwrap();
+    for policy in ["strict", "continue"] {
+        for with_budget in [false, true] {
+            let (code, stderr) = run(policy, with_budget);
+            assert_eq!(code, Some(1), "{stderr}");
+            assert!(
+                stderr.contains("non è attendibile, altri account del sistema possono modificarla"),
+                "{policy} {with_budget}: {stderr}"
+            );
+            assert!(!stderr.contains(f.root.to_str().unwrap()), "{stderr}");
+            assert!(!f.root.join("summary.json").exists());
+        }
+    }
+    fs::set_permissions(&data, original).unwrap();
+    assert_eq!(run("continue", true).0, Some(0));
+    // The dataset itself is missing here: another failure, in its own words.
+    let (code, stderr) = run("strict", false);
+    assert_eq!(code, Some(1));
+    assert!(!stderr.contains("attendibile"), "{stderr}");
+}
+
 #[test]
 fn legacy_version_map_omits_ambiguous_ids_but_full_audit_keeps_both_verified_versions() {
     let f = Fixture::new(b"AAOK\n");

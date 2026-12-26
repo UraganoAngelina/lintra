@@ -23,7 +23,10 @@ ostili concorrenti fra controlli per path e apertura.
 Se Lintra segnala permessi o proprietario non attendibili, scegliere una copia
 locale controllata oppure far correggere i permessi all'operatore responsabile.
 L'applicazione non cambia automaticamente proprietà, chmod o ACL. Non vengono
-modificati i file dell'autore per far superare il controllo.
+modificati i file dell'autore per far superare il controllo. La CLI dice quale
+controllo non è passato (altro proprietario, modificabile da altri, permessi non
+verificabili o non interpretabili), anche con `--resource-budget`, senza
+riportare il percorso (T-UR-088).
 
 Il rifiuto di una tree modificabile da altri è un errore tecnico di deployment
 sia in Strict sia in ContinueWithAvailableEvidence. Il superamento di un budget

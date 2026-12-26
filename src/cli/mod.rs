@@ -47,7 +47,11 @@ pub fn run() -> u8 {
     match result {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("command failed: {error}{}", bom_advice(error.as_ref()));
+            eprintln!(
+                "command failed: {error}{}{}",
+                bom_advice(error.as_ref()),
+                tree_advice(error.as_ref())
+            );
             exit_code::TECHNICAL
         }
     }
@@ -77,6 +81,42 @@ fn bom_advice(error: &(dyn std::error::Error + 'static)) -> String {
                  Salvarlo senza BOM, nella codifica indicata con --encoding, e ripetere il comando"
             )),
             _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// Why a reference tree is not trusted (D10, T-UR-088): the outer messages say
+/// only that its preparation, or the budget preflight, failed. The deployment
+/// problem is named without paths.
+fn tree_advice(error: &(dyn std::error::Error + 'static)) -> String {
+    use lintra::{FilesystemReferenceError, ReferenceTreeViolation};
+    std::iter::successors(Some(error), |error| error.source())
+        .find_map(|error| {
+            // An I/O error answers `source` with the cause of what it wraps.
+            let wrapped = error
+                .downcast_ref::<std::io::Error>()
+                .and_then(|error| error.get_ref()?.downcast_ref());
+            let Some(FilesystemReferenceError::UntrustedTree { violation, .. }) =
+                wrapped.or_else(|| error.downcast_ref())
+            else {
+                return None;
+            };
+            let reason = match violation {
+                ReferenceTreeViolation::UntrustedOwner => "appartiene a un altro account del sistema",
+                ReferenceTreeViolation::SharedMutation => {
+                    "altri account del sistema possono modificarla"
+                }
+                ReferenceTreeViolation::SecurityInspection => {
+                    "proprietario e permessi non si possono verificare"
+                }
+                ReferenceTreeViolation::UnsupportedAcl => {
+                    "i suoi permessi non sono interpretabili"
+                }
+            };
+            Some(format!(
+                ": la cartella dei dati di riferimento non è attendibile, {reason}. \
+                 Usare una copia locale controllata o far correggere i permessi, e ripetere il comando"
+            ))
         })
         .unwrap_or_default()
 }
