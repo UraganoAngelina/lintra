@@ -112,6 +112,17 @@ byte-identica verificata. Status candidato, non FROZEN.
 |20, native|CI nuova richiesta sul commit esatto; fixtureSQLite crossOS con batch logici1/2 e nullable2|
 |21, fail-closed|compilatore ordinario/audit rifiuta; subset non supportati e context mancante rifiutati|
 
+Aggiornamento del 26 dicembre 2026, dopo la ultrareview:
+
+- HX05 (T-UR-149): le suite citate non provavano due iniziali dello stesso evento
+  nei due ordini. Lo fa ora
+  `two_initials_prove_the_event_in_either_order_and_keep_their_own_keys`, eseguito
+  solo su Linux in locale. La CI nativa di allora non copriva questo caso.
+- HX18 (T-UR-150): la scansione cercava evento, riga e chiave, non il documento.
+  Ora cerca anche il documento sintetico e controlla che restino digest,
+  riferimento, responsabile e data. Il supporto verificato è il file
+  `lintra.db` dopo la chiusura; log e backup non sono coperti da questa prova.
+
 Golden T1/T2/T3: oracle fisso `tests/golden/cross-trace/cad-history/2024-06.runtime-candidate.1/expected-timeline.json`,
 reopen ad ogni trimestre e fatti effettivamente caricati. Golden negativo:
 False con C1 genera un solo E_CAD_INITIAL_EVALUATION_REQUIRED suB1/linea1;

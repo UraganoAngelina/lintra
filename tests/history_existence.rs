@@ -1,5 +1,7 @@
 //! Public application path on explicitly synthetic layouts. These tests qualify
 //! generic history execution; they do not label a component as the CAD83 profile.
+#[path = "support/target_dir.rs"]
+mod target_dir;
 use lintra::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -10,6 +12,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 const KEY: &str = "public-history-fixture";
+const ORIGIN_DOCUMENT: &[u8] = b"Public synthetic document attesting origin in 2026 Q1";
 struct Keys;
 impl PersistenceKeyProvider for Keys {
     fn resolve(&self, id: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
@@ -112,7 +115,6 @@ impl Fixture {
     }
     fn origin(&self) -> HistoricalOriginAttestation {
         let correlation = vec![b"E01".to_vec()];
-        let document = b"Public synthetic document attesting origin in 2026 Q1";
         HistoricalOriginAttestation::from_document(
             HistoricalOriginClaim {
                 join_id: JoinId("initial".into()),
@@ -123,8 +125,8 @@ impl Fixture {
                 responsible: "synthetic-reviewer".into(),
                 recorded_at: "2026-01-01T00:00:00Z".into(),
             },
-            document,
-            Sha256Digest(Sha256::digest(document).into()),
+            ORIGIN_DOCUMENT,
+            Sha256Digest(Sha256::digest(ORIGIN_DOCUMENT).into()),
         )
         .unwrap()
     }
@@ -167,7 +169,7 @@ fn approve(outcome: HistoricalValidationOutcome<'_>) {
         .unwrap();
 }
 fn archive() -> (tempfile::TempDir, SQLitePersistenceAdapter) {
-    let dir = tempfile::tempdir_in("target").unwrap();
+    let dir = target_dir::target_dir();
     let repo =
         SQLitePersistenceAdapter::create(&dir.path().join("archive"), Some(KEY), &Keys).unwrap();
     (dir, repo)
@@ -547,6 +549,81 @@ fn another_valid_initial_survives_and_missing_period_never_proves_false() {
         .0,
     );
 }
+/// HX05 (T-UR-149): two initial evaluations of one event, with their own
+/// record keys, sent in either order. The event is proven the same way, both
+/// rows are kept, and each one alone goes on proving it.
+#[test]
+fn two_initials_prove_the_event_in_either_order_and_keep_their_own_keys() {
+    let ns = PersistenceNamespace::new(vec![(
+        "sending_ulss".into(),
+        NamespaceValue::String("501".into()),
+    )])
+    .unwrap();
+    let mut stored = Vec::new();
+    for rows in ["E01011A\nE01021A\n", "E01021A\nE01011A\n"] {
+        let f = Fixture::new();
+        let (_dir, repo) = archive();
+        let mut t1 = f.request("T1", "501", 1, "E01\n", Some(rows));
+        t1.origins.push(f.origin());
+        let (result, sink) = execute(&f, &repo, t1);
+        assert!(sink.errors().is_empty(), "{rows}: {:?}", sink.errors());
+        let HistoricalValidationOutcome::Preview(preview) = &result else {
+            panic!("{rows}: the event was not proven")
+        };
+        let summary = &preview.outcome().summary;
+        assert_eq!(summary.completeness(), ValidationCompleteness::Complete);
+        let control = &summary.full_validation.as_ref().unwrap().controls[0];
+        assert_eq!(
+            (control.satisfied, control.violations, control.unknown),
+            (1, 0, 0),
+            "{rows}"
+        );
+        // The owner row and the two evaluations: no key replaced the other.
+        let mut records: Vec<_> = preview
+            .snapshot()
+            .identities()
+            .iter()
+            .map(|record| serde_json::to_string(record.identity()).unwrap())
+            .collect();
+        records.sort();
+        records.dedup();
+        assert_eq!(records.len(), 3, "{rows}");
+        stored.push(records);
+        approve(result);
+        let facts = repo
+            .load_history_facts(&ns, SnapshotRevision::new(1))
+            .unwrap()
+            .unwrap();
+        assert_eq!(facts.batches()[0].fact_count(), 2, "{rows}");
+        // The next submission holds the whole trace: either row may stop being
+        // an initial evaluation, not both.
+        for (n, corrected, proven) in [
+            (1, "E01012A\nE01021A\n", true),
+            (2, "E01011A\nE01022A\n", true),
+            (3, "E01012A\nE01022A\n", false),
+        ] {
+            let request = f.request(&format!("T2-{n}"), "501", 2, "E01\n", Some(corrected));
+            let (result, sink) = execute(&f, &repo, request);
+            let codes: Vec<_> = sink
+                .errors()
+                .iter()
+                .map(|e| e.code.as_symbol().unwrap())
+                .collect();
+            let expected: &[&str] = if proven {
+                &[]
+            } else {
+                &["E_SYNTHETIC_INITIAL_HISTORY"]
+            };
+            assert_eq!(codes, expected, "{rows} then {corrected}");
+            assert_eq!(
+                matches!(result, HistoricalValidationOutcome::Preview(_)),
+                proven,
+                "{rows} then {corrected}"
+            );
+        }
+    }
+    assert_eq!(stored[0], stored[1], "the same records in either order");
+}
 #[test]
 fn historical_identity_does_not_reset_at_year_boundary() {
     let f = Fixture::new();
@@ -842,8 +919,29 @@ fn facts_and_documents_never_persist_raw_event_rows_or_key_material() {
     approve(execute(&f, &repo, request).0);
     drop(repo);
     let bytes = fs::read(dir.path().join("archive/lintra.db")).unwrap();
-    for marker in [b"E01".as_slice(), b"E01011A".as_slice(), &[0xaa; 32]] {
-        assert!(!bytes.windows(marker.len()).any(|w| w == marker));
+    let holds = |marker: &[u8]| bytes.windows(marker.len()).any(|w| w == marker);
+    // T-UR-150: the document as it is, a part of it, and as serde would write
+    // its bytes.
+    let numbers = serde_json::to_vec(ORIGIN_DOCUMENT).unwrap();
+    for marker in [
+        b"E01".as_slice(),
+        b"E01011A",
+        &[0xaa; 32],
+        ORIGIN_DOCUMENT,
+        b"synthetic document",
+        &numbers[1..numbers.len() - 1],
+    ] {
+        assert!(!holds(marker), "{}", String::from_utf8_lossy(marker));
+    }
+    // What the attestation does keep: the digest, the reference, who and when.
+    let digest = Sha256Digest(Sha256::digest(ORIGIN_DOCUMENT).into());
+    for kept in [
+        serde_json::to_vec(&digest).unwrap(),
+        b"public-synthetic-origin".to_vec(),
+        b"synthetic-reviewer".to_vec(),
+        b"2026-01-01T00:00:00Z".to_vec(),
+    ] {
+        assert!(holds(&kept), "{}", String::from_utf8_lossy(&kept));
     }
 }
 
