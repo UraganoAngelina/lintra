@@ -3,8 +3,8 @@
 Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 144 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-144 (13 P0, 58 P1, 49 P2, 24 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 152 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-152 (13 P0, 58 P1, 52 P2, 29 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -159,6 +159,14 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-142 | P3 | Attribuire il piano SQLite alla query cronometrata | `1d66fc2` |
 | T-UR-143 | P3 | Raccogliere la riapertura SQLite anche al timeout esterno | `39e8aec` |
 | T-UR-144 | P3 | Verificare la matrice SQLite della qualifica richiesta | `1d66fc2`, `39e8aec` |
+| T-UR-145 | P2 | Coprire la validazione di un file CAD come SIOC richiesta da R1.10 | `0620049` |
+| T-UR-146 | P2 | Aggiungere alla matrice CAD la violazione reference supportata | `0620049` |
+| T-UR-147 | P3 | Testare la compatibilità del binding fra due membri validi | `fe19530` |
+| T-UR-148 | P3 | Isolare la prova del controllo ricorsivo delle chiavi del manifest | `fe19530` |
+| T-UR-149 | P2 | Esercitare entrambe le permutazioni delle iniziali in HX05 | `313dfce` |
+| T-UR-150 | P3 | Verificare l’assenza del documento sintetico nella prova HX18 | `313dfce` |
+| T-UR-151 | P3 | Rendere le fixture storiche indipendenti da target locale | `3539ccb`, `a8a0ee6` |
+| T-UR-152 | P3 | Impostare permessi deterministici per le fixture reference Unix | `3539ccb` |
 
 ### Comportamento, P0
 
@@ -199,29 +207,41 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-142 | Il report contiene l'istruzione cronometrata e il suo piano, che deve arrivare per indice a `snapshots`, `records` e `latest`. L'istruzione sta in `occurrence.sql`, lo stesso file che usa l'adapter. Il confronto sul solo indice resta a parte |
 | T-UR-143 | Il processo principale avvia anche la riapertura e possiede la directory: un timeout fa fallire la misura, termina il processo e rimuove i file |
 | T-UR-144 | Solo `--smoke` riduce la matrice. Una qualifica senza ottimizzazione è rifiutata, il report riporta il livello applicato da Cargo e `qualify_sqlite.py` rifiuta volumi mancanti o misure incomplete |
+| T-UR-145 | Un file CAD A validato come SIOC 1 dà un solo `E_RECORD_LENGTH` sul record; resta la prova inversa |
+| T-UR-146 | La matrice CAD comprende `E_REFERENCE_DATA` per D (5.5) e per B1 (2.29), gli unici tracciati con un lookup. B1 non era nella scheda, ma R1.8 chiede ogni classe per ogni tracciato. I file di prova sono 42 |
+| T-UR-147 | Due membri validi da soli, che differiscono solo nel binding, sono rifiutati dal confronto del gruppo, nei due ordini; con lo stesso binding sono accettati |
+| T-UR-148 | Una chiave ripetuta è rifiutata dal controllo di unicità al primo livello e dentro `files`, con un inventario pieno e lo stesso manifest senza ripetizione accettato |
+| T-UR-149 | HX05: due iniziali dello stesso evento danno True nei due ordini, con chiavi proprie; ciascuna da sola basta, nessuna no |
+| T-UR-150 | HX18: la scansione del database cerca anche il documento di origine e controlla che restino digest, riferimento, responsabile e data |
+| T-UR-151 | Le fixture non presuppongono la cartella `target` nel checkout: usano quella che Cargo crea per i test di integrazione |
+| T-UR-152 | Le due suite reference fissano i permessi dell'albero e poi cambiano un solo componente; il prodotto non cambia |
 
 ## Verifiche locali, Linux, 26 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `39e8aec` | PASS |
+| `cargo fmt --all -- --check`, core | `a8a0ee6` | PASS |
 | `cargo fmt --all -- --check`, desktop | `81e9839` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `39e8aec` | PASS |
-| Clippy del core con le feature predefinite | `39e8aec` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `a8a0ee6` | PASS |
+| Clippy del core con le feature predefinite | `313dfce` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `39e8aec` | PASS, 1212 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `39e8aec` | PASS, 1236 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `39e8aec` | PASS, 1212 superati, 8 ignorati |
+| `cargo test --workspace --locked` | `313dfce` | PASS, 1214 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `313dfce` | PASS, 1238 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `a8a0ee6` | PASS, 1214 superati, 8 ignorati |
 | `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `39e8aec` | PASS, 22 superati |
-| Desktop: `cargo test --locked` e clippy, profilo debug | `39e8aec` | PASS, 196 superati, 8 ignorati |
+| Desktop: `cargo test --locked`, profilo debug | `313dfce` | PASS, 196 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `39e8aec` | PASS |
 | Desktop: `npm run lint`, `npm test`, `npm run build` | `39e8aec` | PASS, 303 test Node |
 | Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | `81e9839` | PASS |
+| I 13 file di test che usano la cartella condivisa | `a8a0ee6` | PASS, 179 superati |
+| Core da un checkout pulito con `target` esterno, un binario alla volta, senza doctest | `313dfce` | PASS, 1220 superati, 8 ignorati |
+| `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `39e8aec` | PASS |
+| `check_workspace.py` | `313dfce` | PASS |
 | Autotest dei quattro harness nativi | `32473e5` | PASS |
-| Test degli script | `39e8aec` | PASS, 54 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `39e8aec` | PASS, solo controllo dei tipi |
+| Test degli script | `313dfce` | PASS, 54 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `a8a0ee6` | PASS, solo controllo dei tipi |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
 | Build release del desktop, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
@@ -256,7 +276,9 @@ rimettendo la pulizia precedente. Per T-UR-138, 139 e 140 i test nuovi falliscon
 alterando la regola in `ipc.ts` e in `AppShell.tsx`, una alla volta. Per T-UR-141 e 143
 lo smoke fallisce rimettendo le parti accanto all'output o lasciando la directory del run. Per T-UR-142 ogni smoke rifiuta la stessa
 istruzione tenuta lontana dall'identità di `records` o di `latest`; per T-UR-144 una qualifica senza
-ottimizzazione si ferma prima di misurare. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+ottimizzazione si ferma prima di misurare. T-UR-147, 148 e 150: i test falliscono togliendo dal prodotto
+la guardia o scrivendo il documento nel riferimento. T-UR-151 e 152: le suite fallivano senza `target` e
+con umask 0002. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
@@ -280,6 +302,11 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-142: i report SQLite già archiviati hanno in `lookup_plan` il piano della sola tabella `latest`.
   Non sono stati riscritti: `T-PERSIST-05-sqlite.md` ora lo dice.
 - T-UR-143: il timeout in riapertura è provato su Linux; su Windows è controllata solo la compilazione.
+- T-UR-152: con umask 0002 falliscono ancora altre 14 suite di integrazione, fra cui `bundle_cli`, `cad_lookups`,
+  `cli_history` e `cross_run_validation`: le loro fixture ereditano i permessi e la scheda non le cita. Il
+  prodotto crea archivi privati con ogni umask provata (0022 e 0002).
+- T-UR-145, 146 e 149: le prove nuove non sono state eseguite su Windows; i dossier di M-FLUSSI e T-CAD-12
+  ora lo dicono.
 - T-UR-057: un tracciato stretto sempre assente in una storia approvata è giudicato dall'archivio,
   non reso Unknown.
 - T-UR-064: chi scrive in una cartella di backup prima che la copia sia verificata perde quanto
