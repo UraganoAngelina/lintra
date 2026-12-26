@@ -49,7 +49,7 @@ struct Capability {
 }
 
 // Limits shared by more than one function.
-const CAD83: &str = "Il profilo CAD83 è un candidato di runtime, non un profilo FROZEN, e arriva solo da un bundle esterno con i suoi dataset di riferimento.";
+const CAD83: &str = "Il profilo CAD83 è un candidato di runtime, non un profilo FROZEN. È incorporato con i suoi dataset di riferimento; un bundle esterno con lo stesso flusso e la stessa versione ha la precedenza.";
 const SYNTHETIC: &str = "Provato solo con dati sintetici: nessuna certificazione normativa.";
 // U-OPS-06 and U-OPS-08: both run in the IPC command (`shortcut:` there).
 const BLOCKS_WINDOW: &str = "La finestra resta ferma finché la copia non è verificata: con un archivio molto grande può volerci del tempo.";
@@ -255,6 +255,32 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    /// T-UR-130: what Informazioni says of the CAD83 source is what the
+    /// catalog does, without an external bundle and with one that prevails.
+    #[test]
+    fn the_cad83_source_is_the_one_the_catalog_uses() {
+        let (key, version) = ("CAD", "2024-06.runtime-candidate.1");
+        let origin = |bundle: &lintra::AnalysisBundle| {
+            let index = bundle
+                .entries()
+                .iter()
+                .position(|e| e.key.flow_id.0 == key && e.key.version.0 == version)
+                .unwrap();
+            bundle.source_at(index).unwrap().audit().source().to_owned()
+        };
+        let alone = lintra::AnalysisBundle::merge(None, None).unwrap();
+        assert_eq!(origin(&alone), "embedded");
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../bundles/embedded");
+        let (schemas, references) = (root.join("schemas"), root.join("reference-data"));
+        let both = lintra::AnalysisBundle::merge(Some((&schemas, &references)), None).unwrap();
+        assert_eq!(origin(&both), "external");
+        let run = CAPABILITIES.iter().find(|entry| entry.id == "history_run");
+        assert!(run.is_some_and(|entry| entry.limits.contains(&CAD83)));
+        assert!(CAD83.contains("incorporato") && CAD83.contains("bundle esterno"));
+        assert!(CAD83.contains("ha la precedenza") && !CAD83.contains("solo da"));
     }
 
     /// U-REL-01: the internal release discloses every function it offers,

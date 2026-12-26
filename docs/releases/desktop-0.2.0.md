@@ -45,7 +45,8 @@ sempre quello della build installata:
 - Provata solo con dati sintetici. Con dati reali di lavoro si può usare solo
   dopo aver chiuso la [checklist per i dati reali](../REAL_DATA_CHECKLIST.md)
   con l'azienda (G-REAL): l'app non la controlla.
-- Il profilo CAD83 è un candidato di runtime e arriva da un bundle esterno.
+- Il profilo CAD83 è un candidato di runtime. È incorporato; un bundle esterno
+  con lo stesso flusso e la stessa versione ha la precedenza.
 - SIOC: 4.1 e 4.2 li invia Azienda Zero e restano fuori dal flusso.
 - Windows 11 (U-REL-02): questo installer è stato provato in una macchina
   virtuale Windows 11 offline, con due account standard.
