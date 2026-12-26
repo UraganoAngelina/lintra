@@ -156,7 +156,8 @@ export function RunPanel({ state, published = state.report, selection, onEvent, 
     </button>}
     {full && !busy && archive.status !== "none" && archive.status !== "ordinary" &&
       <p className="selection-status" role={archive.status === "ready" && archive.state.active !== null ? "status" : "alert"}>
-        {archive.status === "ready" ? activeArchiveText(archive.state) : archive.status === "failed"
+        {archive.status === "ready" ? <>{activeArchiveText(archive.state)}{archive.state.active !== null && archive.state.state.rejection !== null
+          && ` ${rejectionText(archive.state.state.rejection)}`}</> : archive.status === "failed"
           ? "L’archivio storico del flusso non si è potuto leggere." : activeArchiveText(null)}</p>}
     {historical && !busy && plan !== null && missing.length > 0 && <p className="selection-status" role="alert">
       {`Mancano i file dei tracciati ${missing.join(", ")}: l’analisi Full di questo flusso richiede un file per ogni tracciato.`}</p>}

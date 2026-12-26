@@ -65,7 +65,7 @@ type RequestPayloads = {
   history_archive_select: { schemaVersion: 1; schema_ref: string };
   history_archive_import: { schemaVersion: 1; schema_ref: string };
   analysis_history_start: { schemaVersion: 1; plan_ref: string };
-  history_archive_backup: { schemaVersion: 1 };
+  history_archive_backup: { schemaVersion: 1; archive_ref: string };
   history_archive_restore: { schemaVersion: 1 };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
@@ -1189,7 +1189,7 @@ const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_un
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
 /** M-FLUSSI-02 (D-09, D-10): the flow's archive of the account. */
 const FLOW_REJECTIONS = [...RESTORE_REJECTIONS, "archive_exists", "key_missing", "account_unavailable", "not_historical",
-  "settings_unsaved", "archive_other_flow", "import_declined"] as const;
+  "settings_unsaved", "archive_other_flow", "import_declined", "import_interrupted", "import_undone"] as const;
 const HISTORY_KINDS = ["snapshot", "cross_run"] as const;
 export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number]
   | typeof RESTORE_REJECTIONS[number] | typeof FLOW_REJECTIONS[number] | "key_reload_failed";
@@ -1197,7 +1197,9 @@ export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARC
 export type FlowArchiveActive = { schemaVersion: 1; flow_id: string; name: string; default: boolean };
 /** One line of an imported archive (D-10): organization, revisions, records, periods. */
 export type ImportedLine = { schemaVersion: 1; organization: string; revisions: string; records: string; periods: string[] };
-export type FlowArchiveImport = { schemaVersion: 1; lines: ImportedLine[]; organizations_differ: boolean; replaced: string | null };
+/** `lines` holds the first 32 and each line its first 32 periods; `line_count`
+ * and `revisions` say how many there are (T-UR-127). */
+export type FlowArchiveImport = { schemaVersion: 1; lines: ImportedLine[]; line_count: string; organizations_differ: boolean; replaced: string | null };
 export type FlowArchiveState = { schemaVersion: 1; state: HistoryArchiveState; active: FlowArchiveActive | null; imported: FlowArchiveImport | null };
 export type FlowArchiveOperation = "default" | "create_default" | "select" | "import";
 /** What Rust verified in a restored archive (U-OPS-08): counts as decimal text. */
@@ -1289,15 +1291,16 @@ export async function historyArchiveFlow(operation: FlowArchiveOperation, schema
     return { schemaVersion: 1 as const, flow_id: boundedText(active.flow_id as string), name: boundedText(active.name as string), default: active.default };
   });
   const imported = nullable(dto.imported ?? null, item => {
-    const imported = versioned(item, ["schemaVersion", "lines", "organizations_differ", "replaced"]);
-    if (!Array.isArray(imported.lines) || imported.lines.length > 1024 || typeof imported.organizations_differ !== "boolean") invalid();
+    const imported = versioned(item, ["schemaVersion", "lines", "line_count", "organizations_differ", "replaced"]);
+    const count = unsigned(imported.line_count);
+    if (!Array.isArray(imported.lines) || imported.lines.length > 32 || BigInt(count) < BigInt(imported.lines.length) || typeof imported.organizations_differ !== "boolean") invalid();
     const lines = (imported.lines as unknown[]).map(entry => {
       const line = versioned(entry, ["schemaVersion", "organization", "revisions", "records", "periods"]);
-      if (!Array.isArray(line.periods) || line.periods.length > 4096) invalid();
+      if (!Array.isArray(line.periods) || line.periods.length > 32) invalid();
       return { schemaVersion: 1 as const, organization: boundedText(line.organization as string), revisions: unsigned(line.revisions),
         records: unsigned(line.records), periods: (line.periods as unknown[]).map(period => boundedText(period as string)) };
     });
-    return { schemaVersion: 1 as const, lines, organizations_differ: imported.organizations_differ,
+    return { schemaVersion: 1 as const, lines, line_count: count, organizations_differ: imported.organizations_differ,
       replaced: nullable(imported.replaced, name => boundedText(name as string)) };
   });
   // An active archive exists only while held, and only with its key.
@@ -1318,12 +1321,14 @@ export async function historyArchiveCreate(name: string): Promise<HistoryArchive
   if (result.key === null || (result.rejection !== null && result.archive !== null)) invalid();
   return result;
 }
-/** BACKUP-B (U-OPS-06): Rust copies the verified archive into a new folder
+/** BACKUP-B (U-OPS-06): Rust copies the archive `archiveRef`, the one shown
+ * (T-UR-119: refused as stale when it holds another by now), into a new folder
  * of the account's `backups`, reopens the copy with the key and checks it
  * holds the same content; an unverified copy is removed. The name is
  * `<archivio>-AAAAMMGG-hhmmss` (UTC). */
-export async function historyArchiveBackup(): Promise<HistoryArchiveBackup> {
-  const dto = versioned(await exchange("history_archive_backup", { schemaVersion: 1 }), ["schemaVersion", "backup", "rejection"]);
+export async function historyArchiveBackup(archiveRef: string): Promise<HistoryArchiveBackup> {
+  hex32(archiveRef);
+  const dto = versioned(await exchange("history_archive_backup", { schemaVersion: 1, archive_ref: archiveRef }), ["schemaVersion", "backup", "rejection"]);
   const backup = nullable(dto.backup, item => {
     const backup = versioned(item, ["schemaVersion", "name", "storage_format"]);
     if (typeof backup.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}-\d{8}-\d{6}$/.test(backup.name)) invalid();
@@ -1529,7 +1534,7 @@ export type HistoryInputChoice = { schemaVersion: 1; schema_ref: string; trace_i
 /** `traces_required`: a cross-run (SIOC) run needs every trace of its profile (U-NORM-04). */
 const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required", "traces_required",
   // analysis_history_start (M-FLUSSI-02): the flow's archive is resolved first.
-  "key_missing", "key_inside_archive", "account_unavailable", "destination_not_allowed"] as const;
+  "key_missing", "key_inside_archive", "account_unavailable", "destination_not_allowed", "import_interrupted"] as const;
 export type HistoryStartRejection = typeof START_REJECTIONS[number];
 export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
 const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict", "submission_already_approved"] as const;

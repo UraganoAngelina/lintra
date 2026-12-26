@@ -1022,7 +1022,10 @@ mod tests {
             "IPC_INVALID_MESSAGE"
         );
         assert_eq!(
-            code("history_archive_backup", empty.clone()),
+            code(
+                "history_archive_backup",
+                json!({"schemaVersion":1,"archive_ref":"0".repeat(32)})
+            ),
             "IPC_INVALID_STATE"
         );
         // U-OPS-08: a restore needs the key.

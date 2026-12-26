@@ -443,7 +443,10 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
 
     // D-10: a verified backup of this archive, then imported by another
     // account that has no archive yet.
-    let backup = app.ok("history_archive_backup", json!({"schemaVersion":1}));
+    let backup = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+    );
     let name = backup["backup"]["name"].as_str().unwrap().to_owned();
     let backup = files.dir.path().join("local/Lintra/backups").join(name);
     app.finish();
@@ -518,6 +521,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
         "{imported}"
     );
     assert_eq!(lines[0]["revisions"], "3");
+    assert_eq!(imported["imported"]["line_count"], "1");
     assert_eq!(
         lines[0]["records"], "6",
         "empty January, then three records twice"
@@ -553,7 +557,122 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
         before
     );
     assert_eq!(other.sioc_revisions().len(), 3);
+    let sioc_only = fs::read(other_storico.join("storico-sioc/lintra.db")).unwrap();
     other.finish();
+    interrupted_imports(&files, &transcript, &backup, &sioc_only);
+}
+
+/// T-UR-120, T-UR-121, T-UR-122: an import that cannot complete its two
+/// renames never leaves the flow without its archive nor offers to create an
+/// empty one, and an archive that could not be remembered is said.
+fn interrupted_imports(
+    files: &Files,
+    transcript: &RefCell<Vec<Value>>,
+    backup: &Path,
+    before: &[u8],
+) {
+    let failing = |calls: &[bool]| {
+        crate::history::preflight::FAILING_RENAMES
+            .with_borrow_mut(|next| *next = calls.iter().copied().collect());
+    };
+    let storico = files.dir.path().join("other/Lintra/storico");
+    let database = storico.join("storico-sioc/lintra.db");
+    fs::write(&database, before).unwrap();
+    let staged = || {
+        fs::read_dir(&storico)
+            .unwrap()
+            .filter(|e| {
+                let name = e.as_ref().unwrap().file_name();
+                name.to_string_lossy().starts_with(".storico-sioc-import-")
+            })
+            .count()
+    };
+    let start = || App::embedded(files, transcript, embedded_state(files, "other"), "SIOC");
+    let import = |app: &mut App| {
+        app.operator
+            .expect([Dialog::Archive(backup.to_owned()), Dialog::Import(true)]);
+        app.flow_archive("history_archive_import")
+    };
+    let mut app = start();
+    // The first or the second rename fails: the previous archive is in use.
+    for calls in [&[true][..], &[false, true]] {
+        failing(calls);
+        let refused = import(&mut app);
+        assert_eq!(refused["state"]["rejection"], "archive_busy", "{refused}");
+        assert_eq!(refused["active"]["name"], "storico-sioc", "{refused}");
+        assert_eq!(refused["imported"], Value::Null);
+        assert_eq!(fs::read(&database).unwrap(), before);
+        assert_eq!(staged(), 0);
+        // The replaced copies are named to the second.
+        std::thread::sleep(Duration::from_millis(1100));
+    }
+    // The previous archive cannot be put back either: said, not hidden.
+    failing(&[false, true, true]);
+    let stuck = import(&mut app);
+    assert_eq!(stuck["state"]["rejection"], "import_interrupted", "{stuck}");
+    assert_eq!(stuck["active"], Value::Null);
+    assert!(!database.exists());
+    assert_eq!(staged(), 1);
+    // Still not possible: no operation takes the flow for a new one.
+    failing(&[true, true]);
+    for operation in ["history_archive_default", "history_archive_create_default"] {
+        let blocked = app.flow_archive(operation);
+        assert_eq!(
+            blocked["state"]["rejection"], "import_interrupted",
+            "{blocked}"
+        );
+        assert!(!database.exists());
+    }
+    app.finish();
+    // The next start finds the same folders and recovers the archive, once.
+    let mut app = start();
+    let recovered = app.flow_archive("history_archive_default");
+    assert_eq!(
+        recovered["state"]["rejection"], "import_undone",
+        "{recovered}"
+    );
+    assert_eq!(recovered["active"]["name"], "storico-sioc", "{recovered}");
+    assert_eq!(fs::read(&database).unwrap(), before);
+    assert_eq!(staged(), 0);
+    let again = app.flow_archive("history_archive_default");
+    assert_eq!(again["state"]["rejection"], Value::Null, "{again}");
+    std::thread::sleep(Duration::from_millis(1100));
+
+    // T-UR-122: another archive is remembered, then the settings cannot be
+    // written: the import is active now and says it is not remembered.
+    app.operator.expect([Dialog::Archive(backup.to_owned())]);
+    let chosen = app.flow_archive("history_archive_select");
+    assert_eq!(chosen["active"]["default"], false, "{chosen}");
+    let taken = storico.join("impostazioni.json.tmp");
+    fs::create_dir(&taken).unwrap();
+    let imported = import(&mut app);
+    assert_eq!(
+        imported["state"]["rejection"], "settings_unsaved",
+        "{imported}"
+    );
+    assert_eq!(imported["active"]["default"], true, "{imported}");
+    assert_ne!(imported["imported"], Value::Null);
+    app.finish();
+    let mut app = start();
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(resolved["active"]["default"], false, "{resolved}");
+    // The same for a new default archive; once written, it is remembered.
+    fs::rename(storico.join("storico-sioc"), storico.join("altrove")).unwrap();
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(
+        created["state"]["rejection"], "settings_unsaved",
+        "{created}"
+    );
+    assert_eq!(created["active"]["default"], true, "{created}");
+    fs::remove_dir(&taken).unwrap();
+    std::thread::sleep(Duration::from_millis(1100));
+    let imported = import(&mut app);
+    assert_eq!(imported["state"]["rejection"], Value::Null, "{imported}");
+    app.finish();
+    let mut app = start();
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(resolved["active"]["default"], true, "{resolved}");
+    app.finish();
 }
 
 /// CAD from Analisi (D-07): the first quarter of ULSS 501, complete and

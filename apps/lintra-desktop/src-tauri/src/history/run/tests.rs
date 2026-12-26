@@ -1752,3 +1752,63 @@ fn reads_need_the_verified_archive_and_exactly_the_namespace() {
         Err(ErrorCode::StaleContext)
     );
 }
+
+/// T-UR-125: the worker settles its facts before the job is joined; until
+/// the terminal is known the answer is that of an open run.
+#[test]
+fn a_decision_is_published_only_with_the_terminal() {
+    let approval = |outcome: &str, resolution: Value| {
+        json!({"schemaVersion":1,"outcome":outcome,"revision":null,
+            "resolution":resolution,"files":null})
+    };
+    let run = json!({"schemaVersion":1,"instance_id":"a".repeat(32),"run_id":"7"});
+    let mut current = Current {
+        run: jobs::RunRef::decode(&run).unwrap(),
+        terminal: None,
+        archive_ref: "c".repeat(32),
+        scope: String::new(),
+        period: None,
+        absent: Vec::new(),
+        facts: Arc::default(),
+    };
+    for (decision, settled) in [
+        ("abandoned", None),
+        ("approved", Some(approval("committed", Value::Null))),
+        (
+            "not_approved",
+            Some(approval("generation_conflict", Value::Null)),
+        ),
+        (
+            "outcome_unknown",
+            Some(approval("commit_outcome_unknown", json!("unavailable"))),
+        ),
+    ] {
+        current.terminal = None;
+        {
+            let mut facts = current.facts.lock().unwrap();
+            facts.decision = Some(decision);
+            facts.approval = settled.clone();
+        }
+        let open = current.dto().unwrap();
+        assert_eq!(open["phase"], "running");
+        for field in ["decision", "approval", "terminal"] {
+            assert_eq!(open[field], Value::Null, "{decision}: {field}");
+        }
+        current.terminal = Some(json!({"kind":"technical_failure"}));
+        let ended = current.dto().unwrap();
+        assert_eq!(ended["phase"], "finished");
+        assert_eq!(ended["decision"], decision);
+        assert_eq!(ended["approval"], settled.unwrap_or(Value::Null));
+    }
+    // A commit found not written is shown while the operator decides again.
+    current.terminal = None;
+    {
+        let mut facts = current.facts.lock().unwrap();
+        facts.decision = None;
+        facts.awaiting = true;
+        facts.approval = Some(approval("commit_outcome_unknown", json!("not_published")));
+    }
+    let again = current.dto().unwrap();
+    assert_eq!(again["phase"], "awaiting_decision");
+    assert_eq!(again["approval"]["resolution"], "not_published");
+}

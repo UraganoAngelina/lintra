@@ -266,7 +266,7 @@ fn provenance(revision: SnapshotRevision, source: &SourceSubmission) -> Result<V
     }
     Ok(
         json!({"schemaVersion":1,"revision":revision.value().to_string(),
-        "submission_id":source.submission_id(),
+        "submission_id":super::preflight::shown_label(source.submission_id()),
         "created_at":source.created_at().to_rfc3339(),
         "validator_version":source.validator_version(),
         "validation_mode":enumerated(source.validation_mode())?,
@@ -801,7 +801,7 @@ fn record(line: &Line, trace: &str, dialogs: &dyn ReadDialogs) -> Result<Value, 
                 None,
                 Some(
                     json!({"schemaVersion":1,"revision":o.revision().value().to_string(),
-                    "submission_id":source.submission_id(),
+                    "submission_id":super::preflight::shown_label(source.submission_id()),
                     "created_at":source.created_at().to_rfc3339(),
                     "current":Some(o.revision()) == after}),
                 ),

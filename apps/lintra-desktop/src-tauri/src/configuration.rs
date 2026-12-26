@@ -2145,7 +2145,7 @@ impl Configuration {
             crate::history::preflight::PreflightRequest::ChooseKey { .. }
                 | crate::history::preflight::PreflightRequest::ChooseArchive
                 | crate::history::preflight::PreflightRequest::CreateArchive { .. }
-                | crate::history::preflight::PreflightRequest::BackupArchive
+                | crate::history::preflight::PreflightRequest::BackupArchive { .. }
                 | crate::history::preflight::PreflightRequest::RestoreArchive
                 | crate::history::preflight::PreflightRequest::Flow { .. }
         ) && self.history_run.as_ref().is_some_and(|r| r.active())

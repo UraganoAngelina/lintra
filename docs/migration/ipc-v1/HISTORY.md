@@ -135,7 +135,7 @@ personali.
 | `history_key_choose` | `{schemaVersion, key_id}` | stato; apre il dialogo del file |
 | `history_archive_choose` | `{schemaVersion}` | stato; apre il dialogo della cartella |
 | `history_archive_create` | `{schemaVersion, name}` | stato; crea l'archivio nella cartella per account |
-| `history_archive_backup` | `{schemaVersion}` | backup verificato dell'archivio corrente (U-OPS-06) |
+| `history_archive_backup` | `{schemaVersion, archive_ref}` | backup verificato dell'archivio mostrato (U-OPS-06, T-UR-119) |
 | `history_archive_restore` | `{schemaVersion}` | ripristino isolato di un backup; apre il dialogo della cartella (U-OPS-08) |
 | `history_namespace_parameters` | `{schemaVersion, schema_ref}` | parametri del profilo storico |
 | `history_namespace_check` | `{schemaVersion, schema_ref, archive_ref, submission_id, values}` | esito del preflight |
@@ -233,7 +233,11 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
   corrente e conserva la chiave.
 
 Backup (U-OPS-06, BACKUP-B; decisione dell'autore dell'11 dicembre 2026: il
-backup si fa dall'app, nella card «Chiave e archivio»). Rust copia l'archivio
+backup si fa dall'app, nella card «Chiave e archivio»). `archive_ref` è
+l'archivio che la sezione mostra: se nel frattempo Rust ne tiene un altro, per
+esempio quello risolto da Analisi, la risposta è `IPC_STALE_CONTEXT` e nulla è
+copiato; al rientro in Storico la sezione rilegge lo stato e risolve di nuovo
+l'archivio del flusso scelto (T-UR-119). Rust copia l'archivio
 verificato con `SQLitePersistenceAdapter::backup` in una cartella nuova di
 `<radice>/backups`, chiamata `<nome>-AAAAMMGG-hhmmss` (UTC; `<nome>` è quello
 della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
@@ -557,7 +561,10 @@ campi `null` se non ce n'è:
 - `candidate.origins`: le origini attestate che la preview registrerebbe;
   `state: "already_committed"` per uno snapshot già nell'archivio.
 - `decision`: `abandoned`, `cancelled`, `approved`, `not_approved` o
-  `outcome_unknown`, solo per una preview conclusa.
+  `outcome_unknown`, solo per una preview conclusa. Il worker la registra prima
+  che il job termini: fino al terminale la risposta resta quella di una run
+  aperta, senza decisione né approvazione, salvo un tentativo
+  `not_published` che attende una nuova decisione (T-UR-125).
 - `approval`: l'ultimo tentativo di approvazione (U-CAD-06), `null` prima
   del primo.
 
@@ -736,6 +743,12 @@ senza zeri iniziali, al più 20 cifre; `revision` è maggiore di zero.
             {"schemaVersion":1,"trace_id":"T","presence":"absent","record_count":null}]}]}
 ```
 
+`created_at` è l'inizio della validazione, non il momento dell'approvazione: la
+tabella lo mostra come «Inizio validazione» (T-UR-129). `submission_id` può
+venire dalla CLI, che non lo limita: oltre 128 byte arriva tagliato a un
+carattere intero e chiuso da «…», qui e nella ricerca di un record; ogni azione
+nomina la revisione, mai questo testo (T-UR-126).
+
 `next` è il cursore della pagina seguente quando la pagina è piena. La
 pagina si ferma alla generazione che riporta: un commit di un'altra istanza
 fra il legame della linea e la lettura aggiunge revisioni oltre quella
@@ -910,7 +923,12 @@ che si trova proprio in `impostazioni.json` o nel suo file temporaneo
 default}` (nome della cartella, mai un percorso) oppure `null`. Rifiuti in
 `state.rejection`: quelli di archivio e ripristino, più `key_missing`,
 `account_unavailable`, `not_historical`, `archive_exists`,
-`settings_unsaved`, `archive_other_flow`, `import_declined`.
+`settings_unsaved`, `archive_other_flow`, `import_declined`,
+`import_interrupted`, `import_undone`. `active` e `rejection` sono due fatti
+distinti: un rifiuto può convivere con l'archivio attivo di prima, e la GUI
+mostra entrambi (T-UR-121). `settings_unsaved` vale anche dopo una creazione o
+un import, quando la scelta precedente ricordata non si è potuta togliere
+(T-UR-122).
 
 L'import ripristina il backup scelto in una cartella di staging con il
 ripristino isolato di U-OPS-08 (integrità, formato, protezione, storia
@@ -920,8 +938,18 @@ segnala le organizzazioni diverse da quelle dell'archivio attuale (solo
 informazione, decisione del 16/12). Confermato, l'archivio attuale è
 rinominato `storico-<flusso>-sostituito-<data>` (mai cancellato) e lo staging
 diventa l'archivio del flusso, attivo senza riavvio; se il secondo rename
-fallisce il primo viene annullato. `imported` è `{lines:[{organization,
-revisions, records, periods}], organizations_differ, replaced}` o `null`.
+fallisce il primo viene annullato. Se anche l'annullamento fallisce, o Lintra si
+chiude fra i due rename, restano entrambe le cartelle con la stessa data: la
+prima operazione successiva sul flusso, anche dopo un riavvio, rimette al suo
+posto l'archivio precedente e lo dice una volta (`import_undone`); finché non ci
+riesce risponde `import_interrupted` e non crea né usa un altro archivio
+(T-UR-120).
+
+`imported` è `{lines:[{organization, revisions, records, periods}], line_count,
+organizations_differ, replaced}` o `null`. `lines` porta al più 32 linee e
+`periods` al più 32 periodi per linea, i testi al più 128 byte; `line_count` e
+`revisions` dicono sempre quanti sono. La conferma nativa usa gli stessi limiti
+(T-UR-127).
 Nel core l'unica aggiunta è la lettura `verify_history_lines`.
 
 `analysis_history_start` avvia Full di un profilo storico (CAD, SIOC) sul

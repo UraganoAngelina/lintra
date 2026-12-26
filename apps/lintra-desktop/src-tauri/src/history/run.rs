@@ -312,8 +312,19 @@ impl Current {
     pub(crate) fn archive_ref(&self) -> &str {
         &self.archive_ref
     }
+    /// The worker settles the approval and the decision before its job is
+    /// joined: until the terminal is known the run still reports neither, so
+    /// every answer is a state of HISTORY.md (T-UR-125). A commit found not
+    /// written is the one attempt an open run shows: the operator decides
+    /// again.
     pub(crate) fn dto(&self) -> Result<Value, ErrorCode> {
         let facts = self.facts.lock().map_err(|_| ErrorCode::TechnicalFailure)?;
+        let ended = self.terminal.is_some();
+        let decision = facts.decision.filter(|_| ended);
+        let approval = facts
+            .approval
+            .as_ref()
+            .filter(|a| ended || a["resolution"] == "not_published");
         let phase = match (&self.terminal, facts.awaiting) {
             (Some(_), _) => "finished",
             (None, true) => "awaiting_decision",
@@ -322,7 +333,7 @@ impl Current {
         Ok(
             json!({"schemaVersion":1,"run":self.run.dto(),"archive_ref":self.archive_ref,
             "phase":phase,"rejection":facts.rejection,"outcome":facts.outcome,
-            "decision":facts.decision,"approval":facts.approval,"terminal":self.terminal}),
+            "decision":decision,"approval":approval,"terminal":self.terminal}),
         )
     }
 }

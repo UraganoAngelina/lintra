@@ -274,6 +274,9 @@ test("reads need the verified archive and only the parameters naming the line", 
 test("revisions show provenance, the diff shows counts and exports natively", () => {
   const html = render({ history });
   assert.match(html, /<td>T1<\/td>/);
+  // T-UR-129: created_at is when the validation began, not the approval.
+  assert.match(html, /<th scope="col">Inizio validazione<\/th>/);
+  assert.doesNotMatch(html, /<th scope="col">Approvata<\/th>/);
   assert.match(html, /<time dateTime="2026-12-09T10:00:00Z">/);
   assert.match(html, /Nessuna violazione · completa · con PROCEED/);
   assert.match(html, /A: 12\.000, B1: assente/);

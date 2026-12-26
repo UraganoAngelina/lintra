@@ -24,7 +24,7 @@ import {
   type ReferencePolicy, type RunRef, type SchemaDescriptor, type FlowArchiveOperation, type FlowArchiveState,
 } from "./ipc";
 import { REPORT_FORMATS } from "./analysis";
-import { activeArchiveText, archiveInUseText, APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
+import { archiveInUseText, flowArchiveText, APPROVAL_DISPOSITIONS, DECISIONS, DIFF_LABELS, POLICIES, STATUS_LABELS, approvalText, attestProblem, blockingFacts, dateText, diffExportText,
   identifierProblem, recordText, rejectionText, runActive, terminalText, unknownReasonText } from "./historical";
 import { POLL_MS } from "./run";
 import { BudgetDialog } from "./RunPanel";
@@ -128,6 +128,23 @@ export async function approveCandidate(shown: HistoryCandidate, format: ExportFo
     : { text: APPROVAL_DISPOSITIONS[answer.disposition], alert: answer.disposition === "destination_not_allowed" } };
 }
 
+/** The run Rust accepted although its reply was lost (LIFECYCLE.md,
+ * T-UR-124): read back, never started again. Null when nothing was started,
+ * so the failure is shown: a refusal by Rust, or a current run that is the
+ * `previous` one or on another archive. */
+export async function runAfterLostStart(reason: unknown, archiveRef: string, previous: RunRef | null): Promise<HistoryRunState | null> {
+  if (reason instanceof IpcError && ["IPC_BUSY", "IPC_STALE_CONTEXT", "IPC_INVALID_STATE"].includes(reason.code)) return null;
+  // The read may fail like the start did: a few attempts, then the error.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (attempt > 0) await new Promise(resolve => setTimeout(resolve, POLL_MS));
+    try {
+      const state = await historyRunState();
+      return state.run !== null && state.archive_ref === archiveRef && runKey(state.run) !== runKey(previous) ? state : null;
+    } catch { /* read again */ }
+  }
+  return null;
+}
+
 /** Start of the section: nothing chosen, no reference policy (author decision 3). */
 export const INITIAL_HISTORY: HistoryModel = {
   archive: null, keyId: "", archiveName: "", schemas: null, schemaRef: null, parameters: null, kind: null, traces: null, notHistorical: false, flowArchive: null,
@@ -165,9 +182,14 @@ export function reconcileSchemas(state: HistoryModel, schemas: SchemaDescriptor[
 
 export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => void, entered = true): [HistoryModel, HistoryActions] {
   const [model, setModel] = useState<HistoryModel>(INITIAL_HISTORY);
-  const patch = (update: Partial<HistoryModel>) => setModel(current => ({ ...current, ...update }));
   const current = useRef(model);
   current.current = model;
+  /** Also what the next line reads: two answers between two renders never
+   * overwrite each other. */
+  const patch = (update: Partial<HistoryModel>) => {
+    current.current = { ...current.current, ...update };
+    setModel(state => ({ ...state, ...update }));
+  };
   const report = useRef(onReport);
   report.current = onReport;
   /** Runs one request; a failure keeps every value Rust last returned. */
@@ -185,8 +207,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     let alive = true;
     void (async () => {
       const archive = await historyArchiveState();
+      // Said once by Rust: the remembered key could not be loaded (T-UR-123).
+      if (alive) patch({ archive, keyId: archive.key?.key_id ?? current.current.keyId,
+        message: archive.rejection === null ? current.current.message : { text: rejectionText(archive.rejection), alert: true } });
       const run = await historyRunState();
-      if (alive) setModel(state => ({ ...state, archive, run, keyId: archive.key?.key_id ?? state.keyId }));
+      if (alive) patch({ run });
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
   }, [serviceReady]);
@@ -209,7 +234,14 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const { model: next, rechoose } = reconcileSchemas(current.current, schemas);
       setModel(next);
       current.current = next;
-      if (rechoose !== null) actions.chooseSchema(rechoose);
+      if (rechoose !== null) return actions.chooseSchema(rechoose);
+      // Analisi may have resolved another flow's archive since (T-UR-119):
+      // the section names, reads and copies only the one Rust holds now.
+      if (next.archive === null) return;
+      const archive = await historyArchiveState();
+      if (!alive || archive.archive?.archive_ref === archiveRef()) return;
+      if (next.kind !== null && archive.key !== null) actions.flowArchive("default");
+      else patch(archiveAnswer(archive));
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
   }, [serviceReady, entered, active]);
@@ -306,15 +338,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
   /** The flow's archive becomes the section's archive; a missing or refused
    * one is said in the operator's words (D-09), and an import lists what it
    * holds (D-10). */
-  const flowAnswer = (flow: FlowArchiveState) => {
-    const imported = flow.imported;
-    const message = imported !== null ? { alert: false, text: `Archivio importato ed attivo: ${imported.lines.length === 0 ? "nessuna revisione"
-      : imported.lines.map(line => `${line.organization}: ${line.revisions} revisioni, ${line.records} record`).join("; ")}.`
-      + (imported.organizations_differ ? " Le organizzazioni sono diverse da quelle dell’archivio sostituito." : "")
-      + (imported.replaced !== null ? ` L’archivio precedente è conservato come «${imported.replaced}».` : "") }
-      : flow.state.rejection !== null ? { text: activeArchiveText(flow), alert: true } : null;
-    return { ...archiveAnswer(flow.state), flowArchive: flow, message };
-  };
+  const flowAnswer = (flow: FlowArchiveState) => ({ ...archiveAnswer(flow.state), flowArchive: flow, message: flowArchiveText(flow) });
   const actions: HistoryActions = {
     setKeyId: keyId => patch({ keyId }),
     chooseKey: () => request(async () => archiveAnswer(await historyKeyChoose(current.current.keyId))),
@@ -330,7 +354,9 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
         + `${restored.namespaces} namespace, ${restored.revisions} revisioni, ${restored.records} record, ${restored.facts} fatti. È l’archivio in uso.` } };
     }),
     backupArchive: () => request(async () => {
-      const answer = await historyArchiveBackup();
+      const shown = archiveRef();
+      if (shown === null) return;
+      const answer = await historyArchiveBackup(shown);
       return { message: answer.rejection === null
         ? { text: `Backup verificato: «${answer.backup.name}» nella cartella dati del tuo account.`, alert: false }
         : { text: rejectionText(answer.rejection), alert: true } };
@@ -375,13 +401,21 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const state = current.current;
       const archive = archiveRef();
       if (state.schemaRef === null || archive === null || state.policy === null) return;
-      const started = await historyRunStart(state.schemaRef, archive, state.submissionId, namespaceValues(state), state.policy);
+      let started;
+      try { started = await historyRunStart(state.schemaRef, archive, state.submissionId, namespaceValues(state), state.policy); }
+      catch (reason) {
+        const run = await runAfterLostStart(reason, archive, state.run?.run ?? null);
+        if (run === null) throw reason;
+        return { policy: null, startRejection: null, candidate: null, gate: null, run };
+      }
       // The policy is not remembered: the next run asks for it again.
       if (started.run === null) {
         const listed = started.rejection === "consent_required" ? await listing(archive) : {};
         return { ...listed, policy: null, startRejection: started.rejection, message: { text: rejectionText(started.rejection), alert: true } };
       }
-      return { policy: null, startRejection: null, candidate: null, gate: null, run: await historyRunState() };
+      // Rust accepted it: the polling reads its state from here on.
+      return { policy: null, startRejection: null, candidate: null, gate: null, run: { schemaVersion: 1, run: started.run, archive_ref: archive,
+        phase: "running", rejection: null, outcome: null, decision: null, approval: null, terminal: null } };
     }),
     interrupt: () => request(async () => {
       const run = current.current.run?.run;
@@ -414,7 +448,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const answer = await historyOriginAttest(archive, origin.origin_ref, { year: Number(form.year), quarter: Number(form.quarter),
         reference: form.reference, responsible: form.responsible, evidence_sha256: form.evidence_sha256 });
       const message = answer.outcome === "rejected" ? { text: rejectionText(answer.rejection), alert: true }
-        : { text: answer.outcome === "attested" ? "Origine attestata: vale per la prossima run dello stesso ambito." : "Attestazione annullata.", alert: false };
+        : { text: answer.outcome === "attested" ? "Origine attestata: vale per tutte le prossime run con lo stesso archivio, schema, namespace e periodo, finché non la ritiri o non chiudi Lintra." : "Attestazione annullata.", alert: false };
       return { message, origins: await historyOriginsPage(archive, current.current.origins?.offset ?? "0") };
     }),
     withdraw: origin => request(async () => {
@@ -924,7 +958,7 @@ function ReadPanel({ model, actions }: { model: HistoryModel; actions: HistoryAc
     {model.readNote && <p className="selection-status" role={model.readNote.alert ? "alert" : "status"}>{model.readNote.text}</p>}
     {history && (history.snapshots.length === 0 ? <p role="status">Nessuna revisione approvata in questo namespace.</p> : <table className="history-table">
       <caption>Revisioni 1–{history.snapshots.length} (ultima: {history.generation})</caption>
-      <thead><tr><th scope="col">Revisione</th><th scope="col">Invio</th><th scope="col">Approvata</th><th scope="col">Validazione</th>
+      <thead><tr><th scope="col">Revisione</th><th scope="col">Invio</th><th scope="col">Inizio validazione</th><th scope="col">Esito</th>
         <th scope="col">Tracciati</th><th scope="col"><span className="sr-only">Azioni</span></th></tr></thead>
       <tbody>{history.snapshots.map(revision => <tr key={revision.revision}>
         <td>{revision.revision}</td>

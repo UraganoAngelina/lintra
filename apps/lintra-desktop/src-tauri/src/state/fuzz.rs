@@ -418,7 +418,10 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
             json!({"schemaVersion":1,"name":"cad"}),
         ),
         // U-OPS-06: no verified archive, so a backup is a state error.
-        ("history_archive_backup", json!({"schemaVersion":1})),
+        (
+            "history_archive_backup",
+            json!({"schemaVersion":1,"archive_ref":"5".repeat(32)}),
+        ),
         // U-OPS-08: no key, so a restore is a state error; no dialog opens.
         ("history_archive_restore", json!({"schemaVersion":1})),
         (

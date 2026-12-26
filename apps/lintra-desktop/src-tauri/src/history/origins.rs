@@ -538,7 +538,9 @@ fn confirmation(missing: &MissingHistoricalOrigin, attested: &Attested) -> Strin
     }
     text.push_str(&format!(
         "\nOrigine dal {} trimestre {}\nRiferimento: {}\nResponsabile: {}\nDocumento SHA-256: {}\n\n\
-         L'attestazione vale solo per la prossima validazione di questo archivio e namespace.",
+         L'attestazione vale per tutte le prossime validazioni con lo stesso archivio, schema, \
+         namespace e periodo. Decade se la ritiri, se validi con altri valori, se cambi chiave o \
+         archivio e alla chiusura di Lintra.",
         attested.year, attested.quarter, attested.reference, attested.responsible, attested.evidence
     ));
     text
@@ -1211,6 +1213,9 @@ mod tests {
         assert_eq!(answer["outcome"], "attested");
         let shown = dialogs.shown.borrow()[0].clone();
         assert!(!shown.contains('\0'), "{shown:?}");
+        // T-UR-128: the scope and the real duration, as `publish` keeps it.
+        assert!(shown.contains("tutte le prossime validazioni"), "{shown}");
+        assert!(!shown.contains("solo per la prossima"), "{shown}");
         assert!(
             !shown.chars().any(|c| c.is_control() && c != '\n'),
             "{shown:?}"

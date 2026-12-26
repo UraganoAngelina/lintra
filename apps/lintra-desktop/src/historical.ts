@@ -62,6 +62,9 @@ const REJECTIONS: Record<string, string> = {
   account_unavailable: "La cartella dati del tuo account non è disponibile.",
   archive_other_flow: "L’archivio scelto contiene revisioni di un altro flusso: non è stato importato.",
   import_declined: "Import annullato: l’archivio del flusso non è cambiato.",
+  import_interrupted: "Un import si è interrotto e l’archivio precedente del flusso non si è potuto rimettere al suo posto. È conservato nella cartella «storico» "
+    + "come «sostituito»: chiudi gli altri programmi che lo usano e riprova. Finché non torna, Lintra non usa né crea un altro archivio per il flusso.",
+  import_undone: "Un import si era interrotto: Lintra ha rimesso al suo posto l’archivio precedente. Per usare l’altro archivio ripeti l’import.",
   destination_not_allowed: "I file di approvazione non si possono salvare nella cartella dati del tuo account: lo storico non è stato aggiornato.",
   destination_not_local: "La cartella dati del tuo account non risulta locale: lo storico non è stato aggiornato.",
 };
@@ -77,6 +80,25 @@ export function activeArchiveText(state: FlowArchiveState | null): string {
     return "Il flusso non ha ancora un archivio storico: crealo o importalo in Storico. Lintra non avvia mai uno storico vuoto da solo.";
   }
   return rejectionText(state.state.rejection ?? "archive_unavailable");
+}
+
+/** Outcome of a flow-archive operation next to the archive in use, two facts
+ * that may differ (T-UR-121): a refusal is said also when another archive
+ * stays active, and an import that Rust could not reopen or remember is never
+ * told as a plain success. */
+export function flowArchiveText(flow: FlowArchiveState): { text: string; alert: boolean } | null {
+  const { imported, active, state: { rejection } } = flow;
+  if (imported === null) {
+    return rejection === null ? null : { text: active === null ? activeArchiveText(flow) : rejectionText(rejection), alert: true };
+  }
+  const more = BigInt(imported.line_count) - BigInt(imported.lines.length);
+  const lines = imported.lines.map(line => `${line.organization}: ${line.revisions} revisioni, ${line.records} record`);
+  if (more > 0n) lines.push(`e altre ${more} organizzazioni o linee`);
+  const text = `Archivio importato${active === null ? ", ma non attivo" : " ed attivo"}: ${lines.length === 0 ? "nessuna revisione" : lines.join("; ")}.`
+    + (imported.organizations_differ ? " Le organizzazioni sono diverse da quelle dell’archivio sostituito." : "")
+    + (imported.replaced !== null ? ` L’archivio precedente è conservato come «${imported.replaced}».` : "")
+    + (rejection !== null ? ` ${rejectionText(rejection)}` : "");
+  return { text, alert: active === null || rejection !== null };
 }
 
 /** The archive Storico reads, as the operator sees it (D-09, Codex R2-01 of

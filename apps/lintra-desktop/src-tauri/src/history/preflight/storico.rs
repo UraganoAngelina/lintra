@@ -19,7 +19,9 @@
 //!   from the current archive, and replaces the default archive only after a
 //!   native confirmation. The replaced archive is kept, renamed
 //!   `storico-<flusso>-sostituito-<data>`, never deleted; organizations that
-//!   differ are information, not a refusal (author, 16/12).
+//!   differ are information, not a refusal (author, 16/12). A replacement
+//!   stopped between its two renames leaves both folders with the same date:
+//!   `recover_import` puts the previous archive back (T-UR-120).
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -58,6 +60,45 @@ impl Active {
     }
 }
 
+/// Lines and periods listed of an imported archive, in the confirmation and
+/// in the answer: the counts always say how many there are (T-UR-127).
+const SHOWN_LINES: usize = 32;
+const SHOWN_PERIODS: usize = 32;
+
+/// `text`, cut at a character and closed by «…» past the 128 bytes the
+/// renderer accepts for a stored label, which the core does not bound.
+pub(in crate::history) fn shown_label(text: &str) -> String {
+    if text.len() <= 128 {
+        return text.to_owned();
+    }
+    format!("{}…", &text[..text.floor_char_boundary(125)])
+}
+
+/// The first `SHOWN_LINES` texts joined by `separator`, and how many more.
+fn some_of(texts: impl ExactSizeIterator<Item = String>, separator: &str) -> String {
+    let more = texts.len().saturating_sub(SHOWN_LINES);
+    let mut shown = texts.take(SHOWN_LINES).collect::<Vec<_>>().join(separator);
+    if more > 0 {
+        shown.push_str(&format!("{separator}e altre {more}"));
+    }
+    shown
+}
+
+/// `fs::rename`; tests make chosen calls fail.
+fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if FAILING_RENAMES.with_borrow_mut(|calls| calls.pop_front()) == Some(true) {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
+    fs::rename(from, to)
+}
+#[cfg(test)]
+thread_local! {
+    /// Whether each next rename of an archive folder fails.
+    pub(crate) static FAILING_RENAMES: std::cell::RefCell<std::collections::VecDeque<bool>> =
+        const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
 /// The flow's lines in a verified archive, as the operator sees them before
 /// an import: one entry per namespace, with no record content.
 fn lines_dto(lines: &[lintra::HistoryLine]) -> Vec<Value> {
@@ -73,10 +114,11 @@ fn lines_dto(lines: &[lintra::HistoryLine]) -> Vec<Value> {
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
-            let periods: Vec<&str> = line
+            let periods: Vec<String> = line
                 .revisions
                 .iter()
-                .map(|source| source.period().unwrap_or("-"))
+                .take(SHOWN_PERIODS)
+                .map(|source| shown_label(source.period().unwrap_or("-")))
                 .collect();
             json!({"schemaVersion":1,"organization":organization,
                 "revisions":line.revisions.len().to_string(),
@@ -225,7 +267,11 @@ impl Preflight {
     /// D-09: the flow's active archive, opened and held, the same in Analisi
     /// and Storico. Kept as it is when it is already the one held.
     pub(crate) fn resolve_active(&mut self, flow: &str) -> Result<(), &'static str> {
+        let recovered = self.recover_import(flow);
         let (path, default) = self.active_path(flow)?;
+        if default {
+            recovered?;
+        }
         let folder = |path: &Path| {
             path.file_name()
                 .and_then(|n| n.to_str())
@@ -256,8 +302,43 @@ impl Preflight {
         Ok(())
     }
 
-    /// State of the archive dialogs plus the active archive of the flow.
+    /// Puts the previous archive back when an import stopped between its two
+    /// renames, also in an earlier session: no default archive, and the
+    /// staging and replaced folders of the same import both there. Without
+    /// it the flow would look as one that never had an archive (T-UR-120).
+    fn recover_import(&mut self, flow: &str) -> Result<(), &'static str> {
+        let (Some(storico), Some(target)) = (&self.storico, self.active_default(flow)) else {
+            return Ok(());
+        };
+        if target.symlink_metadata().is_ok() {
+            return Ok(());
+        }
+        let name = flow_folder(flow).ok_or("archive_unavailable")?;
+        let import = format!(".{name}-import");
+        let interrupted = fs::read_dir(storico)
+            .map_err(|_| "archive_unavailable")?
+            .filter_map(|entry| {
+                let staging = entry.ok()?.file_name().to_str()?.to_owned();
+                let date = staging.strip_prefix(&import)?;
+                let replaced = storico.join(format!("{name}-sostituito{date}"));
+                replaced
+                    .is_dir()
+                    .then(|| (storico.join(&staging), replaced))
+            })
+            .max();
+        if let Some((staging, replaced)) = interrupted {
+            rename(&replaced, &target).map_err(|_| "import_interrupted")?;
+            discard(&staging);
+            self.import_undone = true;
+        }
+        Ok(())
+    }
+
+    /// State of the archive dialogs plus the active archive of the flow. An
+    /// interrupted import that was undone is said once.
     fn flow_state(&mut self, rejection: Option<&str>) -> Value {
+        let rejection = rejection
+            .or_else(|| std::mem::take(&mut self.import_undone).then_some("import_undone"));
         json!({"schemaVersion":1,"state":self.snapshot(rejection),
             "active":self.active.as_ref().map(Active::dto)})
     }
@@ -282,7 +363,10 @@ impl Preflight {
                 Err(reason) => self.flow_state(Some(reason)),
             },
             FlowArchive::Create => {
-                let reason = self.create_default(flow).err();
+                let reason = match self.create_default(flow) {
+                    Ok(remembered) => (!remembered).then_some("settings_unsaved"),
+                    Err(reason) => Some(reason),
+                };
                 self.flow_state(reason)
             }
             FlowArchive::Select => {
@@ -335,8 +419,10 @@ impl Preflight {
     }
 
     /// «Crea l'archivio del flusso»: the default folder, created by the
-    /// core with the loaded key; never over an existing archive.
-    fn create_default(&mut self, flow: &str) -> Result<(), &'static str> {
+    /// core with the loaded key; never over an existing archive. `false`
+    /// when the account still remembers another one (`use_default`).
+    fn create_default(&mut self, flow: &str) -> Result<bool, &'static str> {
+        self.recover_import(flow)?;
         let key = self.key.as_ref().ok_or("key_missing")?;
         let root = self.active_default(flow).ok_or("account_unavailable")?;
         self.archive = None;
@@ -360,16 +446,27 @@ impl Preflight {
                 .to_owned(),
             default: true,
         });
-        // The new default archive is the flow's active one again.
+        Ok(self.use_default(flow))
+    }
+
+    /// The default archive is the flow's one again, now and at the next
+    /// start. `false` when the archive remembered before could not be
+    /// forgotten: it would come back at the next start, and the operator is
+    /// told now (T-UR-122).
+    fn use_default(&mut self, flow: &str) -> bool {
         self.chosen.insert(flow.to_owned(), None);
-        self.save_settings(|s| {
-            s.archives.remove(flow);
-        });
-        Ok(())
+        !self.settings().archives.contains_key(flow)
+            || self.save_settings(|s| {
+                s.archives.remove(flow);
+            })
     }
 
     /// D-10, «Importa archivio storico».
     fn import(&mut self, flow: &str, pickers: &dyn Pickers) -> Result<Value, ErrorCode> {
+        let refused = |this: &mut Self, reason: &str| {
+            json!({"schemaVersion":1,"state":this.snapshot(Some(reason)),
+                "active":this.active.as_ref().map(Active::dto),"imported":null})
+        };
         let Some(storico) = self.storico.clone() else {
             return Ok(self.flow_state(Some("account_unavailable")));
         };
@@ -380,13 +477,12 @@ impl Preflight {
             return Ok(json!({"schemaVersion":1,"state":self.snapshot(None),
                 "active":self.active.as_ref().map(Active::dto),"imported":null}));
         };
+        if let Err(reason) = self.recover_import(flow) {
+            return Ok(refused(self, reason));
+        }
         let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
         let now = std::time::SystemTime::now();
         let staging = storico.join(format!(".{}", dated_name(&target, "-import", now)));
-        let refused = |this: &mut Self, reason: &str| {
-            json!({"schemaVersion":1,"state":this.snapshot(Some(reason)),
-                "active":this.active.as_ref().map(Active::dto),"imported":null})
-        };
         let restored = (|| {
             let canonical = fs::canonicalize(&backup).map_err(|_| "archive_unavailable")?;
             if key.path.starts_with(&canonical) {
@@ -437,12 +533,13 @@ impl Preflight {
                 .map(|(_, lines)| lines_dto(&lines))
         });
         let summary = |lines: &[Value]| {
-            lines
-                .iter()
-                .map(|l| {
+            some_of(
+                lines.iter().map(|l| {
+                    let periods = l["periods"].as_array().map_or(0, Vec::len);
+                    let more = l["revisions"].as_str() != Some(&periods.to_string());
                     format!(
-                        "- {}: {} revisioni, {} record, periodi {}",
-                        l["organization"].as_str().unwrap_or_default(),
+                        "- {}: {} revisioni, {} record, periodi {}{}",
+                        shown_label(l["organization"].as_str().unwrap_or_default()),
                         l["revisions"].as_str().unwrap_or_default(),
                         l["records"].as_str().unwrap_or_default(),
                         l["periods"]
@@ -452,11 +549,12 @@ impl Preflight {
                                 .filter_map(Value::as_str)
                                 .collect::<Vec<_>>()
                                 .join(", "))
-                            .unwrap_or_default()
+                            .unwrap_or_default(),
+                        if more { ", …" } else { "" }
                     )
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
+                }),
+                "\n",
+            )
         };
         let replaced_name = dated_name(&target, "-sostituito", now);
         let mut message = format!(
@@ -481,8 +579,8 @@ impl Preflight {
                 if differs {
                     message.push_str(&format!(
                         "\n\nATTENZIONE: le organizzazioni sono diverse da quelle dell'archivio attuale.\nAttuale: {}\nDa importare: {}",
-                        old.into_iter().collect::<Vec<_>>().join("; "),
-                        new.into_iter().collect::<Vec<_>>().join("; ")
+                        some_of(old.iter().map(|o| shown_label(o)), "; "),
+                        some_of(new.iter().map(|o| shown_label(o)), "; ")
                     ));
                 }
                 Some(differs)
@@ -509,26 +607,39 @@ impl Preflight {
         self.origins = Default::default();
         let replaced = storico.join(&replaced_name);
         let moved_old = target.is_dir();
-        if moved_old && fs::rename(&target, &replaced).is_err() {
+        let installed = !(moved_old && rename(&target, &replaced).is_err())
+            && (rename(&staging, &target).is_ok() || {
+                // Put the previous archive back. If that fails too, both
+                // folders stay: `recover_import` finds them and tries again.
+                if moved_old && rename(&replaced, &target).is_err() {
+                    return Ok(refused(self, "import_interrupted"));
+                }
+                false
+            });
+        if !installed {
             discard(&staging);
+            // The archive used before the attempt is the flow's one still.
+            let _ = self.resolve_active(flow);
             return Ok(refused(self, "archive_busy"));
         }
-        if fs::rename(&staging, &target).is_err() {
-            // Put the previous archive back: the flow never stays without one.
-            if moved_old {
-                let _ = fs::rename(&replaced, &target);
-            }
-            discard(&staging);
-            return Ok(refused(self, "archive_busy"));
-        }
-        self.chosen.insert(flow.to_owned(), None);
-        self.save_settings(|s| {
-            s.archives.remove(flow);
-        });
-        let reason = self.resolve_active(flow).err();
+        let remembered = self.use_default(flow);
+        let reason = self
+            .resolve_active(flow)
+            .err()
+            .or((!remembered).then_some("settings_unsaved"));
+        let line_count = incoming.len().to_string();
+        let shown: Vec<Value> = incoming
+            .into_iter()
+            .take(SHOWN_LINES)
+            .map(|mut line| {
+                line["organization"] =
+                    shown_label(line["organization"].as_str().unwrap_or_default()).into();
+                line
+            })
+            .collect();
         Ok(json!({"schemaVersion":1,"state":self.snapshot(reason),
             "active":self.active.as_ref().map(Active::dto),
-            "imported":{"schemaVersion":1,"lines":incoming,
+            "imported":{"schemaVersion":1,"lines":shown,"line_count":line_count,
                 "organizations_differ":differs.unwrap_or(false),
                 "replaced":moved_old.then_some(replaced_name)}}))
     }
@@ -541,4 +652,27 @@ pub(crate) enum FlowArchive {
     Create,
     Select,
     Import,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// T-UR-126, T-UR-127: what the core does not bound is cut for the
+    /// renderer at a character, and the rest is counted.
+    #[test]
+    fn long_labels_and_lists_are_cut_and_counted() {
+        for kept in ["T1".to_owned(), "a".repeat(128), "è".repeat(64)] {
+            assert_eq!(shown_label(&kept), kept);
+        }
+        for long in ["a".repeat(129), "è".repeat(65), "😀".repeat(9000)] {
+            let shown = shown_label(&long);
+            assert!(shown.len() <= 128 && shown.ends_with('…'), "{shown}");
+            assert!(long.starts_with(shown.trim_end_matches('…')));
+        }
+        let texts = |n: usize| (0..n).map(|i| i.to_string()).collect::<Vec<_>>();
+        assert_eq!(some_of(texts(2).into_iter(), "; "), "0; 1");
+        assert!(some_of(texts(SHOWN_LINES).into_iter(), "; ").ends_with("; 31"));
+        assert!(some_of(texts(5000).into_iter(), "; ").ends_with("; 31; e altre 4968"));
+    }
 }

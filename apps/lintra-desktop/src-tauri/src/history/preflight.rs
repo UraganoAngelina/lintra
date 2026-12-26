@@ -47,6 +47,9 @@ use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
 
 mod storico;
+#[cfg(test)]
+pub(crate) use storico::FAILING_RENAMES;
+pub(in crate::history) use storico::shown_label;
 pub(crate) use storico::{FlowArchive, analysis_submission};
 
 /// Longest Key ID, submission ID or parameter ID accepted on the wire; the
@@ -180,7 +183,10 @@ pub(crate) enum PreflightRequest {
         name: String,
     },
     /// BACKUP-B (U-OPS-06): back up the verified archive.
-    BackupArchive,
+    BackupArchive {
+        /// The archive the operator was shown.
+        archive_ref: String,
+    },
     /// U-OPS-08: restore a backup chosen in the folder dialog into a new
     /// archive of the account's `archives`.
     RestoreArchive,
@@ -224,8 +230,10 @@ impl PreflightRequest {
                 })
             }
             "history_archive_backup" => {
-                fields(payload, &[])?;
-                Ok(Self::BackupArchive)
+                fields(payload, &["archive_ref"])?;
+                Ok(Self::BackupArchive {
+                    archive_ref: hex32(&payload["archive_ref"])?,
+                })
             }
             "history_archive_restore" => {
                 fields(payload, &[])?;
@@ -431,6 +439,8 @@ pub(crate) struct Preflight {
     active: Option<storico::Active>,
     /// A rejection to show at the next state (the remembered key failed).
     notice: Option<&'static str>,
+    /// An interrupted import was undone and not yet said (T-UR-120).
+    import_undone: bool,
     /// The archive each flow uses in this session, as last chosen, created
     /// or imported (`None`: the flow's default folder). It wins over the
     /// remembered settings, so a choice that could not be saved still holds
@@ -812,12 +822,17 @@ impl Preflight {
                     Err(reason) => self.snapshot(Some(reason)),
                 }
             }
-            PreflightRequest::BackupArchive => {
+            PreflightRequest::BackupArchive { archive_ref } => {
                 // The key held is the one that verified this archive (an
                 // archive is dropped on any new key choice).
                 let (Some(key), Some(archive)) = (&self.key, &self.archive) else {
                     return Err(ErrorCode::InvalidState);
                 };
+                // The copy is of the archive the operator was shown: Analisi
+                // may have resolved another flow's since (T-UR-119).
+                if archive.reference != archive_ref {
+                    return Err(ErrorCode::StaleContext);
+                }
                 let backups = self.backups.as_ref().ok_or(ErrorCode::InvalidState)?;
                 let name = dated_name(&archive.root, "", std::time::SystemTime::now());
                 // shortcut: synchronous on the IPC thread like `open` and
@@ -1427,14 +1442,19 @@ mod tests {
                 key: None,
                 archive: None,
             };
-            let bytes = slot.dispatch(PreflightRequest::BackupArchive, "t", &picks, None, &[])?;
+            let archive_ref = slot.current_archive().unwrap_or_default().to_owned();
+            let request = PreflightRequest::BackupArchive { archive_ref };
+            let bytes = slot.dispatch(request, "t", &picks, None, &[])?;
             Ok::<Value, ErrorCode>(
                 serde_json::from_slice::<Value>(&bytes).unwrap()["payload"].clone(),
             )
         };
         assert!(matches!(
-            decode("history_archive_backup", json!({"schemaVersion":1})),
-            Ok(PreflightRequest::BackupArchive)
+            decode(
+                "history_archive_backup",
+                json!({"schemaVersion":1,"archive_ref":"a".repeat(32)})
+            ),
+            Ok(PreflightRequest::BackupArchive { .. })
         ));
         assert_eq!(
             decode(
@@ -1598,7 +1618,22 @@ mod tests {
         );
         key(&mut slot, KEY_ID, Some(files.key.clone()));
         archive(&mut slot, Some(files.archive.clone())).unwrap();
-        let made = dispatch(&mut slot, PreflightRequest::BackupArchive, None).unwrap();
+        let archive_ref = slot.current_archive().unwrap().to_owned();
+        let stale = PreflightRequest::BackupArchive {
+            archive_ref: "0".repeat(32),
+        };
+        // T-UR-119: never a copy of an archive the operator was not shown.
+        assert_eq!(
+            dispatch(&mut slot, stale, None).err(),
+            Some(ErrorCode::StaleContext)
+        );
+        assert!(fs::read_dir(&backups).unwrap().next().is_none());
+        let made = dispatch(
+            &mut slot,
+            PreflightRequest::BackupArchive { archive_ref },
+            None,
+        )
+        .unwrap();
         let chosen = backups.join(made["backup"]["name"].as_str().unwrap());
         let saved = fs::read(chosen.join("lintra.db")).unwrap();
         // A cancelled dialog: the current archive stays, nothing is restored.
