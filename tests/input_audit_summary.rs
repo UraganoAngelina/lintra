@@ -340,12 +340,64 @@ fn selection_order_and_one_authority_are_preserved_without_missing_trace_inventi
     );
     assert!(zr.read(&mut [0]).is_err());
     assert_eq!(summary.inputs, snapshots);
-    let output = write_summary(Vec::new(), &summary, UNIX_EPOCH).unwrap();
-    assert!(
-        !String::from_utf8(output)
-            .unwrap()
-            .contains(dir.0.to_str().unwrap())
-    );
+    let output = json(&summary, UNIX_EPOCH);
+    assert_eq!(output["inputs"][0]["file_name"], "z.txt");
+    assert!(!mentions(&output, &dir.0.to_string_lossy()));
+}
+
+/// T-UR-135: whether a decoded value or key holds `path`. The JSON text would
+/// not do: there every Windows separator is escaped and never matches.
+fn mentions(value: &serde_json::Value, path: &str) -> bool {
+    match value {
+        serde_json::Value::String(text) => text.contains(path),
+        serde_json::Value::Array(items) => items.iter().any(|item| mentions(item, path)),
+        serde_json::Value::Object(fields) => fields
+            .iter()
+            .any(|(key, item)| key.contains(path) || mentions(item, path)),
+        _ => false,
+    }
+}
+
+#[test]
+fn a_native_path_is_found_in_the_decoded_summary_whatever_its_separators() {
+    for (dir, file) in [
+        (
+            r"C:\Users\prova\AppData\Temp\lintra",
+            r"C:\Users\prova\AppData\Temp\lintra\z.txt",
+        ),
+        ("/tmp/lintra", "/tmp/lintra/z.txt"),
+    ] {
+        let leak = serde_json::json!({ "inputs": [{ "file_name": file }] });
+        assert!(mentions(&leak, dir));
+        assert!(mentions(&serde_json::json!({ file: 1 }), dir));
+        let clean = serde_json::json!({ "inputs": [{ "file_name": "z.txt" }], "total": 1 });
+        assert!(!mentions(&clean, dir));
+    }
+}
+
+/// T-UR-135: only the file name must be text; its directory may be any native
+/// name. Linux only: the other file systems refuse such a name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_directory_that_is_not_utf8_is_accepted_and_stays_out_of_the_summary() {
+    use std::os::unix::ffi::OsStrExt;
+    let root = TempDir::new();
+    let dir = root.0.join(std::ffi::OsStr::from_bytes(b"cartella-\xff"));
+    fs::create_dir(&dir).unwrap();
+    assert!(dir.to_str().is_none());
+    fs::write(dir.join("synthetic-T1.txt"), ORIGINAL).unwrap();
+    let session = InputAuditSession::new();
+    let mut reader = session
+        .open(TraceId("T1".into()), &dir.join("synthetic-T1.txt"))
+        .unwrap();
+    reader.read_to_end(&mut Vec::new()).unwrap();
+    let summary = builder()
+        .finish(session.finish(metadata()).unwrap())
+        .unwrap();
+    let output = json(&summary, UNIX_EPOCH);
+    assert_eq!(output["inputs"][0]["file_name"], "synthetic-T1.txt");
+    assert!(!mentions(&output, &root.0.to_string_lossy()));
+    assert!(!mentions(&output, "cartella-"));
 }
 
 #[test]
@@ -670,10 +722,11 @@ fn bundle_writer_is_additive_and_propagates_io_errors() {
     let bytes = lintra::write_run_summary_with_bundle(Vec::new(), &summary, &bundle).unwrap();
     let mut new: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(new["bundle_source"], "external");
-    assert!(new["bundle_version"].is_null());
+    // Present and null: indexing would read a missing key as null too (T-UR-136).
+    assert_eq!(new.get("bundle_version"), Some(&serde_json::Value::Null));
     assert_eq!(new["bundle_manifest_status"], "absent");
     for key in ["bundle_source", "bundle_version", "bundle_manifest_status"] {
-        new.as_object_mut().unwrap().remove(key);
+        assert!(new.as_object_mut().unwrap().remove(key).is_some(), "{key}");
     }
     let old = lintra::write_run_summary(Vec::new(), &summary).unwrap();
     assert_eq!(
