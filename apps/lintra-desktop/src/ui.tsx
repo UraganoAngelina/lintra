@@ -16,11 +16,14 @@ export function cn(...inputs: ClassValue[]): string {
 const button = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-ctl font-semibold transition-colors "
   + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent "
-  + "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
+  + "aria-disabled:cursor-not-allowed aria-disabled:text-muted [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-accent text-on-accent hover:bg-accent/90",
+        // Unavailable: the solid pair of style.css, never opacity, which
+        // took the text below 4.5:1 (T-UR-133).
+        primary: "border border-transparent bg-accent text-on-accent hover:bg-accent/90 "
+          + "aria-disabled:border-line aria-disabled:bg-subtle aria-disabled:text-muted aria-disabled:hover:bg-subtle",
         secondary: "border border-line bg-surface text-ink hover:bg-subtle",
         ghost: "text-ink hover:bg-subtle",
       },

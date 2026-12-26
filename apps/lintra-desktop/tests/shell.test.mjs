@@ -248,3 +248,27 @@ test("the indeterminate run bar is drawn by the app and stops for reduced motion
   assert.match(css, /@keyframes run-bar \{ to \{ background-position: 100% 0, 0 0; \} \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.run progress \{ animation: none;/);
 });
+
+// T-UR-133: `aria-disabled` never dims the text with opacity: it uses a solid
+// pair, so what is painted is the pair measured here.
+test("unavailable buttons keep 4.5:1 in both themes and stay recognisable", async () => {
+  const { Button } = await loadComponent("ui");
+  for (const variant of ["primary", "secondary", "ghost"]) {
+    const [, classes] = renderToStaticMarkup(createElement(Button, { variant, "aria-disabled": true }, "Avvia run storica")).match(/class="([^"]*)"/);
+    assert.doesNotMatch(classes, /opacity/, variant);
+    assert.match(classes, /aria-disabled:text-muted/);
+    assert.match(classes, /aria-disabled:cursor-not-allowed/);
+    assert.match(classes, /focus-visible:outline-accent/);
+    // Over what it is painted on: its own fill, else the page and the cards.
+    const fill = variant === "primary" ? ["subtle"] : variant === "secondary" ? ["surface", "subtle"] : ["surface", "bg", "subtle"];
+    if (variant === "primary") assert.match(classes, /aria-disabled:bg-subtle aria-disabled:hover:bg-subtle|aria-disabled:bg-subtle.*aria-disabled:hover:bg-subtle/);
+    for (const scheme of ["light", "dark"]) {
+      const color = palette(scheme);
+      for (const bg of fill) assert.ok(contrast(color("muted"), color(bg)) >= 4.5, `${scheme} ${variant} muted/${bg}`);
+      assert.notEqual(color("subtle"), color("accent"), "not the colour of an available action");
+    }
+  }
+  // Every primary button of the interface goes through Button or .primary.
+  const css = readFileSync(new URL("src/style.css", base), "utf8");
+  assert.doesNotMatch(css, /aria-disabled[^{]*\{[^}]*opacity/);
+});
