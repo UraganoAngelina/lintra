@@ -65,11 +65,33 @@ function render(props) {
 }
 const count = (html, pattern) => (html.match(pattern) ?? []).length;
 
+/** Labels of the navigation, one per item, in the order of the markup; null
+ * when the list holds anything but items of one button each (T-UR-140). */
+function navigation(html) {
+  const list = html.match(/<nav aria-label="Sezioni"><ul>([\s\S]*?)<\/ul><\/nav>/)?.[1];
+  const items = list?.split(/(?=<li>)/) ?? [];
+  const labels = items.map(item => /^<li><button type="button"[^>]*>(?:(?!<\/?(?:li|button)\b)[\s\S])*<\/button><\/li>$/.test(item)
+    ? item.match(/<span class="nav-text"><span>([^<]*)<\/span>/)?.[1] : undefined);
+  return labels.every(label => label !== undefined) ? labels : null;
+}
+const SECTIONS = ["Analisi", "Risultati", "Storico", "Informazioni"];
+
+test("the navigation check tells a missing, repeated or moved section", () => {
+  const html = render({});
+  const items = html.match(/<li><button[\s\S]*?<\/li>/g);
+  assert.equal(items.length, 4);
+  const page = list => html.replace(items.join(""), list.join(""));
+  const [first, second, third, fourth] = items;
+  assert.deepEqual(navigation(page(items)), SECTIONS);
+  for (const wrong of [[first, second, fourth], [first, second, third, third, fourth], [first, third, second, fourth],
+    [first, second, third + "<li></li>", fourth], []]) assert.notDeepEqual(navigation(page(wrong)), SECTIONS);
+});
+
 test("landmarks: skip link, banner with labelled navigation, main with one heading", () => {
   // React 19 server rendering hoists image preloads before the root.
   const html = render({}).replace(/^(<link rel="preload" as="image" href="\/brand\/[a-z-]+\.png"\/>)+/, "");
   assert.ok(html.startsWith('<div class="shell"><a class="skip-link" href="#content">Vai al contenuto</a><header class="bar">'));
-  assert.match(html, /<nav aria-label="Sezioni"><ul>(<li><button type="button"[^>]*>.*?<\/button><\/li>){3}<\/ul><\/nav>/);
+  assert.deepEqual(navigation(html), SECTIONS);
   assert.match(html, /<main id="content" tabindex="-1"><div class="page-head"><div><p class="crumbs">Lintra \/ Analisi<\/p><h1 tabindex="-1">Analisi<\/h1>/);
   assert.equal(count(html, /<h1\b/g), 1);
   assert.equal(count(html, /<header\b/g), 1);
