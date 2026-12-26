@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, OpenOptions},
-    path::{Path, PathBuf},
+    path::Path,
     process::{Child, Command},
     thread,
     time::{Duration, Instant},
@@ -25,25 +25,32 @@ impl Drop for OwnedChild {
         let _ = self.0.wait();
     }
 }
-fn child(args: &[String]) {
+/// Runs one process to its end, or fails once `expired` says so of the time it
+/// has taken. No child starts another: the only owner is this process, so a
+/// deadline ends whatever is running, the reopening included (T-UR-143).
+fn child(args: &[String], expired: impl Fn(Duration) -> bool) {
     let mut child = OwnedChild(
         Command::new(std::env::current_exe().unwrap())
             .args(args)
             .spawn()
             .unwrap(),
     );
-    let deadline = Instant::now() + Duration::from_secs(600);
+    let started = Instant::now();
     loop {
         if let Some(status) = child.0.try_wait().unwrap() {
             assert!(status.success(), "synthetic measurement child failed");
             return;
         }
         assert!(
-            Instant::now() < deadline,
+            !expired(started.elapsed()),
             "synthetic measurement deadline exceeded"
         );
         thread::sleep(Duration::from_millis(25));
     }
+}
+
+fn too_long(elapsed: Duration) -> bool {
+    elapsed >= Duration::from_secs(600)
 }
 
 #[cfg(target_os = "linux")]
@@ -134,22 +141,15 @@ fn restart(root: &Path, output: &Path, shape: Shape, count: usize) {
         &json!({"reopen_seconds":reopen_seconds,"peak_bytes":peak_bytes(),"verified_trace_samples":5,"generation":2}),
     );
 }
-fn sample(backend: &str, shape: Shape, count: usize, output: &Path) {
-    let parent = PathBuf::from("target/persistence-profile-runs");
-    fs::create_dir_all(&parent).unwrap();
-    let temporary = tempfile::tempdir_in(parent).unwrap();
-    let root = std::env::current_dir()
-        .unwrap()
-        .join(temporary.path())
-        .join("archive");
+fn sample(backend: &str, shape: Shape, count: usize, output: &Path, root: &Path) {
     let p = IdentityProtector::preflight(Some(KEY_ID), &Provider(0xab), None).unwrap();
     let repo: Box<dyn PersistentContextRepository> = match backend {
         "memory-fake" => Box::new(InMemoryPersistenceRepository::with_protection_audit(
             p.audit().unwrap(),
         )),
-        "sqlite" => Box::new(
-            SQLitePersistenceAdapter::create(&root, Some(KEY_ID), &Provider(0xab)).unwrap(),
-        ),
+        "sqlite" => {
+            Box::new(SQLitePersistenceAdapter::create(root, Some(KEY_ID), &Provider(0xab)).unwrap())
+        }
         _ => panic!("unknown measurement backend"),
     };
     let fixture = Fixture::new(shape, count);
@@ -195,32 +195,89 @@ fn sample(backend: &str, shape: Shape, count: usize, output: &Path) {
     drop(first);
     let peak = peak_bytes();
     drop(repo);
-    let (database_bytes, reopened) = if backend == "sqlite" {
-        let bytes = fs::metadata(root.join("lintra.db")).unwrap().len();
-        let result = temporary.path().join("restart.json");
-        child(&[
-            "--restart".into(),
-            path_string(&root),
-            path_string(&result),
-            shape.label().into(),
-            count.to_string(),
-        ]);
-        (
-            Some(bytes),
-            Some(serde_json::from_slice::<Value>(&fs::read(result).unwrap()).unwrap()),
-        )
-    } else {
-        (None, None)
-    };
+    let database_bytes =
+        (backend == "sqlite").then(|| fs::metadata(root.join("lintra.db")).unwrap().len());
     save(
         output,
         &json!({"backend":backend,"shape":shape.label(),"pk_component_counts":shape.arities(),
         "records_per_snapshot":count,"snapshots":2,"timings":timings,"lookup_samples":100,
         "lookup_p50_ns":lookup[50],"lookup_p95_ns":lookup[95],"load_snapshot_seconds":load_snapshot_seconds,
-        "peak_process_bytes":peak,"database_bytes":database_bytes,"restart":reopened,
+        "peak_process_bytes":peak,"database_bytes":database_bytes,"restart":null,
         "five_traces_verified":true,"namespace_isolation_verified":true,
         "memory_scope":"OS peak RSS/working set includes fixtures, Rust and SQLite C; memory backend is a transaction fake"}),
     );
+}
+/// One measurement: the case and then, for SQLite, the reopening of its
+/// archive, in the directory of this run. It goes away with the run, also when
+/// a deadline fails it.
+fn case(
+    backend: &str,
+    shape: Shape,
+    count: usize,
+    reopen: impl FnOnce(&Path, &Path) -> Value,
+) -> Value {
+    let parent = std::env::current_dir()
+        .unwrap()
+        .join("target/persistence-profile-runs");
+    fs::create_dir_all(&parent).unwrap();
+    let run = tempfile::tempdir_in(parent).unwrap();
+    let (root, part) = (run.path().join("archive"), run.path().join("case.json"));
+    child(
+        &[
+            "--case".into(),
+            backend.into(),
+            shape.label().into(),
+            count.to_string(),
+            path_string(&part),
+            path_string(&root),
+        ],
+        too_long,
+    );
+    let mut result: Value = serde_json::from_slice(&fs::read(part).unwrap()).unwrap();
+    if backend == "sqlite" {
+        result["restart"] = reopen(&root, run.path());
+    }
+    result
+}
+fn reopened(root: &Path, run: &Path, shape: Shape, count: usize) -> Value {
+    let result = run.join("restart.json");
+    child(
+        &[
+            "--restart".into(),
+            path_string(root),
+            path_string(&result),
+            shape.label().into(),
+            count.to_string(),
+        ],
+        too_long,
+    );
+    serde_json::from_slice(&fs::read(result).unwrap()).unwrap()
+}
+/// T-UR-143, in every smoke: the deadline falls while the reopened archive is
+/// held open. The measurement fails, the process is gone, so is its directory.
+fn deadline_while_reopening() {
+    let seen = std::cell::RefCell::new(None);
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        case("sqlite", Shape::Sioc, 100, |root, run| {
+            let marker = run.join("held");
+            let pid = || fs::read_to_string(&marker).ok()?.parse::<u32>().ok();
+            let args = ["--hold".into(), path_string(root), path_string(&marker)];
+            child(&args, |_| {
+                pid().is_some_and(|pid| seen.replace(Some((run.to_owned(), pid))).is_none())
+            });
+            unreachable!("the holder never ends by itself in time")
+        })
+    }));
+    let failure = result.expect_err("a deadline is not a measurement");
+    assert_eq!(
+        failure.downcast_ref::<&str>(),
+        Some(&"synthetic measurement deadline exceeded")
+    );
+    let (run, pid) = seen.into_inner().expect("the archive was reopened");
+    assert!(!run.exists(), "the directory of the run was left behind");
+    #[cfg(target_os = "linux")]
+    assert!(!Path::new(&format!("/proc/{pid}")).exists());
+    println!("deadline while reopening: failed as expected, process {pid} and its files gone");
 }
 fn main() {
     let args: Vec<_> = std::env::args()
@@ -228,13 +285,23 @@ fn main() {
         .filter(|s| s != "--bench")
         .collect();
     if args.first().is_some_and(|s| s == "--case") {
-        assert_eq!(args.len(), 5);
+        assert_eq!(args.len(), 6);
         sample(
             &args[1],
             shape(&args[2]),
             args[3].parse().unwrap(),
             Path::new(&args[4]),
+            Path::new(&args[5]),
         );
+        return;
+    }
+    if args.first().is_some_and(|s| s == "--hold") {
+        assert_eq!(args.len(), 3);
+        let _repo =
+            SQLitePersistenceAdapter::open(Path::new(&args[1]), Some(KEY_ID), &Provider(0xab))
+                .unwrap();
+        fs::write(&args[2], std::process::id().to_string()).unwrap();
+        thread::sleep(Duration::from_secs(60));
         return;
     }
     if args.first().is_some_and(|s| s == "--restart") {
@@ -266,22 +333,16 @@ fn main() {
     } else {
         &[10_000, 100_000, 300_000]
     };
-    let temporary = tempfile::tempdir().unwrap();
+    if args.len() == 3 {
+        deadline_while_reopening();
+    }
     let mut results = Vec::new();
     for &count in counts {
         for shape in [Shape::Sioc, Shape::Cad] {
             for backend in ["memory-fake", "sqlite"] {
-                let part = temporary
-                    .path()
-                    .join(format!("{backend}-{}-{count}.json", shape.label()));
-                child(&[
-                    "--case".into(),
-                    backend.into(),
-                    shape.label().into(),
-                    count.to_string(),
-                    path_string(&part),
-                ]);
-                results.push(serde_json::from_slice::<Value>(&fs::read(part).unwrap()).unwrap());
+                results.push(case(backend, shape, count, |root, run| {
+                    reopened(root, run, shape, count)
+                }));
                 println!("qualified {backend} {} records={count}", shape.label());
             }
         }
@@ -295,11 +356,12 @@ fn main() {
     let rust = Command::new("rustc").arg("--version").output().unwrap();
     assert!(rust.status.success());
     serde_json::to_writer_pretty(file,&json!({"task":"T-PERSIST-12","format_version":1,
-        "synthetic_only":true,"normative_validation":false,"optimized":!cfg!(debug_assertions),
+        "synthetic_only":true,"normative_validation":false,"opt_level":env!("LINTRA_OPT_LEVEL"),"optimized":env!("LINTRA_OPT_LEVEL")!="0","debug_assertions":cfg!(debug_assertions),
         "os":std::env::consts::OS,"arch":std::env::consts::ARCH,"compiler_commit":env!("LINTRA_BUILD_COMMIT"),
         "harness_sha256":hex(include_bytes!("persistence_profiles.rs")),
         "fixture_sha256":hex(include_bytes!("../tests/support/persistence_profiles.rs")),
         "sqlite_adapter_sha256":hex(include_bytes!("../src/persistence/sqlite/mod.rs")),
+        "sqlite_lookup_sha256":hex(include_bytes!("../src/persistence/sqlite/occurrence.sql")),
         "memory_adapter_sha256":hex(include_bytes!("../src/persistence/memory.rs")),
         "rustc":String::from_utf8(rust.stdout).unwrap().trim(),
         "thresholds":null,"results":results})).unwrap();

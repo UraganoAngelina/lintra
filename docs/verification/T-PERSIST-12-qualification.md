@@ -42,6 +42,10 @@ righe, chiavi o payload grezzi; stdout contiene solo backend/forma/conteggio.
 `OwnedChild` possiede ogni processo, lo termina e raccoglie anche in unwind;
 `child` attende sequenzialmente successo con deadline600s. Timeout/failure sono
 errori, non misure. Nessun processo in background indipendente o agente delegato.
+Dalla T-UR-143 anche la riapertura è avviata dal processo principale, che possiede
+pure la directory temporanea: prima la avviava il processo del caso e un timeout
+esterno lasciava in vita la riapertura e i suoi file. Ogni `--smoke` prova un
+timeout con l'archivio riaperto: misura fallita, processo terminato, file rimossi.
 Ogni backend/forma/volume riparte in un processo nuovo, evitando che il picco RSS
 di un caso precedente contamini il successivo.
 
