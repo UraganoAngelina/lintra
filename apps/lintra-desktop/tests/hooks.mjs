@@ -9,7 +9,10 @@ let cursor = 0;
 
 export function useState(initial) {
   const slot = slots[cursor++] ??= { value: typeof initial === "function" ? initial() : initial };
-  return [slot.value, update => { slot.value = typeof update === "function" ? update(slot.value) : update; }];
+  return [slot.value, update => {
+    const next = typeof update === "function" ? update(slot.value) : update;
+    if (!Object.is(next, slot.value)) { slot.value = next; dirty = true; }
+  }];
 }
 export function useRef(initial) {
   return slots[cursor++] ??= { current: initial };

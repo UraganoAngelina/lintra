@@ -31,6 +31,8 @@ export type ShellProps = {
   reportAvailable: boolean;
   /** A run is starting or active in Rust (T-MIG-P5-05). */
   running?: boolean;
+  /** Said instead of "no analysis" while a historical run holds the slot. */
+  held?: string | null;
   /** Flow and version of the current selection as Rust accepted it, if any. */
   activeFlow?: string | null;
   /** Analysis selection shown in the Analisi section (T-MIG-P5-02). */
@@ -58,7 +60,7 @@ const SUBTITLES: Record<ViewId, string> = {
  * From 960 px the bar is a fixed column, below it stacks above the content.
  * Purely presentational; every state shown comes from props.
  */
-export function AppShell({ view, onView, theme, onTheme, service, reportAvailable, running = false, activeFlow = null, analysis, results, information, history }: ShellProps) {
+export function AppShell({ view, onView, theme, onTheme, service, reportAvailable, running = false, held = null, activeFlow = null, analysis, results, information, history }: ShellProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   useEffect(() => {
@@ -120,7 +122,7 @@ export function AppShell({ view, onView, theme, onTheme, service, reportAvailabl
           <Plus aria-hidden="true" />Nuova analisi
         </Button>}
       </div>
-      <ViewBody view={view} service={service} reportAvailable={reportAvailable} running={running} analysis={analysis} results={results} information={information} history={history} />
+      <ViewBody view={view} service={service} reportAvailable={reportAvailable} running={running} held={held} analysis={analysis} results={results} information={information} history={history} />
     </main>
   </div>;
 }
@@ -136,12 +138,12 @@ function ServiceStatus({ service }: { service: ServiceState }) {
 }
 
 /** Section bodies show only real states. */
-function ViewBody({ view, service, reportAvailable, running, analysis, results, information, history }:
-  { view: ViewId; service: ServiceState; reportAvailable: boolean; running: boolean; analysis?: ReactNode; results?: ReactNode; information?: ReactNode; history?: ReactNode }) {
+function ViewBody({ view, service, reportAvailable, running, held, analysis, results, information, history }:
+  { view: ViewId; service: ServiceState; reportAvailable: boolean; running: boolean; held: string | null; analysis?: ReactNode; results?: ReactNode; information?: ReactNode; history?: ReactNode }) {
   switch (view) {
     case "analisi":
       return <section aria-label="Stato dell'analisi">
-        <p className="run-note">{running ? "Analisi in corso." : "Nessuna analisi in corso."}</p>
+        <p className="run-note">{running ? "Analisi in corso." : held ?? "Nessuna analisi in corso."}</p>
         {analysis}
       </section>;
     case "risultati":

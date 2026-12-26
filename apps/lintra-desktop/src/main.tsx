@@ -11,6 +11,7 @@ import { splitNotices } from "./information";
 import { ExportCard, useExport } from "./Export";
 import { HistoryView, useHistory } from "./History";
 import { DEFAULT_REPORTS, preferredFormat } from "./analysis";
+import { slotHeldText } from "./historical";
 import { sameRunRef } from "./pages";
 import fontLicense from "../public/fonts/OFL.md?raw";
 import thirdPartyNotices from "../public/THIRD_PARTY_NOTICES?raw";
@@ -63,9 +64,10 @@ function App() {
   const [history, historyActions] = useHistory(service.kind === "ready", setHistoryReport, view === "storico");
   const published = laterRun(run.report, historyReport);
   const latest = laterRun(run.lastRun, history.run?.run ?? null);
+  const held = running ? null : slotHeldText(history.run);
   const reportAvailable = published !== null;
   const report = service.kind === "ready" ? published : null;
-  const about = useReportAbout(report, view === "informazioni" || view === "risultati");
+  const about = useReportAbout(report, view === "informazioni" || view === "risultati", view === "informazioni");
   const [results, onPage, onRetry, filters, onFilter] = useResults(report, view === "risultati");
   const [detail, onSelect, onDetailRetry] = useDetail(results.status === "ready" ? results.query_ref : null);
   const overview = useOverview(report, view === "risultati");
@@ -83,10 +85,10 @@ function App() {
   const activeFlow = configured ? `${configured.flow_id} · ${configured.schema_version}` : null;
   const account = info ? <AccountNotice state={info.account_data} /> : null;
   return <AppShell view={view} onView={setView} theme={theme} onTheme={setTheme}
-    service={service} reportAvailable={reportAvailable} running={running} activeFlow={activeFlow}
+    service={service} reportAvailable={reportAvailable} running={running} held={held?.note ?? null} activeFlow={activeFlow}
     analysis={service.kind === "ready" ? <>{account}<div className="analysis-layout">
       <AnalysisForm state={selection} onEvent={onSelection} onRefresh={onRefresh} importAction={held => <StructuralImport held={held} refresh={onRefresh} />} busy={running} />
-      <RunPanel state={run} published={published} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
+      <RunPanel state={run} published={published} held={held?.detail ?? null} selection={selection} onEvent={onRun} onStart={onStart} onDecide={onDecide} onCancel={onCancel} />
     </div></> : null}
     results={service.kind === "ready" ? <Results view={results} about={about} overview={overview} reportAvailable={reportAvailable} filters={filters} onFilter={onFilter} onPage={onPage} onRetry={onRetry} detail={detail} onSelect={onSelect} onDetailRetry={onDetailRetry} exportCard={exportCard} previous={previousReportShown(published, latest)} /> : null}
     history={service.kind === "ready" ? <>{account}<HistoryView model={history} actions={historyActions} /></> : null}

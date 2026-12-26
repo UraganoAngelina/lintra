@@ -104,9 +104,10 @@ function useFlowArchive(schemaRef: string | null, again: string | null): FlowArc
 }
 
 /** "Avvia analisi", budget configuration status, progress and outcome.
- * `published`: the run whose report Risultati shows, from either section. */
-export function RunPanel({ state, published = state.report, selection, onEvent, onStart, onDecide, onCancel }: {
-  state: RunState; published?: RunRef | null; selection: SelectionState; onEvent: (event: RunEvent) => void;
+ * `published`: the run whose report Risultati shows, from either section.
+ * `held`: why Rust's one slot is taken by a historical run, if it is. */
+export function RunPanel({ state, published = state.report, held = null, selection, onEvent, onStart, onDecide, onCancel }: {
+  state: RunState; published?: RunRef | null; held?: string | null; selection: SelectionState; onEvent: (event: RunEvent) => void;
   onStart: (plan: StartRequest) => void; onDecide: (decision: "proceed" | "cancel") => void; onCancel: () => void;
 }) {
   const view = state.view;
@@ -126,7 +127,7 @@ export function RunPanel({ state, published = state.report, selection, onEvent, 
   const archiveReady = !full || !(archive.status === "loading" || (archive.status === "ready" && archive.state.active === null));
   // The stored budget state is information only: "Avvia" reads the file
   // again, so a corrected or removed file is honoured (P505-02).
-  const ready = plan !== null && canStart(state) && archiveReady && missing.length === 0;
+  const ready = plan !== null && canStart(state) && archiveReady && missing.length === 0 && held === null;
   const outcome = useRef<HTMLDivElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -143,11 +144,12 @@ export function RunPanel({ state, published = state.report, selection, onEvent, 
     <h2 id="run-title">Esecuzione</h2>
     {state.budgetFailed ? <p className="selection-status" role="alert">{BUDGET_UNREADABLE}</p>
       : state.budget && <p className="selection-status" role={state.budget.state === "invalid" ? "alert" : "status"}>{budgetText(state.budget)}</p>}
-    <button type="button" ref={startButton} className="primary" aria-disabled={!ready}
+    <button type="button" ref={startButton} className="primary" aria-disabled={!ready} aria-describedby={held !== null && !busy ? "run-held" : undefined}
       onClick={() => { if (ready && plan) { onStart({ planRef: plan.plan_ref, mode: plan.mode });
         onEvent({ type: "start", reports: selection.reports, context: { mode: plan.mode, traces: runTraces(selection) } }); } }}>
       Avvia analisi
     </button>
+    {held !== null && !busy && <p id="run-held" className="selection-status" role="status">{held}</p>}
     {/* Offered only while Rust can still stop the work; kept in place (not
         removed) after the request so keyboard focus is not lost. */}
     {view.status === "active" && <button type="button" ref={cancelButton} className="secondary" aria-disabled={!canCancel(view)}

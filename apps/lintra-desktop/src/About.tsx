@@ -5,9 +5,13 @@ import { previewText, reportStatusText, type AboutReport, type Notice } from "./
 
 /** Reads the provenance of the report Rust holds as last published, each
  * time the section is shown and whenever that report changes. A late reply
- * for a report no longer shown is dropped. */
-export function useReportAbout(report: RunRef | null, visible: boolean): AboutReport {
+ * for a report no longer shown is dropped. `reopened`: Informazioni itself is
+ * on screen; entering it after a failure reads again, as its notice says,
+ * also from Risultati, which keeps `visible` true (T-UR-132). */
+export function useReportAbout(report: RunRef | null, visible: boolean, reopened = false): AboutReport {
   const [state, setState] = useState<AboutReport>({ status: "none" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => { if (reopened && state.status === "failed") setAttempt(attempt + 1); }, [reopened]);
   useEffect(() => {
     if (report === null || !visible) { setState({ status: "none" }); return; }
     let active = true;
@@ -15,7 +19,7 @@ export function useReportAbout(report: RunRef | null, visible: boolean): AboutRe
     reportAbout(report).then(about => { if (active) setState({ status: "ready", about }); },
       () => { if (active) setState({ status: "failed" }); });
     return () => { active = false; };
-  }, [report, visible]);
+  }, [report, visible, attempt]);
   return state;
 }
 

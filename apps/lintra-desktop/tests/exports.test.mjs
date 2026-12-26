@@ -100,3 +100,44 @@ test("receipts keep partial publication explicit and success strict", async () =
   mock({ schemaVersion: 1, export_ref: "e_1", disposition: "too_late" });
   await assert.rejects(() => exportCancel("e_1"), IpcError);
 });
+
+// T-UR-132: after a failed read, coming back to Informazioni reads again even
+// from Risultati, which keeps the provenance in use.
+test("reopening Informazioni after a failure reads the provenance of the report on screen", async () => {
+  const hooks = new URL("hooks.mjs", import.meta.url).href;
+  const { live } = await import(hooks);
+  const { useReportAbout } = await (await import("./tsx.mjs")).loadWithHooks("About", hooks);
+  const pending = [];
+  mockIPC((_, bytes) => new Promise((resolve, reject) => {
+    const request = JSON.parse(new TextDecoder().decode(bytes));
+    const answer = payload => resolve(new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload })).buffer);
+    pending.push({ run: request.payload.run, answer, fail: () => reject(new Error("lost")) });
+  }));
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  const render = live(useReportAbout);
+  const show = (view, report = run) => render(report, view === "informazioni" || view === "risultati", view === "informazioni");
+  show("informazioni"); pending[0].fail(); await settle();
+  assert.equal(show("informazioni").status, "failed");
+  assert.equal(pending.length, 1, "no retry until it is opened again");
+  assert.equal(show("risultati").status, "failed");
+  assert.equal(pending.length, 1);
+  show("informazioni"); show("informazioni");
+  assert.equal(pending.length, 2);
+  assert.deepEqual(pending[1].run, run);
+  pending[1].answer(about); await settle();
+  assert.deepEqual(show("informazioni"), { status: "ready", about });
+  show("risultati"); show("informazioni");
+  assert.equal(pending.length, 2, "a good answer is not read again");
+  // Another report, then its predecessor's late reply.
+  const next = { ...run, run_id: "2" };
+  show("informazioni", next); pending[2].fail(); await settle();
+  show("risultati", next); show("informazioni", next);
+  assert.deepEqual(pending[3].run, next);
+  const newest = { ...run, run_id: "3" };
+  show("informazioni", newest);
+  pending[3].answer({ ...about, run: next }); await settle();
+  assert.equal(show("informazioni", newest).status, "loading");
+  pending[4].answer({ ...about, run: newest }); await settle();
+  assert.deepEqual(show("informazioni", newest).about.run, newest);
+  render.end();
+});

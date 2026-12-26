@@ -11,7 +11,7 @@ import { loadComponent } from "./tsx.mjs";
 import { IpcError, resourceBudgetState, validationBudget, validationBudgetDecide } from "../src/ipc.ts";
 import { INITIAL_SELECTION, reduce } from "../src/analysis.ts";
 import {
-  BUDGET_INVALID, COMMIT_UNREAD, INITIAL_RUN, POLL_MS, PREVIOUS_REPORT_NOTE, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
+  BUDGET_INVALID, COMMIT_UNREAD, INITIAL_RUN, POLL_MS, PREVIOUS_REPORT_NOTE, START_BUSY, START_FAILED, acknowledge, activeText, budgetText, busy, canStart, decide, gateOpen, outcomeText, pollRun,
   laterRun, previousReportShown, readCommit, recoverRun, reduceRun, startRun,
 } from "../src/run.ts";
 
@@ -108,7 +108,7 @@ test("start freezes the plan in Rust, then starts it; an invalid budget never st
     e => failed.push(e), refused.view.token, "plan_1", null);
   await new Promise(resolve => setTimeout(resolve, 0));
   for (const event of failed) refused = reduceRun(refused, event);
-  assert.deepEqual(refused.view, { status: "failed", message: START_FAILED });
+  assert.deepEqual(refused.view, { status: "failed", message: START_BUSY });
   assert.ok(!busy(refused));
 });
 
@@ -491,4 +491,42 @@ test("T-UR-103: the outcome of the automatic commit stays with its run, whatever
   assert.equal(reduceRun(state, { type: "commit", run: other, commit }), state);
   // Kept by the state of the window: a panel mounted again shows it at once.
   assert.match(panel(await read(async () => ({ run, commit }))), /<h3>Storico aggiornato: revisione 4<\/h3>/);
+});
+
+// T-UR-131: Rust has one slot. While a historical run, or the decision it
+// waits for, holds it, Analisi says so instead of offering a start.
+test("a historical run holds Avvia analisi until it ends, with where to end it", async () => {
+  const { slotHeldText } = await import("../src/historical.ts");
+  const { AppShell } = await loadComponent("AppShell");
+  const history = phase => ({ schemaVersion: 1, run: { ...run, run_id: "9" }, archive_ref: "a", phase });
+  const show = held => ({
+    panel: renderToStaticMarkup(createElement(RunPanel, { state: INITIAL_RUN, held: held?.detail ?? null, selection, onEvent: () => {}, onStart: () => {}, onDecide: () => {}, onCancel: () => {} })),
+    shell: renderToStaticMarkup(createElement(AppShell, { view: "analisi", onView: () => {}, theme: "system", onTheme: () => {}, service: { kind: "starting" }, reportAvailable: false, held: held?.note ?? null })),
+  });
+  const start = html => html.match(/<button type="button" class="primary"[^>]*>/)[0];
+  for (const [phase, words] of [["running", /in corso.*Storico/], ["awaiting_decision", /attende la tua decisione.*Storico/]]) {
+    const { panel: html, shell } = show(slotHeldText(history(phase)));
+    assert.match(start(html), /aria-disabled="true" aria-describedby="run-held"/, phase);
+    assert.match(html.match(/<p id="run-held"[^>]*role="status">([^<]*)</)[1], words);
+    assert.match(shell, /<p class="run-note">Run dello storico/);
+  }
+  // Finished, or none: the prepared plan starts as before.
+  for (const free of [null, history("finished"), { ...history(null), run: null }]) {
+    const { panel: html, shell } = show(slotHeldText(free));
+    assert.match(start(html), /aria-disabled="false"/);
+    assert.doesNotMatch(html, /run-held/);
+    assert.match(shell, /Nessuna analisi in corso\./);
+  }
+});
+test("a start Rust refuses as busy points to the open run, not to the selection", async () => {
+  const start = async (code, mode = "local_only") => {
+    let state = reduceRun(INITIAL_RUN, { type: "start", reports });
+    await startRun(api({ resourceBudgetState: [unconfigured, unconfigured], planPrepare: [{ plan_ref: "plan_1", mode }],
+      validationStart: [new IpcError(code)], validationState: [{ schemaVersion: 1, state: "idle", run: null, outcome: null }] }),
+      e => { state = reduceRun(state, e); }, state.view.token, "plan_1", null, mode);
+    return state;
+  };
+  for (const mode of ["local_only", "full"]) assert.deepEqual((await start("IPC_BUSY", mode)).view, { status: "failed", message: START_BUSY });
+  assert.equal((await start("IPC_INVALID_STATE")).view.message, START_FAILED);
+  assert.ok(canStart(await start("IPC_BUSY")), "the next attempt is free");
 });

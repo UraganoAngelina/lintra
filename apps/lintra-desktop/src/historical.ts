@@ -115,6 +115,16 @@ export function archiveInUseText(archive: HistoryArchiveState | null, flow: Flow
     : `Archivio storico in uso: quello scelto in «Chiave e archivio», chiave «${key}». Per l’archivio del flusso, selezionalo qui sotto.`;
 }
 
+/** A historical run, or the decision it waits for, holds the one slot Rust
+ * has: Analisi says so and where to end it (T-UR-131). */
+export function slotHeldText(run: HistoryRunState | null): { note: string; detail: string } | null {
+  if (run?.phase === "running") return { note: "Run dello storico in corso.",
+    detail: "È in corso una run dello storico. Attendi che finisca o interrompila in Storico: poi puoi avviare questa analisi, la selezione resta com’è." };
+  if (run?.phase === "awaiting_decision") return { note: "Run dello storico in attesa di una decisione.",
+    detail: "Una run dello storico attende la tua decisione. Approva o abbandona il candidato in Storico: poi puoi avviare questa analisi, la selezione resta com’è." };
+  return null;
+}
+
 /** What happened to the history after a Full run from Analisi (author,
  * 16/12): committed by itself, or why nothing was written. After an uncertain
  * write the title says what the read-only check found, and the files already

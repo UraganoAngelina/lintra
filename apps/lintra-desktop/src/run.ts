@@ -190,6 +190,8 @@ export const CANCEL_FAILED = "Non è stato possibile confermare la richiesta di 
 
 /** Words of the interface (MIGRATION_TAURI_BRIEF.md, "Stati e parole"). */
 export const START_FAILED = "Non è stato possibile avviare l'analisi. Controlla la selezione e il file, poi riprova; se il problema resta, chiudi e riapri Lintra.";
+/** Rust has one slot for runs and one request at a time (T-UR-131). */
+export const START_BUSY = "Il servizio è occupato: potrebbe esserci una run dello storico in corso o in attesa della tua decisione. Concludila in Storico, poi riprova; la selezione resta com'è.";
 /** Full: Rust refuses the plan without saying which trace or value; the
  * words name what plan_prepare checks, without guessing which one failed. */
 export const START_FAILED_FULL = "Il servizio non ha accettato l'analisi del flusso completo: potrebbe mancare il file di un tracciato richiesto o il valore di un parametro richiesto. Controlla i file e i parametri, poi riprova; se il problema resta, chiudi e riapri Lintra.";
@@ -356,7 +358,7 @@ export async function startRun(api: RunApi, dispatch: Dispatch, token: number, p
       if (!started.ordinary) return dispatch({ type: "start_failed", token, message: started.message });
     }
     dispatch({ type: "started", token, run: await api.validationStart(planRef, mode) });
-  } catch {
+  } catch (reason) {
     // The reply may be lost after Rust accepted the start (LIFECYCLE.md):
     // read the current run instead of repeating a non-idempotent start, and
     // attach only to a run of this plan that is not the previous one.
@@ -367,7 +369,8 @@ export async function startRun(api: RunApi, dispatch: Dispatch, token: number, p
         return dispatch({ type: "started", token, run: current.run, historical: mode === "full" && await isHistorical(api, current.run).catch(() => false) });
       }
     } catch { /* no authoritative state: report the failure */ }
-    dispatch({ type: "start_failed", token, message: mode === "full" ? START_FAILED_FULL : START_FAILED });
+    dispatch({ type: "start_failed", token, message: (reason as { code?: unknown } | null)?.code === "IPC_BUSY" ? START_BUSY
+      : mode === "full" ? START_FAILED_FULL : START_FAILED });
     void loadBudget(api, dispatch);
   }
 }
