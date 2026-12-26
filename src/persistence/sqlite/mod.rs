@@ -26,10 +26,8 @@ CREATE TABLE snapshot_manifests(ns BLOB NOT NULL,revision INTEGER NOT NULL,paylo
 // and `latest` must point at that very row. When its entry is missing or stale
 // the LEFT join yields a NULL revision, so decoding fails instead of reporting
 // a known identity as absent or as it was. Existing keys serve every seek.
-const OCCURRENCE_SQL: &str = "SELECT l.revision,r.payload,r.key_proof,r.record_proof,s.source,s.proof \
-    FROM snapshots s JOIN records r ON r.ns=s.ns AND r.revision=s.revision AND r.identity=?2 \
-    LEFT JOIN latest l ON l.ns=s.ns AND l.identity=r.identity AND l.revision=s.revision AND l.ordinal=r.ordinal \
-    WHERE s.ns=?1 ORDER BY s.revision DESC LIMIT 1";
+// In a file of its own: benches/persistence.rs explains this very statement.
+const OCCURRENCE_SQL: &str = include_str!("occurrence.sql");
 // An identity no record holds must have no `latest` entry either.
 const DANGLING_SQL: &str = "SELECT 1 FROM latest l WHERE l.ns=?1 AND l.identity=?2 AND NOT EXISTS \
     (SELECT 1 FROM records r WHERE r.ns=l.ns AND r.revision=l.revision AND r.ordinal=l.ordinal AND r.identity=l.identity)";

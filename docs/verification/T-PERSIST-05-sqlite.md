@@ -138,6 +138,16 @@ comprensivo C/Rust/fixture, riapertura in ulteriore processo e3identità recuper
 Confronto SQL indicizzato/non indicizzato su tabella su disco solo di test;
 EXPLAIN richiede SEARCH senza SCAN nel percorso reale. Contesa e crash sono
 provati dai test funzionali a processi reali. Nessuna soglia DEC14 inventata.
+
+Aggiornamento T-UR-142: nei report prodotti finora `lookup_plan` descrive una
+SELECT sulla sola tabella `latest`, non l'istruzione cronometrata da
+`lookup_identity`. Quei dati restano validi come piano del solo indice. Dai
+prossimi report `lookup_plan` è il piano di `lookup_sql`, cioè di
+`src/persistence/sqlite/occurrence.sql`, lo stesso file che usa l'adapter, e deve
+raggiungere tramite indice `snapshots`, `records` e `latest`. Il confronto
+indicizzato/non indicizzato resta un sottotest a parte: `index_only_sql` e
+`index_only_plan`.
+
 `qualify_sqlite.py` compila l'harness release con remapping/CRT già approvati,
 applica l'allowlist ELF/PE completa di xtask e lo esegue: un CLI che elimina
 SQLite con LTO da solo non dimostrerebbe il linking di un utilizzatore reale.

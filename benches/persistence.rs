@@ -12,6 +12,10 @@ use std::{
     sync::Arc,
     time::Instant,
 };
+/// Subtest of the index alone, against a copy of the table without one.
+const INDEX_ONLY_SQL: &str = "SELECT count(*) FROM latest WHERE ns=?1 AND identity=?2";
+/// The statement `lookup_identity` runs, from the file the adapter includes.
+const LOOKUP_SQL: &str = include_str!("../src/persistence/sqlite/occurrence.sql");
 struct Provider(u8);
 impl PersistenceKeyProvider for Provider {
     fn resolve(&self, id: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
@@ -169,6 +173,29 @@ fn peak_bytes() -> u64 {
 fn peak_bytes() -> u64 {
     panic!("qualification requires a supported native OS")
 }
+fn explain(c: &Connection, query: &str, ns: &[u8], id: &[u8]) -> Vec<String> {
+    c.prepare(&format!("EXPLAIN QUERY PLAN {query}"))
+        .unwrap()
+        .query_map(params![ns, id], |r| r.get(3))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+/// The measured lookup seeks every table it reads by a stored index, records
+/// and latest down to the identity: a search by namespace and revision alone
+/// would walk a whole snapshot.
+fn indexed_lookup(plan: &[String]) -> bool {
+    let seeks = |alias: &str, key: &str| {
+        plan.iter()
+            .any(|step| step.starts_with(&format!("SEARCH {alias} USING")) && step.contains(key))
+    };
+    seeks("s", "ns=?")
+        && seeks("r", "identity=?")
+        && seeks("l", "identity=?")
+        && !plan
+            .iter()
+            .any(|step| step.contains("SCAN") || step.contains("AUTOMATIC"))
+}
 fn restart(root: &Path, output: &Path, count: usize) {
     let start = Instant::now();
     let repo = open(root);
@@ -192,11 +219,7 @@ fn restart(root: &Path, output: &Path, count: usize) {
     .unwrap();
 }
 fn measure(count: usize, output: &Path) {
-    let base = std::env::current_dir()
-        .unwrap()
-        .join("target/sqlite-benchmark");
-    fs::create_dir_all(&base).unwrap();
-    let parent = tempfile::tempdir_in(&base).unwrap();
+    let parent = tempfile::tempdir_in(runs()).unwrap();
     let root = parent.path().join("archive");
     let repo = create(&root);
     let schema = schema();
@@ -254,11 +277,7 @@ fn measure(count: usize, output: &Path) {
     for _ in 0..10 {
         let start = Instant::now();
         let n: i64 = c
-            .query_row(
-                "SELECT count(*) FROM latest WHERE ns=?1 AND identity=?2",
-                params![ns, id],
-                |r| r.get(0),
-            )
+            .query_row(INDEX_ONLY_SQL, params![ns, id], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 1);
         indexed += start.elapsed().as_secs_f64();
@@ -273,15 +292,21 @@ fn measure(count: usize, output: &Path) {
         assert_eq!(n, 1);
         unindexed += start.elapsed().as_secs_f64();
     }
-    let plan: Vec<String> = c
-        .prepare("EXPLAIN QUERY PLAN SELECT ordinal FROM latest WHERE ns=?1 AND identity=?2")
-        .unwrap()
-        .query_map(params![ns, id], |r| r.get(3))
-        .unwrap()
-        .collect::<Result<_, _>>()
-        .unwrap();
+    // The plan of the statement timed above, not of the index-only subtest.
+    let plan = explain(&c, LOOKUP_SQL, &ns, &id);
+    assert!(indexed_lookup(&plan), "{plan:?}");
+    // The same statement kept off the identity of either table (unary plus)
+    // is not accepted.
+    for predicate in ["r.identity=?2", "l.identity=r.identity"] {
+        let query = LOOKUP_SQL.replace(predicate, &format!("+{predicate}"));
+        assert_ne!(query, LOOKUP_SQL);
+        let plan = explain(&c, &query, &ns, &id);
+        assert!(!indexed_lookup(&plan), "{predicate}: {plan:?}");
+    }
+    let index_only_plan = explain(&c, INDEX_ONLY_SQL, &ns, &id);
     assert!(
-        plan.iter()
+        index_only_plan
+            .iter()
             .all(|p| p.contains("SEARCH") && !p.contains("SCAN"))
     );
     let compile_options: Vec<String> = c
@@ -315,7 +340,7 @@ fn measure(count: usize, output: &Path) {
     publish(&repo, &next).unwrap();
     let contention_retry_commit_seconds = start.elapsed().as_secs_f64();
 
-    let report = json!({"sqlite_source_id":source_id,"sqlite_compile_options":compile_options,"identities":count,"contention_reject_seconds":contention_reject_seconds,"contention_retry_commit_seconds":contention_retry_commit_seconds,"prepare_seconds":prepare_seconds,"commit_seconds":commit_seconds,"lookup_samples":1000,"lookup_p50_ns":times[500],"lookup_p95_ns":times[950],"lookup_max_ns":times[999],"peak_bytes_pre_restart":before_reopen_peak,"peak_bytes_total":peak_bytes(),"restart":restart,"database_bytes":bytes,"index_comparison_samples":10,"indexed_sql_mean_seconds":indexed/10.,"unindexed_sql_mean_seconds":unindexed/10.,"index_fixture_seconds":index_fixture_seconds,"lookup_plan":plan,"sqlite":settings.sqlite_version,"journal_mode":settings.journal_mode,"synchronous":settings.synchronous,"cache_kib":settings.cache_kib,"mmap_bytes":settings.mmap_bytes,"profile":if cfg!(debug_assertions){"debug-smoke"}else{"release"},"os":std::env::consts::OS,"memory_scope":"process peak includes C/Rust/fixtures; restart measured in fresh child"});
+    let report = json!({"sqlite_source_id":source_id,"sqlite_compile_options":compile_options,"identities":count,"contention_reject_seconds":contention_reject_seconds,"contention_retry_commit_seconds":contention_retry_commit_seconds,"prepare_seconds":prepare_seconds,"commit_seconds":commit_seconds,"lookup_samples":1000,"lookup_p50_ns":times[500],"lookup_p95_ns":times[950],"lookup_max_ns":times[999],"peak_bytes_pre_restart":before_reopen_peak,"peak_bytes_total":peak_bytes(),"restart":restart,"database_bytes":bytes,"index_comparison_samples":10,"indexed_sql_mean_seconds":indexed/10.,"unindexed_sql_mean_seconds":unindexed/10.,"index_fixture_seconds":index_fixture_seconds,"lookup_sql":LOOKUP_SQL.trim_end(),"lookup_plan":plan,"index_only_sql":INDEX_ONLY_SQL,"index_only_plan":index_only_plan,"sqlite":settings.sqlite_version,"journal_mode":settings.journal_mode,"synchronous":settings.synchronous,"cache_kib":settings.cache_kib,"mmap_bytes":settings.mmap_bytes,"os":std::env::consts::OS,"memory_scope":"process peak includes C/Rust/fixtures; restart measured in fresh child"});
     fs::write(output, serde_json::to_vec_pretty(&report).unwrap()).unwrap();
     println!(
         "identities={count} commit_seconds={commit_seconds:.3} lookup_p95_ns={} peak_bytes={}",
@@ -345,15 +370,38 @@ fn main() {
         .find(|a| a[0] == "--output")
         .map(|a| PathBuf::from(&a[1]))
         .unwrap_or_else(|| PathBuf::from("target/persistence-benchmark.json"));
-    let smoke = cfg!(debug_assertions) || args.iter().any(|s| s == "--smoke");
-    let counts = if smoke {
-        vec![1000]
+    // Only the request reduces the matrix, never a property of the build.
+    let smoke = args.iter().any(|s| s == "--smoke");
+    if smoke {
+        neighbours_survive();
     } else {
-        vec![10_000, 100_000, 300_000]
+        assert_ne!(
+            env!("LINTRA_OPT_LEVEL"),
+            "0",
+            "the qualification needs an optimized build: cargo bench, or --smoke"
+        );
+    }
+    qualify(&output, smoke);
+}
+fn runs() -> PathBuf {
+    let base = std::env::current_dir()
+        .unwrap()
+        .join("target/sqlite-benchmark");
+    fs::create_dir_all(&base).unwrap();
+    base
+}
+/// Measures each volume in its own process. The parts live in a directory of
+/// this run, removed with it: nothing beside `output` is touched (T-UR-141).
+fn qualify(output: &Path, smoke: bool) {
+    let counts: &[usize] = if smoke {
+        &[1000]
+    } else {
+        &[10_000, 100_000, 300_000]
     };
+    let parts = tempfile::tempdir_in(runs()).unwrap();
     let mut reports = Vec::new();
     for count in counts {
-        let part = output.with_extension(format!("{count}.json"));
+        let part = parts.path().join(format!("{count}.json"));
         assert!(
             Command::new(std::env::current_exe().unwrap())
                 .arg("--case")
@@ -365,14 +413,40 @@ fn main() {
         );
         reports
             .push(serde_json::from_slice::<serde_json::Value>(&fs::read(&part).unwrap()).unwrap());
-        fs::remove_file(part).unwrap();
     }
     fs::write(
         output,
-        serde_json::to_vec_pretty(
-            &json!({"task":"T-PERSIST-05","synthetic_only":true,"measurements":reports}),
-        )
+        serde_json::to_vec_pretty(&json!({"task":"T-PERSIST-05","synthetic_only":true,
+            "mode":if smoke{"smoke"}else{"qualification"},
+            "opt_level":env!("LINTRA_OPT_LEVEL"),"optimized":env!("LINTRA_OPT_LEVEL")!="0","debug_assertions":cfg!(debug_assertions),"measurements":reports}))
         .unwrap(),
     )
     .unwrap();
+}
+/// T-UR-141, in every smoke: two results with one stem, produced together,
+/// beside files named as their parts used to be.
+fn neighbours_survive() {
+    let dir = tempfile::tempdir_in(runs()).unwrap();
+    let path = |name: &str| dir.path().join(name);
+    let foreign = ["result.1000.json", "result.10000.json"];
+    for name in foreign {
+        fs::write(path(name), name).unwrap();
+    }
+    let outputs = ["result.json", "result.txt"];
+    std::thread::scope(|scope| {
+        for name in outputs {
+            let output = path(name);
+            scope.spawn(move || qualify(&output, true));
+        }
+    });
+    for name in foreign {
+        assert_eq!(fs::read_to_string(path(name)).unwrap(), name);
+    }
+    for name in outputs {
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(path(name)).unwrap()).unwrap();
+        assert_eq!(report["measurements"][0]["identities"], 1000);
+        assert_eq!(report["measurements"].as_array().unwrap().len(), 1);
+    }
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 4);
 }

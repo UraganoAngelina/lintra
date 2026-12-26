@@ -66,7 +66,18 @@ cargo bench --bench validation --locked -- --output target/performance-validatio
 cargo test --bench validation --locked -- --output target/performance-smoke-new.json --smoke
 ```
 
-Il harness rifiuta un output già esistente, verifica risultati/stati/conteggi ed
+I tre harness riportano `opt_level`, il livello di ottimizzazione applicato da
+Cargo, e a parte `debug_assertions`: `optimized` dipende solo dal primo
+(T-UR-144). Nei report precedenti `optimized` e `profile` erano dedotti dalle
+asserzioni di debug.
+
+Per SQLite, `scripts/qualify_sqlite.py` richiede 10.000, 100.000 e 300.000
+identità in una build ottimizzata e rifiuta un report ridotto o incompleto. Solo
+`--smoke` riduce la misura a 1.000 identità. Le parti intermedie stanno in una
+directory temporanea del singolo run: accanto all'output non viene scritto né
+cancellato altro (T-UR-141).
+
+Il harness `validation` rifiuta un output già esistente, verifica risultati/stati/conteggi ed
 espone toolchain, versione, hash dei sorgenti, profilo e scope della misura.
 Per lo storage e la UI seguire i comandi dei dossier collegati: il fake in-memory
 non misura prestazioni o durabilità SQLite. Un comando fallito, un output

@@ -344,7 +344,7 @@ fn main() {
         "synthetic_schema_source_sha256":digest(include_bytes!("../tests/support/full_schema.rs")),
         "join_key_source_sha256":digest(include_bytes!("../src/context/join_key.rs")),
         "projection_source_sha256":digest(include_bytes!("../src/context/projected_record.rs")),
-        "os":std::env::consts::OS, "arch":std::env::consts::ARCH, "optimized":!cfg!(debug_assertions),
+        "os":std::env::consts::OS, "arch":std::env::consts::ARCH, "opt_level":env!("LINTRA_OPT_LEVEL"),"optimized":env!("LINTRA_OPT_LEVEL")!="0","debug_assertions":cfg!(debug_assertions),
         "memory_metric":"peak additional requested Rust heap bytes, not RSS; allocator instrumentation affects throughput",
         "thresholds":null, "results":results
     })).unwrap();

@@ -33,4 +33,8 @@ pub fn main() {
         .filter(|value| value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit()))
         .unwrap_or_else(|| "unavailable".into());
     println!("cargo:rustc-env=LINTRA_BUILD_COMMIT={commit}");
+    // The optimization Cargo really applies, for the reports of the benchmarks:
+    // debug assertions say nothing about it (T-UR-144).
+    let opt_level = std::env::var("OPT_LEVEL").unwrap_or_else(|_| "unavailable".into());
+    println!("cargo:rustc-env=LINTRA_OPT_LEVEL={opt_level}");
 }

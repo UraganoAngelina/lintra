@@ -32,6 +32,27 @@ def source_hash(repo):
     return digest.hexdigest()
 
 
+def check(report, smoke):
+    """Refuse a report that is not the matrix requested, whole (T-UR-144)."""
+    mode, volumes = ("smoke", [1000]) if smoke else ("qualification", [10_000, 100_000, 300_000])
+    measurements = report.get("measurements") or []
+    found = [item.get("identities") for item in measurements]
+    if report.get("mode") != mode or found != volumes:
+        raise RuntimeError(f"SQLite {mode} requires volumes {volumes}, the report has"
+                           f" {report.get('mode')} {found}")
+    if not smoke and report.get("optimized") is not True:
+        raise RuntimeError("SQLite qualification requires an optimized build")
+    for item in measurements:
+        values = {**item, **{f"restart.{key}": value for key, value in (item.get("restart") or {}).items()}}
+        for name in ("prepare_seconds", "commit_seconds", "lookup_p50_ns", "lookup_p95_ns", "lookup_max_ns",
+                     "peak_bytes_total", "database_bytes", "lookup_plan", "indexed_sql_mean_seconds",
+                     "unindexed_sql_mean_seconds", "contention_reject_seconds",
+                     "contention_retry_commit_seconds", "restart.reopen_seconds", "restart.peak_bytes",
+                     "restart.recovered_samples"):
+            if values.get(name) in (None, []):
+                raise RuntimeError(f"SQLite {mode}: {name} is missing for {item['identities']} identities")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True)
@@ -93,6 +114,7 @@ def main():
     if after != before:
         raise RuntimeError("compilation inputs changed during qualification; repeat on stable source")
     report = json.loads(output.read_text(encoding="utf-8"))
+    check(report, args.smoke)
     report["target"] = args.target
     report["rustc"] = subprocess.check_output(["rustc", "-Vv"], cwd=repo,
                                                encoding="utf-8").strip()
