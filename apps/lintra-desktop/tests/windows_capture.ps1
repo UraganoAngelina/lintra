@@ -71,22 +71,28 @@ public static class LintraShellWindow {
 if (-not [LintraShellWindow]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))) { throw 'Cannot make the harness DPI aware' }
 
 # name, client (CSS) size or $null for the whole work area, SendKeys sequence,
-# system theme (light/dark). Tab order: skip link, Analisi, Risultati,
+# system theme (light/dark). Tab order: skip link, Analisi, Risultati, Storico,
 # Informazioni, theme radio group. 640x480 exercises the narrow bar; the work
 # area (wider than the 960 px breakpoint) exercises the side column. Larger
 # fixed sizes are refused explicitly when the monitor cannot hold them.
+# Tab stops from the start of the page and shift-Tab stops back from «Avvia
+# analisi» in LocalOnly (T-UR-134), as in native_capture.py; checked against
+# the real components by tests/native-probes.test.mjs.
+$stops = @{ collegamento = 1; risultati = 3; storico = 4; informazioni = 5; tema = 6; flusso = 9 }
+$back = @{ risultati = 14; informazioni = 12 }
+$fullExtra = 2
 $scenarios = @(
     @('analisi-640x480', @(640, 480), @(), 'light'),
     @('analisi-workarea', $null, @(), 'light'),
     @('analisi-system-dark-640x480', @(640, 480), @(), 'dark'),
     @('analisi-system-dark-workarea', $null, @(), 'dark'),
     @('keyboard-skip-link-workarea', $null, @('{TAB}'), 'light'),
-    @('keyboard-risultati-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{ENTER}'), 'light'),
-    @('keyboard-risultati-640x480', @(640, 480), @('{TAB}', '{TAB}', '{TAB}', '{ENTER}'), 'light'),
-    @('keyboard-informazioni-640x480', @(640, 480), @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{ENTER}'), 'light'),
-    @('keyboard-theme-light-on-dark-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{TAB}', '{DOWN}'), 'dark'),
-    @('keyboard-theme-dark-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{TAB}', '{DOWN}', '{DOWN}'), 'light'),
-    @('keyboard-theme-dark-640x480', @(640, 480), @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{TAB}', '{DOWN}', '{DOWN}'), 'light')
+    @('keyboard-risultati-workarea', $null, (@('{TAB}') * $stops.risultati + @('{ENTER}')), 'light'),
+    @('keyboard-risultati-640x480', @(640, 480), (@('{TAB}') * $stops.risultati + @('{ENTER}')), 'light'),
+    @('keyboard-informazioni-640x480', @(640, 480), (@('{TAB}') * $stops.informazioni + @('{ENTER}')), 'light'),
+    @('keyboard-theme-light-on-dark-workarea', $null, (@('{TAB}') * $stops.tema + @('{DOWN}')), 'dark'),
+    @('keyboard-theme-dark-workarea', $null, (@('{TAB}') * $stops.tema + @('{DOWN}', '{DOWN}')), 'light'),
+    @('keyboard-theme-dark-640x480', @(640, 480), (@('{TAB}') * $stops.tema + @('{DOWN}', '{DOWN}')), 'light')
 )
 # 200% set on a 1920x1080 desktop: the work area is 960x492 logical, so a
 # 640x480 CSS viewport plus the title bar cannot fit; every scenario uses the
@@ -95,10 +101,10 @@ $scaledScenarios = @(
     @('scale2-analisi-workarea', $null, @(), 'light'),
     @('scale2-analisi-system-dark-workarea', $null, @(), 'dark'),
     @('scale2-keyboard-skip-link-workarea', $null, @('{TAB}'), 'light'),
-    @('scale2-keyboard-risultati-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{ENTER}'), 'light'),
-    @('scale2-keyboard-informazioni-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{ENTER}'), 'light'),
-    @('scale2-keyboard-theme-dark-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{TAB}', '{DOWN}', '{DOWN}'), 'light'),
-    @('scale2-keyboard-theme-light-on-dark-workarea', $null, @('{TAB}', '{TAB}', '{TAB}', '{TAB}', '{TAB}', '{DOWN}'), 'dark')
+    @('scale2-keyboard-risultati-workarea', $null, (@('{TAB}') * $stops.risultati + @('{ENTER}')), 'light'),
+    @('scale2-keyboard-informazioni-workarea', $null, (@('{TAB}') * $stops.informazioni + @('{ENTER}')), 'light'),
+    @('scale2-keyboard-theme-dark-workarea', $null, (@('{TAB}') * $stops.tema + @('{DOWN}', '{DOWN}')), 'light'),
+    @('scale2-keyboard-theme-light-on-dark-workarea', $null, (@('{TAB}') * $stops.tema + @('{DOWN}')), 'dark')
 )
 if ($Scale2) { $scenarios = $scaledScenarios }
 
@@ -109,29 +115,30 @@ if ($Scale2) { $scenarios = $scaledScenarios }
 # written in %LOCALAPPDATA%\Lintra\config (T-MIG-P8-04) before launch.
 # Steps: WAIT (a Rust round trip), DIALOG:<file> (typed in the owned dialog's
 # file name box), TYPE:<text>, otherwise SendKeys. Tab order as on Linux:
-# skip link, Analisi, Risultati, Informazioni, theme, flow, version, mode,
+# skip link, Analisi, Risultati, Storico, Informazioni, theme, import, refresh,
+# flow, version, mode,
 # trace (LocalOnly) or the per-trace buttons and parameters (Full).
 $T = '{TAB}'
-$select = @($T, $T, $T, $T, $T, $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, $T, '{DOWN}', 'WAIT')
+$select = @($T) * $stops.flusso + @('{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, $T, '{DOWN}', 'WAIT')
 $file = $select + @($T, '{ENTER}', 'DIALOG:partial.txt', 'WAIT')
 $fileBig = $select + @($T, '{ENTER}', 'DIALOG:big.txt', 'WAIT')
 $start = @($T, $T, $T, $T, '{ENTER}', 'WAIT', 'WAIT')
-$full = @($T, $T, $T, $T, $T, $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT')
+$full = @($T) * $stops.flusso + @('{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT')
 $fullFiles = $full + @($T, '{ENTER}', 'DIALOG:fulls.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:fullt.txt', 'WAIT')
 $fullBig = $full + @($T, '{ENTER}', 'DIALOG:big.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:onet.txt', 'WAIT')
 $params = @($T, 'TYPE:a', $T, 'WAIT', 'TYPE:2026', $T, 'WAIT', $T, $T, $T, '{ENTER}')
 $budget = '{"version":1,"measurement_source":"misura sintetica","input_bytes":65536,"reference_bytes":null}'
 # G-MIG-6: P6 flows (results, filters, detail, domains, reference, export,
-# Full) as on Linux. After a run, shift-Tab x11 from «Avvia analisi» reaches
-# Risultati (x13 in Full: two file buttons and two parameters). From the
+# Full) as on Linux. After a run, shift-Tab ($back) from «Avvia analisi» reaches
+# Risultati ($fullExtra more in Full: two file buttons and two parameters). From the
 # section title: Tab x6 «Riga», x9 the grid (Down selects a row), x10 the
 # export formats. In the detail Tab x3 is «Mostra il dominio» (LocalOnly)
 # or «Mostra il contesto» (Full cross-trace row).
-$toResults = @('WAIT', 'WAIT') + @('+{TAB}') * 11 + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
+$toResults = @('WAIT', 'WAIT') + @('+{TAB}') * $back.risultati + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
 $grid = $select + @($T, '{ENTER}', 'DIALOG:invalid.txt', 'WAIT') + $start + $toResults
 $fields = $select + @($T, '{ENTER}', 'DIALOG:fields.txt', 'WAIT') + $start + $toResults
 $fullResults = $full + @($T, '{ENTER}', 'DIALOG:fullsr.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:badt.txt', 'WAIT') + $params `
-    + @('WAIT', 'WAIT', 'WAIT') + @('+{TAB}') * 13 + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
+    + @('WAIT', 'WAIT', 'WAIT') + @('+{TAB}') * ($back.risultati + $fullExtra) + @('{ENTER}', 'WAIT', 'WAIT', 'WAIT')
 $p6Scenarios = @(
     @('results-grid-workarea', $null, $grid, 'light', @{}),
     @('results-filter-line-workarea', $null, ($grid + @($T) * 6 + @('TYPE:42', '{ENTER}', 'WAIT', 'WAIT')), 'light', @{}),
@@ -165,7 +172,7 @@ $flowScenarios = @(
     @('budget-warning-workarea', $null, ($file + $start), 'light', @{ budget = $budget; live = $true }),
     @('run-active-workarea', $null, ($fileBig + @($T, $T, $T, $T, '{ENTER}', 'WAIT', 'WAIT')), 'light', @{ live = $true }),
     @('run-cancelled-workarea', $null, ($fileBig + @($T, $T, $T, $T, '{ENTER}', 'WAIT', $T, '{ENTER}', 'WAIT', 'WAIT', 'WAIT')), 'light', @{}),
-    @('informazioni-report-workarea', $null, ($file + $start + @('WAIT') + @('+{TAB}') * 10 + @('{ENTER}', 'WAIT')), 'light', @{}),
+    @('informazioni-report-workarea', $null, ($file + $start + @('WAIT') + @('+{TAB}') * $back.informazioni + @('{ENTER}', 'WAIT')), 'light', @{}),
     @('run-completed-dark-workarea', $null, ($file + $start + @('WAIT')), 'dark', @{}),
     @('full-selection-workarea', $null, $full, 'light', @{ full = $true }),
     @('full-run-completed-workarea', $null, ($fullFiles + $params + @('WAIT', 'WAIT', 'WAIT')), 'light', @{ full = $true }),
@@ -321,6 +328,48 @@ function Set-RunEnvironment($options) {
     }
 }
 
+# What a probe must leave on screen (T-UR-134), as EXPECTED in
+# native_capture.py: name of the focused control, its kind and a text only the
+# action can produce. Read through UI Automation; an unreadable tree proves
+# nothing and the scenario fails.
+$expected = @(
+    @('skip-link', 'Hyperlink', 'Vai al contenuto', $null),
+    @('keyboard-risultati', 'Heading', 'Risultati', $null),
+    @('informazioni', 'Heading', 'Informazioni', $null),
+    @('theme-light', 'RadioButton', 'Chiaro', $null),
+    @('theme-dark', 'RadioButton', 'Scuro', $null),
+    @('full-selection', 'RadioButton', 'Flusso completo (Full)', 'Scegli i file dei tracciati del flusso.'),
+    @('selection-workarea', 'ComboBox', 'Tracciato', 'Scegli il file del tracciato.')
+)
+function Assert-Evidence($name, $window) {
+    $want = $expected | Where-Object { $name.Contains($_[0]) } | Select-Object -First 1
+    if ($null -eq $want) { return $null }
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $automation = [Windows.Automation.AutomationElement]
+    # The first request switches the web accessibility tree on.
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $focused = $automation::FocusedElement
+        $kind = if ($focused) { $focused.Current.ControlType.ProgrammaticName -replace '^ControlType\.', '' } else { 'none' }
+        $found = $focused -and $focused.Current.Name.StartsWith($want[2])
+        # A section title is text; the button of the bar has the same name.
+        $right = if ($want[1] -eq 'Heading') { $kind -notin @('Button', 'none') } else { $kind -eq $want[1] }
+        $chosen = $true
+        if ($want[1] -eq 'RadioButton' -and $found -and $right) {
+            $pattern = $null
+            $chosen = $focused.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern) -and $pattern.Current.IsSelected
+        }
+        $shown = $true
+        if ($want[3]) {
+            $condition = [Windows.Automation.PropertyCondition]::new($automation::NameProperty, $want[3])
+            $shown = $null -ne $automation::FromHandle($window).FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        }
+        if ($found -and $right -and $chosen -and $shown) { return "$kind $($focused.Current.Name)" }
+        Start-Sleep -Milliseconds 300
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Probe did not reach $($want[1]) '$($want[2])': focus on $kind '$(if ($focused) { $focused.Current.Name })', chosen=$chosen, text=$shown"
+}
+
 function Invoke-Scenario($name, $size, $keys, $theme, $options = @{}) {
     $record = [ordered]@{ name = $name; keys = $keys; system_theme = $theme; options = $options; passed = $false }
     # A malformed scenario row (PowerShell array precedence) must not pass silently.
@@ -383,6 +432,7 @@ function Invoke-Scenario($name, $size, $keys, $theme, $options = @{}) {
             $bitmap.Save($image, [Drawing.Imaging.ImageFormat]::Png)
             $record.image_sha256 = (Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()
         } finally { $graphics.Dispose(); $bitmap.Dispose() }
+        $record.evidence = Assert-Evidence $name $window
         # WM_CLOSE to the Lintra window, as Process.CloseMainWindow would do.
         if (-not [LintraShellWindow]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) -or -not $app.WaitForExit(15000)) { throw 'Normal close failed' }
         $record.exit_code = $app.ExitCode

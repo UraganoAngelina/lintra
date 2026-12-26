@@ -25,7 +25,13 @@ import time
 SAMPLE_DIR = str(Path.home() / "lintrap503")
 # T-MIG-P5-09: the "Tipo di analisi" radio group (one Tab stop, LocalOnly
 # checked) sits between the version and the trace.
-SELECT = ["Tab"] * 6 + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Tab", "Down", "wait"]
+# Tab stops from the start of the page, and shift-Tab stops back from «Avvia
+# analisi» in LocalOnly (T-UR-134). tests/native-probes.test.mjs checks both
+# tables, and those of windows_capture.ps1, against the real components.
+STOPS = {"collegamento": 1, "risultati": 3, "storico": 4, "informazioni": 5, "tema": 6, "flusso": 9}
+BACK = {"risultati": 14, "informazioni": 12}
+FULL_EXTRA = 2  # two file buttons and two parameters instead of trace and file
+SELECT = ["Tab"] * STOPS["flusso"] + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Tab", "Down", "wait"]
 # P5-05: the 140000-byte file assigned, then four Tab (XLSX, JSONL, CSV,
 # Avvia analisi) and Return. A configured input threshold of 64 KiB is
 # crossed by that file; the invalid file has an empty measurement source.
@@ -40,7 +46,7 @@ INVALID_BUDGET = b'{"version":1,"measurement_source":"","input_bytes":65536,"ref
 # two parameters (FULL_SCHEMA below). Down on the radio group selects Full;
 # Tab then reaches the file button of S, then the one of T, then the
 # parameters unit and year. "type:<text>" types into the focused field.
-FULL = ["Tab"] * 6 + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Down", "wait"]
+FULL = ["Tab"] * STOPS["flusso"] + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Down", "wait"]
 FULL_S = FULL + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fulls.txt", "wait"]
 FULL_ST = FULL_S + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fullt.txt", "wait"]
 # T-MIG-P5-10: parameters applied, then the four Tab to «Avvia analisi».
@@ -50,13 +56,13 @@ FULL_PARAMS_START = ["Tab", "type:a", "Tab", "wait", "type:2026", "Tab", "wait"]
 FULL_BIG = FULL + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/big.txt", "wait",
                    "Tab", "Return", f"dialog:{SAMPLE_DIR}/onet.txt", "wait"]
 # T-MIG-P6-01: invalid.txt has 100 000 records of 4 bytes instead of 6, one
-# length diagnostic each (782 pages of 128). After the run, shift-Tab x11
-# from «Avvia analisi» reaches Risultati (Informazioni is x10); the section
+# length diagnostic each (782 pages of 128). After the run, shift-Tab (BACK)
+# from «Avvia analisi» reaches Risultati; the section
 # title then has the focus: Tab reaches «Nuova analisi», the five filters
 # (T-MIG-P6-02: Codice, ID campo, ID record, Codice fiscale, Riga), «Azzera»,
 # «Applica filtri», the grid viewport, «Pagina precedente», «Pagina 1», «Pagina 2».
 FILE_INVALID = SELECT + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/invalid.txt", "wait"]
-TO_RESULTS = ["wait", "wait"] + ["shift-Tab"] * 11 + ["Return", "wait", "wait", "wait"]
+TO_RESULTS = ["wait", "wait"] + ["shift-Tab"] * BACK["risultati"] + ["Return", "wait", "wait", "wait"]
 GRID = FILE_INVALID + START + TO_RESULTS
 # T-MIG-P6-02: Tab x2 from the title reaches «Codice», x6 «Riga». Enter in a
 # field applies the filters; a filtered query is built by the Rust worker.
@@ -76,14 +82,14 @@ EXPORT = FIELDS + ["Tab"] * 10
 # T-MIG-P6-10: Full results. fullsr.txt (S) against badt.txt (T): DATA of AA
 # differs (E_CROSS_FIELD, context with T's value), CC has no record in T
 # (E_RELATED_RECORD_MISSING), "bad" is short (E_RECORD_LENGTH). From «Avvia
-# analisi» (Tab 16 in Full: two file buttons and two parameters instead of
-# trace and file) shift-Tab x13 reaches Risultati.
+# analisi» shift-Tab reaches Risultati, FULL_EXTRA stops further than in
+# LocalOnly.
 # In the detail of the cross-trace row, Tab x3 («Leggi il testo completo» of
 # the guide, «Dominio ammesso») reaches «Mostra il contesto».
 FULL_CONTEXT = ["Tab"] * 3 + ["Return", "wait", "wait"]
 FULL_RESULTS = (FULL + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fullsr.txt", "wait",
                         "Tab", "Return", f"dialog:{SAMPLE_DIR}/badt.txt", "wait"]
-                + FULL_PARAMS_START + ["wait", "wait", "wait"] + ["shift-Tab"] * 13 + ["Return", "wait", "wait", "wait"])
+                + FULL_PARAMS_START + ["wait", "wait", "wait"] + ["shift-Tab"] * (BACK["risultati"] + FULL_EXTRA) + ["Return", "wait", "wait", "wait"])
 
 def reference_bundle(root, verified):
     """T-MIG-P6-06: LocalOnly bundle with the embedded synthetic schema and F2
@@ -174,7 +180,8 @@ def collector():
 
 
 # name, logical window size, keys sent to the owned window.
-# Tab order: skip link, Analisi, Risultati, Informazioni, theme radio group.
+# Tab order: skip link, Analisi, Risultati, Storico, Informazioni, theme radio
+# group, «Importa schema», «Aggiorna elenco», flow (STOPS above).
 # The session theme of this PC is dark; light is exercised by the explicit
 # "Chiaro" choice. 1920x1080 cannot fit the work area beside the panel, so
 # the largest scenario uses the whole work area instead.
@@ -184,11 +191,11 @@ SCENARIOS = [
     ("analisi-1366x768", (1366, 768), []),
     ("analisi-workarea", None, []),
     ("keyboard-skip-link-1024x768", (1024, 768), ["Tab"]),
-    ("keyboard-risultati-1366x768", (1366, 768), ["Tab", "Tab", "Tab", "Return"]),
-    ("keyboard-informazioni-640x480", (640, 480), ["Tab", "Tab", "Tab", "Tab", "Return"]),
-    ("keyboard-theme-light-1366x768", (1366, 768), ["Tab"] * 5 + ["Down"]),
-    ("keyboard-theme-light-640x480", (640, 480), ["Tab"] * 5 + ["Down"]),
-    ("keyboard-theme-dark-1366x768", (1366, 768), ["Tab"] * 5 + ["Down", "Down"]),
+    ("keyboard-risultati-1366x768", (1366, 768), ["Tab"] * STOPS["risultati"] + ["Return"]),
+    ("keyboard-informazioni-640x480", (640, 480), ["Tab"] * STOPS["informazioni"] + ["Return"]),
+    ("keyboard-theme-light-1366x768", (1366, 768), ["Tab"] * STOPS["tema"] + ["Down"]),
+    ("keyboard-theme-light-640x480", (640, 480), ["Tab"] * STOPS["tema"] + ["Down"]),
+    ("keyboard-theme-dark-1366x768", (1366, 768), ["Tab"] * STOPS["tema"] + ["Down", "Down"]),
     # T-MIG-P5-02: flow, explicit version and trace from the real Rust catalog.
     # "wait" lets Rust capture the schema before the trace field is enabled.
     ("keyboard-selection-1366x768", (1366, 768), SELECT),
@@ -233,11 +240,10 @@ SCENARIOS = [
      + START_NOWAIT + ["Tab", "Return", "wait", "wait", "wait"]),
     # T-MIG-P5-07: Informazioni. After Return focus is on the h1, so Tab
     # reaches the first license disclosure; Return opens it, Tab focuses its
-    # scrollable text. After a completed run, ten shift-Tab from «Avvia
-    # analisi» (nine before the P5-09 mode group) reach the Informazioni
-    # button: report provenance beside the selection's.
-    ("keyboard-informazioni-license-1366x768", (1366, 768), ["Tab"] * 4 + ["Return", "Tab", "Return", "Tab"]),
-    ("keyboard-informazioni-license-640x480", (640, 480), ["Tab"] * 4 + ["Return", "Tab", "Return", "Tab"]),
+    # scrollable text. After a completed run, shift-Tab (BACK) from «Avvia
+    # analisi» reaches the Informazioni button: report provenance beside the selection's.
+    ("keyboard-informazioni-license-1366x768", (1366, 768), ["Tab"] * STOPS["informazioni"] + ["Return", "Tab", "Return", "Tab"]),
+    ("keyboard-informazioni-license-640x480", (640, 480), ["Tab"] * STOPS["informazioni"] + ["Return", "Tab", "Return", "Tab"]),
     # T-MIG-P6-01: Risultati with the summary and the virtualised grid.
     ("results-grid-1366x768", (1366, 768), GRID),
     ("results-grid-640x480", (640, 480), GRID),
@@ -322,7 +328,7 @@ SCENARIOS = [
      FULL_RESULTS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + FULL_CONTEXT, None, True),
     ("results-full-export-1366x768", (1366, 768),
      FULL_RESULTS + ["Tab"] * 10 + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/rf", "wait", "wait", "wait"], None, True),
-    ("keyboard-informazioni-report-1366x768", (1366, 768), FILE + START + ["wait", "wait"] + ["shift-Tab"] * 10 + ["Return", "wait"]),
+    ("keyboard-informazioni-report-1366x768", (1366, 768), FILE + START + ["wait", "wait"] + ["shift-Tab"] * BACK["informazioni"] + ["Return", "wait"]),
     # T-MIG-P5-09: Full selection on the external bundle (last item True).
     ("full-selection-1366x768", (1366, 768), FULL, None, True),
     ("full-selection-640x480", (640, 480), FULL, None, True),
@@ -356,10 +362,10 @@ SCALED_SCENARIOS = [
     ("scale2-analisi-640x480", (640, 480), []),
     ("scale2-analisi-workarea", None, []),
     ("scale2-keyboard-skip-link-640x480", (640, 480), ["Tab"]),
-    ("scale2-keyboard-risultati-workarea", None, ["Tab", "Tab", "Tab", "Return"]),
-    ("scale2-keyboard-informazioni-640x480", (640, 480), ["Tab", "Tab", "Tab", "Tab", "Return"]),
-    ("scale2-keyboard-theme-light-640x480", (640, 480), ["Tab"] * 5 + ["Down"]),
-    ("scale2-keyboard-theme-dark-workarea", None, ["Tab"] * 5 + ["Down", "Down"]),
+    ("scale2-keyboard-risultati-workarea", None, ["Tab"] * STOPS["risultati"] + ["Return"]),
+    ("scale2-keyboard-informazioni-640x480", (640, 480), ["Tab"] * STOPS["informazioni"] + ["Return"]),
+    ("scale2-keyboard-theme-light-640x480", (640, 480), ["Tab"] * STOPS["tema"] + ["Down"]),
+    ("scale2-keyboard-theme-dark-workarea", None, ["Tab"] * STOPS["tema"] + ["Down", "Down"]),
 ]
 
 # T-MIG-P7-06: the Risultati flows of P6 at the whole work area of a named
@@ -376,7 +382,7 @@ WORKAREA_SCENARIOS = [
     ("workarea-results-export", None, EXPORT + ["wait"]),
     ("workarea-results-full-detail-context", None,
      FULL_RESULTS + ["Tab"] * 9 + ["Down", "Down", "wait", "wait"] + FULL_CONTEXT, None, True),
-    ("workarea-informazioni-report", None, FILE + START + ["wait", "wait"] + ["shift-Tab"] * 10 + ["Return", "wait"]),
+    ("workarea-informazioni-report", None, FILE + START + ["wait", "wait"] + ["shift-Tab"] * BACK["informazioni"] + ["Return", "wait"]),
 ]
 
 
@@ -497,9 +503,91 @@ def full_bundle(root):
     return root / "schemas", root / "reference-data"
 
 
+# What a probe must leave on screen (T-UR-134): role and name of the focused
+# control, whether it is chosen, and a text only the action can produce. A
+# focus moved elsewhere, another section or an unchanged theme do not match.
+HEADING, RADIO = "heading", "radio button"
+EXPECTED = [
+    ("skip-link", {"role": "link", "name": "Vai al contenuto"}),
+    ("keyboard-risultati", {"role": HEADING, "name": "Risultati"}),
+    ("informazioni-license", {"name": "Testo della licenza", "text": "IBM Plex"}),
+    ("informazioni", {"role": HEADING, "name": "Informazioni"}),
+    ("theme-light", {"role": RADIO, "name": "Chiaro", "checked": True}),
+    ("theme-dark", {"role": RADIO, "name": "Scuro", "checked": True}),
+    ("results-grid-light", {"role": RADIO, "name": "Chiaro", "checked": True}),
+    ("results-grid-dark", {"role": RADIO, "name": "Scuro", "checked": True}),
+    ("keyboard-selection", {"role": "combo box", "name": "Tracciato", "text": "Scegli il file del tracciato."}),
+    ("full-selection", {"role": RADIO, "name": "Flusso completo", "checked": True, "text": "Scegli i file dei tracciati del flusso."}),
+]
+
+
+def expected(name):
+    """The evidence a scenario must show, None when its pixels are enough."""
+    return next((want for part, want in EXPECTED if part in name), None)
+
+
+def problem(want, seen):
+    """Why the accessibility reading `seen` does not prove `want`, or None.
+    An unreadable tree proves nothing: the scenario fails."""
+    if seen is None:
+        return "no focused control was readable"
+    if want.get("role", seen["role"]) != seen["role"] or not seen["name"].startswith(want["name"]):
+        return f"focus on {seen['role']} «{seen['name']}», expected {want}"
+    if want.get("checked") and not seen["checked"]:
+        return f"«{seen['name']}» has the focus but is not chosen"
+    if "text" in want and not any(want["text"] in text for text in seen["texts"]):
+        return f"«{want['text']}» is not on screen"
+    return None
+
+
+def accessible(pid):
+    """Focused control and texts of the owned app, from AT-SPI (python-gobject)."""
+    import gi
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+    desktop = Atspi.get_desktop(0)
+    desktop.clear_cache()
+    apps = [desktop.get_child_at_index(i) for i in range(desktop.get_child_count())]
+    stack = [app for app in apps if app is not None and app.get_process_id() == pid]
+    focused, texts = None, []
+    while stack:
+        node = stack.pop()
+        states = node.get_state_set()
+        name = node.get_name() or ""
+        text = node.get_text_iface()
+        texts += [name] + ([Atspi.Text.get_text(text, 0, Atspi.Text.get_character_count(text))] if text else [])
+        if states.contains(Atspi.StateType.FOCUSED) and node.get_role() not in (Atspi.Role.FRAME, Atspi.Role.DOCUMENT_WEB):
+            focused = {"role": node.get_role_name(), "name": name or texts[-1],
+                       "checked": states.contains(Atspi.StateType.CHECKED)}
+        stack += [child for child in (node.get_child_at_index(i) for i in range(node.get_child_count())) if child is not None]
+    return None if focused is None else {**focused, "texts": texts}
+
+
+def self_test():
+    """The verdicts on the probes, without display or app:
+    `python3 tests/native_capture.py --self-test`."""
+    seen = lambda role, name, checked=False, texts=(): {"role": role, "name": name, "checked": checked, "texts": list(texts)}
+    about, dark = expected("keyboard-informazioni-640x480"), expected("keyboard-theme-dark-1366x768")
+    assert problem(about, seen(HEADING, "Informazioni")) is None
+    # Focus only, the section before it, and nothing readable.
+    for wrong in (seen("push button", "Informazioni"), seen(HEADING, "Storico"), None):
+        assert problem(about, wrong), wrong
+    assert problem(dark, seen(RADIO, "Scuro", True)) is None
+    for wrong in (seen(RADIO, "Scuro"), seen(RADIO, "Sistema", True), seen("push button", "Informazioni")):
+        assert problem(dark, wrong), wrong
+    chosen = expected("keyboard-selection-640x480")
+    assert problem(chosen, seen("combo box", "Tracciato", texts=["Scegli il file del tracciato."])) is None
+    assert problem(chosen, seen("combo box", "Tracciato", texts=["Scegli il flusso da analizzare."]))
+    names = [item[0] for item in SCENARIOS + SCALED_SCENARIOS + WORKAREA_SCENARIOS if item[2]]
+    assert all(any(part in name for name in names) for part, _ in EXPECTED)
+    assert expected("results-valid-1366x768") is None
+    print("NATIVE_CAPTURE_SELF_TEST_OK")
+
+
 def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=False):
     with tempfile.TemporaryDirectory(prefix="lintra-desktop-capture-") as temporary:
         env = os.environ.copy()
+        env.pop("NO_AT_BRIDGE", None)  # it would hide the accessibility tree
         # A private TMPDIR too: temporaries of an analysis still open when the
         # scenario terminates the app are removed with this directory, instead
         # of piling up in the system /tmp (a tmpfs: RAM) across campaigns.
@@ -584,6 +672,13 @@ def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=F
             (x, y), (w, h) = client["at"], client["size"]
             image = output / f"{name}.png"
             subprocess.run(["grim", "-g", f"{x},{y} {w}x{h}", str(image)], check=True, timeout=15)
+            want, seen = expected(name), None
+            if want is not None:
+                deadline = time.monotonic() + 5  # the tree follows the page
+                while (wrong := problem(want, seen := accessible(process.pid))) and time.monotonic() < deadline:
+                    time.sleep(0.3)
+                if wrong is not None:
+                    raise RuntimeError(f"{name}: {wrong}")
             if client["monitor"] != next(m["id"] for m in json.loads(subprocess.run(
                     ["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=10,
                     check=True).stdout) if m["name"] == monitor["name"]):
@@ -591,6 +686,7 @@ def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=F
             return {"name": name, "requested": list(size), "captured": [w, h],
                     "monitor": monitor["name"], "scale": monitor["scale"], "work_area": list(area),
                     "image_pixels": list(png_size(image)), "keys": keys,
+                    "evidence": None if seen is None else {key: seen[key] for key in ("role", "name", "checked")},
                     "budget": None if budget is None else budget.decode(), "full_bundle": full if isinstance(full, bool) else full.__name__,
                     "image_sha256": hashlib.sha256(image.read_bytes()).hexdigest()}
         finally:
@@ -711,6 +807,8 @@ def xlsx_cells(path):
 
 
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     binary = Path(sys.argv[1]).resolve(strict=True)
     output = Path(sys.argv[2]).resolve()
     output.mkdir(parents=True, exist_ok=True)
