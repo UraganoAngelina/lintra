@@ -14,6 +14,11 @@ const info = { schemaVersion: 1, app_version: "0.1.1-rc.3", validation_available
 const reject = (run, code = "IPC_INVALID_MESSAGE") => assert.throws(run,
   error => error instanceof IpcError && error.code === code);
 
+// T-UR-139: every malformed text is a complete, correlated reply with one
+// fault, beside the same reply without it. The good one is accepted, so the
+// refusal comes from the rule under test and not from a missing member.
+const reply = member => `{"schemaVersion":1,"request_id":"${id}","kind":"result","payload":{"schemaVersion":1,${member}}}`;
+
 for (const vector of JSON.parse(readFileSync(new URL("./ipc-vectors.json", import.meta.url), "utf8"))) {
   test(`Rust/TS shared vector: ${vector.name}`, () => {
     const response = raw(JSON.stringify(vector.response));
@@ -27,9 +32,17 @@ for (const vector of JSON.parse(readFileSync(new URL("./ipc-vectors.json", impor
 }
 
 test("only raw bytes pass the UTF-8 and whole-message limits", () => {
-  for (const value of ["{}", {}, [], new Uint8Array([123]), null, raw("\ufeff{}"), new Uint8Array([0xff]).buffer]) {
-    reject(() => decodeReply(value, id));
-  }
+  const good = reply('"text":"x"');
+  const bytes = new TextEncoder().encode(good);
+  assert.deepEqual(decodeReply(bytes.buffer, id), { schemaVersion: 1, text: "x" });
+  // The same reply in another container: a string, its object, a view.
+  for (const value of [good, JSON.parse(good), [good], bytes, null]) reject(() => decodeReply(value, id));
+  reject(() => decodeReply(raw(`\ufeff${good}`), id));
+  // One byte no UTF-8 text holds, inside the string: only its decoding fails.
+  const broken = bytes.slice();
+  broken[good.indexOf('"x"') + 1] = 0xff;
+  assert.equal(JSON.parse(new TextDecoder().decode(broken)).payload.text, "\ufffd");
+  reject(() => decodeReply(broken.buffer, id));
   const empty = JSON.stringify(frame({ schemaVersion: 1, padding: "" }));
   const atLimit = raw(JSON.stringify(frame({ schemaVersion: 1, padding: "x".repeat(1_048_576 - empty.length) })));
   assert.equal(atLimit.byteLength, 1_048_576);
@@ -44,13 +57,29 @@ test("depth, duplicate keys, exact integers and Unicode are checked before DTO u
     if (valid) assert.ok(decodeReply(raw(text), id));
     else reject(() => decodeReply(raw(text), id));
   }
-  for (const text of [
-    '{"schemaVersion":1,"schemaVersion":1}',
-    '{"a":{"key":1,"\\u006bey":2}}',
-    '{"s":"\\ud800"}', '{"s":"\\udc00"}', '{"s":"\\ud800X"}',
-    '{"n":1.0}', '{"n":1e0}', '{"n":9007199254740992}', '{"n":-9007199254740992}',
-    '{"n":NaN}', '{} trailing', '{', '[]', '{"s":"unterminated}',
-  ]) reject(() => decodeReply(raw(text), id));
+  // Rules JSON.parse does not have: it reads the bad reply too, with every
+  // member of the envelope, so nothing else in the decoder can refuse it.
+  for (const [rule, bad, good] of [
+    ["duplicate key", '"a":1,"a":1', '"a":1,"b":1'],
+    ["duplicate key spelled with an escape", '"a":{"key":1,"\\u006bey":2}', '"a":{"key":1,"\\u006bez":2}'],
+    ["lone high surrogate", '"s":"\\ud800"', '"s":"\\ud83d\\ude00"'],
+    ["lone low surrogate", '"s":"\\udc00"', '"s":"\\ue000"'],
+    ["high surrogate before a letter", '"s":"\\ud800X"', '"s":"\\ud800\\udc00"'],
+    ["decimal point", '"n":1.0', '"n":1'], ["exponent", '"n":1e0', '"n":10'],
+    ["integer above 2^53-1", '"n":9007199254740992', '"n":9007199254740991'],
+    ["integer below -(2^53-1)", '"n":-9007199254740992', '"n":-9007199254740991'],
+  ]) {
+    assert.deepEqual(Object.keys(JSON.parse(reply(bad))), ["schemaVersion", "request_id", "kind", "payload"], rule);
+    assert.ok(decodeReply(raw(reply(good)), id), rule);
+    assert.throws(() => decodeReply(raw(reply(bad)), id), error => error instanceof IpcError && error.code === "IPC_INVALID_MESSAGE", rule);
+  }
+  // Not JSON at all: the complete reply with its grammar broken once.
+  const whole = reply('"s":"x"');
+  assert.ok(decodeReply(raw(`${whole}\n`), id));
+  for (const text of [reply('"n":NaN'), `${whole} trailing`, whole.slice(0, -1), whole.slice(0, -4), `[${whole}]`]) {
+    if (!text.startsWith("[")) assert.throws(() => JSON.parse(text), SyntaxError);
+    reject(() => decodeReply(raw(text), id));
+  }
   for (const value of [-9007199254740991, 9007199254740991]) {
     assert.equal(decodeReply(raw(JSON.stringify(frame({ schemaVersion: 1, value }))), id).value, value);
   }
