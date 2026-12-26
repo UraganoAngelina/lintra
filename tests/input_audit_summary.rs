@@ -342,6 +342,8 @@ fn selection_order_and_one_authority_are_preserved_without_missing_trace_inventi
     assert_eq!(summary.inputs, snapshots);
     let output = json(&summary, UNIX_EPOCH);
     assert_eq!(output["inputs"][0]["file_name"], "z.txt");
+    assert_eq!(output["inputs"][1]["file_name"], "a.txt");
+    assert_eq!(output["inputs"].as_array().unwrap().len(), 2);
     assert!(!mentions(&output, &dir.0.to_string_lossy()));
 }
 
