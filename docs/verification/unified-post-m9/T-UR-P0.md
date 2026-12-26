@@ -3,8 +3,8 @@
 Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 140 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-140 (13 P0, 58 P1, 49 P2, 20 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 144 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-144 (13 P0, 58 P1, 49 P2, 24 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -155,6 +155,10 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-138 | P3 | Verificare separatamente il mancato invio delle richieste non valide | `f7a1cf2` |
 | T-UR-139 | P3 | Isolare la regola verificata nelle asserzioni negative del decoder TypeScript | `d309da1` |
 | T-UR-140 | P3 | Verificare quantità e ordine delle voci nel markup di navigazione | `81e9839` |
+| T-UR-141 | P3 | Isolare i file intermedi del benchmark SQLite | `1d66fc2` |
+| T-UR-142 | P3 | Attribuire il piano SQLite alla query cronometrata | `1d66fc2` |
+| T-UR-143 | P3 | Raccogliere la riapertura SQLite anche al timeout esterno | `39e8aec` |
+| T-UR-144 | P3 | Verificare la matrice SQLite della qualifica richiesta | `1d66fc2`, `39e8aec` |
 
 ### Comportamento, P0
 
@@ -191,36 +195,40 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-138 | Il trasporto finto conta gli invii e l'asserzione è fuori: un invio inatteso non passa più per un rifiuto locale. Corretto anche in `history-read.test.mjs`, che la scheda non cita |
 | T-UR-139 | Ogni risposta malformata è completa e ha un solo difetto, accanto alla stessa risposta senza difetto, che è accettata |
 | T-UR-140 | Le voci del menu si leggono una a una: quattro, in ordine; mancante, doppia o spostata fa fallire il test |
+| T-UR-141 | Il benchmark SQLite tiene le parti intermedie in una directory propria del run: accanto all'output non scrive né cancella altro |
+| T-UR-142 | Il report contiene l'istruzione cronometrata e il suo piano, che deve arrivare per indice a `snapshots`, `records` e `latest`. L'istruzione sta in `occurrence.sql`, lo stesso file che usa l'adapter. Il confronto sul solo indice resta a parte |
+| T-UR-143 | Il processo principale avvia anche la riapertura e possiede la directory: un timeout fa fallire la misura, termina il processo e rimuove i file |
+| T-UR-144 | Solo `--smoke` riduce la matrice. Una qualifica senza ottimizzazione è rifiutata, il report riporta il livello applicato da Cargo e `qualify_sqlite.py` rifiuta volumi mancanti o misure incomplete |
 
 ## Verifiche locali, Linux, 26 dicembre 2026
 
-La suite completa del core è girata su `205029d`. Da lì a `32473e5` nel core è cambiato solo
-`tests/input_audit_summary.rs`, rieseguito su `32473e5` con le feature predefinite e con tutte.
-
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core e desktop | `32473e5` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `32473e5` | PASS |
-| Clippy del core con le feature predefinite, di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `205029d` | PASS, 1210 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `205029d` | PASS, 1234 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `205029d` | PASS, 1210 superati, 8 ignorati |
-| `cargo test --locked --test input_audit_summary` | `32473e5` | PASS, 20 superati |
-| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `205029d` | PASS, 22 superati |
-| Desktop: `cargo test --locked` e clippy, profilo debug | `81e9839` | PASS, 196 superati, 8 ignorati |
-| Desktop: `npm run lint`, `npm test`, `npm run build` | `81e9839` | PASS, 303 test Node |
+| `cargo fmt --all -- --check`, core | `39e8aec` | PASS |
+| `cargo fmt --all -- --check`, desktop | `81e9839` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `39e8aec` | PASS |
+| Clippy del core con le feature predefinite | `39e8aec` | PASS |
+| Clippy di `xtask` | `205029d` | PASS |
+| `cargo test --workspace --locked` | `39e8aec` | PASS, 1212 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `39e8aec` | PASS, 1236 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `39e8aec` | PASS, 1212 superati, 8 ignorati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `39e8aec` | PASS, 22 superati |
+| Desktop: `cargo test --locked` e clippy, profilo debug | `39e8aec` | PASS, 196 superati, 8 ignorati |
+| Desktop: `npm run lint`, `npm test`, `npm run build` | `39e8aec` | PASS, 303 test Node |
 | Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | `81e9839` | PASS |
-| Smoke dei tre benchmark | `32473e5` | PASS |
-| `check_workspace.py`, autotest dei quattro harness nativi | `32473e5` | PASS |
-| Test degli script | `205029d` | PASS, 51 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `32473e5` | PASS, solo controllo dei tipi |
+| Smoke dei tre benchmark | `39e8aec` | PASS |
+| `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
+| `check_workspace.py` | `39e8aec` | PASS |
+| Autotest dei quattro harness nativi | `32473e5` | PASS |
+| Test degli script | `39e8aec` | PASS, 54 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `39e8aec` | PASS, solo controllo dei tipi |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
 | Build release del desktop, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`) | | NOT_RUN |
 
-I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. Le
-verifiche del desktop sono state eseguite sull'albero poi salvato nei commit fino a `81e9839`.
+I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. La
+prova GUI è stata eseguita sull'albero poi salvato nei commit fino a `81e9839`.
 
 ### Probe di tastiera (T-UR-134)
 
@@ -245,7 +253,10 @@ Con un esito diverso o mai mostrato la prova fallisce, verificato modificando `R
 
 T-UR-005, 030, 052, 065, 077, 096, 104, 109, 110, 131 (messaggio di avvio), 132, 133, 136 e 137; T-UR-064
 rimettendo la pulizia precedente. Per T-UR-138, 139 e 140 i test nuovi falliscono togliendo o
-alterando la regola in `ipc.ts` e in `AppShell.tsx`, una alla volta. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+alterando la regola in `ipc.ts` e in `AppShell.tsx`, una alla volta. Per T-UR-141 e 143
+lo smoke fallisce rimettendo le parti accanto all'output o lasciando la directory del run. Per T-UR-142 ogni smoke rifiuta la stessa
+istruzione tenuta lontana dall'identità di `records` o di `latest`; per T-UR-144 una qualifica senza
+ottimizzazione si ferma prima di misurare. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
@@ -266,6 +277,9 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
   osservatore non li ha, come per gli altri operandi.
 - T-UR-052: ogni ricerca percorre le revisioni del namespace. Misurato solo con tre trimestri da 1000
   eventi, con corse fino al 35% più lente.
+- T-UR-142: i report SQLite già archiviati hanno in `lookup_plan` il piano della sola tabella `latest`.
+  Non sono stati riscritti: `T-PERSIST-05-sqlite.md` ora lo dice.
+- T-UR-143: il timeout in riapertura è provato su Linux; su Windows è controllata solo la compilazione.
 - T-UR-057: un tracciato stretto sempre assente in una storia approvata è giudicato dall'archivio,
   non reso Unknown.
 - T-UR-064: chi scrive in una cartella di backup prima che la copia sia verificata perde quanto
