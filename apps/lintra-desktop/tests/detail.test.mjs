@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { resultsSelect, resultsText, resultsContext, resultsSources, resultsDomain, resultsDomainState, MAX_TEXT_BYTES, MAX_DETAIL_ENTRIES, IpcError } from "../src/ipc.ts";
+import { refused } from "./refused.mjs";
 
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
@@ -28,7 +29,6 @@ function mock(response, observe = () => {}) {
     return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload: response })).buffer;
   });
 }
-function never() { mockIPC(() => assert.fail("invalid request must not reach Rust")); }
 
 test("selection sends exact refs and keeps u64 coordinates as text", async () => {
   mock(selection, r => { assert.equal(r.operation, "results_select"); assert.deepEqual(r.payload, { schemaVersion: 1, query_ref: q, diagnostic_ref: d }); });
@@ -36,7 +36,7 @@ test("selection sends exact refs and keeps u64 coordinates as text", async () =>
   const record = { ...selection, field_position: null, actual_visibility: "not_present", components: [part("code", "E_RECORD_LENGTH"), part("message", "Corto")], source_count: "0" };
   mock(record);
   assert.deepEqual(await resultsSelect(q, d), record);
-  for (const bad of ["d/1", "", 1]) { never(); await assert.rejects(() => resultsSelect(q, bad), IpcError); }
+  for (const bad of ["d/1", "", 1]) { await refused(() => resultsSelect(q, bad)); }
 });
 
 test("selection rejects raw values, foreign refs and inconsistent visibility", async () => {
@@ -64,7 +64,7 @@ test("text chunks are bounded, contiguous and exact", async () => {
   mock({ schemaVersion: 1, offset: "5", text: "", next_offset: "5", has_more: false });
   assert.equal((await resultsText(s, "x_message", "5", 4)).has_more, false);
   for (const [offset, limit] of [["01", 4], ["-1", 4], ["0", 0], ["0", 16385], ["0", 1.5], ["0", "4"]]) {
-    never(); await assert.rejects(() => resultsText(s, "x_message", offset, limit), IpcError);
+    await refused(() => resultsText(s, "x_message", offset, limit));
   }
   for (const payload of [{ schemaVersion: 1, offset: "0", text: "😀", next_offset: "3", has_more: true },
     { schemaVersion: 1, offset: "1", text: "x", next_offset: "2", has_more: true },
@@ -81,7 +81,7 @@ test("context pages are bounded and withheld values carry no handle", async () =
   const page = { schemaVersion: 1, selection_ref: s, offset: "64", entries: [shown, hidden], next_offset: "66", has_more: true };
   mock(page, r => assert.deepEqual(r.payload, { schemaVersion: 1, selection_ref: s, offset: "64", limit: 64 }));
   assert.deepEqual(await resultsContext(s, "64"), page);
-  never(); await assert.rejects(() => resultsContext(s, "0", 65), IpcError);
+  await refused(() => resultsContext(s, "0", 65));
   for (const payload of [{ ...page, next_offset: "65" }, { ...page, offset: "0" }, { ...page, selection_ref: "s_other" },
     { ...page, entries: [{ ...hidden, value: preview("WHOLE") }] }, { ...page, entries: [{ ...shown, component_ref: null }] },
     { ...page, entries: [{ ...shown, raw_hex: "00" }] }, { ...page, entries: [], next_offset: "64", has_more: true }]) {
@@ -116,7 +116,7 @@ test("domains distinguish loading, verified pages and every non-listing status",
   }
   mock({ ...loading, read_ref: "r_2" });
   await assert.rejects(() => resultsDomainState(s, "r_1"), IpcError);
-  never(); await assert.rejects(() => resultsDomain(s, "o_1", "c/1"), IpcError);
+  await refused(() => resultsDomain(s, "o_1", "c/1"));
 });
 
 test("sources are paged, guards are handles and the count is not a cap", async () => {
@@ -127,7 +127,7 @@ test("sources are paged, guards are handles and the count is not a cap", async (
   mock(page, r => { assert.equal(r.operation, "results_sources"); assert.deepEqual(r.payload, { schemaVersion: 1, selection_ref: s, offset: "64", limit: 64 }); });
   assert.deepEqual(await resultsSources(s, "64"), page);
   for (const [offset, limit] of [["01", 1], ["0", 0], ["0", 65], ["0", 1.5]]) {
-    never(); await assert.rejects(() => resultsSources(s, offset, limit), IpcError);
+    await refused(() => resultsSources(s, offset, limit));
   }
   const bad = extra => ({ ...page, sources: [{ ...source, ...extra }], next_offset: "65" });
   for (const payload of [bad({ kind: "invented" }), bad({ conditional: true }), bad({ rule: preview("R") }),

@@ -8,6 +8,7 @@ import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { IpcError, historyReadSnapshots, historyReadDiff, historyReadDiffState, historyReadDiffCancel, historyReadDiffExport,
   historyReadRecord } from "../src/ipc.ts";
 import { diffExportText, recordText } from "../src/historical.ts";
+import { refused } from "./refused.mjs";
 
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
@@ -41,10 +42,10 @@ test("the snapshots page sends the line and keeps revisions consecutive", async 
   const full = { schemaVersion: 1, generation: "200", snapshots: Array.from({ length: 128 }, (_, i) => revision(i + 1)), next: "128", rejection: null };
   mock(full); assert.equal((await historyReadSnapshots(line)).next, "128");
   for (const rejection of ["not_historical", "invalid_binding", "archive_busy"]) {
-    const refused = { schemaVersion: 1, generation: null, snapshots: null, next: null, rejection };
-    mock(refused); assert.deepEqual(await historyReadSnapshots(line), refused);
+    const reply = { schemaVersion: 1, generation: null, snapshots: null, next: null, rejection };
+    mock(reply); assert.deepEqual(await historyReadSnapshots(line), reply);
   }
-  mock({}, () => assert.fail("a malformed cursor is never sent")); await assert.rejects(historyReadSnapshots(line, "01"));
+  await refused(() => historyReadSnapshots(line, "01"));
 });
 
 test("snapshot pages outside the contract are protocol errors", async () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { reportAbout, reportControls, exportPrepare, exportExecute, exportState, exportCancel, IpcError } from "../src/ipc.ts";
+import { refused } from "./refused.mjs";
 
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
@@ -24,7 +25,6 @@ function mock(response, observe = () => {}) {
     return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload: response })).buffer;
   });
 }
-function never() { mockIPC(() => assert.fail("invalid request must not reach Rust")); }
 
 test("about returns bounded provenance of the published run", async () => {
   mock(about, r => { assert.equal(r.operation, "report_about"); assert.deepEqual(r.payload, { schemaVersion: 1, run }); });
@@ -51,8 +51,7 @@ test("controls are read by page from the report handle and must add up", async (
     { ...page, controls: [{ ...control, causes: [{ ...cause, result: "not_applicable" }] }] }]) {
     mock(payload); await assert.rejects(() => reportControls("p_1", "64"), IpcError);
   }
-  never();
-  for (const [offset, limit] of [["01", 64], ["0", 0], ["0", 65]]) await assert.rejects(() => reportControls("p_1", offset, limit), IpcError);
+  for (const [offset, limit] of [["01", 64], ["0", 0], ["0", 65]]) await refused(() => reportControls("p_1", offset, limit));
 });
 
 test("prepare sends only a handle and a format; outcomes are explicit", async () => {
@@ -64,8 +63,8 @@ test("prepare sends only a handle and a format; outcomes are explicit", async ()
   }
   mock({ schemaVersion: 1, state: "rejected", reason: "destination_not_allowed" });
   assert.equal((await exportPrepare("p_1", "csv")).state, "rejected");
-  never(); await assert.rejects(() => exportPrepare("p_1", "pdf"), IpcError);
-  never(); await assert.rejects(() => exportPrepare("p/1", "csv"), IpcError);
+  await refused(() => exportPrepare("p_1", "pdf"));
+  await refused(() => exportPrepare("p/1", "csv"));
   const shared = { ...local, local_files: "0", remote_files: "1", undetermined_files: "1", warning_acknowledged: true };
   mock({ ...ready, destination: shared });
   assert.equal((await exportPrepare("p_1", "csv")).destination.warning_acknowledged, true);

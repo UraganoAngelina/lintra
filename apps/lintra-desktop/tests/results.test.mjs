@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
 import { resultsQuery, resultsQueryState, resultsPage, resultsOverview, DEFAULT_PAGE_ROWS, MAX_PAGE_ROWS, ROW_TEXT_BYTES, IpcError } from "../src/ipc.ts";
+import { refused } from "./refused.mjs";
 
 globalThis.window = { crypto: globalThis.crypto };
 afterEach(clearMocks);
@@ -34,9 +35,13 @@ test("queries send exact filter DTOs and keep u64 totals as text", async () => {
   assert.equal((await resultsQueryState(q)).state, "failed");
   for (const bad of [{ schemaVersion: 1, path: "SYNTHETIC" }, { schemaVersion: 1, code: 1 }, { schemaVersion: 1, line: 7 },
     { schemaVersion: 1, line: "-1" }, { schemaVersion: 1, trace_ref: "a b" }, { schemaVersion: 2 }]) {
-    mock(building, () => assert.fail("invalid filters must not reach Rust"));
-    await assert.rejects(() => resultsQuery(run, bad), IpcError);
+    await refused(() => resultsQuery(run, bad), bad.schemaVersion === 1 ? undefined : "IPC_UNSUPPORTED_VERSION");
   }
+});
+
+test("a request that is sent never counts as refused by the client", async () => {
+  await assert.rejects(refused(() => resultsPage(q)));
+  await assert.rejects(refused(() => resultsQuery(run, { schemaVersion: 1 })));
 });
 
 test("query status rejects stale runs, foreign refs and inconsistent totals", async () => {
@@ -58,8 +63,7 @@ test("pages are bounded, ordered and contain only references and previews", asyn
   mock({ ...page, offset: "3", rows: [], next_offset: "3", has_more: false });
   assert.equal((await resultsPage(q, "3", 128)).rows.length, 0);
   for (const [offset, limit] of [["01", 1], ["-1", 1], ["0", 0], ["0", 129], ["0", 1.5]]) {
-    mock(page, () => assert.fail("invalid paging must not reach Rust"));
-    await assert.rejects(() => resultsPage(q, offset, limit), IpcError);
+    await refused(() => resultsPage(q, offset, limit));
   }
   const long = "à".repeat(129);
   for (const payload of [{ ...page, rows: [row(1), row(0)] }, { ...page, next_offset: "3" },
