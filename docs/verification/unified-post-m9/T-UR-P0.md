@@ -3,8 +3,8 @@
 Stato al 27 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 170 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-170 (13 P0, 58 P1, 53 P2, 46 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 179 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-179 (13 P0, 59 P1, 57 P2, 50 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -185,6 +185,15 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-168 | P3 | Legare alla build dichiarata gli artefatti della scorecard Full | `c867bb1` |
 | T-UR-169 | P3 | Verificare la completezza delle ricevute native Windows importate dalla scorecard | `c867bb1` |
 | T-UR-170 | P3 | Limitare l’attesa del probe M-FLUSSI durante la cattura | `4379043` |
+| T-UR-171 | P1 | Evitare letture bloccanti della configurazione budget CLI | `4deb632` |
+| T-UR-172 | P2 | Preservare l’uscita tecnica della CLI quando stderr non è scrivibile | `4deb632` |
+| T-UR-173 | P2 | Contare gli output della CLI già pubblicati dopo un errore | `4deb632` |
+| T-UR-174 | P2 | Controllare i parametri Full prima delle letture del budget CLI | `4deb632` |
+| T-UR-175 | P3 | Mostrare l’annullamento della CLI anche durante il preflight del budget | `4deb632` |
+| T-UR-176 | P2 | Classificare come interruzione la fine del flusso durante una risposta incompleta | `4deb632` |
+| T-UR-177 | P3 | Confrontare anche il tipo JSON nella sonda di regressione CLI | `1d1b511` |
+| T-UR-178 | P3 | Registrare il risultato reale di ogni confronto nella ricevuta CLI | `1d1b511` |
+| T-UR-179 | P3 | Applicare le scadenze a tutte le attese del banco di regressione CLI | `1d1b511` |
 
 ### Comportamento, P0
 
@@ -251,22 +260,31 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-168 | La scorecard Full costruisce da sé frontend, app e CLI dal checkout, che deve restare pulito e allo stesso SHA. Il frontend usato su Windows si confronta file per file. I due binari non si passano più per percorso |
 | T-UR-169 | Una ricevuta Windows passa solo con una sessione interattiva maggiore di zero, uguale a quella della console, e con immagini e workbook presenti e uguali ai digest dichiarati |
 | T-UR-170 | Una cattura del probe M-FLUSSI ha 30 secondi, dentro il limite complessivo. Allo scadere la prova dice in quale fase si è fermata e chiude il browser |
+| T-UR-171 | La configurazione del budget dev'essere un file regolare: una pipe, un dispositivo o una cartella danno subito uscita 1. Prima una pipe senza scrittore bloccava la CLI, che non sentiva nemmeno Ctrl+C |
+| T-UR-172 | Se stderr non è scrivibile la CLI esce con 1 e senza panic; il messaggio va perso. Vale anche per la domanda sul tipo in `schema import` |
+| T-UR-173 | Se la pubblicazione si interrompe, stderr dice quanti report sono già al loro posto, compreso quello la cui durabilità non è confermata. CLI ordinaria e storica usano la stessa funzione |
+| T-UR-174 | Con un budget, una richiesta Full con tracciati o parametri mancanti o non validi riceve lo stesso errore che avrebbe senza, prima che gli input vengano letti. Il controllo è quello della run, non una copia |
+| T-UR-175 | Se si annulla durante la misura del budget o il ricontrollo, stdout dice CANCELLED e che i risultati sono incompleti. L'uscita resta 130, senza riepilogo né report |
+| T-UR-176 | Una risposta di revisione vale solo se chiusa da un a capo. Se il flusso finisce prima, l'esito è 130 senza commit, anche quando il testo era una conferma completa |
+| T-UR-177 | Il banco confronta il JSON con i suoi tipi: `false` e 0, o 1 e 1.0, sono differenze anche nei valori annidati |
+| T-UR-178 | La ricevuta riporta per ogni output l'esito del suo confronto. Le etichette dei risultati uguali non cambiano |
+| T-UR-179 | L'attesa della prima riga e quella di `--version` hanno una scadenza; il processo viene chiuso e raccolto, e l'errore ne riporta lo stderr |
 
 ## Verifiche locali, Linux, 26 e 27 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `c867bb1` | PASS |
-| `cargo fmt --all -- --check`, desktop | `c867bb1` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `f7fbbe2` | PASS |
-| Clippy del core con le feature predefinite | `c867bb1` | PASS |
+| `cargo fmt --all -- --check`, core | `1d1b511` | PASS |
+| `cargo fmt --all -- --check`, desktop | `1d1b511` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `1d1b511` | PASS |
+| Clippy del core con le feature predefinite | `1d1b511` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `c867bb1` | PASS, 1216 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `f7fbbe2` | PASS, 1241 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `f7fbbe2` | PASS, 1216 superati, 8 ignorati |
-| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `39e8aec` | PASS, 22 superati |
-| Desktop: `cargo test --locked`, profilo debug | `c867bb1` | PASS, 198 superati, 8 ignorati |
-| Desktop: clippy, profilo debug | `c867bb1` | PASS |
+| `cargo test --workspace --locked` | `1d1b511` | PASS, 1221 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `1d1b511` | PASS, 1246 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `1d1b511` | PASS, 1221 superati, 8 ignorati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `1d1b511` | PASS, 22 superati |
+| Desktop: `cargo test --locked`, profilo debug | `1d1b511` | PASS, 198 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `1d1b511` | PASS |
 | Desktop: clippy per `x86_64-pc-windows-gnu`, compilatore C e `windres` fittizi | `c867bb1` | PASS, solo controllo dei tipi |
 | Desktop: `npm run lint`, `npm test`, `npm run build` | `c867bb1` | PASS, 304 test Node |
 | Desktop e CLI in release, costruiti da `build()` di `full_scorecard.py` | `c867bb1` | PASS |
@@ -276,20 +294,21 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `c867bb1` | PASS |
+| `check_workspace.py` | `1d1b511` | PASS |
 | Autotest dei quattro harness nativi, di `perf_direct` e `full_scorecard` | `c867bb1` | PASS |
 | Script PowerShell con PowerShell 7 su Linux: sintassi, tre casi nuovi del self-test, digest del frontend | albero poi salvato in `c867bb1` | PASS |
-| Test degli script | `c867bb1` | PASS, 54 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `f7fbbe2` | PASS, solo controllo dei tipi |
+| Test degli script | `1d1b511` | PASS, 54 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `1d1b511` | PASS, solo controllo dei tipi |
+| `cli_version_regression.py`: self-test, e confronto della CLI di debug con sé stessa, senza corpus | `1d1b511` | PASS |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
 | App release fuori schermo: selezione LocalOnly e Full, una run di 300.000 record | `c867bb1` | PASS; vedi sotto |
 | Test e clippy del desktop in release, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`, `full_scorecard.py`) | | NOT_RUN |
 
-Le verifiche su `f7fbbe2` sono state eseguite sull'albero di lavoro poi salvato in quel commit, uguale salvo
-una riga di `M-FLUSSI.md`. Da `39e8aec` in poi i file di `xtask`, frontend e benchmark non sono cambiati; da `f7fbbe2` a `c867bb1` non è
-cambiato nemmeno il core, quindi le righe con quello SHA valgono anche per la testa.
+Le verifiche su `1d1b511` sono state eseguite sull'albero poi salvato in quel commit. L'unica modifica successiva è il
+messaggio d'errore di `cli_version_regression.py`, con self-test e confronto rieseguiti dopo. Da `39e8aec` in poi i file
+di `xtask`, frontend e benchmark non sono cambiati.
 
 I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. La
 prova GUI è stata eseguita sull'albero poi salvato nei commit fino a `81e9839`.
@@ -344,6 +363,10 @@ i file scritti in un'altra cartella, i test falliscono; per la 166 l'ordine lett
 T-UR-168 e 169: sessioni assenti o zero, immagini mancanti, workbook diverso e frontend di altri sorgenti
 passavano nell'importatore vecchio e sono rifiutati dal nuovo. T-UR-170: con un server che tace, o che manda
 un byte ogni 20 ms, il test finisce entro il limite in ciascuna delle tre fasi.
+T-UR-171…176: con i sorgenti di prima i sei test nuovi o estesi falliscono. La pipe tiene la CLI ferma oltre i 20
+secondi concessi, e una risposta parziale è un errore tecnico. Che una conferma completa senza a capo venisse
+approvata risulta dal codice: il test si ferma prima, sul caso parziale. T-UR-177…179:
+togliendo una alla volta le cinque correzioni, il self-test fallisce o non finisce entro 15 secondi.
 Non eseguita per T-UR-164, che riguarda solo Windows, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
@@ -364,6 +387,10 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-168 e 169: della scorecard sono provati la costruzione dei binari e l'importatore, su ricevute sintetiche
   e su quella storica. L'intera scorecard non è stata eseguita. Una campagna Windows precedente non ha
   l'elenco dei file del frontend e, se reimportata, non passa: resta valida per il proprio SHA.
+- T-UR-176: chi invia la conferma da uno script senza a capo finale ora riceve 130 al posto dell'approvazione.
+  È la lettura di «EOF» in `HISTORICAL_CLI.md`, che ora lo dice. Il ramo Windows ha il suo test, compilato ma non eseguito.
+- T-UR-173: il guasto dopo il rename è provocato con una cartella scrivibile ma non leggibile, quindi il test richiede
+  un account senza privilegi di root.
 - T-UR-041: gli stati di PASS1 arrivano dall'osservatore storico. `FlowValidator::validate` senza
   osservatore non li ha, come per gli altri operandi.
 - T-UR-052: ogni ricerca percorre le revisioni del namespace. Misurato solo con tre trimestri da 1000
