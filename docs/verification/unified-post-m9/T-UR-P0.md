@@ -3,8 +3,8 @@
 Stato al 27 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 161 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-161 (13 P0, 58 P1, 53 P2, 37 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 170 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-170 (13 P0, 58 P1, 53 P2, 46 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -176,6 +176,15 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-159 | P3 | Raccogliere il processo figlio anche quando la prova SIGINT fallisce | `554baeb` |
 | T-UR-160 | P3 | Verificare presenza e valore dei digest nell’inventario CLI | `7183156` |
 | T-UR-161 | P3 | Far osservare al test Full l’arresto al primo errore del sink | `f7fbbe2` |
+| T-UR-162 | P3 | Far osservare ai probe lo spool della radice dati dell’account | `c867bb1` |
+| T-UR-163 | P3 | Verificare lo schema usato dalla prova nativa di stress | `c867bb1` |
+| T-UR-164 | P3 | Isolare temporanei e processi di ogni esecuzione del probe Windows | `c867bb1` |
+| T-UR-165 | P3 | Allineare l’inventario della campagna IPC alle operazioni del dispatcher | `4379043` |
+| T-UR-166 | P3 | Osservare l’ordine effettivo dei tracciati CAD e SIOC nella prova R1.5 | `4379043` |
+| T-UR-167 | P3 | Verificare i quattro file per ogni approvazione automatica | `4379043` |
+| T-UR-168 | P3 | Legare alla build dichiarata gli artefatti della scorecard Full | `c867bb1` |
+| T-UR-169 | P3 | Verificare la completezza delle ricevute native Windows importate dalla scorecard | `c867bb1` |
+| T-UR-170 | P3 | Limitare l’attesa del probe M-FLUSSI durante la cattura | `4379043` |
 
 ### Comportamento, P0
 
@@ -233,40 +242,54 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-159 | Le due prove SIGINT terminano e raccolgono la CLI comunque finiscano, con la guardia di `cli_history` ora condivisa, e la aspettano al massimo due minuti |
 | T-UR-160 | Le righe dell'inventario si confrontano intere, con i digest calcolati sui byte della fixture; un file illeggibile ha un digest effettivo null esplicito |
 | T-UR-161 | Il primo `on_error` fallito è l'ultima cosa che un Full fa: dopo non ci sono record, callback o `RunCompleted`, e il messaggio lo distingue da `on_summary`. Due violazioni per caso, in PASS1 e in PASS2 |
+| T-UR-162 | `windows_capture.ps1` osserva lo spool della cartella dati dell'account e tratta come errore uno spool in TEMP. I probe Linux lo facevano già da T-UR-106 |
+| T-UR-163 | I probe danno all'app SYNTHETIC come bundle esterno, lo scelgono fra CAD, SIOC e SYNTHETIC e leggono flusso e versione dal rapporto prima di attestare una misura. Il catalogo incorporato non cambia |
+| T-UR-164 | Cartelle temporanee, self-test e processi del probe Windows hanno un nome per invocazione. La pulizia tocca solo gli spool comparsi dopo l'avvio e il tema, se è stato cambiato |
+| T-UR-165 | I semi della campagna IPC si confrontano per nome con il registro del client e con i gruppi del dispatcher: un'operazione omessa, doppia o tolta fa fallire il test anche a totale uguale |
+| T-UR-166 | L'ordine di R1.5 si legge dagli eventi `TraceStarted` della run, per SIOC e CAD, con i file scelti in ordine inverso. L'elenco del rapporto è un controllo separato |
+| T-UR-167 | Per ogni commit automatico la prova apre la cartella del suo ID di invio e vi trova i quattro file, nient'altro, con i due riepiloghi coerenti |
+| T-UR-168 | La scorecard Full costruisce da sé frontend, app e CLI dal checkout, che deve restare pulito e allo stesso SHA. Il frontend usato su Windows si confronta file per file. I due binari non si passano più per percorso |
+| T-UR-169 | Una ricevuta Windows passa solo con una sessione interattiva maggiore di zero, uguale a quella della console, e con immagini e workbook presenti e uguali ai digest dichiarati |
+| T-UR-170 | Una cattura del probe M-FLUSSI ha 30 secondi, dentro il limite complessivo. Allo scadere la prova dice in quale fase si è fermata e chiude il browser |
 
 ## Verifiche locali, Linux, 26 e 27 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `f7fbbe2` | PASS |
-| `cargo fmt --all -- --check`, desktop | `f7fbbe2` | PASS |
+| `cargo fmt --all -- --check`, core | `c867bb1` | PASS |
+| `cargo fmt --all -- --check`, desktop | `c867bb1` | PASS |
 | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `f7fbbe2` | PASS |
-| Clippy del core con le feature predefinite | `f7fbbe2` | PASS |
+| Clippy del core con le feature predefinite | `c867bb1` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `f7fbbe2` | PASS, 1216 superati, 8 ignorati |
+| `cargo test --workspace --locked` | `c867bb1` | PASS, 1216 superati, 8 ignorati |
 | `cargo test --workspace --all-features --locked` | `f7fbbe2` | PASS, 1241 superati, 8 ignorati |
 | `cargo test -p lintra --no-default-features --locked` | `f7fbbe2` | PASS, 1216 superati, 8 ignorati |
 | `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `39e8aec` | PASS, 22 superati |
-| Desktop: `cargo test --locked`, profilo debug | `f7fbbe2` | PASS, 196 superati, 8 ignorati |
-| Desktop: clippy, profilo debug | `f7fbbe2` | PASS |
-| Desktop: `npm run lint`, `npm test`, `npm run build` | `39e8aec` | PASS, 303 test Node |
-| Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | `81e9839` | PASS |
+| Desktop: `cargo test --locked`, profilo debug | `c867bb1` | PASS, 198 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `c867bb1` | PASS |
+| Desktop: clippy per `x86_64-pc-windows-gnu`, compilatore C e `windres` fittizi | `c867bb1` | PASS, solo controllo dei tipi |
+| Desktop: `npm run lint`, `npm test`, `npm run build` | `c867bb1` | PASS, 304 test Node |
+| Desktop e CLI in release, costruiti da `build()` di `full_scorecard.py` | `c867bb1` | PASS |
+| Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | albero poi salvato in `4379043` | PASS |
 | I 13 file di test che usano la cartella condivisa | `a8a0ee6` | PASS, 179 superati |
 | Core da un checkout pulito con `target` esterno, un binario alla volta, senza doctest | `313dfce` | PASS, 1220 superati, 8 ignorati |
 | `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `f7fbbe2` | PASS |
-| Autotest dei quattro harness nativi | `32473e5` | PASS |
-| Test degli script | `f7fbbe2` | PASS, 54 superati |
+| `check_workspace.py` | `c867bb1` | PASS |
+| Autotest dei quattro harness nativi, di `perf_direct` e `full_scorecard` | `c867bb1` | PASS |
+| Script PowerShell con PowerShell 7 su Linux: sintassi, tre casi nuovi del self-test, digest del frontend | albero poi salvato in `c867bb1` | PASS |
+| Test degli script | `c867bb1` | PASS, 54 superati |
 | Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `f7fbbe2` | PASS, solo controllo dei tipi |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
-| Build release del desktop, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
-| Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`) | | NOT_RUN |
+| App release fuori schermo: selezione LocalOnly e Full, una run di 300.000 record | `c867bb1` | PASS; vedi sotto |
+| Test e clippy del desktop in release, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
+| Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`, `full_scorecard.py`) | | NOT_RUN |
 
 Le verifiche su `f7fbbe2` sono state eseguite sull'albero di lavoro poi salvato in quel commit, uguale salvo
-una riga di `M-FLUSSI.md`. Da `39e8aec` in poi i file di `xtask`, frontend e benchmark non sono cambiati.
+una riga di `M-FLUSSI.md`. Da `39e8aec` in poi i file di `xtask`, frontend e benchmark non sono cambiati; da `f7fbbe2` a `c867bb1` non è
+cambiato nemmeno il core, quindi le righe con quello SHA valgono anche per la testa.
 
 I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. La
 prova GUI è stata eseguita sull'albero poi salvato nei commit fino a `81e9839`.
@@ -281,6 +304,16 @@ e Full. Con un Tab in meno i quattro provati (Informazioni, tema scuro, le due s
 Non è la sessione dell'harness su Hyprland: dimensioni delle finestre e schermate non sono provate.
 Il banco di prova non è nel repository. `NO_AT_BRIDGE=1` nell'ambiente nasconde l'albero di
 accessibilità, quindi ora l'harness lo toglie all'app.
+
+### App release fuori schermo (T-UR-162, T-UR-163)
+
+Stesso tipo di banco, con il binario release costruito dalla scorecard e i dati su disco. Il menu Flusso
+elenca CAD, SIOC e SYNTHETIC. I tasti di `SELECT` e `FULL` arrivano a SYNTHETIC, versione «v1 · esterno». Con
+il solo «Giù» di prima la selezione cade su CAD e il giudizio di `native_capture.py` è comunque positivo:
+è il difetto della scheda. Nella run, `active_run_spools` vede il rapporto in scrittura sotto
+`data/Lintra/spool`, `require_synthetic` legge SYNTHETIC/v1, in TMPDIR non c'è nessuno spool e, dopo la
+chiusura della finestra, l'uscita è 0 senza residui. Broadway dichiara una risoluzione di -1 e WebKit ne
+ricava una scala negativa, quindi queste schermate non provano l'impaginazione.
 
 ### Prova GUI (T-UR-137)
 
@@ -306,7 +339,12 @@ citato dalla scheda passava nella versione vecchia e fallisce in quella nuova. C
 passava senza arrivare alla destinazione; la nuova ignora quell'ambiente e, se i permessi non valgono (root),
 fallisce dicendolo. Con la cartella temporanea su overlay le due prove vecchie della policy falliscono e le
 nuove passano. Senza il comando `kill` le vecchie prove SIGINT lasciavano la CLI in esecuzione, le nuove no.
-Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+T-UR-165, 166 e 167: con un'operazione in più nel dispatcher, gli ultimi due tracciati scambiati nel motore o
+i file scritti in un'altra cartella, i test falliscono; per la 166 l'ordine letto è 1, 3, 2 e A, B1, B2, D, C.
+T-UR-168 e 169: sessioni assenti o zero, immagini mancanti, workbook diverso e frontend di altri sorgenti
+passavano nell'importatore vecchio e sono rifiutati dal nuovo. T-UR-170: con un server che tace, o che manda
+un byte ogni 20 ms, il test finisce entro il limite in ciascuna delle tre fasi.
+Non eseguita per T-UR-164, che riguarda solo Windows, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
@@ -321,8 +359,11 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-115 aggiunge l'operazione IPC `report_controls`, a pagine di 64.
 - T-UR-097: la richiesta del test end-to-end in `state/cad_e2e/flussi.rs` era malformata e ora manda
   `missing_offset`; l'asserzione non è cambiata.
-- T-UR-134: alcuni percorsi nativi presuppongono il flusso SYNTHETIC, che il prodotto non incorpora.
-  Gli script Windows non sono stati eseguiti né analizzati da PowerShell.
+- T-UR-134, 162, 163, 164, 168 e 169: gli script Windows sono stati analizzati da PowerShell 7 su Linux, con le
+  sole parti che non richiedono Windows. Nessuno è stato eseguito su Windows.
+- T-UR-168 e 169: della scorecard sono provati la costruzione dei binari e l'importatore, su ricevute sintetiche
+  e su quella storica. L'intera scorecard non è stata eseguita. Una campagna Windows precedente non ha
+  l'elenco dei file del frontend e, se reimportata, non passa: resta valida per il proprio SHA.
 - T-UR-041: gli stati di PASS1 arrivano dall'osservatore storico. `FlowValidator::validate` senza
   osservatore non li ha, come per gli altri operandi.
 - T-UR-052: ogni ricerca percorre le revisioni del namespace. Misurato solo con tre trimestri da 1000
