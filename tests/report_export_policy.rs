@@ -28,8 +28,27 @@ fn command(root: &Path, errors: &Path, summary: &Path) -> Command {
         .arg(summary);
     command
 }
+/// A folder on a filesystem the contract calls Local, so that only `/proc` is
+/// Undetermined. The temporary folder of a runner may be on overlay or FUSE,
+/// which are not (docs/EXPORT_DESTINATIONS.md): then `/dev/shm`, a tmpfs. The
+/// type comes from `stat`, not from the classifier under test (T-UR-158).
+fn local_dir() -> tempfile::TempDir {
+    let base = [std::env::temp_dir(), "/dev/shm".into()]
+        .into_iter()
+        .find(|base| {
+            let kind = Command::new("stat")
+                .args(["-f", "-c", "%T"])
+                .arg(base)
+                .output()
+                .unwrap();
+            ["ext2/ext3", "btrfs", "xfs", "f2fs", "tmpfs"]
+                .contains(&String::from_utf8_lossy(&kind.stdout).trim())
+        })
+        .expect("neither the temporary folder nor /dev/shm is on a local filesystem");
+    tempfile::tempdir_in(base).unwrap()
+}
 fn fixture() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = local_dir();
     fs::create_dir_all(dir.path().join("schemas/SYNTHETIC/v1")).unwrap();
     fs::create_dir(dir.path().join("reference-data")).unwrap();
     fs::write(
@@ -71,7 +90,9 @@ fn undetermined_destination_requires_warning_and_confirmation_cannot_override_io
         .output()
         .unwrap();
     assert_eq!(confirmed.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&confirmed.stderr).contains("\"undetermined_files\":1"));
+    let receipt = String::from_utf8_lossy(&confirmed.stderr);
+    assert!(receipt.contains("\"undetermined_files\":1"), "{receipt}");
+    assert!(receipt.contains("\"local_files\":1"), "{receipt}");
     assert_eq!(fs::read(&errors).unwrap(), b"previous synthetic report");
     assert!(!root.path().join("synthetic.jsonl.part").exists());
     assert!(!summary.exists());

@@ -135,35 +135,66 @@ fn fixture(path: &Path, change: &str) {
     book.save(path).unwrap();
 }
 
+/// A workbook of the old format, whole and readable: Excel 2 (BIFF2) records
+/// BOF, LABEL "N" in A1, EOF. LibreOffice opens it (T-UR-157).
+const OLD_XLS: &[u8] = b"\x09\0\x04\0\x02\0\x10\0\x04\0\x09\0\0\0\0\0\0\0\0\x01N\x0a\0\0\0";
+
+/// Every message is written here in full: sheet, cell and cause (R4.6).
 #[test]
 fn rejects_bad_layout_at_the_source_cell() {
     let root = tempfile::tempdir().unwrap();
-    for (change, y, x) in [
-        ("header", 2, 5),
-        ("sheet", 1, 1),
-        ("overlap", 4, 5),
-        ("gap", 4, 5),
-        ("duplicate", 4, 3),
-        ("length", 4, 4),
-        ("key", 1, 2),
-        ("corrupt", 1, 1),
-        ("xls", 1, 1),
+    for (change, sheet, y, x, reason) in [
+        (
+            "header",
+            "Tracciati",
+            2,
+            5,
+            "intestazione mancante o fuori posizione",
+        ),
+        (
+            "sheet",
+            "Tracciati",
+            1,
+            1,
+            "foglio con intestazione dei tracciati assente",
+        ),
+        ("overlap", "Tracciati", 4, 5, "posizioni sovrapposte"),
+        ("gap", "Tracciati", 4, 5, "buco tra posizioni"),
+        (
+            "duplicate",
+            "Tracciati",
+            4,
+            3,
+            "nome campo vuoto o duplicato",
+        ),
+        (
+            "length",
+            "Tracciati",
+            4,
+            4,
+            "lunghezza non numerica o non intera",
+        ),
+        ("key", "Tracciati", 1, 2, "tracciato senza chiave X"),
+        ("corrupt", "—", 1, 1, "file XLSX illeggibile o danneggiato"),
+        ("xls", "—", 1, 1, "è richiesto un file .xlsx"),
     ] {
+        let message = format!("Foglio «{sheet}», riga {y}, colonna {x}. {reason}.");
         let path = root.path().join(if change == "xls" {
             "input.xls"
         } else {
             "input.xlsx"
         });
-        if matches!(change, "corrupt" | "xls") {
-            fs::write(&path, b"broken").unwrap()
-        } else {
-            fixture(&path, change)
+        match change {
+            "corrupt" => fs::write(&path, b"broken").unwrap(),
+            "xls" => fs::write(&path, OLD_XLS).unwrap(),
+            _ => fixture(&path, change),
         }
         let error = StructuralWorkbook::read(&path).unwrap_err();
         assert!(
             matches!(&error,ImportError::Cell{row,column,..} if (*row,*column)==(y,x)),
             "{change}: {error}"
         );
+        assert_eq!(structural_import_error(&error), message, "{change}");
         // R4.6: the CLI reports the message the GUI shows and writes nothing.
         let schemas = root.path().join(format!("schemas-{change}"));
         let refs = root.path().join(format!("refs-{change}"));
@@ -183,7 +214,7 @@ fn rejects_bad_layout_at_the_source_cell() {
         let stderr = String::from_utf8_lossy(&cli.stderr);
         assert_eq!(
             stderr.trim_end(),
-            format!("command failed: {}", structural_import_error(&error)),
+            format!("command failed: {message}"),
             "{change}"
         );
         assert!(!stderr.contains("panicked"), "{change}");

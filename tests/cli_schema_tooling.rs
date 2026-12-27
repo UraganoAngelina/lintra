@@ -34,12 +34,7 @@ impl Fixture {
             )
             .unwrap();
         }
-        let digest = expected.map(str::to_owned).unwrap_or_else(|| {
-            Sha256::digest(bytes.unwrap_or(b"missing"))
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect::<String>()
-        });
+        let digest = expected.map_or_else(|| sha256(bytes.unwrap_or(b"missing")), |d| json!(d));
         self.raw["reference_data"]
             .as_array_mut()
             .unwrap()
@@ -66,6 +61,36 @@ impl Fixture {
         self.save();
         self.command(true).output().unwrap()
     }
+}
+fn sha256(bytes: &[u8]) -> Value {
+    json!(
+        Sha256::digest(bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    )
+}
+/// Identity, state and both digests of every row, whole: a missing row or key
+/// fails, a null digest is written as such (T-UR-160).
+fn evidence(doc: &Value) -> Vec<[Value; 4]> {
+    let keys = [
+        "dataset_id",
+        "availability",
+        "expected_sha256",
+        "actual_sha256",
+    ];
+    doc["datasets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            keys.map(|key| {
+                row.get(key)
+                    .unwrap_or_else(|| panic!("{key}: {row}"))
+                    .clone()
+            })
+        })
+        .collect()
 }
 fn dataset(id: &str) -> Vec<u8> {
     serde_json::to_vec(&json!({"dataset_format_version":1,"dataset_id":id,"version":"v1","keys_hex":["534543524554"]})).unwrap()
@@ -98,31 +123,35 @@ fn inventory_lists_all_trust_states_and_typed_causes_without_keys() {
     let out = f.list();
     let doc = success(&out);
     let rows = doc["datasets"].as_array().unwrap();
+    let digest = |id: &str| sha256(&dataset(id));
+    let (malformed, other) = (sha256(b"{bad json"), digest("different-id"));
+    let row = |id: &str, state: &str, expected: &Value, actual: &Value| {
+        [json!(id), json!(state), expected.clone(), actual.clone()]
+    };
     assert_eq!(
-        rows.iter()
-            .map(|r| r["dataset_id"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["degraded", "malformed", "mismatch", "missing", "verified"]
-    );
-    assert_eq!(
-        rows.iter()
-            .map(|r| r["availability"].as_str().unwrap())
-            .collect::<Vec<_>>(),
+        evidence(&doc),
         [
-            "degraded",
-            "unavailable",
-            "unavailable",
-            "unavailable",
-            "verified"
+            row(
+                "degraded",
+                "degraded",
+                &json!("0".repeat(64)),
+                &digest("degraded")
+            ),
+            row("malformed", "unavailable", &malformed, &malformed),
+            row("mismatch", "unavailable", &other, &other),
+            row("missing", "unavailable", &sha256(b"missing"), &Value::Null),
+            row(
+                "verified",
+                "verified",
+                &digest("verified"),
+                &digest("verified")
+            ),
         ]
     );
-    assert_ne!(rows[0]["expected_sha256"], rows[0]["actual_sha256"]);
     assert_eq!(rows[0]["diagnostics"][0]["kind"], "integrity_mismatch");
     assert_eq!(rows[1]["diagnostics"][0]["kind"], "format");
     assert_eq!(rows[2]["diagnostics"][0]["kind"], "identity_mismatch");
     assert_eq!(rows[3]["diagnostics"][0]["kind"], "io");
-    assert!(rows[3]["actual_sha256"].is_null());
-    assert_eq!(rows[4]["expected_sha256"], rows[4]["actual_sha256"]);
     assert_eq!(doc["policy"], "continue_with_available_evidence");
     assert!(!String::from_utf8_lossy(&out.stdout).contains("534543524554"));
     assert!(!String::from_utf8_lossy(&out.stdout).contains("keys_hex"));
@@ -158,17 +187,43 @@ fn version_mismatch_and_corrupt_content_with_matching_hash_stay_unavailable() {
     let mut f = Fixture::new();
     let mut value: Value = serde_json::from_slice(&dataset("wrong-version")).unwrap();
     value["version"] = json!("v2");
-    f.dependency(
-        "wrong-version",
-        Some(&serde_json::to_vec(&value).unwrap()),
-        None,
-    );
+    let value = serde_json::to_vec(&value).unwrap();
+    f.dependency("wrong-version", Some(&value), None);
     f.dependency("corrupt", Some(b"not json"), None);
-    let doc = success(&f.list());
-    for row in doc["datasets"].as_array().unwrap() {
-        assert_eq!(row["availability"], "unavailable");
-        assert_eq!(row["expected_sha256"], row["actual_sha256"]);
+    let row = |id: &str, bytes: &[u8]| {
+        let digest = sha256(bytes);
+        [json!(id), json!("unavailable"), digest.clone(), digest]
+    };
+    assert_eq!(
+        evidence(&success(&f.list())),
+        [row("corrupt", b"not json"), row("wrong-version", &value)]
+    );
+}
+/// DEC-18: a file that cannot be read has no actual digest and does not stop
+/// the inventory of the others.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_dataset_is_listed_without_an_actual_digest() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut f = Fixture::new();
+    f.dependency("closed", Some(&dataset("closed")), None);
+    f.dependency("open", Some(&dataset("open")), None);
+    let path = f.root.path().join("data/closed.json");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o0)).unwrap();
+    if fs::read(&path).is_ok() {
+        eprintln!("process bypasses file permission bits");
+        return;
     }
+    let doc = success(&f.list());
+    let (closed, open) = (sha256(&dataset("closed")), sha256(&dataset("open")));
+    assert_eq!(
+        evidence(&doc),
+        [
+            [json!("closed"), json!("unavailable"), closed, Value::Null],
+            [json!("open"), json!("verified"), open.clone(), open],
+        ]
+    );
+    assert_eq!(doc["datasets"][0]["diagnostics"][0]["kind"], "io");
 }
 #[test]
 fn duplicate_invalid_and_unsupported_bindings_are_fatal() {
