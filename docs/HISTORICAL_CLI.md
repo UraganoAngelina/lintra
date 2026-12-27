@@ -63,6 +63,8 @@ Non è una password, un'autenticazione multiutente o un segreto operativo: lega
 la decisione umana al candidato presentato. `ABORT`, EOF o cancellazione
 interrompono senza commit; un'altra conferma è un errore tecnico. Non vengono
 ignorati spazi o normalizzate conferme diverse. Input massimo256byte ASCII.
+La risposta va chiusa con un a capo: se il flusso finisce prima, anche dopo un
+testo parziale o completo, vale come EOF e l'esito è 130 senza commit.
 
 Chi conferma può leggere anche i report di staging col suffisso `.part`; il
 metadata/stdout e il summary audit li identificano come preview. I file finali

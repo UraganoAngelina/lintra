@@ -12,6 +12,8 @@ mod resource_budget;
 mod review_input;
 mod tooling;
 
+use std::io::Write;
+
 /// Parsing stays separate from execution; every technical failure maps to 1.
 pub fn run() -> u8 {
     let args = match args::parse(std::env::args_os()) {
@@ -47,7 +49,10 @@ pub fn run() -> u8 {
     match result {
         Ok(code) => code,
         Err(error) => {
-            eprintln!(
+            // eprintln! panics when stderr itself is what failed (T-UR-172):
+            // the exit code still has to say it.
+            let _ = writeln!(
+                std::io::stderr(),
                 "command failed: {error}{}{}",
                 bom_advice(error.as_ref()),
                 tree_advice(error.as_ref())

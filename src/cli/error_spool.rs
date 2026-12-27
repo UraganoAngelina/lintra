@@ -1,5 +1,7 @@
 //! One canonical error stream: requested atomic JSONL or secure temporary file.
-use lintra::{AtomicReportFile, PartialOutputPolicy, ReportCompletion, ReportError};
+use lintra::{
+    AtomicOutputOutcome, AtomicReportFile, PartialOutputPolicy, ReportCompletion, ReportError,
+};
 use std::{
     error::Error,
     fs::File,
@@ -46,10 +48,19 @@ impl ErrorSpool {
     }
     /// The temporary is closed/deleted before any final XLSX publication. A
     /// failed cleanup remains technical, not a successful export with a leak.
-    pub fn complete(self, completion: ReportCompletion) -> Result<(), ReportError> {
+    /// It is never a published output.
+    pub fn complete(
+        self,
+        completion: ReportCompletion,
+    ) -> Result<AtomicOutputOutcome, ReportError> {
         match self {
-            Self::Report(report) => report.complete(completion).map(|_| ()),
-            Self::Temporary(file) => file.close().map_err(cleanup),
+            Self::Report(report) => report.complete(completion),
+            Self::Temporary(file) => {
+                file.close().map_err(cleanup)?;
+                Ok(AtomicOutputOutcome::Unpublished {
+                    retained_part: None,
+                })
+            }
         }
     }
 }

@@ -260,6 +260,78 @@ fn explicit_cli_namespace_parameters_use_schema_types_and_reject_duplicates() {
         no_parts(&fixture);
     }
 }
+/// T-UR-174: with a resource budget, whose measure reads every input, a Full
+/// request without its parameters or a required trace gets the error it gets
+/// without one, before the inputs are read. The source is then a named pipe,
+/// which the measure would refuse with another message.
+#[cfg(unix)]
+#[test]
+fn a_budgeted_full_request_is_checked_before_its_inputs_are_measured() {
+    let fixture = |parameters: &[&str], traces: &[&str], budget: bool| {
+        let mut raw = full_schema::raw();
+        raw["parameters"] = json!([{"id":"year","type":"integer","min":2020,"max":2030}]);
+        raw["traces"][0]["joins"][0]["namespace_parameters"] = json!(["year"]);
+        let fixture = Fixture::new(raw, b"01AAOK", b"11AAOK");
+        let mut command = fixture.command();
+        for trace in traces {
+            let path = if *trace == "S" {
+                &fixture.source
+            } else {
+                &fixture.target
+            };
+            command
+                .arg("--trace-input")
+                .arg(fixture.trace_argument(trace, path));
+        }
+        for parameter in parameters {
+            command.args(["--parameter", parameter]);
+        }
+        if budget {
+            let path = fixture._root.path().join("budget.json");
+            fs::write(&path, br#"{"version":1,"measurement_source":"synthetic","input_bytes":1,"reference_bytes":null}"#).unwrap();
+            command.arg("--resource-budget").arg(path);
+        }
+        (fixture, command)
+    };
+    let both = ["S", "T"];
+    for (parameters, traces) in [
+        (&[][..], &both[..]),
+        (&["year=2019"], &both),
+        (&["year=text"], &both),
+        (&["year=2025", "other=1"], &both),
+        (&["year=2025"], &["S"]),
+    ] {
+        let (plain, mut command) = fixture(parameters, traces, false);
+        let expected = outputs(&mut command, &plain);
+        assert_eq!(expected.status.code(), Some(1));
+        let (budgeted, mut command) = fixture(parameters, traces, true);
+        fs::remove_file(&budgeted.source).unwrap();
+        assert!(
+            Command::new("mkfifo")
+                .arg(&budgeted.source)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let output = outputs(&mut command, &budgeted);
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            String::from_utf8_lossy(&output.stderr),
+            String::from_utf8_lossy(&expected.stderr),
+            "{parameters:?} {traces:?}"
+        );
+        assert!(!budgeted._root.path().join("summary.json").exists());
+        no_parts(&budgeted);
+    }
+    // A valid request is still measured, and still stopped by its budget.
+    let (valid, mut command) = fixture(&["year=2025"], &both, true);
+    let output = outputs(&mut command, &valid);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("budget operativo soft superato"));
+    let (valid, mut command) = fixture(&["year=2025"], &both, true);
+    let output = outputs(command.arg("--proceed-over-budget"), &valid);
+    assert_eq!(output.status.code(), Some(0));
+}
 #[cfg(unix)]
 #[test]
 fn native_non_utf8_parent_path_and_equals_are_preserved() {

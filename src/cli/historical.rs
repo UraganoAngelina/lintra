@@ -205,16 +205,7 @@ impl Reports {
             return Err(self.fail(error.into()));
         }
         let (errors, reports) = self.parts();
-        if let Err(error) = errors.complete(completion) {
-            return Err(command::abort(None, reports, error.into()));
-        }
-        let mut reports = reports.into_iter();
-        while let Some(report) = reports.next() {
-            if let Err(error) = report.complete(completion) {
-                return Err(command::abort(None, reports.collect(), error.into()));
-            }
-        }
-        Ok(())
+        command::publish(errors, reports, completion)
     }
 }
 

@@ -4,9 +4,25 @@ use super::{args::ValidateArgs, bundle::SelectedBundle};
 use lintra::*;
 use std::{
     error::Error,
-    fs,
-    io::{self, Write},
+    fs::File,
+    io::{self, Read, Write},
+    path::Path,
 };
+
+/// A named pipe or a device could keep the read waiting before the token is
+/// ever polled (T-UR-171): only a regular file is opened, as for the inputs.
+fn read_regular(path: &Path) -> Result<Vec<u8>, ResourcePreflightError> {
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(ResourcePreflightError::NotRegularFile);
+    }
+    let mut file = File::open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(ResourcePreflightError::NotRegularFile);
+    }
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
 
 pub(super) fn prepare(
     args: &ValidateArgs,
@@ -16,8 +32,18 @@ pub(super) fn prepare(
     let Some(path) = &args.resource_budget else {
         return Ok(None);
     };
+    if cancellation.is_cancelled() {
+        return Err(ResourcePreflightError::Cancelled.into());
+    }
     // The desktop app's parser, so one file serves both (docs/RESOURCE_BUDGETS.md).
-    let budget = ResourceBudget::parse(&fs::read(path)?)?;
+    let budget = ResourceBudget::parse(&read_regular(path)?)?;
+    // The measure reads every input: a Full request the run would refuse for its
+    // traces or parameters is refused before that (T-UR-174).
+    if args.request.mode == ValidationMode::Full {
+        selected
+            .service
+            .check_full_request(&args.request, &args.parameters)?;
+    }
     // The same source the run's preparer reads: the snapshot that answered the
     // key, otherwise the external reference root.
     let references = match &selected.embedded {

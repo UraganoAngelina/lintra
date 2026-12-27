@@ -30,6 +30,8 @@ non modifica le violazioni normative. `output_was_published()` distingue quel
 caso dai fallimenti precedenti: l'export conserva nella propria failure il
 file già pubblicato, interrompe gli altri salvataggi e mostra che la scrittura
 non è stata confermata. Non restituisce una receipt di successo.
+La CLI, ordinaria e storica, chiude il messaggio su stderr con «report già
+pubblicati: N», contando anche il file con durabilità non confermata.
 
 Questo vale anche per una cartella scrivibile ma non leggibile: il file può
 essere salvato prima dell'errore di apertura della directory. Non viene negata

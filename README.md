@@ -91,7 +91,8 @@ Su Linux leggere `$?` subito dopo il comando; in PowerShell usare `$LASTEXITCODE
 Un errore di sintassi non usa il codice2 di default di clap: Lintra restituisce1.
 L’annullamento non equivale a report completo. I file definitivi precedenti sono
 preservati durante l’interruzione; la pubblicazione dei report è atomica per
-singolo file, non una transazione fra tutti i file. Un errore tecnico richiede
+singolo file, non una transazione fra tutti i file. Se la pubblicazione si
+interrompe, stderr riporta quanti file sono già al loro posto. Un errore tecnico richiede
 la consultazione di stderr e degli output effettivamente disponibili.
 
 ### Dati, encoding e report
@@ -416,7 +417,9 @@ Tutti i comandi tooling usano exit0 successo/exit1 errore tecnico o di authoring
 
 Ctrl+C viene intercettato durante `validate` e `validate-flow`, prima di elaborare input
 e report. L'handler imposta il token: il servizio si ferma ai propri checkpoint
-e il riepilogo stdout indica CANCELLED e incompletezza. Il JSONL/summary del run
+e il riepilogo stdout indica CANCELLED e incompletezza. Se l'annullamento arriva
+durante la misura del budget, prima dell'avvio, stdout dice le stesse due cose
+senza riepilogo. Il JSONL/summary del run
 annullato non sostituisce i definitivi. Un guasto tecnico durante la finalizzazione
 resta exit 1. Dopo il checkpoint RunCompleted un segnale non riscrive l'esito già
 fissato dal servizio. L'handler Ctrl+C non interrompe `schema lint`.

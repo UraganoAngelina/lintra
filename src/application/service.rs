@@ -255,6 +255,45 @@ impl From<crate::FlowValidationError> for ValidationRunError {
     }
 }
 
+type FullInputs<'a> = (
+    Vec<crate::FlowTraceInput<'a>>,
+    std::collections::BTreeMap<String, crate::JoinParameterValue>,
+    Vec<crate::TraceId>,
+);
+/// Preflight of a Full request (T-P13-07), before any input is opened: its
+/// inputs, the typed parameters and the traces in the schema's order.
+fn full_preflight<'a>(
+    schema: &crate::CompiledFlowSchema,
+    request: &'a ValidationRequest,
+    supplied: &std::collections::BTreeMap<String, String>,
+) -> Result<FullInputs<'a>, ValidationRunError> {
+    check_options(&request.options).map_err(ValidationRunError::InvalidRequest)?;
+    let ValidationScope::Flow(input) = &request.scope else {
+        return Err(ValidationRunError::InvalidRequest(
+            InvalidRequestError::UnsupportedMode(ValidationMode::Full),
+        ));
+    };
+    if input.traces.is_empty() {
+        return Err(ValidationRunError::InvalidRequest(
+            InvalidRequestError::EmptyFlow,
+        ));
+    }
+    let inputs = input
+        .traces
+        .iter()
+        .map(|input| {
+            let InputSource::Path(path) = &input.source;
+            crate::FlowTraceInput {
+                trace_id: &input.trace_id,
+                path,
+            }
+        })
+        .collect::<Vec<_>>();
+    let parameters = super::full::bind_parameters(schema, supplied)?;
+    let traces = crate::preflight_flow_inputs(schema, &inputs, &parameters)?;
+    Ok((inputs, parameters, traces))
+}
+
 /// Application orchestrator with explicit schema/reference DI and per-run context.
 pub struct ValidationService {
     pub(super) schema_registry: std::sync::Arc<crate::SchemaRegistry>,
@@ -573,6 +612,17 @@ impl ValidationService {
             summary,
         })
     }
+    /// The checks of a Full request that open no input: options, traces and
+    /// parameters. The run repeats them; an adapter that reads the inputs before
+    /// it, as the resource budget does, calls this first (T-UR-174).
+    pub fn check_full_request(
+        &self,
+        request: &ValidationRequest,
+        parameters: &std::collections::BTreeMap<String, String>,
+    ) -> Result<(), ValidationRunError> {
+        let resolved = self.resolve_for_mode(request)?;
+        full_preflight(resolved.schema(), request, parameters).map(|_| ())
+    }
     fn validate_full(
         &self,
         request: ValidationRequest,
@@ -589,30 +639,7 @@ impl ValidationService {
                 },
             ));
         }
-        check_options(&request.options).map_err(ValidationRunError::InvalidRequest)?;
-        let ValidationScope::Flow(input) = &request.scope else {
-            return Err(ValidationRunError::InvalidRequest(
-                InvalidRequestError::UnsupportedMode(ValidationMode::Full),
-            ));
-        };
-        if input.traces.is_empty() {
-            return Err(ValidationRunError::InvalidRequest(
-                InvalidRequestError::EmptyFlow,
-            ));
-        }
-        let inputs = input
-            .traces
-            .iter()
-            .map(|input| {
-                let InputSource::Path(path) = &input.source;
-                FlowTraceInput {
-                    trace_id: &input.trace_id,
-                    path,
-                }
-            })
-            .collect::<Vec<_>>();
-        let parameters = super::full::bind_parameters(schema, &supplied)?;
-        let traces = preflight_flow_inputs(schema, &inputs, &parameters)?;
+        let (inputs, parameters, traces) = full_preflight(schema, &request, &supplied)?;
         let prepared = if schema.required_reference_data().is_empty() {
             None
         } else {

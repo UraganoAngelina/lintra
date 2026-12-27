@@ -16,10 +16,16 @@ type Failure = Box<dyn Error>;
 struct FailedRun {
     primary: Failure,
     cleanup: Vec<ReportError>,
+    /// Outputs visible at their destination, when the failure came while they
+    /// were being published.
+    published: Option<usize>,
 }
 impl fmt::Display for FailedRun {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.primary)?;
+        if let Some(count) = self.published {
+            write!(f, "; report già pubblicati: {count}")?;
+        }
         for error in &self.cleanup {
             write!(f, "; output cleanup failed: {error}")?;
         }
@@ -47,7 +53,41 @@ pub(super) fn abort(
     {
         cleanup.push(error);
     }
-    Box::new(FailedRun { primary, cleanup })
+    Box::new(FailedRun {
+        primary,
+        cleanup,
+        published: None,
+    })
+}
+/// Publish the outputs one by one, in this order. Each is atomic, the set is
+/// not: a failure says how many are already visible, the one whose durability
+/// could not be confirmed included (D15, T-UR-173), and aborts the others.
+pub(super) fn publish(
+    errors: ErrorSpool,
+    reports: Vec<AtomicReportFile>,
+    completion: ReportCompletion,
+) -> Result<(), Failure> {
+    let mut reports = reports.into_iter();
+    let mut published = 0;
+    let mut result = errors.complete(completion);
+    loop {
+        match result {
+            Ok(AtomicOutputOutcome::Published) => published += 1,
+            Ok(AtomicOutputOutcome::Unpublished { .. }) => {}
+            Err(error) => {
+                published += usize::from(error.output_was_published());
+                return Err(Box::new(FailedRun {
+                    primary: error.into(),
+                    cleanup: reports.filter_map(|r| r.abort().err()).collect(),
+                    published: Some(published),
+                }));
+            }
+        }
+        let Some(report) = reports.next() else {
+            return Ok(());
+        };
+        result = report.complete(completion);
+    }
 }
 fn invalid(message: &'static str) -> Failure {
     io::Error::new(io::ErrorKind::InvalidInput, message).into()
@@ -68,6 +108,7 @@ pub(super) fn discard(errors: ErrorSpool, outputs: Vec<AtomicReportFile>) -> Res
         Err(Box::new(FailedRun {
             primary: io::Error::other("cancelled report cleanup failed").into(),
             cleanup,
+            published: None,
         }))
     }
 }
@@ -196,13 +237,25 @@ pub(super) fn authorize_report_outputs(
 /// Publication is atomic per file, as in T-P5-06; this is not a two-file transaction.
 pub fn validate(args: ValidateArgs) -> Result<RunStatus, Failure> {
     let cancellation = super::signal::install()?;
-    validate_with_token(args, &cancellation)
+    validate_with_token(args, &cancellation, &mut io::stdout().lock())
+}
+/// A run cancelled before it started has no summary to render, but the operator
+/// is told the same two things on the same stream (T-UR-175).
+fn cancelled_before_run(output: &mut dyn Write) -> Result<RunStatus, Failure> {
+    writeln!(output, "Result: CANCELLED")?;
+    writeln!(
+        output,
+        "Validazione annullata prima dell'avvio: i risultati sono incompleti."
+    )?;
+    output.flush()?;
+    Ok(RunStatus::Cancelled)
 }
 /// Keep signal registration outside execution so tests can exercise the exact
 /// filesystem/service path with a controlled cooperative token on either OS.
 fn validate_with_token(
     args: ValidateArgs,
     cancellation: &CancellationToken,
+    output: &mut dyn Write,
 ) -> Result<RunStatus, Failure> {
     let exe = std::env::current_exe()?;
     let source = paths::resolve_bundle_source(&args.dirs, &paths::SystemEnv, &exe)?;
@@ -222,13 +275,13 @@ fn validate_with_token(
                 Some(ResourcePreflightError::Cancelled)
             ) =>
         {
-            return Ok(RunStatus::Cancelled);
+            return cancelled_before_run(output);
         }
         other => other?,
     };
     let service = selected.service;
     if cancellation.is_cancelled() {
-        return Ok(RunStatus::Cancelled);
+        return cancelled_before_run(output);
     }
     let (export_paths, export_permission) = authorize_report_outputs(&args, &[])?;
     let mut errors = ErrorSpool::create(args.errors.as_deref())?;
@@ -294,9 +347,9 @@ fn validate_with_token(
         write_run_summary_with_bundle(summary.writer(), &outcome.summary, &selected.audit)?;
         // Human output uses its own stream. A broken pipe is a technical error
         // and must be observed while both report guards can still be aborted.
-        let mut human = HumanReadableSink::new(io::stdout().lock());
+        let mut human = HumanReadableSink::new(&mut *output);
         human.on_summary(&outcome.summary)?;
-        drop(human.finish()?);
+        human.finish()?;
         if outcome.status != RunStatus::Cancelled
             && !outcome.summary.truncated
             && let Some(workbook) = xlsx.as_mut()
@@ -320,7 +373,7 @@ fn validate_with_token(
                 Some(ResourcePreflightError::Cancelled)
             ) {
                 discard(errors, reports)?;
-                return Ok(RunStatus::Cancelled);
+                return cancelled_before_run(output);
             }
             return Err(abort(Some(errors), reports, error));
         }
@@ -329,35 +382,17 @@ fn validate_with_token(
         run_status: outcome.status,
         truncated: outcome.summary.truncated,
     };
+    // XLSX last: a failure of the others cannot leave a new definitive workbook.
+    let mut reports = vec![summary];
+    reports.extend(csv);
+    reports.extend(xlsx);
     if completion.run_status != RunStatus::Cancelled
         && !completion.truncated
         && let Err(error) = export_permission.verify_unchanged(&export_paths)
     {
-        let mut reports = vec![summary];
-        reports.extend(csv);
-        reports.extend(xlsx);
         return Err(abort(Some(errors), reports, error.into()));
     }
-    if let Err(error) = errors.complete(completion) {
-        let mut reports = vec![summary];
-        reports.extend(csv);
-        reports.extend(xlsx);
-        return Err(abort(None, reports, error.into()));
-    }
-    if let Err(error) = summary.complete(completion) {
-        let mut reports: Vec<_> = csv.into_iter().collect();
-        reports.extend(xlsx);
-        return Err(abort(None, reports, error.into()));
-    }
-    if let Some(output) = csv
-        && let Err(error) = output.complete(completion)
-    {
-        return Err(abort(None, xlsx.into_iter().collect(), error.into()));
-    }
-    // Last fallible action: Err/Cancelled cannot leave a new definitive XLSX.
-    if let Some(workbook) = xlsx {
-        workbook.complete(completion)?;
-    }
+    publish(errors, reports, completion)?;
     Ok(outcome.status)
 }
 
@@ -493,7 +528,12 @@ mod cancellation_tests {
             };
             let cancellation = CancellationToken::default();
             cancellation.cancel();
-            let status = validate_with_token(args, &cancellation).unwrap();
+            let mut stdout = Vec::new();
+            let status = validate_with_token(args, &cancellation, &mut stdout).unwrap();
+            // T-UR-175: nothing ran, and the operator is told so all the same.
+            let stdout = String::from_utf8(stdout).unwrap();
+            assert!(stdout.starts_with("Result: CANCELLED\n"), "{stdout}");
+            assert!(stdout.contains("risultati sono incompleti"), "{stdout}");
             assert_eq!(super::super::exit_code::from_status(status), 130);
             assert_eq!(fs::read(root.join("errors.jsonl")).unwrap(), b"old errors");
             assert_eq!(fs::read(root.join("summary.json")).unwrap(), b"old summary");

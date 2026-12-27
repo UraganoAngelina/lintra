@@ -184,13 +184,14 @@ pub fn structural_import(args: super::args::StructuralArgs) -> Result<(), Failur
         if types.contains_key(&field.row) {
             continue;
         }
-        eprintln!(
+        writeln!(
+            io::stderr(),
             "Foglio {:?}, riga {}, colonna {}. Indica il tipo AN, N o D (--field-type {}=N per il tipo numerico).",
             book.sheet(),
             field.row,
             book.type_column(),
             field.row
-        );
+        )?;
         if io::stdin().is_terminal() {
             let mut answer = String::new();
             io::stdin().lock().take(16).read_line(&mut answer)?;

@@ -1,5 +1,7 @@
 //! Bounded, cancellation-aware review input, without detached stdin threads.
 //! Only ASCII confirmation text is accepted, never key material or passwords.
+//! A decision is a terminated line: a stream that ends before the terminator is
+//! an interruption, whatever it had carried (T-UR-176).
 use lintra::CancellationToken;
 use std::{error::Error, io};
 type Failure = Box<dyn Error>;
@@ -24,13 +26,6 @@ impl Line {
     fn finish(&mut self) -> String {
         // push accepts only ASCII, so UTF-8 decoding has no external fallibility.
         String::from_utf8(std::mem::take(&mut self.0)).expect("ASCII review input")
-    }
-    fn eof(&mut self) -> Option<String> {
-        if self.0.is_empty() {
-            None
-        } else {
-            Some(self.finish())
-        }
     }
 }
 
@@ -80,7 +75,7 @@ fn read_fd(
             return Err(error.into());
         }
         if count == 0 {
-            return Ok(line.eof());
+            return Ok(None);
         }
         for byte in &bytes[..count as usize] {
             if let Some(value) = line.push(*byte)? {
@@ -200,7 +195,7 @@ fn read_handle(
             {
                 // SAFETY: called immediately after the failed Win32 API.
                 if unsafe { GetLastError() } == ERROR_BROKEN_PIPE {
-                    return Ok(line.eof());
+                    return Ok(None);
                 }
                 return Err(io::Error::other("historical pipe read failed").into());
             }
@@ -217,7 +212,7 @@ fn read_handle(
         let mut bytes = [0u8; 256];
         let count = input.read(&mut bytes[..available])?;
         if count == 0 {
-            return Ok(line.eof());
+            return Ok(None);
         }
         for byte in &bytes[..count] {
             if let Some(value) = line.push(*byte)? {
@@ -266,6 +261,7 @@ mod tests {
             assert_eq!(read_handle(reader.as_raw_handle(), &token).unwrap(), None);
             assert!(start.elapsed() < std::time::Duration::from_secs(2));
         });
+        writer.write_all(b"APPROVE 1").unwrap();
         drop(writer);
         assert_eq!(
             read_handle(reader.as_raw_handle(), &CancellationToken::default()).unwrap(),
@@ -389,7 +385,6 @@ mod tests {
             assert!(line.push(*byte).unwrap().is_none());
         }
         assert_eq!(line.push(b'\n').unwrap().unwrap(), " APPROVE 1 value ");
-        assert_eq!(Line::default().eof(), None);
         assert!(Line::default().push(0xff).is_err());
         let mut line = Line::default();
         for _ in 0..256 {
@@ -426,6 +421,7 @@ mod tests {
             assert_eq!(read_fd(reader.as_raw_fd(), &token).unwrap(), None);
             assert!(start.elapsed() < std::time::Duration::from_secs(2));
         });
+        writer.write_all(b"APPROVE 1").unwrap();
         drop(writer);
         assert_eq!(
             read_fd(reader.as_raw_fd(), &CancellationToken::default()).unwrap(),

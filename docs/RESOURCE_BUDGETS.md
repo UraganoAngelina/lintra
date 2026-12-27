@@ -22,6 +22,8 @@ una versione diversa, soglie zero e proprietà sconosciute vengono rifiutate.
 Il file è JSON in UTF-8; un solo BOM iniziale è ammesso (M-FLUSSI-07), perché
 Windows PowerShell 5.1 (`Set-Content -Encoding utf8`) e il Blocco note meno
 recente lo scrivono. CLI e app usano lo stesso parser.
+La CLI accetta solo un file regolare: una pipe o un dispositivo danno subito
+un errore tecnico, senza attesa.
 I limiti operativi vanno conservati insieme alle misure che li motivano; la
 presenza del solo campo measurement_source non certifica quelle misure.
 
@@ -29,6 +31,8 @@ Il preflight conta tutti i file selezionati e le reference richieste dal vero
 schema compilato. Legge in streaming con buffer limitato e acquisisce digest
 e identità OS; le reference mancanti hanno un contatore distinto e non sono
 dataset verificati vuoti. Non esegue la validazione normativa al loro posto.
+Per una richiesta Full la CLI controlla prima tracciati e parametri: se la
+validazione li rifiuterebbe, l'errore arriva senza leggere gli input.
 
 Se un budget è superato, la CLI mostra l'avviso e termina prima di aprire gli
 output, conservando i report precedenti. Per scegliere **Procedi comunque**,

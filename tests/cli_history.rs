@@ -245,6 +245,13 @@ fn review(command: &mut Command, mode: &str) -> Output {
             value["confirmation"].as_str().unwrap()
         )
         .unwrap(),
+        // T-UR-176: the stream ends before the line does, as a whole decision
+        // or as a part of one.
+        "unterminated" => {
+            let confirmation = value["confirmation"].as_str().unwrap();
+            write!(stdin.take().unwrap(), "{confirmation}").unwrap();
+        }
+        "partial" => write!(stdin.take().unwrap(), "APPR").unwrap(),
         "abort" => writeln!(stdin.as_mut().unwrap(), "ABORT").unwrap(),
         "mismatch" => writeln!(stdin.as_mut().unwrap(), "APPROVE a different candidate").unwrap(),
         #[cfg(unix)]
@@ -294,7 +301,13 @@ fn actual_binary_preview_review_abort_and_exit_codes_preserve_local_history() {
         Some(0)
     );
     assert_eq!(fixture.generation(), None);
-    for (mode, code) in [("abort", 130), ("eof", 130), ("mismatch", 1)] {
+    for (mode, code) in [
+        ("abort", 130),
+        ("eof", 130),
+        ("partial", 130),
+        ("unterminated", 130),
+        ("mismatch", 1),
+    ] {
         let output = review(&mut fixture.command(mode, true), mode);
         assert_eq!(
             output.status.code(),

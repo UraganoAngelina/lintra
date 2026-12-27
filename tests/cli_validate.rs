@@ -269,6 +269,213 @@ fn human_output_failure_aborts_reports_before_publication() {
     file.assert_old();
 }
 
+/// T-UR-172: with a stderr that cannot be written the CLI still exits 1, both
+/// when the run's first event fails there and when only the diagnosis does.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_unwritable_stderr_is_a_technical_exit_and_never_a_panic() {
+    let file = Fixture::new(b"001A  \n");
+    file.old_reports();
+    for case in ["event", "diagnosis"] {
+        let summary = file.root.join(if case == "diagnosis" {
+            "absent/s.json"
+        } else {
+            "summary.json"
+        });
+        let out = file
+            .command()
+            .arg("--errors")
+            .arg(file.root.join("errors.jsonl"))
+            .arg("--summary")
+            .arg(summary)
+            .stderr(
+                fs::OpenOptions::new()
+                    .write(true)
+                    .open("/dev/full")
+                    .unwrap(),
+            )
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1), "{case}");
+        file.assert_old();
+    }
+}
+
+/// T-UR-171: a budget configuration that is not a regular file is refused at
+/// once. A named pipe without a writer used to hold the CLI, deaf to Ctrl+C.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_budget_configuration_that_is_not_a_regular_file_never_waits() {
+    let file = Fixture::new(b"001A  \n");
+    file.old_reports();
+    let pipe = file.root.join("budget pipe");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap()
+            .success()
+    );
+    for budget in [
+        pipe,
+        "/dev/zero".into(),
+        file.root.join("schemas/SYNTHETIC"),
+    ] {
+        let child = file
+            .command()
+            .arg("--errors")
+            .arg(file.root.join("errors.jsonl"))
+            .arg("--summary")
+            .arg(file.root.join("summary.json"))
+            .arg("--resource-budget")
+            .arg(&budget)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let out = owned_child::Owned(Some(child)).wait(std::time::Duration::from_secs(20));
+        assert_eq!(out.status.code(), Some(1), "{budget:?}");
+        assert!(
+            text(&out.stderr).contains("requires regular files"),
+            "{budget:?}: {}",
+            text(&out.stderr)
+        );
+        file.assert_old();
+    }
+}
+
+/// T-UR-173: the diagnosis counts the files already visible. A folder that can
+/// be written but not read lets the rename through and fails the sync after it;
+/// an output path that is a folder fails the rename itself.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_publication_failure_counts_the_outputs_already_visible() {
+    use std::os::unix::fs::PermissionsExt;
+    for (locked, blocked, persistent, count) in [
+        ("errors", "", true, 1),
+        ("summary", "", true, 2),
+        ("summary", "", false, 1),
+        ("csv", "", true, 3),
+        ("xlsx", "", true, 4),
+        ("", "summary", true, 1),
+        ("", "summary", false, 0),
+        ("", "xlsx", true, 3),
+    ] {
+        let file = Fixture::new(b"001A  \n");
+        let unreadable = file.root.join("write only");
+        fs::create_dir(&unreadable).unwrap();
+        fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o300)).unwrap();
+        assert!(
+            fs::File::open(&unreadable).is_err(),
+            "the folder is readable: this test needs an ordinary account"
+        );
+        let mut command = file.command();
+        let mut paths = Vec::new();
+        for flag in ["errors", "summary", "csv", "xlsx"] {
+            if flag == "errors" && !persistent {
+                continue;
+            }
+            let folder = if flag == locked {
+                &unreadable
+            } else {
+                &file.root
+            };
+            let path = folder.join(format!("{flag}.out"));
+            if flag == blocked {
+                fs::create_dir(&path).unwrap();
+            }
+            command.arg(format!("--{flag}")).arg(&path);
+            paths.push(path);
+        }
+        let out = command.output().unwrap();
+        let visible = paths.iter().filter(|path| path.is_file()).count();
+        let parts = paths
+            .iter()
+            .filter(|path| PathBuf::from(format!("{}.part", path.display())).exists())
+            .count();
+        fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o700)).unwrap();
+        let case = format!("{locked}{blocked} {persistent}: {}", text(&out.stderr));
+        assert_eq!(out.status.code(), Some(1), "{case}");
+        assert_eq!((visible, parts), (count, 0), "{case}");
+        assert!(
+            text(&out.stderr).contains(&format!("; report già pubblicati: {count}\n")),
+            "{case}"
+        );
+        assert_eq!(
+            text(&out.stderr).contains("durability could not be confirmed"),
+            !locked.is_empty(),
+            "{case}"
+        );
+    }
+}
+
+/// T-UR-175: Ctrl+C while the budget reads the inputs, the first time or for
+/// the check before the run. The sparse input keeps each reading long enough.
+#[cfg(target_os = "linux")]
+#[test]
+fn sigint_during_the_budget_preflight_says_cancelled_and_preserves_old_reports() {
+    for recheck in [false, true] {
+        let file = Fixture::new(b"");
+        fs::OpenOptions::new()
+            .write(true)
+            .open(file.root.join("input data.txt"))
+            .unwrap()
+            .set_len(if recheck { 192 << 20 } else { 64 << 30 })
+            .unwrap();
+        file.old_reports();
+        let budget = file.root.join("budget.json");
+        fs::write(&budget, br#"{"version":1,"measurement_source":"synthetic","input_bytes":null,"reference_bytes":null}"#).unwrap();
+        let child = file
+            .command()
+            .arg("--errors")
+            .arg(file.root.join("errors.jsonl"))
+            .arg("--summary")
+            .arg(file.root.join("summary.json"))
+            .arg("--resource-budget")
+            .arg(budget)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let child = owned_child::Owned(Some(child));
+        // The first reading holds the input open; the outputs exist only from
+        // the second one on.
+        let input = fs::canonicalize(file.root.join("input data.txt")).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let reached = || {
+            if recheck {
+                return file.root.join("summary.json.part").exists();
+            }
+            fs::read_dir(format!("/proc/{pid}/fd")).is_ok_and(|entries| {
+                entries
+                    .flatten()
+                    .any(|entry| fs::read_link(entry.path()).is_ok_and(|path| path == input))
+            })
+        };
+        while !reached() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "preflight not reached"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let signal = Command::new("kill")
+            .args(["-INT", &pid.to_string()])
+            .status()
+            .unwrap();
+        assert!(signal.success());
+        let out = child.wait(std::time::Duration::from_secs(60));
+        assert_eq!(out.status.code(), Some(130), "{}", text(&out.stderr));
+        assert_eq!(
+            text(&out.stdout),
+            "Result: CANCELLED\nValidazione annullata prima dell'avvio: i risultati sono incompleti.\n"
+        );
+        assert!(!text(&out.stderr).contains("run_started"));
+        file.assert_old();
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn symlink_alias_of_input_is_rejected_without_modifying_source() {
