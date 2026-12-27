@@ -22,6 +22,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +45,12 @@ def strip(value, path=()):
     if isinstance(value, list):
         return [strip(item, path) for item in value]
     return value
+
+
+def canonical(value):
+    """JSON text with sorted keys: equal only with the same types too. For
+    Python False == 0 and 1 == 1.0, for a reader of the summary they are not."""
+    return json.dumps(value, sort_keys=True)
 
 
 def digest(path):
@@ -77,7 +85,8 @@ def xlsx_parts(path):
 
 
 def compare(scenario, left, right):
-    """Differences between the two output directories of one scenario."""
+    """Differences between the two output directories of one scenario, and the
+    result of every single comparison for the receipt."""
     problems = []
     names = sorted({p.name for p in left.iterdir()} | {p.name for p in right.iterdir()})
     if {p.name for p in left.iterdir()} != {p.name for p in right.iterdir()}:
@@ -87,25 +96,26 @@ def compare(scenario, left, right):
     for name in names:
         a, b = left / name, right / name
         if name.endswith(".json") and name != "result.json":
-            ja, jb = json.loads(a.read_bytes()), json.loads(b.read_bytes())
-            if strip(ja) != strip(jb):
+            same = canonical(strip(json.loads(a.read_bytes()))) == canonical(strip(json.loads(b.read_bytes())))
+            if not same:
                 problems.append(f"{scenario}: {name} differs beyond {sorted(VOLATILE)}")
-            record[name] = "json-equal-without-volatile"
+            record[name] = "json-equal-without-volatile" if same else "json-differs"
         elif name.endswith(".xlsx"):
             pa, pb = xlsx_parts(a), xlsx_parts(b)
             if pa != pb:
-                problems.append(f"{scenario}: {name} parts differ {sorted(k for k in pa if pa.get(k) != pb.get(k))}")
-            record[name] = "xlsx-parts-equal-without-volatile"
+                problems.append(f"{scenario}: {name} parts differ {sorted(k for k in pa.keys() | pb.keys() if pa.get(k) != pb.get(k))}")
+            record[name] = "xlsx-parts-equal-without-volatile" if pa == pb else "xlsx-parts-differ"
         elif name == "result.json":
             ra, rb = json.loads(a.read_bytes()), json.loads(b.read_bytes())
-            if ra != rb:
+            same = canonical(ra) == canonical(rb)
+            if not same:
                 problems.append(f"{scenario}: exit codes or events differ {ra} / {rb}")
-            record[name] = ra
+            record[name] = ra if same else {"differs": {"baseline": ra, "candidate": rb}}
         else:
-            da, db = digest(a), digest(b)
-            if da != db:
+            ra, rb = ({"sha256": digest(p), "bytes": p.stat().st_size} for p in (a, b))
+            if ra != rb:
                 problems.append(f"{scenario}: {name} differs byte for byte")
-            record[name] = {"sha256": da, "bytes": a.stat().st_size}
+            record[name] = ra if ra == rb else {"differs": {"baseline": ra, "candidate": rb}}
     return problems, record
 
 
@@ -114,6 +124,10 @@ def run(command, cwd, stdin=None):
     env = {key: value for key, value in os.environ.items() if not key.startswith("LINTRA_")}
     done = subprocess.run(command, cwd=cwd, env=env, input=stdin, capture_output=True, timeout=1800)
     return done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
+
+
+def version(cli, limit=60):
+    return subprocess.run([str(cli), "--version"], capture_output=True, text=True, check=True, timeout=limit).stdout.strip()
 
 
 def events(stdout):
@@ -167,8 +181,9 @@ def history_args(root, archive):
     return ["--key-id", "synthetic-shared", "--key-file", str(root / "key/hmac.key"), "--archive", str(archive)]
 
 
-def preview(cli, root, archive, submission, data, out, approve):
-    """history preview; with approve, sends back the confirmation it printed."""
+def preview(cli, root, archive, submission, data, out, approve, limit=120):
+    """history preview; with approve, sends back the confirmation it printed.
+    The first line and the rest have `limit` seconds each."""
     out.mkdir(parents=True)
     command = [str(cli), "history", "preview"] + history_args(root, archive) + [
         "--flow", "SYNTHETIC", "--schema-version", "v1", "--encoding", "utf8", "--parameter", "unit=1",
@@ -182,12 +197,21 @@ def preview(cli, root, archive, submission, data, out, approve):
         env = {key: value for key, value in os.environ.items() if not key.startswith("LINTRA_")}
         child = subprocess.Popen(command + ["--review"], cwd=root, env=env, stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # readline has no deadline: killing the child ends it (T-UR-179).
+        overdue = threading.Timer(limit, child.kill)
+        overdue.start()
         try:
             first = child.stdout.readline().decode()
+            overdue.cancel()
+            if not first.endswith("\n"):
+                child.kill()
+                reason = child.communicate(timeout=limit)[1].decode(errors="replace").strip()
+                raise RuntimeError(f"no preview line from {cli} within {limit} s or before its exit: {reason}")
             child.stdin.write((json.loads(first)["confirmation"] + "\n").encode())
             child.stdin.close()
-            rest, err = child.communicate(timeout=120)
+            rest, err = child.communicate(timeout=limit)
         finally:
+            overdue.cancel()
             if child.poll() is None:
                 child.kill()
                 child.wait()
@@ -249,8 +273,7 @@ def main_run(baseline, candidate, out, corpus):
     receipt = {"format": "lintra.p7-07.cli-version-regression.v1", "volatile_summary_fields": sorted(VOLATILE),
                "binaries": {}, "scenarios": {}, "problems": []}
     for role, cli in (("baseline", baseline), ("candidate", candidate)):
-        version = subprocess.run([str(cli), "--version"], capture_output=True, text=True, check=True).stdout.strip()
-        receipt["binaries"][role] = {"sha256": digest(cli), "version": version}
+        receipt["binaries"][role] = {"sha256": digest(cli), "version": version(cli)}
     work = out / "work"
     work.mkdir()
     for name, (args, xlsx) in scenarios(corpus).items():
@@ -283,9 +306,33 @@ def main_run(baseline, candidate, out, corpus):
     return 0 if receipt["status"] == "PASS" else 1
 
 
+def silent_cli(root):
+    """T-UR-179: a CLI that stays alive without a complete first line ends the
+    wait by its limit and is collected; so does a silent --version."""
+    history_fixture(root)
+    cli, pid = root / "silent", root / "pid"
+    cli.write_text(f"#!/bin/sh\necho $$ > '{pid}'\nprintf partial\nexec sleep 60\n")
+    cli.chmod(0o700)
+    for wait, expected in ((lambda: preview(cli, root, root / "archive", "s", "first.dat", root / "out", True, limit=1), RuntimeError),
+                           (lambda: version(cli, limit=1), subprocess.TimeoutExpired)):
+        started = time.monotonic()
+        try:
+            wait()
+        except expected:
+            assert 1 <= time.monotonic() - started < 20
+        else:
+            raise AssertionError("the silent CLI was accepted")
+        try:
+            os.kill(int(pid.read_text()), 0)
+        except ProcessLookupError:
+            continue
+        raise AssertionError("the silent CLI is still there")
+
+
 def self_test():
-    """The comparison catches a changed byte, a changed result field and an
-    extra file, and ignores only the declared volatile fields."""
+    """The comparison catches a changed byte, a changed result field, a changed
+    JSON type and an extra file, says so for that very output, and ignores only
+    the declared volatile fields."""
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         left, right = root / "l", root / "r"
@@ -294,17 +341,38 @@ def self_test():
             (side / "errors.jsonl").write_bytes(b'{"code":"E"}\n')
             (side / "summary.json").write_text(json.dumps({"total_errors": 1, "validator_version": version,
                                                            "started_at": started, "elapsed": {"seconds": 1}}))
-        assert compare("same", left, right)[0] == [], "volatile fields only"
+        problems, same = compare("same", left, right)
+        assert problems == [], "volatile fields only"
+        assert same == {"errors.jsonl": {"sha256": digest(left / "errors.jsonl"), "bytes": 13}, "summary.json": "json-equal-without-volatile"}, same
+        for one, other in ((False, 0), (True, 1), ({"a": [{"b": False}]}, {"a": [{"b": 0}]}), (1, 1.0), ("1", 1)):
+            assert canonical(one) != canonical(other), (one, other)
+        assert canonical({"a": 1, "b": [True, None]}) == canonical({"b": [True, None], "a": 1})
         assert strip({"audit": {"metadata": {"candidate": {"created_at": 1, "fingerprint": 2, "kind": 3}}}, "created_at": 4}) \
             == {"audit": {"metadata": {"candidate": {"kind": 3}}}, "created_at": 4}, "only the declared path"
         (right / "errors.jsonl").write_bytes(b'{"code":"F"}\n')
-        assert "errors.jsonl differs" in " ".join(compare("byte", left, right)[0])
+        problems, record = compare("byte", left, right)
+        assert "errors.jsonl differs" in " ".join(problems) and set(record["errors.jsonl"]) == {"differs"}, record
+        assert record["summary.json"] == "json-equal-without-volatile", "the other output keeps its own result"
         (right / "errors.jsonl").write_bytes(b'{"code":"E"}\n')
         (right / "summary.json").write_text(json.dumps({"total_errors": 2, "validator_version": "x", "started_at": "y", "elapsed": {}}))
-        assert "summary.json differs" in " ".join(compare("field", left, right)[0])
+        problems, record = compare("field", left, right)
+        assert "summary.json differs" in " ".join(problems) and record["summary.json"] == "json-differs", record
+        (right / "summary.json").write_text((left / "summary.json").read_text().replace('"total_errors": 1', '"total_errors": true'))
+        assert compare("type", left, right)[1]["summary.json"] == "json-differs", "same value for Python, another JSON type"
         (right / "summary.json").write_text((left / "summary.json").read_text())
         (right / "extra.jsonl").write_bytes(b"")
         assert "files differ" in " ".join(compare("extra", left, right)[0])
+        (right / "extra.jsonl").unlink()
+        for side, text in ((left, "a"), (right, "b")):
+            with zipfile.ZipFile(side / "report.xlsx", "w") as book:
+                book.writestr("xl/workbook.xml", text)
+            (side / "result.json").write_text(json.dumps({"exit_code": 0 if text == "a" else 2}))
+        problems, record = compare("book", left, right)
+        assert len(problems) == 2 and record["report.xlsx"] == "xlsx-parts-differ", record
+        assert record["result.json"] == {"differs": {"baseline": {"exit_code": 0}, "candidate": {"exit_code": 2}}}, record
+    if os.name == "posix":
+        with tempfile.TemporaryDirectory() as temporary:
+            silent_cli(Path(temporary))
     assert events('{"event":"a"}\nplain\n{"event":"b"}\n') == ["a", "b"]
     print("SELF_TEST_PASS")
     return 0
