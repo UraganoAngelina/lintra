@@ -899,9 +899,31 @@ fn the_reply_oracle_refuses_frames_outside_the_contract() {
     }
 }
 
-/// T-UR-098: the operations fuzzed are the ones the client can send, read from
-/// its own registry, and the dispatcher knows each of them. A new operation
-/// without a seed fails here, whatever the total is.
+/// The names of the dispatcher's operation groups (`AppState::answer`), in
+/// alphabetical order. A name in two groups stays twice.
+fn dispatched() -> Vec<&'static str> {
+    let (_, answer) = include_str!("../state.rs")
+        .split_once("    fn answer(")
+        .unwrap();
+    let (answer, _) = answer.split_once("\n    }\n").unwrap();
+    let mut names: Vec<&str> = answer
+        .split("matches!(")
+        .skip(1)
+        .filter_map(|group| {
+            group
+                .trim_start()
+                .strip_prefix("request.operation.as_str(),")
+        })
+        .flat_map(|group| group.split_once(')').unwrap().0.split('|'))
+        .map(|name| name.trim().trim_matches('"'))
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// T-UR-098, T-UR-165: the operations fuzzed are, name by name, the ones the
+/// client can send and the ones the dispatcher answers. An operation left out,
+/// seeded twice or removed fails here, whatever the total is.
 #[test]
 fn every_registered_operation_has_one_seed_the_dispatcher_knows() {
     let client = include_str!("../../../src/ipc.ts");
@@ -917,7 +939,8 @@ fn every_registered_operation_has_one_seed_the_dispatcher_knows() {
     let (s, seeds) = session();
     let mut seeded: Vec<&str> = seeds.iter().map(|(operation, _)| *operation).collect();
     seeded.sort_unstable();
-    assert_eq!(seeded, registered);
+    assert_eq!(seeded, registered, "the client's registry");
+    assert_eq!(seeded, dispatched(), "the dispatcher");
     for (operation, payload) in &seeds {
         let code = s.op(operation, payload)["error"]["code"].clone();
         assert!(

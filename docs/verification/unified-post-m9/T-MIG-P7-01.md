@@ -1,5 +1,8 @@
 # T-MIG-P7-01 — Negative tests IPC e payload fuzz
 
+> **Nota (T-UR-098 e T-UR-165, 27 dicembre 2026).** Le 32 operazioni sono quelle di allora. Oggi la
+> campagna ha un seme per ognuna delle operazioni del client e del dispatcher, confrontate per nome.
+
 Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 APPROVED su
 `86e77bf` con un MINOR (R1, oracolo delle risposte), round 2 APPROVED su
 `6a614e5` con R1 risolto (`lintra-review-handoffs/T-MIG-P7-01-CODEX-REVIEW.md`).

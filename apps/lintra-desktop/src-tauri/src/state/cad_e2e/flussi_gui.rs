@@ -19,8 +19,8 @@ use super::flussi::production_state;
 use super::gui::{Browser, Exchange, asset, serve};
 use super::*;
 use std::{
-    io::{Read, Write},
-    net::{TcpListener, TcpStream},
+    io::{self, Read, Write},
+    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     process::Command,
     sync::mpsc,
 };
@@ -107,21 +107,63 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
     script
 }
 
+/// How long one capture may take; the whole probe keeps its own limit.
+const SHOT_LIMIT: Duration = Duration::from_secs(30);
+
+/// A connection to the browser whose reads and writes all end by `deadline`,
+/// also when the browser answers one byte at a time (T-UR-170).
+struct Timed {
+    stream: TcpStream,
+    deadline: Instant,
+}
+fn left(deadline: Instant) -> io::Result<Duration> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|left| !left.is_zero())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "deadline reached"))
+}
+impl Timed {
+    fn connect(port: u16, deadline: Instant) -> io::Result<Self> {
+        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        let stream = TcpStream::connect_timeout(&address, left(deadline)?)?;
+        Ok(Self { stream, deadline })
+    }
+    /// The head of an HTTP answer, blank line included.
+    fn head(&mut self) -> io::Result<Vec<u8>> {
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut byte = [0u8];
+            self.read_exact(&mut byte)?;
+            head.push(byte[0]);
+        }
+        Ok(head)
+    }
+}
+impl Read for Timed {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        self.stream.set_read_timeout(Some(left(self.deadline)?))?;
+        self.stream.read(buffer)
+    }
+}
+impl Write for Timed {
+    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+        self.stream.set_write_timeout(Some(left(self.deadline)?))?;
+        self.stream.write(buffer)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
+    }
+}
+
 /// One HTTP request on a fresh connection; returns the body, read by its
 /// `Content-Length` (the DevTools server keeps the connection open).
-fn http_get(port: u16, path: &str) -> Vec<u8> {
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+fn http_get(port: u16, path: &str, deadline: Instant) -> io::Result<Vec<u8>> {
+    let mut stream = Timed::connect(port, deadline)?;
     write!(
         stream,
         "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
-    )
-    .unwrap();
-    let mut head = Vec::new();
-    while !head.ends_with(b"\r\n\r\n") {
-        let mut byte = [0u8];
-        stream.read_exact(&mut byte).unwrap();
-        head.push(byte[0]);
-    }
+    )?;
+    let head = stream.head()?;
     let head = String::from_utf8_lossy(&head).to_ascii_lowercase();
     let length: usize = head
         .lines()
@@ -131,8 +173,8 @@ fn http_get(port: u16, path: &str) -> Vec<u8> {
         .parse()
         .unwrap();
     let mut body = vec![0u8; length];
-    stream.read_exact(&mut body).unwrap();
-    body
+    stream.read_exact(&mut body)?;
+    Ok(body)
 }
 
 fn base64(text: &str) -> Vec<u8> {
@@ -157,9 +199,11 @@ fn base64(text: &str) -> Vec<u8> {
 }
 
 /// `Page.captureScreenshot` of the app's page over the DevTools websocket
-/// (one masked text frame out, frames in until the answer to id 1).
-fn screenshot(debug: u16, app: u16) -> Vec<u8> {
-    let pages: Value = serde_json::from_slice(&http_get(debug, "/json/list")).unwrap();
+/// (one masked text frame out, frames in until the answer to id 1). The error
+/// names the phase in which the browser did not answer by `deadline`.
+fn screenshot(debug: u16, app: u16, deadline: Instant) -> Result<Vec<u8>, String> {
+    let list = http_get(debug, "/json/list", deadline).map_err(|e| format!("page list: {e}"))?;
+    let pages: Value = serde_json::from_slice(&list).unwrap();
     let url = pages
         .as_array()
         .unwrap()
@@ -176,48 +220,50 @@ fn screenshot(debug: u16, app: u16) -> Vec<u8> {
         .unwrap()
         .to_owned();
     let path = &url[url.find("/devtools").unwrap()..];
-    let mut stream = TcpStream::connect(("127.0.0.1", debug)).unwrap();
-    write!(
-        stream,
-        "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{debug}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
-    )
-    .unwrap();
-    let mut head = Vec::new();
-    while !head.ends_with(b"\r\n\r\n") {
-        let mut byte = [0u8];
-        stream.read_exact(&mut byte).unwrap();
-        head.push(byte[0]);
-    }
+    let open = || {
+        let mut stream = Timed::connect(debug, deadline)?;
+        write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{debug}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        )?;
+        let head = stream.head()?;
+        Ok((stream, head))
+    };
+    let (mut stream, head) = open().map_err(|e: io::Error| format!("websocket: {e}"))?;
     assert!(
         head.starts_with(b"HTTP/1.1 101"),
         "{}",
         String::from_utf8_lossy(&head)
     );
+    capture(&mut stream).map_err(|e| format!("capture: {e}"))
+}
+
+fn capture(stream: &mut Timed) -> io::Result<Vec<u8>> {
     let command = br#"{"id":1,"method":"Page.captureScreenshot","params":{"format":"png"}}"#;
     let mut frame = vec![0x81, 0x80 | command.len() as u8];
     frame.extend([0, 0, 0, 0]); // mask key zero: the payload goes as it is
     frame.extend(command);
-    stream.write_all(&frame).unwrap();
+    stream.write_all(&frame)?;
     loop {
         let mut message = Vec::new();
         loop {
             let mut header = [0u8; 2];
-            stream.read_exact(&mut header).unwrap();
+            stream.read_exact(&mut header)?;
             let length = match header[1] & 0x7f {
                 126 => {
                     let mut l = [0u8; 2];
-                    stream.read_exact(&mut l).unwrap();
+                    stream.read_exact(&mut l)?;
                     u64::from(u16::from_be_bytes(l))
                 }
                 127 => {
                     let mut l = [0u8; 8];
-                    stream.read_exact(&mut l).unwrap();
+                    stream.read_exact(&mut l)?;
                     u64::from_be_bytes(l)
                 }
                 n => u64::from(n),
             };
             let mut payload = vec![0u8; length as usize];
-            stream.read_exact(&mut payload).unwrap();
+            stream.read_exact(&mut payload)?;
             message.extend(payload);
             if header[0] & 0x80 != 0 {
                 break;
@@ -225,8 +271,85 @@ fn screenshot(debug: u16, app: u16) -> Vec<u8> {
         }
         let answer: Value = serde_json::from_slice(&message).unwrap();
         if answer["id"] == 1 {
-            return base64(answer["result"]["data"].as_str().expect("screenshot data"));
+            let data = answer["result"]["data"].as_str().expect("screenshot data");
+            return Ok(base64(data));
         }
+    }
+}
+
+/// A DevTools server that answers `answered` requests and then keeps the
+/// connection open: silent, or one zero byte every 20 ms when `drip`. The
+/// third answer is the capture's.
+fn devtools(answered: usize, drip: bool) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let list = format!(
+            r#"[{{"type":"page","url":"http://127.0.0.1:1/","webSocketDebuggerUrl":"ws://127.0.0.1:{port}/devtools/page/1"}}]"#
+        );
+        let image = br#"{"id":1,"result":{"data":"iVBORw=="}}"#;
+        let answers = [
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{list}",
+                list.len()
+            )
+            .into_bytes(),
+            b"HTTP/1.1 101 Switching Protocols\r\n\r\n".to_vec(),
+            [&[0x81, image.len() as u8][..], image].concat(),
+        ];
+        // The first connection asks the list, the second is the websocket.
+        let mut streams = Vec::new();
+        for (index, answer) in answers.iter().enumerate() {
+            if index < 2 {
+                streams.push(listener.accept().unwrap().0);
+            }
+            let stream = streams.last_mut().unwrap();
+            let _ = stream.read(&mut [0u8; 1024]);
+            if index < answered {
+                stream.write_all(answer).unwrap();
+                continue;
+            }
+            while !drip || stream.write_all(&[0]).is_ok() {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            return;
+        }
+    });
+    port
+}
+
+/// T-UR-170: a browser that stays alive without answering ends the capture by
+/// its limit, in the phase it stopped at, and is collected; one that answers
+/// gives the image.
+#[test]
+fn a_capture_the_browser_never_answers_ends_by_its_limit_and_names_the_phase() {
+    let limit = Duration::from_millis(400);
+    for (answered, phase) in [(0, "page list: "), (1, "websocket: "), (2, "capture: ")] {
+        for drip in [false, true] {
+            let port = devtools(answered, drip);
+            let started = Instant::now();
+            let error = screenshot(port, 1, started + limit).unwrap_err();
+            let elapsed = started.elapsed();
+            assert!(error.starts_with(phase), "{phase}{drip}: {error}");
+            assert!(
+                elapsed >= limit && elapsed < limit * 10,
+                "{error}: {elapsed:?}"
+            );
+        }
+    }
+    let png = screenshot(devtools(3, false), 1, Instant::now() + SHOT_LIMIT).unwrap();
+    assert_eq!(png, b"\x89PNG");
+    #[cfg(target_os = "linux")]
+    {
+        let child = Command::new("sleep").arg("600").spawn().unwrap();
+        let process = PathBuf::from(format!("/proc/{}", child.id()));
+        let port = devtools(0, false);
+        let failed = std::panic::catch_unwind(move || {
+            let _browser = Browser(child);
+            screenshot(port, 1, Instant::now() + limit).unwrap()
+        });
+        assert!(failed.is_err());
+        assert!(!process.exists(), "the browser is collected");
     }
 }
 
@@ -312,7 +435,9 @@ fn flussi_gui_cad_and_sioc_driven_by_the_real_react_app() {
                     name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'),
                     "{name}"
                 );
-                let png = screenshot(debug, port);
+                // Within the limit of the whole probe.
+                let png = screenshot(debug, port, deadline.min(Instant::now() + SHOT_LIMIT))
+                    .unwrap_or_else(|error| panic!("screenshot {name}: {error}"));
                 assert!(png.starts_with(b"\x89PNG"), "screenshot {name}");
                 if let Some(dir) = &shots {
                     fs::create_dir_all(dir).unwrap();

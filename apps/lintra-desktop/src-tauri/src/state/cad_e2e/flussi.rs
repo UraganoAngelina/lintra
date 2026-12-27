@@ -10,7 +10,7 @@
 //! March that omits the approved record of trace 3 is partial, so nothing
 //! may be written for it. Data are the public synthetic SIOC golden records.
 use super::*;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 const TRACES: [&str; 3] = ["1", "2", "3"];
 
@@ -163,7 +163,9 @@ impl<'a> App<'a> {
         let mut plan_ref = plan["plan_ref"].as_str().unwrap().to_owned();
         let folder = self.files.dir.path().join("inputs").join(name);
         fs::create_dir_all(&folder).unwrap();
-        for (id, records) in rows {
+        // From the last trace to the first: the order of the choices is not
+        // the schema's, so it cannot pass for it (R1.5).
+        for (id, records) in rows.iter().rev() {
             if trace.is_some_and(|t| t != id) {
                 continue;
             }
@@ -238,6 +240,45 @@ impl<'a> App<'a> {
         });
         (self.acknowledge(), facts)
     }
+    /// The same, with the traces in the order the worker started them (R1.5),
+    /// from the events of the run itself.
+    fn analysis_full_traced(&mut self, plan_ref: &str) -> (Value, Value, Vec<String>) {
+        let started = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = started.clone();
+        self.state
+            .gate
+            .lock()
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .jobs_mut()
+            .set_probe(Arc::new(move |event| {
+                if let lintra::ProgressEvent::TraceStarted { trace_id } = event {
+                    seen.lock().unwrap().push(trace_id.0.clone());
+                }
+            }));
+        let (job, facts) = self.analysis_full(plan_ref);
+        let order = std::mem::take(&mut *started.lock().unwrap());
+        (job, facts, order)
+    }
+    /// The traces of the job's report with their counts, in its order.
+    fn by_trace(&mut self, job: &Value) -> Vec<(String, String)> {
+        let overview = self.ok(
+            "results_overview",
+            json!({"schemaVersion":1,"run":job["run"]}),
+        );
+        overview["by_trace"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| {
+                (
+                    t["trace"]["text"].as_str().unwrap().to_owned(),
+                    t["count"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    }
     /// Closes an instance whose account is not `local` or that ran nothing.
     fn finish(self) {
         assert!(self.operator.0.borrow().is_empty(), "unanswered dialogs");
@@ -267,9 +308,10 @@ impl<'a> App<'a> {
     }
 }
 
-/// The committed revision of an automatic commit, and its four files in
-/// the account's `storico/approvazioni/<submission>`.
-fn committed(files: &Files, local: &str, facts: &Value) -> String {
+/// The committed revision of an automatic commit, and its four files in the
+/// folder of that very submission, `storico/approvazioni/<submission>` of the
+/// account (S-05). `revisions` are the archive's (revision, submission).
+fn committed(files: &Files, local: &str, facts: &Value, revisions: &[(String, String)]) -> String {
     assert_eq!(facts["decision"], "approved", "{facts}");
     assert_eq!(facts["approval"]["outcome"], "committed", "{facts}");
     assert_eq!(
@@ -281,18 +323,95 @@ fn committed(files: &Files, local: &str, facts: &Value) -> String {
         .path()
         .join(local)
         .join("Lintra/storico/approvazioni");
-    let folders: Vec<_> = fs::read_dir(&approvals)
-        .unwrap()
-        .map(|e| e.unwrap().path())
+    let revision = facts["approval"]["revision"].as_str().unwrap().to_owned();
+    let own: Vec<&String> = revisions
+        .iter()
+        .filter(|(r, _)| *r == revision)
+        .map(|(_, submission)| submission)
         .collect();
-    assert!(
-        folders
-            .iter()
-            .any(|f| f.join("report.jsonl").is_file()
-                && f.join("report.jsonl.audit.jsonl").is_file()),
-        "approval files in the account folder"
-    );
-    facts["approval"]["revision"].as_str().unwrap().to_owned()
+    let [submission] = own[..] else {
+        panic!("revision {revision} in {revisions:?}");
+    };
+    approval_files(&approvals.join(submission)).unwrap();
+    revision
+}
+
+/// The folder holds the four files of an approval and nothing else, and the
+/// two summaries say what they are. The two JSONL may be empty: a valid report,
+/// a month without records.
+fn approval_files(folder: &Path) -> Result<(), String> {
+    let fault = |what: String| format!("{}: {what}", folder.display());
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .map_err(|e| fault(e.to_string()))?
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    let expected = [
+        "report.jsonl",
+        "report.jsonl.audit-summary.json",
+        "report.jsonl.audit.jsonl",
+        "report.jsonl.summary.json",
+    ];
+    if names != expected {
+        return Err(fault(format!("{names:?}")));
+    }
+    for (name, key, value) in [
+        ("report.jsonl.summary.json", "result", "VALID"),
+        (
+            "report.jsonl.audit-summary.json",
+            "phase",
+            "historical_preview",
+        ),
+    ] {
+        let content: Value =
+            serde_json::from_slice(&fs::read(folder.join(name)).unwrap()).unwrap_or_default();
+        if content[key] != value {
+            return Err(fault(format!("{name}: {content}")));
+        }
+    }
+    Ok(())
+}
+
+/// T-UR-167: files left by another approval, a missing file, a folder used
+/// twice and an empty summary do not pass for the four files of an approval.
+#[test]
+fn the_four_approval_files_are_required_in_the_folder_of_the_approval() {
+    let dir = tempfile::tempdir().unwrap();
+    let all = [
+        ("report.jsonl", ""),
+        ("report.jsonl.summary.json", r#"{"result":"VALID"}"#),
+        ("report.jsonl.audit.jsonl", ""),
+        (
+            "report.jsonl.audit-summary.json",
+            r#"{"phase":"historical_preview"}"#,
+        ),
+    ];
+    let write = |name: &str, without: &str| {
+        let folder = dir.path().join(name);
+        fs::create_dir(&folder).unwrap();
+        for (file, content) in all.iter().filter(|(file, _)| *file != without) {
+            fs::write(folder.join(file), content).unwrap();
+        }
+        folder
+    };
+    let first = write("first", "");
+    approval_files(&first).unwrap();
+    // The second approval left no folder, although the first one is whole.
+    assert!(approval_files(&dir.path().join("second")).is_err());
+    for (missing, _) in all {
+        let folder = write(&format!("without-{missing}"), missing);
+        assert!(approval_files(&folder).is_err(), "{missing}");
+    }
+    for summary in [
+        "report.jsonl.summary.json",
+        "report.jsonl.audit-summary.json",
+    ] {
+        let folder = write(&format!("empty-{summary}"), "");
+        fs::write(folder.join(summary), "").unwrap();
+        assert!(approval_files(&folder).is_err(), "{summary}");
+    }
+    fs::write(first.join("report-2.jsonl"), "").unwrap();
+    assert!(approval_files(&first).is_err(), "a folder used twice");
 }
 
 #[test]
@@ -364,15 +483,21 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
         "{facts}"
     );
     assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
-    assert_eq!(committed(&files, "local", &facts), "1");
+    let revisions = app.sioc_revisions();
+    assert_eq!(committed(&files, "local", &facts, &revisions), "1");
     // January with the records, then February: one workflow each.
     let plan = app.analysis_plan("jan", None, 1, &rows(&[]));
-    let (_, facts) = app.analysis_full(&plan);
+    // R1.5: the worker reads the traces in the schema's order, whatever the
+    // order the files were chosen in.
+    let (_, facts, order) = app.analysis_full_traced(&plan);
+    assert_eq!(order, TRACES, "SIOC execution order");
     assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
-    assert_eq!(committed(&files, "local", &facts), "2");
+    let revisions = app.sioc_revisions();
+    assert_eq!(committed(&files, "local", &facts, &revisions), "2");
     let plan = app.analysis_plan("feb", None, 2, &rows(&[]));
     let (_, facts) = app.analysis_full(&plan);
-    assert_eq!(committed(&files, "local", &facts), "3");
+    let revisions = app.sioc_revisions();
+    assert_eq!(committed(&files, "local", &facts, &revisions), "3");
 
     // March omits the approved record of trace 3: partial, never written.
     let plan = app.analysis_plan("mar", None, 3, &rows(&["3"]));
@@ -384,33 +509,26 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
 
     // R1.9 and R1.5: April with one error in trace 3 only (3.2 empty, a
     // field no other trace refers to; a changed key would also orphan the
-    // records that refer to it). The report lists the traces in the
-    // profile's order, the error is trace 3's, the others have none, and
-    // nothing is written.
+    // records that refer to it). The traces run and are listed in the
+    // profile's order, two separate facts; the error is trace 3's, the others
+    // have none, and nothing is written.
     let mut april = rows(&[]);
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIOC");
     let broken = fs::read(fixtures.join("3/required.dat")).unwrap();
     april.insert("3".into(), vec![broken[..broken.len() - 1].to_vec()]);
     let plan = app.analysis_plan("apr", None, 4, &april);
-    let (job, facts) = app.analysis_full(&plan);
+    let (job, facts, order) = app.analysis_full_traced(&plan);
     assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
     assert_eq!(facts["approval"], Value::Null, "{facts}");
+    assert_eq!(order, TRACES, "SIOC execution order");
+    assert_eq!(
+        app.by_trace(&job),
+        pairs(&[("1", "0"), ("2", "0"), ("3", "1")])
+    );
     let overview = app.ok(
         "results_overview",
         json!({"schemaVersion":1,"run":job["run"]}),
     );
-    let by_trace: Vec<(&str, &str)> = overview["by_trace"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| {
-            (
-                t["trace"]["text"].as_str().unwrap(),
-                t["count"].as_str().unwrap(),
-            )
-        })
-        .collect();
-    assert_eq!(by_trace, [("1", "0"), ("2", "0"), ("3", "1")], "{overview}");
     assert_eq!(
         overview["by_code"][0]["code"]["text"], "E_REQUIRED_FIELD",
         "{overview}"
@@ -541,7 +659,8 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
         facts["outcome"]["cross_run"]["initial_baseline"], false,
         "{facts}"
     );
-    assert_eq!(committed(&files, "other", &facts), "4");
+    let revisions = other.sioc_revisions();
+    assert_eq!(committed(&files, "other", &facts, &revisions), "4");
     // Importing again over it: the current archive is kept, renamed.
     let before = fs::read(other_storico.join("storico-sioc/lintra.db")).unwrap();
     other
@@ -703,10 +822,15 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     without_b2.remove("B2");
     app.analysis_plan_with("cad-partial", None, &params("501"), &without_b2, 5);
     let plan = app.analysis_plan_with("cad-501", None, &params("501"), &cad83::rows("501", 1), 5);
-    let (job, facts) = app.analysis_full(&plan);
+    let (job, facts, order) = app.analysis_full_traced(&plan);
     assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
     assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
-    assert_eq!(committed(&files, "local", &facts), "1");
+    // R1.5, as for SIOC: the run's order, then the report's list.
+    let schema = ["A", "B1", "B2", "C", "D"];
+    assert_eq!(order, schema, "CAD execution order");
+    assert_eq!(app.by_trace(&job), pairs(&schema.map(|t| (t, "0"))));
+    let revisions = app.revisions("501");
+    assert_eq!(committed(&files, "local", &facts, &revisions), "1");
     let plan = app.analysis_plan_with(
         "cad-502",
         None,
@@ -1003,7 +1127,8 @@ fn an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_f
     // The Full of Analisi writes into it.
     let plan = app.analysis_plan("initial", None, 1, &rows(&TRACES));
     let (_, facts) = app.analysis_full(&plan);
-    assert_eq!(committed(&files, "local", &facts), "1");
+    let revisions = app.sioc_revisions();
+    assert_eq!(committed(&files, "local", &facts, &revisions), "1");
     assert_eq!(
         app.flow_archive("history_archive_default")["active"],
         chosen
