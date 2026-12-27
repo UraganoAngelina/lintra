@@ -3,12 +3,15 @@
 //! columns of DET A.2, the fixtures' diagnostics of R1.8 and the structural
 //! ESEMPIO records below. D-20: "file" is the trace, every row is an error.
 #![cfg(feature = "embedded-bundle")]
+#[cfg(target_os = "linux")]
+#[path = "support/owned_child.rs"]
+mod owned_child;
 #[path = "support/target_dir.rs"]
 mod target_dir;
 use calamine::{Data, Reader, Xlsx, open_workbook};
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
     process::{Command, Output},
@@ -39,6 +42,15 @@ struct Run {
     summary: Value,
 }
 
+/// The CLI on its embedded bundle, whatever roots the environment names.
+fn lintra() -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_lintra"));
+    command
+        .env_remove("LINTRA_SCHEMA_DIR")
+        .env_remove("LINTRA_REFERENCE_DATA_DIR");
+    command
+}
+
 /// `lintra validate` LocalOnly with every report; `extra` adds schema dirs.
 fn validate(
     dir: &Path,
@@ -49,7 +61,7 @@ fn validate(
     extra: &[&Path],
 ) -> Run {
     let out = |name: &str| dir.join(name);
-    let mut command = Command::new(env!("CARGO_BIN_EXE_lintra"));
+    let mut command = lintra();
     command
         .args(["validate", "--encoding", "utf8", "--flow", flow])
         .args(["--schema-version", version, "--trace", trace, "--input"])
@@ -217,24 +229,66 @@ fn conforms_to_schema_keys(line: &Value) {
     }
 }
 
+/// The total and the counts by code the CLI prints, as whole lines: `Errors: N`
+/// once, then one `E_CODE: n` each. `None` if one is missing or malformed.
+fn printed_counts(stdout: &str) -> Option<(u64, Vec<(String, u64)>)> {
+    let mut totals = stdout.lines().filter_map(|l| l.strip_prefix("Errors: "));
+    let (total, None) = (totals.next()?.parse().ok()?, totals.next()) else {
+        return None;
+    };
+    let codes = stdout
+        .lines()
+        .filter(|l| l.starts_with("E_"))
+        .map(|l| {
+            let (code, count) = l.split_once(": ")?;
+            Some((code.to_owned(), count.parse().ok()?))
+        })
+        .collect::<Option<_>>()?;
+    Some((total, codes))
+}
+
+/// T-UR-153: a missing or different total and a count sharing only its first
+/// digits are not the printed counts.
+#[test]
+fn printed_counts_are_exact() {
+    let text = "Invalid records: 9\nErrors: 12\nSkipped rules: 4\n\nE_A: 10\nE_B: 2\n";
+    let wanted = Some((12, vec![("E_A".to_owned(), 10), ("E_B".to_owned(), 2)]));
+    assert_eq!(printed_counts(text), wanted);
+    for (from, to) in [
+        ("Errors: 12\n", ""),
+        ("Errors: 12", "Errors: 1"),
+        ("Errors: 12", "Errors: 12\nErrors: 12"),
+        ("E_A: 10", "E_A: 100"),
+        ("E_B: 2\n", ""),
+    ] {
+        assert_ne!(printed_counts(&text.replace(from, to)), wanted, "{to:?}");
+    }
+    let empty = "Errors: 0\n\nNo validation errors found in the selected mode.\n";
+    assert_eq!(printed_counts(empty), Some((0, vec![])));
+}
+
 fn check_agreement(run: &Run, input: &[u8], what: &str) {
     assert_eq!(run.csv[0], COLUMNS, "{what}: CSV header");
     assert_eq!(run.xlsx[0], COLUMNS, "{what}: XLSX header");
     let rows: Vec<_> = run.jsonl.iter().map(projection).collect();
     assert_eq!(run.csv[1..], rows[..], "{what}: CSV = JSONL");
     assert_eq!(run.xlsx[1..], rows[..], "{what}: XLSX = JSONL");
-    // R3.2: the summary and the CLI's human count are the same number.
-    let total = run.summary["total_errors"].as_u64().unwrap();
-    assert_eq!(rows.len() as u64, total, "{what}: summary");
-    let stdout = String::from_utf8_lossy(&run.output.stdout);
-    let counted: u64 = run.summary["errors_by_code"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .inspect(|(code, n)| assert!(stdout.contains(&format!("{code}: {n}")), "{what}: stdout"))
-        .map(|(_, n)| n.as_u64().unwrap())
-        .sum();
-    assert_eq!(counted, total, "{what}: errors_by_code");
+    // R3.2: the summary and the counts the CLI prints are those of the rows.
+    let mut by_code = BTreeMap::<String, u64>::new();
+    for row in &rows {
+        *by_code.entry(row[0].clone()).or_default() += 1;
+    }
+    assert_eq!(run.summary["total_errors"], rows.len(), "{what}: summary");
+    assert_eq!(
+        run.summary["errors_by_code"],
+        serde_json::json!(by_code),
+        "{what}: errors_by_code"
+    );
+    assert_eq!(
+        printed_counts(&String::from_utf8_lossy(&run.output.stdout)),
+        Some((rows.len() as u64, by_code.into_iter().collect())),
+        "{what}: stdout"
+    );
     let records: Vec<&[u8]> = input
         .split(|b| *b == b'\n')
         .map(|r| r.strip_suffix(b"\r").unwrap_or(r))
@@ -242,20 +296,24 @@ fn check_agreement(run: &Run, input: &[u8], what: &str) {
     for line in &run.jsonl {
         conforms_to_schema_keys(line);
         // R3.6: the raw value is the record's bytes at the declared slot,
-        // padding included (DET §29: never trimmed).
-        if let (Some(start), Some(end), Some(display)) = (
-            line["field"]["start"].as_u64(),
-            line["field"]["end"].as_u64(),
-            line["actual"]["display"].as_str(),
-        ) {
-            let record = records[line["line"].as_u64().unwrap() as usize - 1];
-            assert_eq!(
-                &record[start as usize - 1..end as usize],
-                raw(&line["actual"]).unwrap_or_else(|| display.as_bytes().to_vec()),
-                "{what}: raw value of {}",
-                line["field"]["id"]
-            );
+        // padding included (DET §29: never trimmed). A LocalOnly diagnostic
+        // that names a field has read it, so its value is never absent
+        // (T-UR-154); without a field there is no slot to compare.
+        let field = &line["field"];
+        if field.is_null() {
+            continue;
         }
+        let at = |key: &str| field[key].as_u64().unwrap() as usize;
+        let record = records[line["line"].as_u64().unwrap() as usize - 1];
+        let display = line["actual"]["display"].as_str();
+        assert_eq!(
+            Some(&record[at("start") - 1..at("end")]),
+            raw(&line["actual"])
+                .as_deref()
+                .or(display.map(str::as_bytes)),
+            "{what}: raw value of {}",
+            field["id"]
+        );
     }
 }
 
@@ -275,7 +333,17 @@ fn the_three_exports_agree_on_every_fixture_of_both_flows() {
                 let run = validate(dir.path(), flow, version, trace, &input, &[]);
                 let what = format!("{flow} {trace} {case}");
                 check_agreement(&run, &fs::read(&input).unwrap(), &what);
-                assert_eq!(run.jsonl.len(), wanted.as_array().unwrap().len(), "{what}");
+                // The hand-written slots: which diagnostics must have a value.
+                let got: Vec<Value> = run
+                    .jsonl
+                    .iter()
+                    .map(|l| {
+                        let f = &l["field"];
+                        serde_json::json!({"code": l["code"], "line": l["line"],
+                            "field": f["id"], "start": f["start"], "end": f["end"]})
+                    })
+                    .collect();
+                assert_eq!(Value::from(got), *wanted, "{what}");
                 if run.jsonl.is_empty() {
                     // R3.8: an empty JSONL, header-only CSV and XLSX.
                     assert_eq!(fs::read(dir.path().join("errors.jsonl")).unwrap(), b"");
@@ -365,14 +433,41 @@ fn quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format() {
     assert!(csv.contains(",\"=1+1,\"\"è\","));
 }
 
+/// Takes away, or gives back, the right to create files in a folder.
+fn set_writable(folder: &Path, writable: bool) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = if writable { 0o700 } else { 0o500 };
+        fs::set_permissions(folder, fs::Permissions::from_mode(mode)).unwrap();
+    }
+    // Everyone, S-1-1-0: an explicit denial binds an administrator too.
+    #[cfg(windows)]
+    {
+        let change = if writable {
+            ["/remove:d", "*S-1-1-0"]
+        } else {
+            ["/deny", "*S-1-1-0:(WD,AD)"]
+        };
+        let out = Command::new("icacls")
+            .arg(folder)
+            .args(change)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
+}
+
 /// R3.9: an unwritable destination is a CLI failure (exit 1), without a panic
-/// and without leaving any report, partial or complete, behind.
+/// and without leaving any report, partial or complete, behind. The same
+/// command on a writable folder publishes, so each refusal is about its
+/// destination and nothing earlier (T-UR-156).
 #[test]
 fn an_unwritable_destination_leaves_no_report() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/CAD/A/date.dat");
     let dir = tempfile::tempdir().unwrap();
     let run = |out: &Path| {
-        Command::new(env!("CARGO_BIN_EXE_lintra"))
+        lintra()
             .args(["validate", "--encoding", "utf8", "--flow", "CAD"])
             .args([
                 "--schema-version",
@@ -393,26 +488,38 @@ fn an_unwritable_destination_leaves_no_report() {
             .output()
             .unwrap()
     };
-    // Portable: the destination folder is a regular file.
+    let open = dir.path().join("scrivibile");
+    fs::create_dir(&open).unwrap();
+    let output = run(&open);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert_eq!(fs::read_dir(&open).unwrap().count(), 4);
+    let refused = |output: &Output, reasons: &[&str]| {
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let reason = stderr.trim_end().strip_prefix("command failed: ");
+        assert!(reasons.contains(&reason.unwrap()), "{stderr}");
+    };
+    const STAGING: &str = "cannot prepare or publish validation report";
+    // The destination folder is a regular file. Unix refuses to resolve the
+    // path; Windows calls it not found and stops when the file is created.
     let file = dir.path().join("not-a-folder");
     fs::write(&file, b"keep").unwrap();
-    let output = run(&file);
-    assert_eq!(output.status.code(), Some(1));
-    assert!(!String::from_utf8_lossy(&output.stderr).contains("panicked"));
+    refused(&run(&file), &["Not a directory (os error 20)", STAGING]);
     assert_eq!(fs::read(&file).unwrap(), b"keep");
-    // A read-only folder; permission bits exist only on Unix.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let locked = dir.path().join("sola lettura");
-        fs::create_dir(&locked).unwrap();
-        fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).unwrap();
-        let output = run(&locked);
-        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(output.status.code(), Some(1));
-        assert!(!String::from_utf8_lossy(&output.stderr).contains("panicked"));
-        assert_eq!(fs::read_dir(&locked).unwrap().count(), 0);
-    }
+    // An existing folder where this account may not create files, on each OS.
+    let locked = dir.path().join("sola lettura");
+    fs::create_dir(&locked).unwrap();
+    set_writable(&locked, false);
+    let probe = fs::File::create(locked.join("probe")).map_err(|e| e.kind());
+    let output = run(&locked);
+    set_writable(&locked, true);
+    assert_eq!(
+        probe.err(),
+        Some(std::io::ErrorKind::PermissionDenied),
+        "the folder is not read-only for this account: R3.9 is not tested"
+    );
+    refused(&output, &[STAGING]);
+    assert_eq!(fs::read_dir(&locked).unwrap().count(), 0);
 }
 
 /// Review R1-02: SIGINT while the CSV is being replayed, i.e. after
@@ -437,7 +544,7 @@ fn sigint_during_the_csv_keeps_the_completed_outcome() {
     );
     fs::write(&csv, b"old csv").unwrap();
     fs::write(&summary, b"old summary").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_lintra"))
+    let child = lintra()
         .args(["validate", "--encoding", "utf8", "--flow", "CAD"])
         .args([
             "--schema-version",
@@ -455,23 +562,22 @@ fn sigint_during_the_csv_keeps_the_completed_outcome() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
+    let pid = child.id().to_string();
+    let mut child = owned_child::Owned(Some(child));
     let part = dir.path().join("errors.csv.part");
     let mut signalled = false;
     for _ in 0..24_000 {
-        if child.try_wait().unwrap().is_some() {
+        if child.0.as_mut().unwrap().try_wait().unwrap().is_some() {
             break;
         }
         if fs::metadata(&part).is_ok_and(|m| m.len() > 8192) {
-            let kill = Command::new("kill")
-                .args(["-INT", &child.id().to_string()])
-                .status()
-                .unwrap();
+            let kill = Command::new("kill").args(["-INT", &pid]).status().unwrap();
             signalled = kill.success();
             break;
         }
         thread::sleep(Duration::from_millis(5));
     }
-    let out = child.wait_with_output().unwrap();
+    let out = child.wait(Duration::from_secs(120));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(signalled, "the CSV phase ended before the signal: {stderr}");
     assert!(stderr.contains("run_completed"), "{stderr}");
@@ -505,7 +611,6 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
         fs::set_permissions(&key, fs::Permissions::from_mode(0o600)).unwrap();
     }
     let archive = dir.path().join("archive");
-    let lintra = || Command::new(env!("CARGO_BIN_EXE_lintra"));
     let init = lintra()
         .args(["history", "init", "--key-id", "k1", "--archive"])
         .arg(&archive)
@@ -574,19 +679,22 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
     let (output, out) = preview(&traces, "full", false, &every);
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     let jsonl = fs::read_to_string(out.join("errors.jsonl")).unwrap();
-    let named: std::collections::BTreeSet<String> = jsonl
-        .lines()
-        .map(|l| {
-            serde_json::from_str::<Value>(l).unwrap()["trace"]
-                .as_str()
-                .unwrap()
-                .to_owned()
-        })
-        .collect();
-    assert_eq!(named, traces.iter().map(|t| (*t).to_owned()).collect());
     let rows = csv_rows(&fs::read(out.join("errors.csv")).unwrap());
+    let cells = xlsx_rows(&out.join("report.xlsx"));
     assert_eq!(rows.len(), jsonl.lines().count() + 1);
-    assert_eq!(xlsx_rows(&out.join("report.xlsx")), rows);
+    assert_eq!(cells, rows);
+    // R3.7: each format names every trace, on its own (T-UR-155).
+    let wanted: BTreeSet<String> = traces.iter().map(|t| (*t).to_owned()).collect();
+    let named: BTreeSet<String> = jsonl
+        .lines()
+        .map(|l| projection(&serde_json::from_str(l).unwrap())[3].clone())
+        .collect();
+    assert_eq!(named, wanted, "JSONL");
+    let named = |rows: &[Vec<String>]| -> BTreeSet<_> {
+        rows[1..].iter().map(|row| row[3].clone()).collect()
+    };
+    assert_eq!(named(&rows), wanted, "CSV");
+    assert_eq!(named(&cells), wanted, "XLSX");
     assert_eq!(contents(&archive), before, "a preview never commits");
     // A missing trace, and an approval request: both refused, nothing written.
     for (traces, out, review) in [

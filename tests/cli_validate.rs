@@ -1,4 +1,7 @@
 //! Real binary processes with synthetic data, native paths and isolated bundles.
+#[cfg(target_os = "linux")]
+#[path = "support/owned_child.rs"]
+mod owned_child;
 use std::{
     fs,
     path::PathBuf,
@@ -306,7 +309,7 @@ fn sigint_returns_130_and_preserves_old_reports() {
     drop(input);
     file.old_reports();
     fs::write(file.root.join("report.xlsx"), b"old workbook").unwrap();
-    let mut child = file
+    let child = file
         .command()
         .arg("--errors")
         .arg(file.root.join("errors.jsonl"))
@@ -318,20 +321,15 @@ fn sigint_returns_130_and_preserves_old_reports() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let mut stderr = BufReader::new(child.stderr.take().unwrap());
+    let pid = child.id().to_string();
+    let mut child = owned_child::Owned(Some(child));
+    let mut stderr = BufReader::new(child.0.as_mut().unwrap().stderr.take().unwrap());
     let mut first = String::new();
     stderr.read_line(&mut first).unwrap();
     assert_eq!(first, "{\"event\":\"run_started\"}\n");
-    let signal = Command::new("kill")
-        .args(["-INT", &child.id().to_string()])
-        .status()
-        .unwrap();
-    if !signal.success() {
-        let _ = child.kill();
-        let _ = child.wait();
-        panic!("failed to send SIGINT to CLI process");
-    }
-    let out = child.wait_with_output().unwrap();
+    let signal = Command::new("kill").args(["-INT", &pid]).status().unwrap();
+    assert!(signal.success(), "failed to send SIGINT to CLI process");
+    let out = child.wait(std::time::Duration::from_secs(120));
     assert_eq!(out.status.code(), Some(130));
     assert!(text(&out.stdout).starts_with("Result: CANCELLED\n"));
     assert!(text(&out.stdout).contains("results are incomplete"));

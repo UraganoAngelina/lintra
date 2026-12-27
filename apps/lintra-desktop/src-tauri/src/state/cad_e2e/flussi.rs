@@ -10,6 +10,7 @@
 //! March that omits the approved record of trace 3 is partial, so nothing
 //! may be written for it. Data are the public synthetic SIOC golden records.
 use super::*;
+use std::collections::BTreeSet;
 
 const TRACES: [&str; 3] = ["1", "2", "3"];
 
@@ -1457,7 +1458,8 @@ fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
     }
     assert_eq!(gui, summary("cli", "summary.json"), "{what}: summary");
     // R3.7: the trace column names, and covers, every trace of the run.
-    let traces: std::collections::BTreeSet<String> = String::from_utf8(jsonl)
+    let expected: BTreeSet<String> = expected_traces.iter().cloned().collect();
+    let traces: BTreeSet<String> = String::from_utf8(jsonl)
         .unwrap()
         .lines()
         .map(|l| {
@@ -1467,11 +1469,16 @@ fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
                 .to_owned()
         })
         .collect();
-    assert_eq!(
-        traces,
-        expected_traces.iter().cloned().collect(),
-        "{what}: traces"
-    );
+    assert_eq!(traces, expected, "{what}: JSONL traces");
+    // T-UR-155: and so do the tables. Flow, version and trace are identifiers,
+    // never quoted, and these inputs hold no newline inside a cell.
+    let traces: BTreeSet<String> = String::from_utf8(read("gui", "errors.csv"))
+        .unwrap()
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').nth(3).unwrap().to_owned())
+        .collect();
+    assert_eq!(traces, expected, "{what}: CSV traces");
     let entries = |side: &str| {
         let mut zip =
             zip::ZipArchive::new(fs::File::open(dir.join(side).join("report.xlsx")).unwrap())
@@ -1506,5 +1513,21 @@ fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
             })
             .collect::<Vec<_>>()
     };
-    assert_eq!(entries("gui"), entries("cli"), "{what}: XLSX");
+    let gui = entries("gui");
+    assert_eq!(gui, entries("cli"), "{what}: XLSX");
+    // «Errori», column D below its header.
+    let (_, sheet) = gui
+        .iter()
+        .find(|(name, _)| name == "xl/worksheets/sheet2.xml")
+        .unwrap();
+    let traces: BTreeSet<String> = std::str::from_utf8(sheet)
+        .unwrap()
+        .split("<c r=\"D")
+        .skip(2)
+        .map(|cell| {
+            let text = cell.split("<t>").nth(1).unwrap();
+            text.split("</t>").next().unwrap().to_owned()
+        })
+        .collect();
+    assert_eq!(traces, expected, "{what}: XLSX traces");
 }

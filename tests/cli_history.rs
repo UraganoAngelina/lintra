@@ -1,14 +1,17 @@
 //! Actual executable, native argument paths, stdin pipes and exit codes. The
 //! shared key and every record are public synthetic fixtures, never operational.
+#[path = "support/owned_child.rs"]
+mod owned_child;
 use lintra::*;
+use owned_child::Owned;
 use serde_json::{Value, json};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Output, Stdio},
+    process::{Command, Output, Stdio},
     sync::Arc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 struct Synthetic;
 impl PersistenceKeyProvider for Synthetic {
@@ -203,17 +206,6 @@ fn synthetic_record_and_key_sentinels_never_reach_cli_logs_or_historical_audit()
     );
 }
 
-struct Owned(Option<Child>);
-impl Drop for Owned {
-    fn drop(&mut self) {
-        if let Some(child) = &mut self.0
-            && !matches!(child.try_wait(), Ok(Some(_)))
-        {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
 /// Read the actual emitted candidate before sending approval. Reader and child
 /// have deadlines/ownership; no blocked input thread survives a failing test.
 fn review(command: &mut Command, mode: &str) -> Output {
@@ -268,13 +260,8 @@ fn review(command: &mut Command, mode: &str) -> Output {
             drop(stdin.take());
         }
     }
-    let end = Instant::now() + Duration::from_secs(20);
-    while child.0.as_mut().unwrap().try_wait().unwrap().is_none() {
-        assert!(Instant::now() < end, "CLI review completion deadline");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let mut output = child.wait(Duration::from_secs(20));
     drop(stdin);
-    let mut output = child.0.take().unwrap().wait_with_output().unwrap();
     let mut rest = String::new();
     reader.read_to_string(&mut rest).unwrap();
     output.stdout = (first + &rest).into_bytes();
