@@ -1,10 +1,10 @@
 # T-UR: correzioni della ultrareview
 
-Stato al 26 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
+Stato al 27 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 152 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-152 (13 P0, 58 P1, 52 P2, 29 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 161 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-161 (13 P0, 58 P1, 53 P2, 37 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -167,6 +167,15 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-150 | P3 | Verificare l’assenza del documento sintetico nella prova HX18 | `313dfce` |
 | T-UR-151 | P3 | Rendere le fixture storiche indipendenti da target locale | `3539ccb`, `a8a0ee6` |
 | T-UR-152 | P3 | Impostare permessi deterministici per le fixture reference Unix | `3539ccb` |
+| T-UR-153 | P3 | Confrontare il totale e i conteggi della CLI con gli export | `554baeb` |
+| T-UR-154 | P3 | Verificare il valore grezzo per le diagnostiche posizionate dell’export | `554baeb` |
+| T-UR-155 | P3 | Confrontare le tracce attese Full in CSV e XLSX | `554baeb` |
+| T-UR-156 | P2 | Attribuire la prova R3.9 al rifiuto di scrittura | `554baeb` |
+| T-UR-157 | P3 | Distinguere il vecchio XLS dal workbook XLSX corrotto nella prova R4.6 | `7183156` |
+| T-UR-158 | P3 | Rendere deterministica la classificazione delle fixture di export Linux | `7183156` |
+| T-UR-159 | P3 | Raccogliere il processo figlio anche quando la prova SIGINT fallisce | `554baeb` |
+| T-UR-160 | P3 | Verificare presenza e valore dei digest nell’inventario CLI | `7183156` |
+| T-UR-161 | P3 | Far osservare al test Full l’arresto al primo errore del sink | `f7fbbe2` |
 
 ### Comportamento, P0
 
@@ -215,22 +224,31 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-150 | HX18: la scansione del database cerca anche il documento di origine e controlla che restino digest, riferimento, responsabile e data |
 | T-UR-151 | Le fixture non presuppongono la cartella `target` nel checkout: usano quella che Cargo crea per i test di integrazione |
 | T-UR-152 | Le due suite reference fissano i permessi dell'albero e poi cambiano un solo componente; il prodotto non cambia |
+| T-UR-153 | Il totale e i conteggi per codice stampati dalla CLI si leggono a righe intere e si confrontano con le righe esportate e con il riepilogo, anche a zero errori |
+| T-UR-154 | Una diagnostica con campo deve avere il valore grezzo, uguale ai byte del record; quali abbiano un campo lo dice `expected.json`, scritto a mano |
+| T-UR-155 | L'insieme dei tracciati attesi è confrontato anche in CSV e XLSX: Full CAD dalla CLI, Full CAD e SIOC nella parità con la GUI |
+| T-UR-156 | Il rifiuto di R3.9 è legato alla destinazione: lo stesso comando riesce in una cartella scrivibile, il sistema nega la creazione di file nell'altra e il messaggio è quello atteso. Il caso della cartella senza scrittura c'è anche per Windows |
+| T-UR-157 | Il caso `.xls` usa un vero foglio Excel 2; per ogni caso di R4.6 foglio, cella e causa sono scritti a mano |
+| T-UR-158 | Le prove della policy scrivono in una cartella che `stat` dice su un filesystem locale: se quella temporanea è su overlay o FUSE usano `/dev/shm` |
+| T-UR-159 | Le due prove SIGINT terminano e raccolgono la CLI comunque finiscano, con la guardia di `cli_history` ora condivisa, e la aspettano al massimo due minuti |
+| T-UR-160 | Le righe dell'inventario si confrontano intere, con i digest calcolati sui byte della fixture; un file illeggibile ha un digest effettivo null esplicito |
+| T-UR-161 | Il primo `on_error` fallito è l'ultima cosa che un Full fa: dopo non ci sono record, callback o `RunCompleted`, e il messaggio lo distingue da `on_summary`. Due violazioni per caso, in PASS1 e in PASS2 |
 
-## Verifiche locali, Linux, 26 dicembre 2026
+## Verifiche locali, Linux, 26 e 27 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `a8a0ee6` | PASS |
-| `cargo fmt --all -- --check`, desktop | `81e9839` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `a8a0ee6` | PASS |
-| Clippy del core con le feature predefinite | `313dfce` | PASS |
+| `cargo fmt --all -- --check`, core | `f7fbbe2` | PASS |
+| `cargo fmt --all -- --check`, desktop | `f7fbbe2` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `f7fbbe2` | PASS |
+| Clippy del core con le feature predefinite | `f7fbbe2` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `313dfce` | PASS, 1214 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `313dfce` | PASS, 1238 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `a8a0ee6` | PASS, 1214 superati, 8 ignorati |
+| `cargo test --workspace --locked` | `f7fbbe2` | PASS, 1216 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `f7fbbe2` | PASS, 1241 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `f7fbbe2` | PASS, 1216 superati, 8 ignorati |
 | `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `39e8aec` | PASS, 22 superati |
-| Desktop: `cargo test --locked`, profilo debug | `313dfce` | PASS, 196 superati, 8 ignorati |
-| Desktop: clippy, profilo debug | `39e8aec` | PASS |
+| Desktop: `cargo test --locked`, profilo debug | `f7fbbe2` | PASS, 196 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `f7fbbe2` | PASS |
 | Desktop: `npm run lint`, `npm test`, `npm run build` | `39e8aec` | PASS, 303 test Node |
 | Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | `81e9839` | PASS |
 | I 13 file di test che usano la cartella condivisa | `a8a0ee6` | PASS, 179 superati |
@@ -238,14 +256,17 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `313dfce` | PASS |
+| `check_workspace.py` | `f7fbbe2` | PASS |
 | Autotest dei quattro harness nativi | `32473e5` | PASS |
-| Test degli script | `313dfce` | PASS, 54 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `a8a0ee6` | PASS, solo controllo dei tipi |
+| Test degli script | `f7fbbe2` | PASS, 54 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `f7fbbe2` | PASS, solo controllo dei tipi |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
 | Build release del desktop, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`) | | NOT_RUN |
+
+Le verifiche su `f7fbbe2` sono state eseguite sull'albero di lavoro poi salvato in quel commit, uguale salvo
+una riga di `M-FLUSSI.md`. Da `39e8aec` in poi i file di `xtask`, frontend e benchmark non sono cambiati.
 
 I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. La
 prova GUI è stata eseguita sull'albero poi salvato nei commit fino a `81e9839`.
@@ -278,7 +299,14 @@ lo smoke fallisce rimettendo le parti accanto all'output o lasciando la director
 istruzione tenuta lontana dall'identità di `records` o di `latest`; per T-UR-144 una qualifica senza
 ottimizzazione si ferma prima di misurare. T-UR-147, 148 e 150: i test falliscono togliendo dal prodotto
 la guardia o scrivendo il documento nel riferimento. T-UR-151 e 152: le suite fallivano senza `target` e
-con umask 0002. Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+con umask 0002. Da T-UR-153 a T-UR-161 i difetti sono stati introdotti apposta in una copia di lavoro, con i
+test vecchi accanto ai nuovi: totale stampato più uno, valore del campo perso, tracciato D scritto C nelle
+tabelle, guardia su `.xls` tolta, digest effettivo null, sink che fallisce in ritardo. Il test
+citato dalla scheda passava nella versione vecchia e fallisce in quella nuova. Con mezza coppia di cartelle nell'ambiente la vecchia prova di R3.9
+passava senza arrivare alla destinazione; la nuova ignora quell'ambiente e, se i permessi non valgono (root),
+fallisce dicendolo. Con la cartella temporanea su overlay le due prove vecchie della policy falliscono e le
+nuove passano. Senza il comando `kill` le vecchie prove SIGINT lasciavano la CLI in esecuzione, le nuove no.
+Non eseguita per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
@@ -307,6 +335,10 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
   prodotto crea archivi privati con ogni umask provata (0022 e 0002).
 - T-UR-145, 146 e 149: le prove nuove non sono state eseguite su Windows; i dossier di M-FLUSSI e T-CAD-12
   ora lo dicono.
+- T-UR-156: il diniego di scrittura su Windows (`icacls`) è controllato solo nei tipi. Se su Windows il
+  messaggio per una cartella che è un file fosse diverso da quello previsto, la CI remota lo mostrerà.
+- T-UR-158: riguarda le due prove della policy. Le altre suite che esportano in una cartella temporanea la
+  presuppongono ancora locale.
 - T-UR-057: un tracciato stretto sempre assente in una storia approvata è giudicato dall'archivio,
   non reso Unknown.
 - T-UR-064: chi scrive in una cartella di backup prima che la copia sia verificata perde quanto
