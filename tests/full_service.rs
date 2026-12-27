@@ -1,6 +1,6 @@
 use lintra::*;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs};
+use std::{cell::RefCell, collections::BTreeMap, fs};
 #[path = "support/full_fixture.rs"]
 mod full_fixture;
 #[path = "support/full_schema.rs"]
@@ -318,11 +318,26 @@ fn full_input_and_sink_failures_remain_technical_and_never_emit_completed_outcom
         assert!(sink.summaries().is_empty());
         assert!(!events.contains(&ProgressEvent::RunCompleted));
     }
-    struct Failing {
-        on_error: bool,
+}
+
+/// DET §118, T-UR-161: the first failed write is the last thing the run does.
+/// The sink and the observer write one log, so a record or a callback after the
+/// failure, or a failure of the other callback, shows in it.
+#[test]
+fn a_failed_sink_write_is_the_last_thing_a_full_run_does() {
+    #[derive(Debug, PartialEq)]
+    enum Seen {
+        Event(ProgressEvent),
+        Error,
+        Summary,
     }
-    impl ValidationSink for Failing {
+    struct Failing<'a> {
+        on_error: bool,
+        seen: &'a RefCell<Vec<Seen>>,
+    }
+    impl ValidationSink for Failing<'_> {
         fn on_error(&mut self, _: &ValidationError) -> Result<(), ReportError> {
+            self.seen.borrow_mut().push(Seen::Error);
             if self.on_error {
                 Err(ReportError::Write(std::io::Error::other(
                     "synthetic Full write",
@@ -332,29 +347,47 @@ fn full_input_and_sink_failures_remain_technical_and_never_emit_completed_outcom
             }
         }
         fn on_summary(&mut self, _: &ValidationSummary) -> Result<(), ReportError> {
+            self.seen.borrow_mut().push(Seen::Summary);
             Err(ReportError::Write(std::io::Error::other(
                 "synthetic Full summary",
             )))
         }
     }
-    // A cross-rule violation in pass two, then a repeated key in pass one.
-    let cross = Fixture::new(full_schema::raw(), b"01AANO", b"11AAOK");
-    let duplicate = Fixture::new(full_schema::raw(), b"01AAOK\n01AAOK", b"11AAOK");
-    for (fixture, on_error) in [(&cross, true), (&cross, false), (&duplicate, true)] {
-        let mut events = vec![];
+    // Two violations each: of a cross rule in pass two, of the key in pass one.
+    let cross = Fixture::new(full_schema::raw(), b"01AANO\n02BBNO", b"11AAOK\n12BBOK");
+    let duplicate = Fixture::new(full_schema::raw(), b"01AAOK\n01AAOK\n01AAOK", b"11AAOK");
+    for (fixture, on_error) in [
+        (&cross, true),
+        (&cross, false),
+        (&duplicate, true),
+        (&duplicate, false),
+    ] {
+        let seen = RefCell::new(vec![]);
         let error = fixture
             .service()
             .validate(
                 fixture.request(),
-                &mut Failing { on_error },
-                &mut |event| events.push(event),
+                &mut Failing {
+                    on_error,
+                    seen: &seen,
+                },
+                &mut |event| seen.borrow_mut().push(Seen::Event(event)),
                 &CancellationToken::default(),
             )
             .unwrap_err();
-        assert!(matches!(
-            error,
-            ValidationRunError::Report(ReportError::Write(_))
-        ));
-        assert!(!events.contains(&ProgressEvent::RunCompleted));
+        let ValidationRunError::Report(ReportError::Write(cause)) = &error else {
+            panic!("{error:?}");
+        };
+        let (last, message, errors) = if on_error {
+            (Seen::Error, "synthetic Full write", 1)
+        } else {
+            (Seen::Summary, "synthetic Full summary", 2)
+        };
+        assert_eq!(cause.to_string(), message);
+        let seen = seen.into_inner();
+        assert_eq!(seen.last(), Some(&last), "{seen:?}");
+        let count = |what| seen.iter().filter(|s| **s == what).count();
+        assert_eq!(count(Seen::Error), errors, "{seen:?}");
+        assert_eq!(count(Seen::Summary), usize::from(!on_error), "{seen:?}");
     }
 }
