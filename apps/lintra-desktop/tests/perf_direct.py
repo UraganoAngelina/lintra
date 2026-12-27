@@ -136,11 +136,11 @@ def main():
     manifest, out = json.loads(Path(sys.argv[3]).read_text()), Path(sys.argv[4])
     minimum = int(os.environ.get("LINTRA_PERF_MIN_AVAILABLE_MIB", "1536"))
     common = ["--encoding", "utf8"]
-    # The release CLI has no embedded bundle: the same SYNTHETIC schema files
-    # the desktop embeds, given as an external bundle.
-    embedded = Path(__file__).resolve().parents[3] / "bundles/synthetic"
-    synthetic = ["--schema-dir", str(embedded / "schemas"), "--reference-data-dir", str(embedded / "reference-data")]
-    synthetic_schema = {"embedded/schemas/SYNTHETIC/v1/flow.json": embedded / "schemas/SYNTHETIC/v1/flow.json"}
+    # No release embeds SYNTHETIC: its schema files are given as an external
+    # bundle, here and to the desktop (perf_native.py).
+    bundle = Path(__file__).resolve().parents[3] / "bundles/synthetic"
+    synthetic = ["--schema-dir", str(bundle / "schemas"), "--reference-data-dir", str(bundle / "reference-data")]
+    synthetic_schema = {"synthetic/schemas/SYNTHETIC/v1/flow.json": bundle / "schemas/SYNTHETIC/v1/flow.json"}
     scenarios = {}
     for name, expected in [("stress-300k", 300_000), ("stress-1m", 1_000_000)]:
         scenarios[name] = (["validate", "--flow", "SYNTHETIC", "--schema-version", "v1", "--trace", "T1",

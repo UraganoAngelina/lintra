@@ -81,6 +81,9 @@ if (-not [LintraShellWindow]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))) 
 $stops = @{ collegamento = 1; risultati = 3; storico = 4; informazioni = 5; tema = 6; flusso = 9 }
 $back = @{ risultati = 14; informazioni = 12 }
 $fullExtra = 2
+# {DOWN} from «Scegli» to SYNTHETIC, the flow of every fixture: a release embeds
+# CAD and SIOC and lists them before it (T-UR-163), as FLOW_STEPS on Linux.
+$flowSteps = 3
 $scenarios = @(
     @('analisi-640x480', @(640, 480), @(), 'light'),
     @('analisi-workarea', $null, @(), 'light'),
@@ -119,11 +122,11 @@ if ($Scale2) { $scenarios = $scaledScenarios }
 # flow, version, mode,
 # trace (LocalOnly) or the per-trace buttons and parameters (Full).
 $T = '{TAB}'
-$select = @($T) * $stops.flusso + @('{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, $T, '{DOWN}', 'WAIT')
+$select = @($T) * $stops.flusso + @('{DOWN}') * $flowSteps + @('WAIT', $T, '{DOWN}', 'WAIT', $T, $T, '{DOWN}', 'WAIT')
 $file = $select + @($T, '{ENTER}', 'DIALOG:partial.txt', 'WAIT')
 $fileBig = $select + @($T, '{ENTER}', 'DIALOG:big.txt', 'WAIT')
 $start = @($T, $T, $T, $T, '{ENTER}', 'WAIT', 'WAIT')
-$full = @($T) * $stops.flusso + @('{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT')
+$full = @($T) * $stops.flusso + @('{DOWN}') * $flowSteps + @('WAIT', $T, '{DOWN}', 'WAIT', $T, '{DOWN}', 'WAIT')
 $fullFiles = $full + @($T, '{ENTER}', 'DIALOG:fulls.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:fullt.txt', 'WAIT')
 $fullBig = $full + @($T, '{ENTER}', 'DIALOG:big.txt', 'WAIT', $T, '{ENTER}', 'DIALOG:onet.txt', 'WAIT')
 $params = @($T, 'TYPE:a', $T, 'WAIT', 'TYPE:2026', $T, 'WAIT', $T, $T, $T, '{ENTER}')
@@ -219,9 +222,17 @@ $savedBudget = $null
 $createdConfigDirectory = $false
 # One fresh TEMP per launch: WebView2 helpers of the previous instance can
 # still hold files in theirs, so a shared folder cannot be emptied in between.
-$runTempBase = Join-Path ([IO.Path]::GetTempPath()) 'lintra-p508-run-temp'
+# The folder is of this invocation (T-UR-164) and exists only once a launch
+# needs it, so a run refused earlier has nothing to remove.
+$runTempBase = Join-Path ([IO.Path]::GetTempPath()) "lintra-capture-$([Guid]::NewGuid().ToString('N'))"
 $runTempIndex = 0
 $runTemp = $null
+# Run spools: `spool` of the per-account data root, never TEMP (U-OPS-03,
+# account.rs; T-UR-162). The account may already hold others, left by a killed
+# run (D05): only those that appear after Set-RunEnvironment are observed and,
+# at the end, removed.
+$accountSpool = Join-Path $env:LOCALAPPDATA 'Lintra\spool'
+$spoolsBefore = $null
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -236,6 +247,7 @@ $result = [ordered]@{
 }
 $themeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 $originalTheme = (Get-ItemProperty -Path $themeKey -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme
+$themeTouched = $false
 
 function Assert-Foreground([IntPtr] $window) {
     if ([LintraShellWindow]::GetForegroundWindow() -ne $window) {
@@ -299,11 +311,56 @@ function Invoke-Dialog($app, [IntPtr] $main, [string] $file) {
     if ([LintraShellWindow]::GetForegroundWindow() -ne $main) { throw 'Native file dialog did not accept the file' }
 }
 
+function Get-RunDirectories {
+    # The run spools of the current launch. One in TEMP is a fallback the
+    # product excludes.
+    if ($runTemp -and (Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' -Force)) { throw 'Run spool in TEMP, outside the account folder' }
+    if (Test-Path -LiteralPath $accountSpool) {
+        Get-ChildItem -LiteralPath $accountSpool -Directory -Filter 'lintra-desktop-run-*' -Force | Where-Object { $spoolsBefore -notcontains $_.Name }
+    }
+}
+
+function Remove-RunSpools {
+    # What a launch of this invocation left (a killed run keeps its spool).
+    if ($null -eq $spoolsBefore) { return }
+    foreach ($spool in Get-RunDirectories) { Remove-Item -LiteralPath $spool.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+function Set-SystemTheme([int] $light) {
+    # The account's theme is put back at the end only if a launch changed it.
+    $script:themeTouched = $true
+    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value $light -Type DWord
+}
+
+function Assert-Synthetic {
+    # The published report must name SYNTHETIC/v1 as the schema of the run
+    # (T-UR-163), as require_synthetic in native_capture.py: a measure of
+    # another flow is not a measure of this workload.
+    $reports = @(Get-RunDirectories | ForEach-Object { Join-Path $_.FullName 'errors.jsonl' } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+    if ($reports.Count -ne 1) { throw "Expected one published report, found $($reports.Count)" }
+    $stream = [IO.File]::Open($reports[0], [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'ReadWrite, Delete')
+    try { $line = [IO.StreamReader]::new($stream).ReadLine() } finally { $stream.Dispose() }
+    $row = if ($line) { $line | ConvertFrom-Json } else { $null }
+    if ($row.flow -cne 'SYNTHETIC' -or $row.schema_version -cne 'v1') { throw "The run used $($row.flow)/$($row.schema_version), not SYNTHETIC/v1" }
+    return [ordered]@{ flow = 'SYNTHETIC'; version = 'v1'; bundle = 'external'
+        sha256 = (Get-FileHash -LiteralPath (Join-Path $Flows 'synthetic\schemas\SYNTHETIC\v1\flow.json') -Algorithm SHA256).Hash.ToLowerInvariant() }
+}
+
 function Set-RunEnvironment($options) {
-    # Inherited by the next Start-Process only: Full bundle, private TEMP.
+    # Inherited by the next Start-Process only: external bundle, private TEMP.
     # full = the Full bundle (fixtures\bundle); bundle = another fixture
-    # bundle folder (G-MIG-6: 'reference', P6-06).
-    $folder = if ($options.full) { 'bundle' } elseif ($options.bundle) { $options.bundle } else { $null }
+    # bundle folder (G-MIG-6: 'reference', P6-06); otherwise SYNTHETIC, which
+    # no release embeds (T-UR-163).
+    # The account's spool folder is the app's own (U-OPS-03): with no other
+    # Lintra running, what appears there from now on is of this launch.
+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+    while (Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue) {
+        if ([DateTime]::UtcNow -ge $deadline) { throw 'Another Lintra is running in this account: nothing was touched for this launch' }
+        Start-Sleep -Milliseconds 300
+    }
+    Remove-RunSpools
+    $script:spoolsBefore = @(Get-ChildItem -LiteralPath $accountSpool -Directory -Filter 'lintra-desktop-run-*' -Name -Force -ErrorAction SilentlyContinue)
+    $folder = if ($options.full) { 'bundle' } elseif ($options.bundle) { $options.bundle } elseif ($Flows) { 'synthetic' } else { $null }
     if ($folder) {
         $env:LINTRA_SCHEMA_DIR = Join-Path $Flows "$folder\schemas"
         $env:LINTRA_REFERENCE_DATA_DIR = Join-Path $Flows "$folder\reference-data"
@@ -374,8 +431,8 @@ function Invoke-Scenario($name, $size, $keys, $theme, $options = @{}) {
     $record = [ordered]@{ name = $name; keys = $keys; system_theme = $theme; options = $options; passed = $false }
     # A malformed scenario row (PowerShell array precedence) must not pass silently.
     if ($theme -isnot [string] -or $theme -notin @('light', 'dark') -or $options -isnot [hashtable]) { throw "Malformed scenario $name" }
-    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value ([int]($theme -eq 'light')) -Type DWord
     Set-RunEnvironment $options
+    Set-SystemTheme ([int]($theme -eq 'light'))
     $app = Start-Process -FilePath $Exe -PassThru
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -451,10 +508,10 @@ function Invoke-Scenario($name, $size, $keys, $theme, $options = @{}) {
 
 function Invoke-CloseDuringRun {
     # Slint parity "Annulla/chiudi": a normal close while a 245 MB run is
-    # active must cancel, join and exit 0, leaving no run spool in TEMP.
+    # active must cancel, join and exit 0, leaving no run spool in the account.
     $record = [ordered]@{ name = 'close-during-run'; passed = $false }
-    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
     Set-RunEnvironment @{}
+    Set-SystemTheme 1
     $app = Start-Process -FilePath $Exe -PassThru
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
@@ -481,7 +538,7 @@ function Invoke-CloseDuringRun {
         # Checked last before closing (P508-02): the atomic writer keeps
         # errors.jsonl.part until publication renames it, so a spool already
         # holding a completed report (errors.jsonl) is not an active run.
-        $record.spools_while_running = @(Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' | Where-Object {
+        $record.spools_while_running = @(Get-RunDirectories | Where-Object {
             (Test-Path -LiteralPath (Join-Path $_.FullName 'errors.jsonl.part') -PathType Leaf) -and -not (Test-Path -LiteralPath (Join-Path $_.FullName 'errors.jsonl'))
         } | ForEach-Object { $_.Name })
         if ($record.spools_while_running.Count -eq 0) { throw 'No spool with a pending report: the run was not active when closed' }
@@ -489,7 +546,7 @@ function Invoke-CloseDuringRun {
         if (-not [LintraShellWindow]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) -or -not $app.WaitForExit(60000)) { throw 'Close during the run did not end the process' }
         $record.seconds_to_exit = [Math]::Round(([DateTime]::UtcNow - $closed).TotalSeconds, 2)
         $record.exit_code = $app.ExitCode
-        $record.spools_after_exit = @(Get-ChildItem -LiteralPath $runTemp -Filter 'lintra-desktop-run-*' -Name)
+        $record.spools_after_exit = @(Get-RunDirectories | ForEach-Object { $_.Name })
         if ($app.ExitCode -ne 0 -or $record.spools_after_exit.Count -ne 0) { throw 'Exit code or spool cleanup failed' }
         $record.passed = $true
     } catch { $record.error = $_.Exception.Message }
@@ -502,12 +559,13 @@ function Invoke-CloseDuringRun {
 # data: Rust reports it as the value read, the grid and the detail show it.
 # After each session every file of the app's surfaces is searched for it in
 # ASCII and UTF-16LE: the WebView2 profile (%LOCALAPPDATA%\Lintra\webview,
-# EBWebView), the configuration (%LOCALAPPDATA%\Lintra\config), the private
-# TEMP of the session and the per-user crash dumps and WER reports.
+# EBWebView), the configuration (%LOCALAPPDATA%\Lintra\config), the run
+# spools (%LOCALAPPDATA%\Lintra\spool), the private TEMP of the session and the
+# per-user crash dumps and WER reports.
 # - closed: normal close. Expected exit 0, the report spool holds the sentinel
 #   while open, no spool and no sentinel anywhere after the exit.
 # - killed: TerminateProcess with the report published, then a new launch on
-#   the same TEMP. Expected: the spool of the killed run is left (D05),
+#   the same account. Expected: the spool of the killed run is left (D05),
 #   owned by the account with no Everyone/Users/Authenticated Users/Guests
 #   access, untouched by the next launch, which shows no report; the
 #   sentinel is nowhere else.
@@ -570,11 +628,12 @@ function Find-Sentinel([string] $root, [switch] $SkipSpools) {
     return $scan
 }
 
-function Get-PrivacySurfaces([switch] $SkipSpools) {
+function Get-PrivacySurfaces {
     return [ordered]@{
         profile = Find-Sentinel $profileDirectory
         configuration = Find-Sentinel $configDirectory
-        temp = Find-Sentinel $runTemp -SkipSpools:$SkipSpools
+        temp = Find-Sentinel $runTemp
+        spool = Find-Sentinel $accountSpool -SkipSpools  # Get-RunSpools reads the launch's
         crash_dumps = Find-Sentinel (Join-Path $env:LOCALAPPDATA 'CrashDumps')
         wer = Find-Sentinel (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\WER')
     }
@@ -583,10 +642,10 @@ function Get-PrivacySurfaces([switch] $SkipSpools) {
 function Test-Clean($surfaces) { return -not ($surfaces.Values | Where-Object { $_.found.Count -gt 0 -or -not $_.complete }) }
 
 function Get-RunSpools {
-    # Run spools of the session TEMP: files with size, SHA-256 and hits; the
+    # Run spools of the launch: files with size, SHA-256 and hits; the
     # directory owner and its access rules (SID, rights, allow/deny, inherited).
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    return ,@(Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' -Force | ForEach-Object {
+    return ,@(Get-RunDirectories | ForEach-Object {
         $acl = Get-Acl -LiteralPath $_.FullName
         $rules = @($acl.Access | ForEach-Object { [ordered]@{
             sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
@@ -666,8 +725,8 @@ function Close-Lintra($app, [IntPtr] $window) {
 
 function Invoke-PrivacyClosed {
     $record = [ordered]@{ name = 'closed'; passed = $false }
-    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
     Set-RunEnvironment @{ bundle = 'sentinel' }
+    Set-SystemTheme 1
     $lintra = $null
     try {
         $lintra = Start-Lintra
@@ -695,8 +754,8 @@ function Invoke-PrivacyClosed {
 
 function Invoke-PrivacyKilled {
     $record = [ordered]@{ name = 'killed'; passed = $false }
-    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
     Set-RunEnvironment @{ bundle = 'sentinel' }
+    Set-SystemTheme 1
     $lintra = $null; $again = $null
     try {
         $lintra = Start-Lintra
@@ -708,11 +767,11 @@ function Invoke-PrivacyKilled {
         Wait-WebViewExit
         $left = Get-RunSpools
         $record.spools_after_kill = $left
-        $record.surfaces_after_kill = Get-PrivacySurfaces -SkipSpools
+        $record.surfaces_after_kill = Get-PrivacySurfaces
         if ($left.Count -ne 1) { throw "Expected the one spool of the killed run, found $($left.Count)" }
         if (-not $left[0].owner_is_account -or $left[0].broad_access) { throw 'Spool of the killed run not private to the account' }
         if (-not ($left[0].files | Where-Object { $_.name -eq 'errors.jsonl' -and $_.hits.Count })) { throw 'The spool of the killed run does not hold the report' }
-        # Same TEMP and bundle: the new instance starts with no report and
+        # Same account and bundle: the new instance starts with no report and
         # leaves the spool as it was, for the operator (D05).
         $again = Start-Lintra
         $record.restart_sha256 = Save-LintraCapture $again.window 'privacy-restart-analisi'
@@ -722,7 +781,7 @@ function Invoke-PrivacyKilled {
         $record.restart_exit = $again.app.ExitCode
         Wait-WebViewExit
         $record.spools_after_restart = Get-RunSpools
-        $record.surfaces_after_restart = Get-PrivacySurfaces -SkipSpools
+        $record.surfaces_after_restart = Get-PrivacySurfaces
         if (($record.spools_after_restart | ConvertTo-Json -Depth 10) -ne ($left | ConvertTo-Json -Depth 10)) { throw 'The next launch changed the spool of the killed run' }
         if (-not (Test-Clean $record.surfaces_after_kill) -or -not (Test-Clean $record.surfaces_after_restart)) { throw 'Sentinel or unreadable file outside the run spool' }
         $record.passed = $true
@@ -754,11 +813,45 @@ function Get-WerState {
 # - R2: a stand-in process whose window is titled «Lintra» and repaints every
 #   200 ms never gives two equal frames: Start-Lintra must throw and leave no
 #   such process behind.
+# - T-UR-162, T-UR-163, T-UR-164: a spool the account already held is neither
+#   observed nor removed, the launch's own is; a spool in TEMP is refused; the
+#   measure needs the report of SYNTHETIC/v1.
+function Test-RunSpools([string] $base) {
+    $script:accountSpool = Join-Path $base 'account'
+    $script:runTemp = Join-Path $base 'temp'
+    $script:Flows = Join-Path $base 'fixtures'
+    $schema = Join-Path $Flows 'synthetic\schemas\SYNTHETIC\v1'
+    New-Item -ItemType Directory -Path "$accountSpool\lintra-desktop-run-earlier", $runTemp, $schema -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $schema 'flow.json'), '{}')
+    $script:spoolsBefore = @('lintra-desktop-run-earlier')
+    $none = @(Get-RunDirectories).Count
+    $own = Join-Path $accountSpool 'lintra-desktop-run-own'
+    New-Item -ItemType Directory -Path $own | Out-Null
+    $seen = @(Get-RunDirectories | ForEach-Object { $_.Name })
+    $report = Join-Path $own 'errors.jsonl'
+    $refused = @(foreach ($line in @('{"flow":"CAD","schema_version":"2024-06.runtime-candidate.1"}', '{"flow":"SYNTHETIC","schema_version":"v2"}', '')) {
+        [IO.File]::WriteAllText($report, $line)
+        try { Assert-Synthetic | Out-Null } catch { $_.Exception.Message }
+    })
+    [IO.File]::WriteAllText($report, '{"flow":"SYNTHETIC","schema_version":"v1"}')
+    $identity = Assert-Synthetic
+    Remove-RunSpools
+    $left = @(Get-ChildItem -LiteralPath $accountSpool -Name)
+    New-Item -ItemType Directory -Path (Join-Path $runTemp 'lintra-desktop-run-fallback') | Out-Null
+    $fallback = $null
+    try { Get-RunDirectories | Out-Null } catch { $fallback = $_.Exception.Message }
+    $script:spoolsBefore = $null; $script:runTemp = $null
+    [ordered]@{ name = 'only-the-spools-of-the-launch'; passed = ($none -eq 0 -and "$seen" -eq 'lintra-desktop-run-own' -and "$left" -eq 'lintra-desktop-run-earlier'); seen = $seen; left = $left }
+    [ordered]@{ name = 'spool-in-temp-refused'; passed = ($fallback -eq 'Run spool in TEMP, outside the account folder') }
+    [ordered]@{ name = 'measure-needs-the-synthetic-schema'; passed = ($refused.Count -eq 3 -and $identity.bundle -eq 'external' -and $identity.sha256.Length -eq 64); refused = $refused }
+}
+
 function Invoke-SelfTest {
     $cases = @()
     $script:sentinel = 'ZQSELFTESTSENTINEL42'
-    $base = Join-Path ([IO.Path]::GetTempPath()) 'lintra-p708-selftest'
-    Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+    # Names of this invocation only (T-UR-164): another self-test keeps its own.
+    $id = [Guid]::NewGuid().ToString('N')
+    $base = Join-Path ([IO.Path]::GetTempPath()) "lintra-selftest-$id"
     New-Item -ItemType Directory -Path "$base\clean\sub", "$base\hits\sub", "$base\locked\deny" -Force | Out-Null
     [IO.File]::WriteAllText("$base\clean\a.txt", 'nothing here'); [IO.File]::WriteAllText("$base\clean\sub\b.txt", 'nor here')
     [IO.File]::WriteAllText("$base\hits\sub\ascii.txt", "x$($sentinel)y")
@@ -779,11 +872,12 @@ function Invoke-SelfTest {
         $cases += [ordered]@{ name = 'unlistable-folder-not-clean'; passed = (-not $scan.complete -and $scan.unlisted.Count -ge 1 -and $scan.found.Count -eq 0 -and -not (Test-Clean @{ s = $scan })); scan = $scan }
         $scan = Find-Sentinel "$base\absent"
         $cases += [ordered]@{ name = 'absent-root-reported'; passed = (-not $scan.root_present -and $scan.files -eq 0); scan = $scan }
+        $cases += Test-RunSpools "$base\spools"
     } finally {
         $acl = Get-Acl -LiteralPath $denied; $acl.RemoveAccessRule($rule) | Out-Null; Set-Acl -LiteralPath $denied -AclObject $acl
         Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
     }
-    $stub = Join-Path ([IO.Path]::GetTempPath()) 'lintra-p708-unstable-window.ps1'
+    $stub = Join-Path ([IO.Path]::GetTempPath()) "lintra-unstable-window-$id.ps1"
     Set-Content -LiteralPath $stub -Encoding utf8 -Value @'
 Add-Type -AssemblyName System.Windows.Forms
 $form = [Windows.Forms.Form]::new(); $form.Text = 'Lintra'; $form.Width = 600; $form.Height = 400
@@ -796,7 +890,7 @@ $timer.Add_Tick({ $label.Text = [DateTime]::Now.ToString('HH:mm:ss.fff') }); $ti
     try {
         $threw = $null
         try { Start-Lintra 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $stub) | Out-Null } catch { $threw = $_.Exception.Message }
-        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -like "*lintra-p708-unstable-window*" })
+        $left = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -like "*lintra-unstable-window-$id*" })
         $record.error_seen = $threw; $record.processes_left = $left.Count
         $record.passed = ($threw -eq 'Rendering did not become stable' -and $left.Count -eq 0)
         foreach ($process in $left) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -860,8 +954,8 @@ function Measure-Change([IntPtr] $window, [string] $key) {
 
 function Invoke-PerfSession([string] $name, [string] $sample) {
     $record = [ordered]@{ name = $name; sample = $sample; status = 'FAILED'; marks = [ordered]@{} }
-    Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value 1 -Type DWord
     Set-RunEnvironment @{}
+    Set-SystemTheme 1
     $record.sample_sha256 = (Get-FileHash -LiteralPath (Join-Path $Flows $sample) -Algorithm SHA256).Hash.ToLowerInvariant()
     $lintra = $null
     try {
@@ -876,12 +970,13 @@ function Invoke-PerfSession([string] $name, [string] $sample) {
         Assert-Foreground $lintra.window
         $start = Get-Mark; $clock.Restart()
         [Windows.Forms.SendKeys]::SendWait('{ENTER}')
-        while (-not (Get-ChildItem -LiteralPath $runTemp -Directory -Filter 'lintra-desktop-run-*' | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'errors.jsonl') -PathType Leaf })) {
+        while (-not (Get-RunDirectories | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'errors.jsonl') -PathType Leaf })) {
             if ($clock.Elapsed.TotalSeconds -gt 600) { throw 'Run not published in 600 s' }
             Start-Sleep -Milliseconds 10
         }
         $record.run_to_published_ms = [Math]::Round($clock.Elapsed.TotalMilliseconds, 1)
         $record.marks.run = @($start, (Get-Mark))
+        $record.schema = Assert-Synthetic
         # The spool is published before the index is built (1M: seconds) and
         # the run stays active, with «Interrompi analisi» in the tab order:
         # the keys to Risultati wait for the terminal state, when the sliding
@@ -912,7 +1007,7 @@ function Invoke-PerfSession([string] $name, [string] $sample) {
         Close-Lintra $lintra.app $lintra.window
         $record.exit_code = $lintra.app.ExitCode
         Wait-WebViewExit
-        $record.spools_after_exit = @(Get-ChildItem -LiteralPath $runTemp -Filter 'lintra-desktop-run-*' -Name)
+        $record.spools_after_exit = @(Get-RunDirectories | ForEach-Object { $_.Name })
         if ($record.spools_after_exit.Count) { throw 'Run spool left after a normal close' }
         $record.status = 'MEASURED'
     } catch { $record.error = $_.Exception.Message }
@@ -993,9 +1088,14 @@ finally {
             if ($createdConfigDirectory -and -not (Get-ChildItem -LiteralPath $configDirectory -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $configDirectory -ErrorAction SilentlyContinue }
         }
     }
-    Remove-Item -LiteralPath $runTempBase -Recurse -Force -ErrorAction SilentlyContinue
-    if ($null -eq $originalTheme) { Remove-ItemProperty -Path $themeKey -Name AppsUseLightTheme -ErrorAction SilentlyContinue }
-    else { Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value $originalTheme -Type DWord }
+    if ($runTempIndex -gt 0) {
+        try { Remove-RunSpools } catch { $result.cleanup_error = $_.Exception.Message }
+        Remove-Item -LiteralPath $runTempBase -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if ($themeTouched) {
+        if ($null -eq $originalTheme) { Remove-ItemProperty -Path $themeKey -Name AppsUseLightTheme -ErrorAction SilentlyContinue }
+        else { Set-ItemProperty -Path $themeKey -Name AppsUseLightTheme -Value $originalTheme -Type DWord }
+    }
     $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Output 'receipt.json') -Encoding utf8
 }
 if (-not $result.passed) { exit 1 }

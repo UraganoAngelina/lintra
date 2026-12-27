@@ -31,7 +31,10 @@ SAMPLE_DIR = str(Path.home() / "lintrap503")
 STOPS = {"collegamento": 1, "risultati": 3, "storico": 4, "informazioni": 5, "tema": 6, "flusso": 9}
 BACK = {"risultati": 14, "informazioni": 12}
 FULL_EXTRA = 2  # two file buttons and two parameters instead of trace and file
-SELECT = ["Tab"] * STOPS["flusso"] + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Tab", "Down", "wait"]
+# Down from «Scegli» to SYNTHETIC, the flow of every sample here: a release
+# embeds CAD and SIOC and lists them before it (T-UR-163, checked too).
+FLOW_STEPS = 3
+SELECT = ["Tab"] * STOPS["flusso"] + ["Down"] * FLOW_STEPS + ["wait", "Tab", "Down", "wait", "Tab", "Tab", "Down", "wait"]
 # P5-05: the 140000-byte file assigned, then four Tab (XLSX, JSONL, CSV,
 # Avvia analisi) and Return. A configured input threshold of 64 KiB is
 # crossed by that file; the invalid file has an empty measurement source.
@@ -46,7 +49,7 @@ INVALID_BUDGET = b'{"version":1,"measurement_source":"","input_bytes":65536,"ref
 # two parameters (FULL_SCHEMA below). Down on the radio group selects Full;
 # Tab then reaches the file button of S, then the one of T, then the
 # parameters unit and year. "type:<text>" types into the focused field.
-FULL = ["Tab"] * STOPS["flusso"] + ["Down", "wait", "Tab", "Down", "wait", "Tab", "Down", "wait"]
+FULL = ["Tab"] * STOPS["flusso"] + ["Down"] * FLOW_STEPS + ["wait", "Tab", "Down", "wait", "Tab", "Down", "wait"]
 FULL_S = FULL + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fulls.txt", "wait"]
 FULL_ST = FULL_S + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fullt.txt", "wait"]
 # T-MIG-P5-10: parameters applied, then the four Tab to «Avvia analisi».
@@ -91,8 +94,38 @@ FULL_RESULTS = (FULL + ["Tab", "Return", f"dialog:{SAMPLE_DIR}/fullsr.txt", "wai
                         "Tab", "Return", f"dialog:{SAMPLE_DIR}/badt.txt", "wait"]
                 + FULL_PARAMS_START + ["wait", "wait", "wait"] + ["shift-Tab"] * (BACK["risultati"] + FULL_EXTRA) + ["Return", "wait", "wait", "wait"])
 
+# The schema of the plain scenarios. No release embeds it (M-FLUSSI-02, D-03):
+# the probes give it to the app as an external bundle and verify in the report
+# that it is the one the run used.
+SYNTHETIC = Path(__file__).resolve().parents[3] / "bundles/synthetic"
+
+
+def synthetic_bundle(env):
+    """`env` with the repository's SYNTHETIC bundle as the external one,
+    whatever the calling shell exports."""
+    env["LINTRA_SCHEMA_DIR"], env["LINTRA_REFERENCE_DATA_DIR"] = str(SYNTHETIC / "schemas"), str(SYNTHETIC / "reference-data")
+    return env
+
+
+def require_synthetic(spool):
+    """The published report must name SYNTHETIC/v1 as the schema of the run:
+    a measure of another flow is not a measure of this workload (T-UR-163).
+    Returns the identity for the receipt."""
+    reports = sorted(Path(spool).glob("lintra-desktop-run-*/errors.jsonl"))
+    if len(reports) != 1:
+        raise RuntimeError(f"expected one published report, found {len(reports)}")
+    with reports[0].open(encoding="utf-8") as lines:
+        first = lines.readline()
+    row = json.loads(first) if first else {}
+    if (row.get("flow"), row.get("schema_version")) != ("SYNTHETIC", "v1"):
+        raise RuntimeError(f"the run used {row.get('flow')}/{row.get('schema_version')}, not SYNTHETIC/v1")
+    schema = SYNTHETIC / "schemas/SYNTHETIC/v1/flow.json"
+    return {"flow": "SYNTHETIC", "version": "v1", "bundle": "external",
+            "sha256": hashlib.sha256(schema.read_bytes()).hexdigest()}
+
+
 def reference_bundle(root, verified):
-    """T-MIG-P6-06: LocalOnly bundle with the embedded synthetic schema and F2
+    """T-MIG-P6-06: LocalOnly bundle with the synthetic schema and F2
     bound to a reference dataset (keys "AA", "ZZ"), as the Rust detail tests.
     `verified` declares the dataset's real SHA-256; otherwise a wrong one, so
     the run's evidence is degraded and no domain may be listed."""
@@ -133,7 +166,7 @@ HOSTILE = (f'<img src="http://127.0.0.1:{COLLECTOR_PORT}/i" onerror="location=\'
 
 
 def hostile_bundle(root):
-    """The embedded SYNTHETIC schema with hostile trace and field names (they
+    """The SYNTHETIC schema with hostile trace and field names (they
     reach grid, detail, guide and messages) and a hostile allowed value of F2
     ("<a>", three bytes) listed in the domain."""
     raw = json.loads((Path(__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json").read_text())
@@ -581,6 +614,20 @@ def self_test():
     names = [item[0] for item in SCENARIOS + SCALED_SCENARIOS + WORKAREA_SCENARIOS if item[2]]
     assert all(any(part in name for name in names) for part, _ in EXPECTED)
     assert expected("results-valid-1366x768") is None
+    with tempfile.TemporaryDirectory() as temporary:  # T-UR-163
+        run = Path(temporary) / "lintra-desktop-run-a"
+        run.mkdir()
+        report = run / "errors.jsonl"
+        report.write_text('{"code":"E","flow":"SYNTHETIC","schema_version":"v1"}\n')
+        assert require_synthetic(temporary)["bundle"] == "external"
+        for other in ('{"code":"E","flow":"CAD","schema_version":"2024-06.runtime-candidate.1"}\n',
+                      '{"code":"E","flow":"SYNTHETIC","schema_version":"v2"}\n', ""):
+            report.write_text(other)
+            try:
+                require_synthetic(temporary)
+            except RuntimeError:
+                continue
+            raise AssertionError(f"accepted {other!r}")
     print("NATIVE_CAPTURE_SELF_TEST_OK")
 
 
@@ -600,9 +647,8 @@ def scenario(binary, output, monitor_name, name, size, keys, budget=None, full=F
         if full:  # True: the Full bundle; otherwise a bundle builder (P6-06)
             schemas, references = (full_bundle if full is True else full)(Path(temporary) / "bundle")
             env["LINTRA_SCHEMA_DIR"], env["LINTRA_REFERENCE_DATA_DIR"] = str(schemas), str(references)
-        else:  # the embedded bundle, whatever the calling shell exports
-            env.pop("LINTRA_SCHEMA_DIR", None)
-            env.pop("LINTRA_REFERENCE_DATA_DIR", None)
+        else:
+            synthetic_bundle(env)
         config = Path(env["XDG_CONFIG_HOME"]) / "it.lintra.desktop"
         if budget is not None:
             config.mkdir(mode=0o700)
@@ -724,8 +770,7 @@ def close_during_run(binary, output):
             directory = Path(temporary) / folder
             directory.mkdir(mode=0o700)
             env[key] = str(directory)
-        env.pop("LINTRA_SCHEMA_DIR", None)
-        env.pop("LINTRA_REFERENCE_DATA_DIR", None)
+        synthetic_bundle(env)
         process = subprocess.Popen([str(binary)], env=env, cwd=temporary,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:

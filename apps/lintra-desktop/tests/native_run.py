@@ -5,8 +5,9 @@ keeps the UI responsive with bounded memory, and the messages follow Rust.
 Usage: python3 tests/native_run.py <binary> <output-dir> [records]
 
 CachyOS/Hyprland only (hyprctl, grim), like native_capture.py, whose helpers
-it reuses. The input is synthetic ("001A  " records of the embedded SYNTHETIC
-schema: one valid key, every later record is a duplicate-key violation), the
+it reuses. The input is synthetic ("001A  " records of the SYNTHETIC schema,
+given to the app as an external bundle and verified in the report: one valid
+key, every later record is a duplicate-key violation), the
 run spool goes to a private data directory on disk and everything is removed
 afterwards. Evidence in <output-dir>: screenshots every 5 s, a keyboard probe
 during the run, the terminal screen and run.json (durations, RSS samples of
@@ -23,7 +24,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from native_capture import SELECT, drive_dialog, hypr, owned_window, spool_root  # noqa: E402
+from native_capture import SELECT, drive_dialog, hypr, owned_window, require_synthetic, spool_root, synthetic_bundle  # noqa: E402
 
 WORK = Path.home() / "lintrarun"  # typeable path for the GTK dialog
 MIN_SECONDS = 60
@@ -94,6 +95,7 @@ def main():
                 (Path(temporary) / folder).mkdir(mode=0o700)
                 env[key] = str(Path(temporary) / folder)
             env["TMPDIR"] = str(WORK / "tmp")
+            synthetic_bundle(env)
             process = subprocess.Popen([str(binary)], env=env, cwd=temporary,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             try:
@@ -169,6 +171,7 @@ def drive(process, output, records, spool):
                 raise RuntimeError("UI did not react to the keyboard during the run")
         time.sleep(SAMPLE_SECONDS)
     duration = time.monotonic() - started
+    schema = require_synthetic(spool)
     time.sleep(3)  # the next poll shows the terminal and acknowledges it
     client = owned_window(process.pid, time.monotonic() + 5)
     final = capture(client, output / "run-terminal.png")
@@ -181,7 +184,7 @@ def drive(process, output, records, spool):
     growth = max(renderer) - min(renderer) if renderer else None
     if growth is None or growth > RENDERER_GROWTH_LIMIT_KIB:
         raise RuntimeError(f"renderer memory not bounded: growth {growth} KiB")
-    return {"records": records, "input_bytes": records * 7, "run_seconds": round(duration, 1),
+    return {"schema": schema, "records": records, "input_bytes": records * 7, "run_seconds": round(duration, 1),
             "samples": samples, "images": images, "distinct_run_frames": progress_frames,
             "keyboard_probe": probe, "renderer_rss_growth_kib": growth,
             "app_rss_kib_min_max": [min(s["app_rss_kib"] for s in samples), max(s["app_rss_kib"] for s in samples)],

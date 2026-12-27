@@ -23,6 +23,13 @@ $hash = (Get-FileHash -LiteralPath "$root\source.zip" -Algorithm SHA256).Hash.To
 Expand-Archive -LiteralPath "$root\source.zip" -DestinationPath "$root\src"
 Expand-Archive -LiteralPath "$root\dist.zip" -DestinationPath "$root\src\apps\lintra-desktop\dist"
 Expand-Archive -LiteralPath "$root\fixtures.zip" -DestinationPath "$root"
+# The files of the frontend, hashed as they are before anything is compiled:
+# full_scorecard.py compares them with the ones it builds from the same SHA
+# (T-UR-168); the zip's own hash changes with its dates.
+$dist = (Get-Item -LiteralPath "$root\src\apps\lintra-desktop\dist").FullName
+$distFiles = [ordered]@{}
+Get-ChildItem -LiteralPath $dist -Recurse -File -Force | ForEach-Object {
+    $distFiles[$_.FullName.Substring($dist.Length + 1).Replace('\', '/')] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
 $failed = $false
 function Step($name, $dir, [string[]] $arguments) {
     Add-Content -LiteralPath $codes -Value ("== $name " + (Get-Date -Format 'HH:mm:ss'))
@@ -49,10 +56,10 @@ foreach ($case in $cases) {
     Step "contract\$($case[0])" "$root\src" @('test', '--locked', '--target', $T, '-j', '2', '--test', $case[1], '--', '--exact', $case[2])
 }
 $exe = "$desk\src-tauri\target\$T\release\lintra-desktop.exe"
-[ordered]@{ archive_sha256 = $hash; fresh_root = $true; dist_sha256 = (Get-FileHash -LiteralPath "$root\dist.zip" -Algorithm SHA256).Hash.ToLowerInvariant();
+[ordered]@{ archive_sha256 = $hash; fresh_root = $true; dist_sha256 = (Get-FileHash -LiteralPath "$root\dist.zip" -Algorithm SHA256).Hash.ToLowerInvariant(); dist_files = $distFiles;
     fixtures_sha256 = (Get-FileHash -LiteralPath "$root\fixtures.zip" -Algorithm SHA256).Hash.ToLowerInvariant();
     exe_sha256 = $(if (Test-Path $exe) { (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null });
     rustc = $(Push-Location "$root\src"; try { & rustc --version } finally { Pop-Location }); os_version = [Environment]::OSVersion.Version.ToString(); account = [Environment]::UserName } |
-    ConvertTo-Json | Set-Content -LiteralPath "$ev\manifest.json" -Encoding utf8
+    ConvertTo-Json -Depth 3 | Set-Content -LiteralPath "$ev\manifest.json" -Encoding utf8
 if ($failed) { Add-Content -LiteralPath $codes -Value 'BUILD_FAILED'; exit 1 }
 Add-Content -LiteralPath $codes -Value 'BUILD_DONE'

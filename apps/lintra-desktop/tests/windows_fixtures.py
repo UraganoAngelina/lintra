@@ -6,6 +6,8 @@ Writes the same synthetic inputs and bundles as native_capture.py, with the
 same builders, so Linux and Windows captures run on identical bytes:
 - inputs: partial, whole, fulls, fullt, badt, onet, invalid, fields, fullsr
   and, unless --no-big, big.txt (245 MB, only for the P5 run/cancel scenarios);
+- synthetic/: the SYNTHETIC bundle of the plain scenarios, which no release
+  embeds (T-UR-163);
 - bundle/: the external Full bundle (S, T, unit, year);
 - reference/: fields.txt's LocalOnly bundle with F2 bound to a verified
   reference dataset (P6-06);
@@ -17,6 +19,7 @@ same builders, so Linux and Windows captures run on identical bytes:
   (state::perf::length_stress, "001A\n" per record), for -Perf.
 Copy the directory to the VM and pass it as -Flows.
 """
+import shutil
 import sys
 from pathlib import Path
 
@@ -50,6 +53,8 @@ def main():
         with (root / "big.txt").open("wb") as big:  # 35 M records, 245 MB
             for _ in range(350):
                 big.write(b"001A  \n" * 100_000)
+    for folder in ("schemas", "reference-data"):
+        shutil.copytree(native_capture.SYNTHETIC / folder, root / "synthetic" / folder)
     native_capture.full_bundle(root / "bundle")
     native_capture.verified_reference(root / "reference")
     native_capture.hostile_bundle(root / "hostile")

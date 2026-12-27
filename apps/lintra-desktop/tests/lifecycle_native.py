@@ -70,16 +70,14 @@ def close(process, target):
 
 
 def private_env(temporary):
-    """Private XDG directories and TMPDIR; the embedded bundle only."""
+    """Private XDG directories and TMPDIR; the SYNTHETIC bundle as external."""
     env = os.environ.copy()
     for key, folder in [("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"),
                         ("XDG_CACHE_HOME", "cache"), ("TMPDIR", "tmp")]:
         directory = Path(temporary) / folder
         directory.mkdir(mode=0o700)
         env[key] = str(directory)
-    env.pop("LINTRA_SCHEMA_DIR", None)
-    env.pop("LINTRA_REFERENCE_DATA_DIR", None)
-    return env, nc.spool_root(temporary)
+    return nc.synthetic_bundle(env), nc.spool_root(temporary)
 
 
 def session(binary, scenario, minimum):
@@ -108,9 +106,10 @@ def session(binary, scenario, minimum):
                         if time.perf_counter() - pressed > 600:
                             raise RuntimeError("run not published in 600 s")
                         time.sleep(0.01)
+                    state["schema"] = nc.require_synthetic(tmp)
                     pc.drive(process, client, target, nc.TO_RESULTS + ["Tab"] * 9 + ["Down", "wait"])
-                state = {"spools_at_close": len(list(tmp.glob("lintra-desktop-run-*"))),
-                         "published_at_close": bool(published(tmp))}
+                state |= {"spools_at_close": len(list(tmp.glob("lintra-desktop-run-*"))),
+                          "published_at_close": bool(published(tmp))}
             result = close(process, target)
         except BaseException:
             pc.reap(process)
@@ -138,6 +137,7 @@ def previous_capture(binary, output):
                 if time.perf_counter() - started > 600:
                     raise RuntimeError("first run not published in 600 s")
                 time.sleep(0.05)
+            schema = nc.require_synthetic(tmp)
             first = names()
             # Focus stays on «Avvia analisi». The spool is published before the
             # index scan and the acknowledged terminal: until then the button is
@@ -173,7 +173,7 @@ def previous_capture(binary, output):
         except BaseException:
             pc.reap(process)
             raise
-        return {"during_second_run": during, "after_second_run": after, "exit_code": process.returncode,
+        return {"schema": schema, "during_second_run": during, "after_second_run": after, "exit_code": process.returncode,
                 "spools_after_exit": [p.name for p in tmp.glob("lintra-desktop-run-*")],
                 "stderr_lines": err.decode(errors="replace").splitlines()[:10]}
 

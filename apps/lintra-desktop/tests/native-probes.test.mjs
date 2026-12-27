@@ -74,6 +74,17 @@ test("the native keyboard probes reach the control they name", () => {
   }
 });
 
+// T-UR-163: the catalog lists the embedded flows and the external SYNTHETIC
+// together, by name; the samples of the probes belong to the latter.
+test("the native probes choose SYNTHETIC in the catalog of a release", () => {
+  const { files } = JSON.parse(readFileSync(new URL("../../../bundles/embedded/MANIFEST.json", import.meta.url), "utf8"));
+  const flows = new Set(Object.keys(files).filter(path => path.startsWith("schemas/")).map(path => path.split("/")[1]));
+  assert.ok(!flows.has("SYNTHETIC"));
+  const steps = [...flows, "SYNTHETIC"].sort().indexOf("SYNTHETIC") + 1;
+  assert.equal(Number(python.match(/^FLOW_STEPS = (\d+)/m)[1]), steps);
+  assert.equal(Number(powershell.match(/^\$flowSteps = (\d+)/m)[1]), steps);
+});
+
 test("the texts the native probes wait for are the ones the interface shows", () => {
   const sources = ["analysis.ts", "AnalysisForm.tsx", "AppShell.tsx", "shell.ts", "About.tsx"].map(file => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8")).join("\n");
   const linux = [...python.match(/^EXPECTED = \[([\s\S]*?)^\]/m)[1].matchAll(/"(?:name|text)": "([^"]+)"/g)].map(m => m[1]);

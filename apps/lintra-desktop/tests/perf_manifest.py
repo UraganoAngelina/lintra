@@ -6,9 +6,9 @@ Usage:
 
 Covers every file under <inputs-dir> (the CAD-shaped schemas/ and
 reference-data/, cad-<pct>/ and stress-*.txt, written once by the ignored test
-perf_write_inputs_for_the_direct_call) and the embedded SYNTHETIC bundle files
-the stress scenarios use (the desktop compiles them in; the CLI reads the same
-files as an external bundle). `check` exits 1 on any added, missing or
+perf_write_inputs_for_the_direct_call) and the SYNTHETIC bundle files the
+stress scenarios use: the CLI and the native desktop read them as an external
+bundle, only the Rust test build compiles them in. `check` exits 1 on any added, missing or
 changed file: run it before and after each measured path so a receipt can
 claim the very bytes listed here. Hashing happens outside every timed span.
 """
@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import sys
 
-EMBEDDED = Path(__file__).resolve().parents[3] / "bundles/synthetic"
+SYNTHETIC = Path(__file__).resolve().parents[3] / "bundles/synthetic"
 
 
 def sha256(path):
@@ -30,7 +30,7 @@ def sha256(path):
 
 def manifest(inputs):
     files = {}
-    for root, prefix in ((inputs, "inputs"), (EMBEDDED, "embedded")):
+    for root, prefix in ((inputs, "inputs"), (SYNTHETIC, "synthetic")):
         for path in sorted(p for p in root.rglob("*") if p.is_file()):
             files[f"{prefix}/{path.relative_to(root)}"] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
     return {"format": "lintra.p7-04.input-manifest.v1", "files": files}

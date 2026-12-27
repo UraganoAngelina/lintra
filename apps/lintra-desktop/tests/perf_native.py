@@ -5,8 +5,10 @@ Personal CachyOS evidence, not a CI or release gate. Usage:
 <inputs-dir> is written by the ignored test perf_write_inputs_for_the_direct_call
 (stress-300k.txt, stress-1m.txt: one E_RECORD_LENGTH per record) and
 <manifest.json> by tests/perf_manifest.py: each file is hashed before it is
-copied for the file dialog and the copy must hash the same; the receipt
-records both with the embedded schema file the binary compiles in.
+copied for the file dialog and the copy must hash the same. The schema is
+SYNTHETIC/v1, which no release embeds: the app gets it as an external bundle,
+its file is hashed as well and the published report must name it before
+anything else is measured (T-UR-163); the receipt records all of it.
 
 One session per stress scenario, private XDG directories under TMPDIR (the run
 spool lands in the data one; keep it on disk, a tmpfs /tmp is RAM). Measured:
@@ -191,8 +193,7 @@ def session(binary, output, name, sample, minimum, frames=False):
             directory = Path(temporary) / folder
             directory.mkdir(mode=0o700)
             env[key] = str(directory)
-        env.pop("LINTRA_SCHEMA_DIR", None)
-        env.pop("LINTRA_REFERENCE_DATA_DIR", None)
+        nc.synthetic_bundle(env)
         tmp = nc.spool_root(temporary)
         log = Path(temporary) / "wayland.log"
         stream = subprocess.PIPE
@@ -224,6 +225,7 @@ def session(binary, output, name, sample, minimum, frames=False):
                 time.sleep(0.01)
             run_ms = round((time.perf_counter() - pressed) * 1000, 1)
             windows["run"] = (run_start, utc_ms())
+            schema = nc.require_synthetic(tmp)
             after_run = memory(process.pid)
             pc.drive(process, client, target, nc.TO_RESULTS + ["Tab"] * 9 + ["Down", "wait"])
             pc.capture(process, output, f"{name}-results-1366x768")
@@ -249,12 +251,12 @@ def session(binary, output, name, sample, minimum, frames=False):
             if frames:
                 stream.close()
         if frames:
-            return {"status": "MEASURED", "sample": sample, "exit_code": process.returncode,
+            return {"status": "MEASURED", "sample": sample, "schema": schema, "exit_code": process.returncode,
                     "wayland_debug": True, "frame_intervals": frame_intervals(log, windows),
                     "log_bytes": log.stat().st_size,
                     "spools_after_exit": [p.name for p in tmp.glob("lintra-desktop-run-*")]}
         frames = [f for _, f in selection + paging]
-        return {"status": "MEASURED", "sample": sample, "exit_code": process.returncode,
+        return {"status": "MEASURED", "sample": sample, "schema": schema, "exit_code": process.returncode,
                 "launch_to_setup_ms": launch_to_setup, "run_to_published_ms": run_ms,
                 "selection_input_to_change": stats([v for v, _ in selection]),
                 "page_input_to_change": stats([v for v, _ in paging]),
@@ -274,8 +276,8 @@ def main():
     output = Path(sys.argv[4]).resolve()
     output.mkdir(parents=True, exist_ok=True)
     minimum = int(os.environ.get("LINTRA_PERF_MIN_AVAILABLE_MIB", "1536"))
-    schema = "embedded/schemas/SYNTHETIC/v1/flow.json"
-    provenance = {schema: sha256(Path(__file__).resolve().parents[3] / "bundles/synthetic/schemas/SYNTHETIC/v1/flow.json")}
+    schema = "synthetic/schemas/SYNTHETIC/v1/flow.json"
+    provenance = {schema: sha256(nc.SYNTHETIC / "schemas/SYNTHETIC/v1/flow.json")}
     assert provenance[schema] == manifest["files"][schema]["sha256"], schema
     SAMPLE_DIR.mkdir(exist_ok=False)
     try:

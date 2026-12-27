@@ -1,5 +1,10 @@
 # T-MIG-P7-04 — Benchmark 300k/1M e profiling end-to-end
 
+> **Nota (T-UR-163, 27 dicembre 2026).** Le misure native di questo dossier riguardano il binario
+> indicato qui, che incorporava SYNTHETIC. Dalla decisione D-03 il prodotto incorpora solo CAD e
+> SIOC: `perf_native.py` e `windows_capture.ps1 -Perf` gli danno SYNTHETIC come bundle esterno e
+> leggono nel report pubblicato lo schema della run prima di misurare altro. Non sono state ripetute.
+
 Data 27 novembre 2026. Stato: **DONE**. Review Codex round 1 CHANGES su
 `94d02f6` (R1 cleanup del figlio CLI, R2 provenienza degli input), round 2
 CHANGES su `4123d94` (R3 setup Windows del banco, R4 documentale), round 3

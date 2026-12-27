@@ -1,5 +1,12 @@
 # T-MIG-P7-09 — Qualifica Full end-to-end Linux/Windows con fixture sintetiche
 
+> **Nota (T-UR-168 e T-UR-169, 27 dicembre 2026).** Lo strumento descritto qui riceveva per percorso i
+> binari Linux e non confrontava il `dist` di Windows con la sorgente. Ora `full_scorecard.py <cartella>`
+> costruisce da sé frontend, app e CLI dal checkout pulito, confronta file per file il `dist` compilato
+> nella VM, ed esige sessione interattiva, immagini e workbook con i digest della ricevuta. La scorecard
+> del 1° dicembre resta com'era: la sua ricevuta Windows supera i controlli nuovi su sessione, immagini e
+> workbook, ma il manifest di allora non elenca i file del `dist`.
+
 Data 1 dicembre 2026. Stato: **DONE**. Review Codex round 3 APPROVED su
 `36d9ca4` (`lintra-review-handoffs/T-MIG-P7-09.review-3.md`), nessun nuovo
 rilievo. Integrazione autorizzata dall'autore per fast-forward di
