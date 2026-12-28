@@ -139,6 +139,10 @@ Confronto SQL indicizzato/non indicizzato su tabella su disco solo di test;
 EXPLAIN richiede SEARCH senza SCAN nel percorso reale. Contesa e crash sono
 provati dai test funzionali a processi reali. Nessuna soglia DEC14 inventata.
 
+Aggiornamento T-UR-190: su Windows `sqlite.yml` lavora ora su una copia del
+checkout in un volume NTFS dedicato, come `ci.yml` (`scripts/ci_ntfs_volume.ps1`).
+Se il volume non è NTFS fisso il job si ferma prima dei test e delle misure.
+
 Aggiornamento T-UR-142: nei report prodotti finora `lookup_plan` descrive una
 SELECT sulla sola tabella `latest`, non l'istruzione cronometrata da
 `lookup_identity`. Quei dati restano validi come piano del solo indice. Dai

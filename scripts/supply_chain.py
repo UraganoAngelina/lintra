@@ -367,7 +367,8 @@ def advisory_problems(queries, results, exceptions, today):
         except (KeyError, TypeError, ValueError):
             problems.append(f"{label}: review_by missing or not a date")
             continue
-        if not str(entry.get("reason", "")).strip():
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
             problems.append(f"{label}: no reason")
             continue
         if review < today:

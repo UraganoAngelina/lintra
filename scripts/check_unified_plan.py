@@ -14,7 +14,7 @@ import re
 
 def check(root: Path) -> dict:
     base = root / "docs/unified-post-m9"
-    graph = json.loads((base / "DEPENDENCY_GRAPH.json").read_text())
+    graph = json.loads((base / "DEPENDENCY_GRAPH.json").read_text(encoding="utf-8"))
     tasks = graph["tasks"]
     by_id = {task["id"]: task for task in tasks}
     assert len(tasks) == len(by_id) == 128, "Dropped or duplicated task IDs"
@@ -24,7 +24,7 @@ def check(root: Path) -> dict:
     # Compare every original edge directly to the ratified master. Integration
     # edges are separate so they cannot silently replace a canonical dependency.
     canonical = {}
-    for line in (base / "MASTER_PLAN_UNIFICATO.md").read_text().splitlines():
+    for line in (base / "MASTER_PLAN_UNIFICATO.md").read_text(encoding="utf-8").splitlines():
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) >= 4 and re.fullmatch(
             r"(?:U-[A-Z]+-\d{2}|T-MIG-P\d-\d{2})", cells[0]
@@ -56,7 +56,7 @@ def check(root: Path) -> dict:
     for key in by_id:
         visit(key)
 
-    manifest = json.loads((base / "SOURCE_MANIFEST.json").read_text())
+    manifest = json.loads((base / "SOURCE_MANIFEST.json").read_text(encoding="utf-8"))
     corrections = set(manifest["prompt_corrections"])
     before = "Le decisioni di prodotto già USER_APPROVED del kit migrazione 1.1 restano valide; ratifiche nuove necessarie solo per il Decision Pack post-M9."
     after = "Le decisioni di prodotto MIG e D01–D15 sono già ratificate; il Decision Pack non è pendente. Recepire la ratifica repository del 10 novembre; chiedere soltanto decisioni sostanziali non coperte."
@@ -75,10 +75,10 @@ def check(root: Path) -> dict:
     for item in addenda:
         assert item["authority"] and (root / item["decision_path"]).is_file()
         for path in item["amended_paths"]:
-            assert item["id"] in (root / path).read_text(), path
+            assert item["id"] in (root / path).read_text(encoding="utf-8"), path
 
     done = []
-    for line in (root / "UNIFIED_IMPLEMENTATION_STATUS.md").read_text().splitlines():
+    for line in (root / "UNIFIED_IMPLEMENTATION_STATUS.md").read_text(encoding="utf-8").splitlines():
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) >= 3 and cells[0] in by_id and cells[2] == "DONE":
             key = cells[0]
@@ -93,7 +93,7 @@ def check(root: Path) -> dict:
     assert graph["release_gate"]["requires"] == [
         "G-MIG-9", "G-CADUI3", "G-SIOC1", "G-OPS2", "G-DUR"
     ]
-    assert "140/140 DONE" in (root / "IMPLEMENTATION_STATUS.md").read_text()
+    assert "140/140 DONE" in (root / "IMPLEMENTATION_STATUS.md").read_text(encoding="utf-8")
     return {"tasks": len(tasks), "acyclic": True, "sources": len(manifest["files"]),
             "done_with_dossiers": done, "runtime_gates_verified_by_this_check": []}
 

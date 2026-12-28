@@ -143,13 +143,19 @@ class AdvisoryTests(unittest.TestCase):
     def test_invalid_expired_or_stale_exceptions_fail(self):
         cases = {
             "expired": self.exception(review_by="2026-12-01"),
-            "no reason": self.exception(reason="  "),
+            "blank reason": self.exception(reason="  "),
+            "null reason": self.exception(reason=None),
+            "numeric reason": self.exception(reason=1),
+            "reason in a list": self.exception(reason=["not reachable"]),
+            "missing reason": {key: value for key, value in self.exception().items() if key != "reason"},
             "no date": self.exception(review_by="soon"),
         }
         for name, entry in cases.items():
             with self.subTest(name):
                 problems = s.advisory_problems(self.QUERIES, [["RUSTSEC-1"], []], [entry], TODAY)
                 self.assertEqual(len(problems), 2, problems)  # the entry and the now uncovered advisory
+                if "reason" in name:
+                    self.assertEqual(problems[0], "exception RUSTSEC-1 glib: no reason")
         self.assertEqual(s.advisory_problems(self.QUERIES, [[], []], [self.exception()], TODAY),
                          ["exception RUSTSEC-1 glib: matches no current advisory, remove it"])
         # The review date itself is still valid.

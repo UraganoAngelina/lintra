@@ -23,10 +23,20 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
+            # D: may be ReFS, which the adapter refuses: same copy as ci.yml.
+            workdir: 'N:\lintra'
+    defaults:
+      run:
+        working-directory: ${{ matrix.workdir || github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Copy the checkout to an NTFS disk (Windows runners may give ReFS)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: ./scripts/ci_ntfs_volume.ps1 -Source $env:GITHUB_WORKSPACE -Destination '${{ matrix.workdir }}'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -42,6 +52,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sqlite-qualification-${{ matrix.target }}
-          path: target/sqlite-qualification.json
+          path: ${{ matrix.workdir || github.workspace }}/target/sqlite-qualification.json
           if-no-files-found: error
           retention-days: 7

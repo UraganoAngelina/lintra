@@ -106,7 +106,39 @@ def check(core, desktop):
     return problems
 
 
+def ntfs_problems(text):
+    """Why the SQLite qualification would not run on NTFS on Windows (T-UR-190)."""
+    required = {
+        "Windows workdir": "target: x86_64-pc-windows-msvc\n(?: +#.*\n)* +workdir: 'N:.lintra'\n",
+        "default directory": r"    defaults:\n      run:\n        working-directory: \$\{\{ matrix\.workdir \|\| github\.workspace \}\}\n",
+        "copy before every cargo and python step": r"actions/checkout@(?:(?!cargo |python scripts).)*"
+        r"if: runner\.os == 'Windows'\n(?:(?!- ).)*working-directory: \$\{\{ github\.workspace \}\}\n"
+        r" +run: \./scripts/ci_ntfs_volume\.ps1 -Source \$env:GITHUB_WORKSPACE -Destination '\$\{\{ matrix\.workdir \}\}'\n",
+        "evidence path": r"path: \$\{\{ matrix\.workdir \|\| github\.workspace \}\}/target/sqlite-qualification\.json",
+    }
+    problems = [name for name, pattern in required.items() if not re.search(pattern, text, re.S if "every" in name else 0)]
+    if len(re.findall("working-directory:", text)) != 2 or "continue-on-error" in text:
+        problems.append("a step leaves the NTFS copy or tolerates its failure")
+    return problems
+
+
 class CiGateTests(unittest.TestCase):
+    def test_sqlite_qualification_runs_on_ntfs(self):
+        text = (WORKFLOWS / "sqlite.yml").read_text(encoding="utf-8")
+        self.assertEqual(ntfs_problems(text), [])
+        copy = text[text.index("      - name: Copy the checkout"):text.index("      - uses: actions/setup-python")]
+        for name, changed in {
+            "no workdir": text.replace("            workdir: 'N:\\lintra'\n", ""),
+            "no default": re.sub(r"    defaults:\n.*\n.*\n", "", text),
+            "no copy": text.replace(copy, ""),
+            "copy after the tests": text.replace(copy, "").replace("      - name: Measure", copy + "      - name: Measure"),
+            "evidence from the workspace": text.replace("path: ${{ matrix.workdir || github.workspace }}/", "path: "),
+            "tests in the workspace": text.replace("        run: cargo test", "        working-directory: .\n        run: cargo test"),
+        }.items():
+            with self.subTest(name):
+                self.assertNotEqual(changed, text, "the mutation did not apply")
+                self.assertTrue(ntfs_problems(changed))
+
     def setUp(self):
         self.core = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         self.desktop = (WORKFLOWS / "desktop.yml").read_text(encoding="utf-8")
