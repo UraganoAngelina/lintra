@@ -37,8 +37,12 @@ def release_artifact(log):
     return Path(paths[0]).resolve(strict=True)
 
 
-def smoke(binary, readme, output):
+def smoke(binary, readme, output, log=None):
     binary = binary.resolve(strict=True)
+    # The filesystem decides, so links and other spellings of an input count too.
+    for source in filter(None, (binary, readme, log)):
+        if output.exists() and output.samefile(source):
+            raise ValueError(f"--output is an input of the probe: {source}")
     shell = "powershell" if os.name == "nt" else "bash"
     text = fragment(readme.read_text(encoding="utf-8"), shell)
     evidence = {"shell": shell, "native_platform": os.name,
@@ -137,7 +141,7 @@ def main():
     parser.add_argument("--readme", type=Path, default=Path(__file__).resolve().parents[1] / "README.md")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    smoke(args.binary or release_artifact(args.build_log), args.readme, args.output)
+    smoke(args.binary or release_artifact(args.build_log), args.readme, args.output, args.build_log)
 
 
 if __name__ == "__main__":

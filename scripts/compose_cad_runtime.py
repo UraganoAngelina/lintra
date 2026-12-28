@@ -13,22 +13,22 @@ kit=repo.parent/'LINTRA_STARTER_KIT_FINAL_20261016/CAD_REVISED_CANDIDATE'
 # Fail before writing if the received sources differ from the documentary audit.
 # A changed normative source needs an explicit review, never a silent regeneration.
 for trace in ['A', 'B1', 'B2', 'C', 'D']:
- audit=json.loads((repo/f'docs/normative/cad/{trace}-fields.json').read_text())
+ audit=json.loads((repo/f'docs/normative/cad/{trace}-fields.json').read_bytes())
  for entry in audit['provenance']:
   if entry['role'] in ['received_trace', 'received_manifest', 'received_flow']:
    path=repo.parent/'LINTRA_STARTER_KIT_FINAL_20261016'/entry['kit_path']
    if hashlib.sha256(path.read_bytes()).hexdigest()!=entry['sha256']:
     raise ValueError(f'Received source changed: {entry["kit_path"]}')
-source=json.loads((kit/'flow_schema.json').read_text())
-components={p.parent.name:json.loads(p.read_text()) for p in (repo/'schemas/cad/components').glob('*/component.json')}
+source=json.loads((kit/'flow_schema.json').read_bytes())
+components={p.parent.name:json.loads(p.read_bytes()) for p in (repo/'schemas/cad/components').glob('*/component.json')}
 progress=components['2024-06.progressives.1']
-flow=copy.deepcopy(json.loads((repo/'tests/golden/synthetic/v1/schema.json').read_text()))
+flow=copy.deepcopy(json.loads((repo/'tests/golden/synthetic/v1/schema.json').read_bytes()))
 flow.update(schema_format_version=3,flow_id='CAD',schema_version='2024-06.runtime-candidate.1',regulatory_version='2024-06',source={'scope':'83-field authoring candidate, runtime unverified, not FROZEN','full_normative_compliance':False,'legacy_flow_sha256':hashlib.sha256((kit/'flow_schema.json').read_bytes()).hexdigest()},parameters=progress['parameters'],persistence_policy=copy.deepcopy(progress['persistence_policy']),required_capabilities=[],reference_data=components['2024-06.clinical-lookups.1']['reference_data'])
 flow['persistence_policy']['temporal_rules']=[]
 flow['traces']=[]
 ledger=[]
 for legacy in source['traces']:
- t=copy.deepcopy(json.loads((repo/'tests/golden/synthetic/v1/schema.json').read_text())['traces'][0]);id=legacy['trace_id'];t.update(id=id,name=legacy['trace_name'],record_length=legacy['record_length'],record_key=legacy['record_key'],fields=[],named_conditions=copy.deepcopy(legacy['named_conditions']),joins=[],derived_values={},rules=[],documented_non_executable_rules=copy.deepcopy(legacy['documented_non_executable_rules']))
+ t=copy.deepcopy(json.loads((repo/'tests/golden/synthetic/v1/schema.json').read_bytes())['traces'][0]);id=legacy['trace_id'];t.update(id=id,name=legacy['trace_name'],record_length=legacy['record_length'],record_key=legacy['record_key'],fields=[],named_conditions=copy.deepcopy(legacy['named_conditions']),joins=[],derived_values={},rules=[],documented_non_executable_rules=copy.deepcopy(legacy['documented_non_executable_rules']))
  originals={f['id']:f for f in legacy['fields']}
  def lower_expr(e):
   """Encode legacy numeric literals at their exact declared width, recursively."""
@@ -150,5 +150,5 @@ flow['source'].update(scope='Complete 83-field CAD runtime candidate; qualificat
  reference_scope='Only the two reviewed ICD9/prestations catalogs declared by CAD11. ICPC/ISTAT excluded by decision; no unprovided specialist catalog invented.')
 out=repo/'schemas/operational/CAD/2024-06.runtime-candidate.1';(out/'data').mkdir(parents=True,exist_ok=True)
 for sourcefile in (repo/'schemas/cad/components/2024-06.clinical-lookups.1/data').glob('*.json'):(out/'data'/sourcefile.name).write_bytes(sourcefile.read_bytes())
-(out/'flow.json').write_text(json.dumps(flow,indent=2)+'\n')
+(out/'flow.json').write_bytes((json.dumps(flow,indent=2)+'\n').encode()) # Hashed bytes: no platform newline or encoding, here or in the reads.
 print('Composed 83 source fields, 5 traces; mandatory notes mapped to executors, original exclusions traceable; not runtime-qualified yet')

@@ -1,7 +1,8 @@
 """Rehearse a synthetic data-only update with the real CLI and Rust bundler.
 
 Never edits source bundles, changes an executable or publishes a remote release.
-The caller supplies an existing feature-enabled native release and a NEW directory.
+The caller supplies a rehearsal build (`--features synthetic-bundle`, never the
+published release, which embeds only CAD and SIOC) and a NEW directory.
 All cases and artifacts remain there for review; no silent cleanup or overwrite.
 """
 import argparse
@@ -20,6 +21,12 @@ def sha(data):
 
 def save(path, value):
     path.write_bytes((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode())
+
+
+def check(holds, claim):
+    """A claim of the evidence. Unlike `assert`, `python -O` cannot remove it."""
+    if not holds:
+        raise ValueError(f"dry-run check failed: {claim}")
 
 
 def dryrun(binary, work):
@@ -59,16 +66,22 @@ def dryrun(binary, work):
         summary = json.loads((cwd / (name + ".json")).read_bytes())
         errors = (cwd / (name + ".jsonl")).read_bytes()
         # Independent expected semantics, not a golden generated from actual output.
-        assert summary["result"] == ("VALID" if expected == 0 else "INVALID")
-        assert summary["records_processed"] == 1
-        assert summary["total_errors"] == (0 if expected == 0 else 1)
-        assert summary["bundle_source"] == bundle_source
-        assert bool(errors) == (expected != 0)
+        check(summary["result"] == ("VALID" if expected == 0 else "INVALID"), f"{name} result")
+        check(summary["records_processed"] == 1, f"{name} records")
+        check(summary["total_errors"] == (0 if expected == 0 else 1), f"{name} error count")
+        check(summary["bundle_source"] == bundle_source, f"{name} bundle source")
+        check(bool(errors) == (expected != 0), f"{name} diagnostics")
         return errors, summary
 
-    # Establish a real pre-update oracle, including a value absent from v1.
     call([executable, "--version"], 0)
-    validate("v1", b"001A  \n", 0, "embedded")
+    # The first validation is the prerequisite: a published release stops here.
+    try:
+        validate("v1", b"001A  \n", 0, "embedded")
+    except ValueError as error:
+        raise ValueError("the binary cannot validate with an embedded SYNTHETIC/v1: build it with "
+                         "`cargo build --release --locked --features synthetic-bundle`, "
+                         f"a published release has no such flow ({error})") from error
+    # Establish a real pre-update oracle, including a value absent from v1.
     original_errors, original_summary = validate("v1", b"002A  \n", 2, "embedded")
     candidate = work / "candidate"
     candidate.mkdir()
@@ -100,26 +113,28 @@ def dryrun(binary, work):
     with zipfile.ZipFile(archive) as zipped:
         expected = set(manifest["files"]) | {"schemas/", "reference-data/",
                                              "MANIFEST.json", "SHA256SUMS"}
-        assert len(zipped.namelist()) == len(expected)
-        assert set(zipped.namelist()) == expected
-        assert zipped.read("MANIFEST.json") == (candidate / "MANIFEST.json").read_bytes()
+        check(sorted(zipped.namelist()) == sorted(expected), "archive inventory")
+        check(zipped.read("MANIFEST.json") == (candidate / "MANIFEST.json").read_bytes(),
+              "archived manifest")
         for name, digest in manifest["files"].items():
-            assert sha(zipped.read(name)) == digest
+            check(sha(zipped.read(name)) == digest, f"manifest digest of {name}")
         for line in zipped.read("SHA256SUMS").decode().splitlines():
             digest, name = line.split("  ", 1)
-            assert sha(zipped.read(name)) == digest
+            check(sha(zipped.read(name)) == digest, f"SHA256SUMS digest of {name}")
         # Inventory was checked before extracting this locally generated fixture.
         zipped.extractall(app)
     same_errors, same_summary = validate("v1", b"002A  \n", 2, "external")
-    assert same_errors == original_errors
-    assert same_summary["schema_hash"] == original_summary["schema_hash"]
+    check(same_errors == original_errors, "v1 JSONL preserved")
+    check(same_summary["schema_hash"] == original_summary["schema_hash"], "v1 schema hash preserved")
     _, updated = validate("v2", b"002A  \n", 0, "external")
     invalid, rejected = validate("v2", b"003A  \n", 2, "external")
     invalid_repeat, _ = validate("v2", b"003A  \n", 2, "external")
-    assert invalid == invalid_repeat
-    assert updated["bundle_version"] == rejected["bundle_version"] == manifest["bundle_version"]
-    assert updated["schema_hash"] != original_summary["schema_hash"]
-    assert sha(executable.read_bytes()) == sha(binary.read_bytes()) == original_hash
+    check(invalid == invalid_repeat, "v2 JSONL deterministic")
+    check(updated["bundle_version"] == rejected["bundle_version"] == manifest["bundle_version"],
+          "v2 bundle version")
+    check(updated["schema_hash"] != original_summary["schema_hash"], "v2 schema hash changed")
+    check(sha(executable.read_bytes()) == sha(binary.read_bytes()) == original_hash,
+          "executable unchanged")
     evidence = {"task": "T-P18-02", "synthetic_only": True, "remote_published": False,
                 "binary_sha256_before_after": original_hash,
                 "archive_sha256": sha(archive.read_bytes()), "bundle_version": manifest["bundle_version"],

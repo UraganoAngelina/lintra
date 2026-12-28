@@ -97,13 +97,15 @@ automatico. Nessuna migrazione/riscrittura di eventuali sessioni persistenti.
 
 ## Dry-run ripetibile, senza pubblicazione remota
 
-Serve Python3 e Cargo per il tooling; il binario deve essere una release nativa
-con feature `embedded-bundle`, contenente il bundle dimostrativo SYNTHETIC/v1.
-Il seguente comando funziona dalla root del repository; sostituire il percorso
-binario con quello della release scaricata. Su Windows usare `python` e `.exe`.
+Servono Python3 e Cargo. Il binario è una build di collaudo con la feature
+`synthetic-bundle`, che aggiunge il flusso dimostrativo SYNTHETIC/v1. La release
+scaricata non va bene: incorpora solo CAD e SIOC (decisione D-03) e lo script la
+rifiuta prima della prova. La build di collaudo non va distribuita.
+I comandi funzionano dalla root del repository; su Windows usare `python` e `.exe`.
 
 ```sh
-python3 scripts/schema_update_dryrun.py --binary /percorso/lintra --work-dir target/schema-update-prova
+cargo build --release --locked --features synthetic-bundle
+python3 scripts/schema_update_dryrun.py --binary target/release/lintra --work-dir target/schema-update-prova
 ```
 
 Il percorso di lavoro deve essere nuovo. Lo script crea una copia del binario in
@@ -117,5 +119,6 @@ Il file ZIP è la prova della fase di confezionamento della release dati; il
 dry-run non crea tag né pubblica release GitHub e non è una certificazione regionale.
 
 Esecuzione verificata: [evidenza](verification/T-P18-02-dryrun.json). Fonte binario
-59ba771, Linux nativo, versione0.1.1-rc.1. Nessuna prova Windows del dry-run
+59ba771, Linux nativo, versione0.1.1-rc.1, precedente a D-03: quella release
+conteneva ancora SYNTHETIC/v1. Nessuna prova Windows del dry-run
 dichiarata; i contratti CLI/packaging restano qualificati dalle CI native del progetto.
