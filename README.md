@@ -363,7 +363,8 @@ L'atomicità è per singolo file: un errore di rename del secondo report può
 lasciare il primo già pubblicato; l'exit code resta 1. I percorsi di output
 non possono coincidere fra loro, con input, bundle o file provvisori del run.
 
-Il commit è acquisito al build tramite Git, senza dipendenza Git a runtime;
+Il commit è acquisito al build tramite Git, senza dipendenza Git a runtime,
+solo se il repository è quello dei sorgenti Lintra e non uno che li contiene;
 `LINTRA_BUILD_COMMIT` può fornire un hash completo per build da archivio.
 Senza provenienza disponibile viene dichiarato `commit unavailable`.
 Le build locali restano strumenti di sviluppo, non artefatti di release.
