@@ -1,10 +1,10 @@
 # T-UR: correzioni della ultrareview
 
-Stato al 27 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
+Stato al 28 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 179 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-179 (13 P0, 59 P1, 57 P2, 50 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 183 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-183 (13 P0, 59 P1, 61 P2, 50 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -194,6 +194,10 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-177 | P3 | Confrontare anche il tipo JSON nella sonda di regressione CLI | `1d1b511` |
 | T-UR-178 | P3 | Registrare il risultato reale di ogni confronto nella ricevuta CLI | `1d1b511` |
 | T-UR-179 | P3 | Applicare le scadenze a tutte le attese del banco di regressione CLI | `1d1b511` |
+| T-UR-180 | P2 | Rifiutare la review CAD prima di un’apertura che modifica l’archivio | `85e3c17` |
+| T-UR-181 | P2 | Preservare l’esito storico terminale durante la finalizzazione dei report | `85e3c17` |
+| T-UR-182 | P2 | Rifiutare la coincidenza tra tracciato storico e file dati del bundle | `85e3c17` |
+| T-UR-183 | P2 | Restituire un errore tecnico quando il prompt TIPO non è scrivibile | `4deb632`, prova in `85e3c17` |
 
 ### Comportamento, P0
 
@@ -269,24 +273,29 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-177 | Il banco confronta il JSON con i suoi tipi: `false` e 0, o 1 e 1.0, sono differenze anche nei valori annidati |
 | T-UR-178 | La ricevuta riporta per ogni output l'esito del suo confronto. Le etichette dei risultati uguali non cambiano |
 | T-UR-179 | L'attesa della prima riga e quella di `--version` hanno una scadenza; il processo viene chiuso e raccolto, e l'errore ne riporta lo stderr |
+| T-UR-180 | `history preview --review` di un profilo snapshot (CAD) è rifiutato prima di aprire l'archivio. Se c'è una scrittura interrotta da recuperare, database e journal restano identici; `history check` li recupera come prima |
+| T-UR-181 | Dopo `RunCompleted` un segnale non scarta più i report della CLI storica se non c'è un'approvazione da dare: l'uscita resta 0 o 2. Con un'approvazione in sospeso, o prima della fine, resta 130 |
+| T-UR-182 | Un `--trace-input` che è lo schema, un dato di riferimento dichiarato o il manifest del bundle esterno dà uscita 1 senza report, comunque sia scritto il percorso. Un altro file nella stessa cartella si valida come prima |
+| T-UR-183 | La domanda sul tipo mancante che non si può scrivere dà uscita 1, senza panic e senza pubblicare |
 
-## Verifiche locali, Linux, 26 e 27 dicembre 2026
+## Verifiche locali, Linux, 26, 27 e 28 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `1d1b511` | PASS |
-| `cargo fmt --all -- --check`, desktop | `1d1b511` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `1d1b511` | PASS |
-| Clippy del core con le feature predefinite | `1d1b511` | PASS |
+| `cargo fmt --all -- --check`, core | `85e3c17` | PASS |
+| `cargo fmt --all -- --check`, desktop | `85e3c17` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `85e3c17` | PASS |
+| Clippy del core con le feature predefinite | `85e3c17` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `1d1b511` | PASS, 1221 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `1d1b511` | PASS, 1246 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `1d1b511` | PASS, 1221 superati, 8 ignorati |
-| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `1d1b511` | PASS, 22 superati |
-| Desktop: `cargo test --locked`, profilo debug | `1d1b511` | PASS, 198 superati, 8 ignorati |
-| Desktop: clippy, profilo debug | `1d1b511` | PASS |
+| `cargo test --workspace --locked` | `85e3c17` | PASS, 1224 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `85e3c17` | PASS, 1249 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `85e3c17` | PASS, 1224 superati, 8 ignorati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `85e3c17` | PASS, 22 superati |
+| Desktop: `cargo test --locked`, profilo debug | `85e3c17` | PASS, 198 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `85e3c17` | PASS |
 | Desktop: clippy per `x86_64-pc-windows-gnu`, compilatore C e `windres` fittizi | `c867bb1` | PASS, solo controllo dei tipi |
-| Desktop: `npm run lint`, `npm test`, `npm run build` | `c867bb1` | PASS, 304 test Node |
+| Desktop: `npm run lint`, `npm test` | `85e3c17` | PASS, 304 test Node |
+| Desktop: `npm run build` | `c867bb1` | PASS |
 | Desktop e CLI in release, costruiti da `build()` di `full_scorecard.py` | `c867bb1` | PASS |
 | Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | albero poi salvato in `4379043` | PASS |
 | I 13 file di test che usano la cartella condivisa | `a8a0ee6` | PASS, 179 superati |
@@ -294,11 +303,11 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `1d1b511` | PASS |
+| `check_workspace.py` | `85e3c17` | PASS |
 | Autotest dei quattro harness nativi, di `perf_direct` e `full_scorecard` | `c867bb1` | PASS |
 | Script PowerShell con PowerShell 7 su Linux: sintassi, tre casi nuovi del self-test, digest del frontend | albero poi salvato in `c867bb1` | PASS |
-| Test degli script | `1d1b511` | PASS, 54 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `1d1b511` | PASS, solo controllo dei tipi |
+| Test degli script | `85e3c17` | PASS, 54 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `85e3c17` | PASS, solo controllo dei tipi |
 | `cli_version_regression.py`: self-test, e confronto della CLI di debug con sé stessa, senza corpus | `1d1b511` | PASS |
 | Probe di tastiera sull'app reale, schermo virtuale | `32473e5` | PASS, 8 su 8; vedi sotto |
 | CI remota, test eseguiti su Windows, VM | | NOT_RUN |
@@ -306,8 +315,8 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Test e clippy del desktop in release, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`, `full_scorecard.py`) | | NOT_RUN |
 
-Le verifiche su `1d1b511` sono state eseguite sull'albero poi salvato in quel commit. L'unica modifica successiva è il
-messaggio d'errore di `cli_version_regression.py`, con self-test e confronto rieseguiti dopo. Da `39e8aec` in poi i file
+Le verifiche su `85e3c17` e su `1d1b511` sono state eseguite sugli alberi poi salvati in quei commit. In `1d1b511`
+l'unica modifica successiva alle prove è il messaggio d'errore di `cli_version_regression.py`, con self-test e confronto rieseguiti dopo. Da `39e8aec` in poi i file
 di `xtask`, frontend e benchmark non sono cambiati.
 
 I test Rust girano con `profile.dev.package.lintra.debug=0`, che toglie solo i simboli di debug. La
@@ -367,6 +376,8 @@ T-UR-171…176: con i sorgenti di prima i sei test nuovi o estesi falliscono. La
 secondi concessi, e una risposta parziale è un errore tecnico. Che una conferma completa senza a capo venisse
 approvata risulta dal codice: il test si ferma prima, sul caso parziale. T-UR-177…179:
 togliendo una alla volta le cinque correzioni, il self-test fallisce o non finisce entro 15 secondi.
+T-UR-180, 181 e 182: con i sorgenti di prima le tre prove falliscono. Il rifiuto riscriveva l'archivio, un segnale dopo
+la fine dava 130 invece di 0, e lo schema usato come tracciato dava 2. T-UR-183: rimettendo `eprintln!` l'uscita è 101.
 Non eseguita per T-UR-164, che riguarda solo Windows, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
@@ -389,6 +400,14 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
   l'elenco dei file del frontend e, se reimportata, non passa: resta valida per il proprio SHA.
 - T-UR-176: chi invia la conferma da uno script senza a capo finale ora riceve 130 al posto dell'approvazione.
   È la lettura di «EOF» in `HISTORICAL_CLI.md`, che ora lo dice. Il ramo Windows ha il suo test, compilato ma non eseguito.
+- T-UR-180: riguarda il solo rifiuto di `--review`. La preview CAD senza `--review` apre l'archivio in modo ordinario
+  e può ancora completare il recupero di una scrittura interrotta, contro la lettera di «l'archivio non cambia».
+  Aprirla in sola lettura la farebbe fallire finché qualcuno non recupera l'archivio: è una scelta da ratificare.
+- T-UR-180: `text_runs_as_snapshot` passa da `HistoricalValidationService` a `ValidationService`, perché non serve un
+  archivio per rispondere. La usa solo la CLI.
+- T-UR-181: il segnale è simulato annullando il token all'evento `RunCompleted`, su ogni sistema; nessun SIGINT reale.
+- T-UR-182: il confronto è sul percorso risolto, come negli altri controlli della CLI. Un hard link allo schema non è
+  riconosciuto. `validate` e `validate-flow` non hanno questo controllo: la scheda riguarda la CLI storica.
 - T-UR-173: il guasto dopo il rename è provocato con una cartella scrivibile ma non leggibile, quindi il test richiede
   un account senza privilegi di root.
 - T-UR-041: gli stati di PASS1 arrivano dall'osservatore storico. `FlowValidator::validate` senza
