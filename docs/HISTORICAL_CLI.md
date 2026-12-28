@@ -6,7 +6,7 @@ dataset mancanti e profili regionali completi non vengono attivati implicitament
 Da M-FLUSSI-05 (D-21) `history preview` di un profilo snapshot (CAD) esegue
 il Full sul percorso snapshot usato dalla GUI, senza origini C1 né consenso
 alle omissioni (servono tutti i tracciati). È solo un'anteprima: `--review`
-è rifiutato prima di leggere gli input e l'archivio non cambia.
+è rifiutato prima di leggere gli input e di aprire l'archivio, che non cambia.
 La [ratifica provisioning](verification/PERSIST-KEY-PROVISIONING-01-ratification.md)
 e il [contratto portabile](PORTABLE_KEY_BUNDLE.md) descrivono la sorgente della chiave.
 
@@ -86,6 +86,10 @@ caso di esito ambiguo il comando effettua una sola riconciliazione in lettura,
 emette `commit_outcome_unknown` con la risoluzione effettiva e termina con
 errore tecnico. Non ripete la scrittura e non dichiara un rollback inventato.
 
+Quando la validazione è finita e non c'è un'approvazione da dare (senza
+`--review`, con violazioni o con un invio già approvato), un segnale non cambia
+più l'esito: i report vengono completati e pubblicati.
+
 La cancellazione durante l'attesa è cooperativa con polling50ms. Linux usa
 `poll/read`; Windows distingue pipe, file e vera coda input console. Non resta
 un thread stdin distaccato. La cancellazione dopo il checkpoint finale di commit
@@ -106,8 +110,9 @@ richiesta. I report indicano `historical_audit=not_executed`. Non si inventa una
 violazione normativa per una copertura mancante.
 
 Chiave, input, archivio, bundle dati, report e nomi `.part` non possono collidere.
-Non si può usare la chiave come input di validazione o scrivere report dentro
-l'archivio. Gli hard link della chiave sono rifiutati dal provider e i controlli
-dei percorsi non si limitano ai nomi passati nell'argv. Nessun segreto è inserito
-in errori/Debug/log/report. L'esistenza di una chiave valida non autorizza un
+Non si può usare come input di validazione la chiave o un file che il bundle
+esterno usa per la richiesta (schema, dati di riferimento, manifest), né
+scrivere report dentro l'archivio. Gli hard link della chiave sono rifiutati
+dal provider e i controlli dei percorsi non si limitano ai nomi passati
+nell'argv. Nessun segreto è inserito in errori/Debug/log/report. L'esistenza di una chiave valida non autorizza un
 uso clinico reale o una condivisione dello storico fra PC.

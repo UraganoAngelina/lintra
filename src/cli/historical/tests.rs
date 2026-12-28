@@ -8,6 +8,16 @@ use std::{
     sync::Arc,
 };
 
+/// The adapter with a progress observer that does nothing.
+fn execute(
+    args: HistoricalArgs,
+    cancellation: &CancellationToken,
+    output: &mut dyn Write,
+    read_review: impl FnOnce(&HistoricalReview, &CancellationToken) -> Result<Option<String>, Failure>,
+) -> Result<RunStatus, Failure> {
+    super::execute(args, cancellation, output, &mut |_| {}, read_review)
+}
+
 struct Bootstrap;
 impl PersistenceKeyProvider for Bootstrap {
     fn resolve(&self, _: &str) -> Result<Arc<PersistenceKey>, ProtectionError> {
@@ -247,6 +257,51 @@ fn abort_eof_wrong_confirmation_and_cancellation_never_publish_or_commit() {
         fixture.no_parts(mode);
         assert!(!fixture.path(&format!("{mode}/summary.json")).exists());
         assert!(!fixture.path(&format!("{mode}/report.xlsx")).exists());
+    }
+}
+
+/// T-UR-181: `RunCompleted` fixes the outcome (T-P8-05). A signal from there on
+/// changes nothing for a run nobody has to approve; before it, or with an
+/// approval still to give, the run is cancelled as ever.
+#[test]
+fn a_signal_after_the_terminal_event_only_cancels_a_pending_approval() {
+    use RunStatus::{Cancelled, CompletedInvalid, CompletedValid};
+    let ends = |event: &ProgressEvent| matches!(event, ProgressEvent::RunCompleted);
+    let runs = |event: &ProgressEvent| matches!(event, ProgressEvent::TraceCompleted { .. });
+    type At<'a> = &'a dyn Fn(&ProgressEvent) -> bool;
+    let cases: [(&str, At, &[u8], bool, RunStatus); 6] = [
+        ("preview", &ends, b"001A  \n", false, CompletedValid),
+        ("invalid", &ends, b"short\n", false, CompletedInvalid),
+        ("invalid-review", &ends, b"short\n", true, CompletedInvalid),
+        ("pending", &ends, b"001A  \n", true, Cancelled),
+        ("early", &runs, b"001A  \n", false, Cancelled),
+        ("early-invalid", &runs, b"short\n", false, Cancelled),
+    ];
+    for (name, at, input, review, expected) in cases {
+        let fixture = Fixture::new();
+        fs::write(fixture.path("input.dat"), input).unwrap();
+        let mut args = fixture.args(name, review);
+        args.validation.csv = Some(fixture.path(&format!("{name}/errors.csv")));
+        args.validation.xlsx = Some(fixture.path(&format!("{name}/report.xlsx")));
+        let token = CancellationToken::default();
+        let status = super::execute(
+            args,
+            &token,
+            &mut Vec::new(),
+            &mut |event| {
+                if at(&event) {
+                    token.cancel();
+                }
+            },
+            |_, _| panic!("{name}: no review after a signal"),
+        )
+        .unwrap();
+        assert!(token.is_cancelled(), "{name}: the event never came");
+        assert_eq!(status, expected, "{name}");
+        let written = fs::read_dir(fixture.path(name)).unwrap().count();
+        assert_eq!(written, if expected == Cancelled { 0 } else { 6 }, "{name}");
+        fixture.no_parts(name);
+        fixture.empty();
     }
 }
 
@@ -500,6 +555,89 @@ fn key_input_archive_output_and_part_collisions_are_rejected_before_writes() {
         assert_eq!(fs::read(key).unwrap(), original_key);
         fixture.empty();
         fixture.no_parts("collision");
+    }
+}
+
+/// T-UR-182: a trace that is one of the files the bundle answers with is a wrong
+/// configuration, whatever its spelling, never a run with violations. Any other
+/// file keeps its result, also inside the data root.
+#[test]
+fn a_trace_that_is_a_file_of_the_bundle_is_refused_before_it_is_read() {
+    for (name, trace, refused) in [
+        ("schema", "data/schemas/SYNTHETIC/v1/flow.json", true),
+        (
+            "spelling",
+            "data/schemas/SYNTHETIC/../SYNTHETIC/v1/flow.json",
+            true,
+        ),
+        (
+            "reference",
+            "private bundle/trusted-test-references/data.json",
+            true,
+        ),
+        ("manifest", "manifest.json", true),
+        ("distinct", "data/schemas/SYNTHETIC/v1/input.dat", false),
+    ] {
+        let fixture = Fixture::new();
+        let schema = fixture.path("data/schemas/SYNTHETIC/v1/flow.json");
+        fs::write(
+            fixture.path("data/schemas/SYNTHETIC/v1/input.dat"),
+            b"short\n",
+        )
+        .unwrap();
+        let mut args = fixture.args(name, false);
+        if name == "reference" {
+            let mut raw: serde_json::Value =
+                serde_json::from_slice(&fs::read(&schema).unwrap()).unwrap();
+            raw["reference_data"] = json!([{"id":"DATA","dataset_id":"synthetic","version":"1",
+                "path":"data.json","sha256":"0".repeat(64),"metadata_attributes":[]}]);
+            raw["traces"][0]["fields"][0]["constraints"] = json!([{"kind":"reference_data",
+                "datasets":["DATA"],"fallback_values":[],"metadata_bindings":[]}]);
+            fs::write(&schema, serde_json::to_vec_pretty(&raw).unwrap()).unwrap();
+            fs::write(fixture.path(trace), b"{}\n").unwrap();
+        }
+        if name == "manifest" {
+            use sha2::{Digest, Sha256};
+            let mut manifest: serde_json::Value =
+                serde_json::from_slice(include_bytes!("../../../bundles/synthetic/MANIFEST.json"))
+                    .unwrap();
+            let hash: String = Sha256::digest(fs::read(&schema).unwrap())
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            manifest["files"] = json!({"schemas/SYNTHETIC/v1/flow.json":hash});
+            fs::write(
+                fixture.path(trace),
+                serde_json::to_vec_pretty(&manifest).unwrap(),
+            )
+            .unwrap();
+            args.validation.bundle_manifest = Some(fixture.path(trace));
+        }
+        let ValidationScope::Flow(flow) = &mut args.validation.request.scope else {
+            unreachable!()
+        };
+        flow.traces[0].source = InputSource::Path(fixture.path(trace));
+        let result = execute(
+            args,
+            &CancellationToken::default(),
+            &mut Vec::new(),
+            |_, _| unreachable!(),
+        );
+        if refused {
+            assert_eq!(
+                result
+                    .unwrap_err()
+                    .downcast_ref::<io::Error>()
+                    .map(io::Error::kind),
+                Some(io::ErrorKind::InvalidInput),
+                "{name}"
+            );
+            let written = fs::read_dir(fixture.path(name)).unwrap().count();
+            assert_eq!(written, 0, "{name}: no report");
+        } else {
+            assert_eq!(result.unwrap(), RunStatus::CompletedInvalid, "{name}");
+        }
+        fixture.empty();
     }
 }
 

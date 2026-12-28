@@ -718,6 +718,44 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
     assert!(String::from_utf8_lossy(&output.stdout).contains(r#""new_commit":false"#));
     assert_eq!(fs::read(out.join("errors.jsonl")).unwrap(), b"");
     assert_eq!(contents(&archive), before, "a valid preview never commits");
+    // T-UR-180: with an interrupted write still to recover, the refused review
+    // leaves the database and its journal as they are; `history check`, which
+    // may write, recovers them. PERSIST keeps the journal SQLite created, so
+    // its bytes can be put back without a process holding a lock.
+    let (db, journal) = (archive.join("lintra.db"), archive.join("lintra.db-journal"));
+    let writer = rusqlite::Connection::open(&db).unwrap();
+    writer
+        .execute_batch(
+            "PRAGMA journal_mode=PERSIST; PRAGMA synchronous=FULL; PRAGMA cache_size=1; BEGIN; \
+             CREATE TABLE junk(x); \
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<64) \
+             INSERT INTO junk SELECT randomblob(3000) FROM n;",
+        )
+        .unwrap();
+    let hot = (fs::read(&db).unwrap(), fs::read(&journal).unwrap());
+    writer.execute_batch("ROLLBACK").unwrap();
+    drop(writer);
+    fs::write(&db, &hot.0).unwrap();
+    fs::write(&journal, &hot.1).unwrap();
+    let pending = contents(&archive);
+    assert_ne!(pending, before);
+    let (output, out) = preview(&traces, "review-hot", true, &valid);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--review"));
+    assert!(!out.join("errors.jsonl").exists());
+    assert!(
+        contents(&archive) == pending,
+        "the refusal wrote the archive"
+    );
+    let check = lintra()
+        .args(["history", "check", "--key-id", "k1", "--archive"])
+        .arg(&archive)
+        .arg("--key-file")
+        .arg(&key)
+        .output()
+        .unwrap();
+    assert_eq!(check.status.code(), Some(0), "{check:?}");
+    assert!(contents(&archive) == before, "the journal was not hot");
 }
 
 /// Every file of a folder tree with its bytes, by relative path.

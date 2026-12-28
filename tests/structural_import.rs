@@ -324,6 +324,39 @@ fn cli_preview_and_confirmed_versions_match_the_library_and_leave_previous_bytes
     assert_eq!(fs::read(first).unwrap(), expected);
 }
 
+/// T-UR-183: the question about a missing type that cannot be written is a
+/// technical exit, without a panic and with nothing published.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_unwritable_type_question_is_a_technical_exit() {
+    let root = tempfile::tempdir().unwrap();
+    let (schemas, refs) = (root.path().join("schemas"), root.path().join("references"));
+    fs::create_dir(&schemas).unwrap();
+    fs::create_dir(&refs).unwrap();
+    let path = root.path().join("struttura.xlsx");
+    fixture(&path, "blank");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_lintra"))
+        .args(["schema", "import-structure", "--save"])
+        .args(["--flow", "ESEMPIO", "--date", "2026-03", "--input"])
+        .arg(&path)
+        .arg("--schema-dir")
+        .arg(&schemas)
+        .arg("--reference-data-dir")
+        .arg(&refs)
+        .stderr(
+            fs::OpenOptions::new()
+                .write(true)
+                .open("/dev/full")
+                .unwrap(),
+        )
+        .output()
+        .unwrap();
+    // A panic would be 101.
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert_eq!(fs::read_dir(&schemas).unwrap().count(), 0);
+}
+
 /// M-FLUSSI-07 (minor finding of M-FLUSSI-04): a flow of the built-in
 /// catalog exists for the import in every build, also without
 /// `embedded-bundle`: saving asks for --confirm-existing, as the GUI does.

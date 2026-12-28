@@ -1643,9 +1643,9 @@ fn a_reviewed_text_run_refuses_the_snapshot_workflow_before_its_inputs() {
             SchemaCompiler,
             RawResolvedEncoding::Utf8,
         ));
-        let service = ValidationService::with_clock(registry, Arc::new(FixedClock));
-        let service = HistoricalValidationService::new(&service, &repo, &protector);
-        match (failing, service.text_runs_as_snapshot(&key())) {
+        let validation = ValidationService::with_clock(registry, Arc::new(FixedClock));
+        let service = HistoricalValidationService::new(&validation, &repo, &protector);
+        match (failing, validation.text_runs_as_snapshot(&key())) {
             // Only the second read tells a snapshot profile.
             (1, Err(HistoricalValidationError::Resolution(_))) => {}
             (0 | 2.., Ok(true)) => {}

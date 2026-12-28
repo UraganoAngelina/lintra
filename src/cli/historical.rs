@@ -80,6 +80,31 @@ fn preparation_paths(
     Ok(root)
 }
 
+/// A trace that is one of the files the bundle answers with is a wrong
+/// configuration, not a submission full of violations (T-UR-182).
+fn traces_apart_from_bundle(
+    args: &HistoricalArgs,
+    selected: &super::bundle::SelectedBundle,
+) -> Result<(), Failure> {
+    let ValidationScope::Flow(inputs) = &args.validation.request.scope else {
+        return Err(invalid());
+    };
+    let used = || selected.data_files.iter().chain(&selected.manifest_path);
+    for input in &inputs.traces {
+        let InputSource::Path(path) = &input.source;
+        let path = fs::canonicalize(path)?;
+        // A declared file that is absent cannot be the trace, which exists.
+        if used().any(|file| fs::canonicalize(file).is_ok_and(|file| file == path)) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "un file indicato con --trace-input appartiene al bundle dati",
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
 /// Init is explicit and uses the operator-supplied key. Open failures elsewhere
 /// NEVER call this method as a recovery mechanism.
 pub(super) fn initialize(args: ArchiveArgs) -> Result<(), Failure> {
@@ -215,6 +240,7 @@ pub(super) fn validate(args: HistoricalArgs) -> Result<RunStatus, Failure> {
         args,
         &cancellation,
         &mut io::stdout().lock(),
+        &mut |_| {},
         |review, cancellation| {
             writeln!(
                 io::stderr().lock(),
@@ -226,12 +252,14 @@ pub(super) fn validate(args: HistoricalArgs) -> Result<RunStatus, Failure> {
     )
 }
 
-/// Injectable review I/O lets tests drive the exact adapter without global
-/// stdin/signal mutation. The production reader polls cancellation on both OSes.
+/// Injectable review I/O and progress let tests drive the exact adapter, and
+/// signal it at a given event, without global stdin/signal mutation. The
+/// production reader polls cancellation on both OSes.
 pub(super) fn execute(
     args: HistoricalArgs,
     cancellation: &CancellationToken,
     output: &mut dyn Write,
+    progress: &mut dyn ProgressObserver,
     read_review: impl FnOnce(&HistoricalReview, &CancellationToken) -> Result<Option<String>, Failure>,
 ) -> Result<RunStatus, Failure> {
     if cancellation.is_cancelled() {
@@ -245,8 +273,6 @@ pub(super) fn execute(
         &std::env::current_exe()?,
     )?;
     let root = preparation_paths(&args, &source, &archive)?;
-    let repository =
-        SQLitePersistenceAdapter::open(&archive, Some(&args.archive.key_id), &provider)?;
     let mut selected = super::bundle::compose(&args.validation, source)?;
     selected.roots.push(root);
     command::check_outputs(
@@ -256,19 +282,28 @@ pub(super) fn execute(
         &[args.audit.clone(), args.audit_summary.clone()],
         std::slice::from_ref(&args.archive.key_file),
     )?;
-    if cancellation.is_cancelled() {
-        return Ok(RunStatus::Cancelled);
-    }
-    let service =
-        HistoricalValidationService::new(&selected.service, &repository, repository.protector());
+    traces_apart_from_bundle(&args, &selected)?;
     // D-21: the Full of a snapshot profile (CAD) is a preview, never a commit.
-    if args.review && service.text_runs_as_snapshot(&args.validation.request.schema_key)? {
+    // Refused before the archive is opened: opening it recovers an interrupted
+    // write, and a refusal leaves every file as it is (T-UR-180).
+    if args.review
+        && selected
+            .service
+            .text_runs_as_snapshot(&args.validation.request.schema_key)?
+    {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "--review is not available for a snapshot profile (CAD): its history preview never commits",
         )
         .into());
     }
+    if cancellation.is_cancelled() {
+        return Ok(RunStatus::Cancelled);
+    }
+    let repository =
+        SQLitePersistenceAdapter::open(&archive, Some(&args.archive.key_id), &provider)?;
+    let service =
+        HistoricalValidationService::new(&selected.service, &repository, repository.protector());
     let mut reports = Reports::create(&args)?;
     let result = (|| -> Result<HistoricalValidationOutcome<'_>, HistoricalValidationError> {
         // Buffered like the plain CLI run (U-PERF-02); finish() flushes and reports errors.
@@ -293,7 +328,7 @@ pub(super) fn execute(
             request,
             &mut sink,
             &mut audit,
-            &mut |_| {},
+            progress,
             cancellation,
         )?;
         sink.finish().map_err(HistoricalValidationError::Report)?;
@@ -311,7 +346,7 @@ pub(super) fn execute(
         }
         Err(error) => return Err(reports.fail(error.into())),
         Ok(HistoricalValidationOutcome::ValidationOnly(outcome)) => {
-            if outcome.status == RunStatus::Cancelled || cancellation.is_cancelled() {
+            if outcome.status == RunStatus::Cancelled {
                 return reports.discard();
             }
             let result = (|| -> Result<(), Failure> {
@@ -351,7 +386,11 @@ pub(super) fn execute(
         }
         Ok(HistoricalValidationOutcome::Preview(preview)) => preview,
     };
-    if cancellation.is_cancelled() {
+    // The run is over and its outcome fixed (T-P8-05): from here a signal can
+    // only withhold an approval still to give (T-UR-181).
+    let already_committed = preview.state() == Some(SessionState::ApprovedImmutable);
+    let pending = args.review && !already_committed;
+    if pending && cancellation.is_cancelled() {
         return reports.discard();
     }
     let result = (|| -> Result<(), Failure> {
@@ -366,11 +405,10 @@ pub(super) fn execute(
     if let Err(error) = result {
         return Err(reports.fail(error));
     }
-    if cancellation.is_cancelled() {
+    if pending && cancellation.is_cancelled() {
         return reports.discard();
     }
     let review = preview.review();
-    let already_committed = preview.state() == Some(SessionState::ApprovedImmutable);
     if let Err(error) = json_line(
         output,
         &json!({"event":"historical_preview","coverage":"local_repository_only",
@@ -379,7 +417,7 @@ pub(super) fn execute(
     ) {
         return Err(reports.fail(error.into()));
     }
-    if !args.review || already_committed {
+    if !pending {
         reports.publish(ReportCompletion {
             run_status: RunStatus::CompletedValid,
             truncated: false,

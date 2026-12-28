@@ -14,6 +14,9 @@ pub(super) struct SelectedBundle {
     pub audit: BundleAudit,
     pub roots: Vec<PathBuf>,
     pub manifest_path: Option<PathBuf>,
+    /// The files under `roots` that answer the key: its schema and the
+    /// reference data the schema declares. Empty for an embedded snapshot.
+    pub data_files: Vec<PathBuf>,
     /// The embedded snapshot that answered the key, for the resource preflight.
     /// `None` when the external bundle answered.
     #[cfg(feature = "embedded-bundle")]
@@ -77,10 +80,8 @@ pub(super) fn compose(
                     )?),
                 ),
             };
-        let absent = matches!(
-            repository.load_raw(&args.request.schema_key),
-            Err(SchemaLoadError::NotFound { .. })
-        );
+        let loaded = repository.load_raw(&args.request.schema_key);
+        let absent = matches!(loaded, Err(SchemaLoadError::NotFound { .. }));
         #[cfg(feature = "embedded-bundle")]
         if absent && let Some(selected) = embedded(args, &registry)? {
             return Ok(SelectedBundle {
@@ -91,6 +92,20 @@ pub(super) fn compose(
         }
         #[cfg(not(feature = "embedded-bundle"))]
         let _ = absent;
+        // A schema that does not load, or compile, fails the run by itself.
+        let mut data_files = Vec::new();
+        if let Ok(raw) = loaded {
+            data_files.push(
+                FileSystemSchemaRepository::new(schema_root.clone())?
+                    .schema_path(&args.request.schema_key)?,
+            );
+            data_files.extend(
+                compile_reference_dependencies(&raw.reference_data)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|data| reference_data_root.join(data.bundle_path.as_ref())),
+            );
+        }
         let service = ValidationService::new(Arc::new(registry(repository)))
             .with_reference_data(references, args.reference_policy);
         return Ok(SelectedBundle {
@@ -98,6 +113,7 @@ pub(super) fn compose(
             audit,
             roots: vec![schema_root.clone(), reference_data_root.clone()],
             manifest_path: path,
+            data_files,
             embedded: None,
         });
     }
@@ -153,6 +169,7 @@ fn from_snapshot(
         audit,
         roots: vec![],
         manifest_path: None,
+        data_files: vec![],
         embedded: Some(bundle),
     })
 }

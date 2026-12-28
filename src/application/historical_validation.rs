@@ -220,6 +220,30 @@ impl HistoricalValidationPreview<'_> {
     }
 }
 
+impl ValidationService {
+    /// D-21: whether [`HistoricalValidationService::validate_text`] of
+    /// `schema_key` runs the snapshot workflow (a profile the audit-only path
+    /// refuses, as CAD). The CLI offers such a run as a preview only, never for
+    /// approval. The schema alone answers: opening an archive can already write
+    /// it (T-UR-180). A schema neither path resolves is an error.
+    pub fn text_runs_as_snapshot(
+        &self,
+        schema_key: &SchemaKey,
+    ) -> Result<bool, HistoricalValidationError> {
+        match self
+            .schema_registry
+            .resolve_historical_validation(schema_key)
+        {
+            Ok(_) => Ok(false),
+            Err(error) => self
+                .schema_registry
+                .resolve_historical_snapshot(schema_key)
+                .map(|_| true)
+                .map_err(|_| HistoricalValidationError::Resolution(error)),
+        }
+    }
+}
+
 /// All dependencies are explicit. The repository is verified against the key
 /// before input access, including when this namespace has never been written.
 pub struct HistoricalValidationService<'service, 'repo> {
@@ -273,7 +297,8 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
     }
     /// [`Self::validate_text`] for a run its caller offers for approval: a
     /// profile that resolves to the snapshot workflow is refused before any
-    /// input is read, whatever an earlier [`Self::text_runs_as_snapshot`] said.
+    /// input is read, whatever an earlier
+    /// [`ValidationService::text_runs_as_snapshot`] said.
     pub fn validate_text_for_review(
         &self,
         request: HistoricalTextValidationRequest,
@@ -289,23 +314,6 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
             progress,
             cancellation,
         )
-    }
-    /// D-21: whether [`Self::validate_text`] of `schema_key` runs the
-    /// snapshot workflow (a profile the audit-only path refuses, as CAD).
-    /// The CLI offers such a run as a preview only, never for approval. A
-    /// schema neither path resolves is an error, not an answer.
-    pub fn text_runs_as_snapshot(
-        &self,
-        schema_key: &SchemaKey,
-    ) -> Result<bool, HistoricalValidationError> {
-        let registry = &self.validation.schema_registry;
-        match registry.resolve_historical_validation(schema_key) {
-            Ok(_) => Ok(false),
-            Err(error) => registry
-                .resolve_historical_snapshot(schema_key)
-                .map(|_| true)
-                .map_err(|_| HistoricalValidationError::Resolution(error)),
-        }
     }
     /// Read-only preflight of archive, key, namespace and period for a
     /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
