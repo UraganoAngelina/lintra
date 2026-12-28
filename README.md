@@ -228,8 +228,8 @@ Produce `schemas-<bundle_version>.zip` con `schemas/`, `reference-data/`, il
 MANIFEST.json originale e SHA256SUMS (payload e manifest, escluso sé stesso).
 Include soltanto i file dichiarati e verificati; rifiuta file mancanti/alterati,
 symlink e output dentro la sorgente. ZIP Stored, timestamp e permessi fissi,
-ordine stabile. L’esempio confeziona dati sintetici; non compila né certifica
-normativamente gli schemi. Pubblicazione delle release nei workflow successivi.
+ordine stabile. L’esempio confeziona i profili operativi CAD e SIOC con i dati di
+riferimento CAD; non compila né certifica normativamente gli schemi. Pubblicazione delle release nei workflow successivi.
 Il test di accettazione del tooling richiede un binario già costruito:
 `LINTRA_TEST_BIN=/percorso/lintra cargo test --manifest-path xtask/Cargo.toml --locked -- --include-ignored`.
 

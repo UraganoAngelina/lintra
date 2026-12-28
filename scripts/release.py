@@ -218,6 +218,13 @@ def verify_assets(actual, expected):
             raise ValueError("server asset integrity/size/state differs")
 
 
+def embedded_data():
+    """The bundle the release recipe embeds, as its own manifest declares it (T-UR-189)."""
+    manifest = json.loads((ROOT / "bundles/embedded/MANIFEST.json").read_text(encoding="utf-8"))
+    profiles = sorted(" ".join(name.split("/")[1:3]) for name in manifest["files"] if name.startswith("schemas/"))
+    return f"operational bundle {manifest['bundle_version']}: {', '.join(profiles)}, with the CAD reference data"
+
+
 def publish(api, source_api, version, sha, directory):
     preflight(api, source_api, version, sha)
     if directory.is_symlink():
@@ -239,7 +246,7 @@ def publish(api, source_api, version, sha, directory):
     # Atomic reservation: concurrent attempts cannot reuse the tag. Failures keep
     # the reservation/draft for diagnosis; never delete or silently resume it.
     api.request("POST", prefix + "/git/refs", {"ref": "refs/tags/v" + version, "sha": commit})
-    release = api.request("POST", prefix + "/releases", {"tag_name": "v" + version, "target_commitish": commit, "name": "Lintra " + version, "draft": True, "prerelease": "-" in version, "make_latest": "false", "body": f"Built only by source CI: https://github.com/{SOURCE}/commit/{sha}\nVersion {version}. Embedded data is the declared synthetic demonstration bundle."})
+    release = api.request("POST", prefix + "/releases", {"tag_name": "v" + version, "target_commitish": commit, "name": "Lintra " + version, "draft": True, "prerelease": "-" in version, "make_latest": "false", "body": f"Built only by source CI: https://github.com/{SOURCE}/commit/{sha}\nVersion {version}. Embedded data is the {embedded_data()}."})
     rid = release["id"]
     for name, data in sorted(assets.items()):
         uploaded = api.request("POST", prefix + f"/releases/{rid}/assets?name=" + urllib.parse.quote(name, safe=""), upload=data)

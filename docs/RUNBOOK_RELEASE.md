@@ -31,7 +31,10 @@ Una release executable contiene esattamente:
 Ogni archivio contiene esattamente il binario nativo (`lintra`/`lintra.exe`),
 BUILD.json e SHA256SUMS interno. Il workflow corrente pubblica solo la CLI;
 l'app desktop ha l'installer di `desktop.yml` (sezioni sotto). Il bundle incorporato
-è SYNTHETIC: nessuna chiave operativa, archivio o dato sanitario accompagna la prova.
+è quello operativo (`bundles/embedded`): i profili CAD e SIOC e i dati di riferimento
+CAD. SYNTHETIC/v1 resta nelle sole build di collaudo (decisione D-03). La descrizione
+della release riporta versione e profili dal manifest del bundle. Nessuna chiave
+operativa, archivio o dato sanitario accompagna la release.
 
 ## Preparazione del commit
 

@@ -143,7 +143,15 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(writes[0][1].endswith("/git/refs"))
             self.assertEqual(len(api.assets), 3)
             self.assertEqual(writes[-1], ("PATCH", PREFIX + "/releases/7"))
-            self.assertTrue(next(data for method, path, data in api.calls if method == "POST" and path.endswith("/releases"))["draft"])
+            created = next(data for method, path, data in api.calls if method == "POST" and path.endswith("/releases"))
+            self.assertTrue(created["draft"])
+            # The recipe embeds the operational profiles only, and the text says so (D-03, T-UR-189).
+            recipe = (r.ROOT / "xtask/src/main.rs").read_text(encoding="utf-8")
+            self.assertIn('"embedded-bundle"', recipe)
+            self.assertNotIn("synthetic-bundle", recipe)
+            version = json.loads((r.ROOT / "bundles/embedded/MANIFEST.json").read_bytes())["bundle_version"]
+            self.assertRegex(created["body"], rf"operational bundle {version}: CAD \S+, SIOC \S+, with the CAD reference data\.$")
+            self.assertNotIn("synthetic", created["body"].casefold())
 
     def test_upload_errors_and_mismatched_server_digests_never_publish(self):
         for api in [Api(bad_digest=True), Api(fail_upload=True)]:
