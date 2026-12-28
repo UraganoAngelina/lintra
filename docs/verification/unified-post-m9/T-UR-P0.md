@@ -3,8 +3,8 @@
 Stato al 28 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 188 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-188 (13 P0, 59 P1, 61 P2, 55 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 192 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-192 (13 P0, 59 P1, 62 P2, 58 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -203,6 +203,10 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-186 | P3 | Proteggere gli input del probe README dalla destinazione delle evidenze | `5bce914` |
 | T-UR-187 | P3 | Attribuire alle build da archivio soltanto la provenienza dei sorgenti Lintra | `8f608d1` |
 | T-UR-188 | P3 | Scrivere il profilo CAD operativo con terminatori riproducibili | `5bce914` |
+| T-UR-189 | P2 | Descrivere il contenuto effettivo del bundle nelle release CLI | `d8a0819` |
+| T-UR-190 | P3 | Predisporre NTFS per la qualifica SQLite Windows | `a7c4ff7` |
+| T-UR-191 | P3 | Richiedere una motivazione testuale nel registro eccezioni | `a7c4ff7` |
+| T-UR-192 | P3 | Verificare la provenienza del piano con i byte originali anche nei checkout CRLF | `a7c4ff7` |
 
 ### Comportamento, P0
 
@@ -287,24 +291,28 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-186 | `readme_smoke.py` rifiuta un `--output` che è il binario, il README o il log di build, anche tramite link o un altro nome, prima di eseguire qualunque cosa |
 | T-UR-187 | Il commit viene da Git solo se i sorgenti stanno alla radice del repository e `build.rs` vi è tracciato. Un archivio dentro un altro progetto dichiara `unavailable`. Worktree e `LINTRA_BUILD_COMMIT` come prima |
 | T-UR-188 | Il generatore CAD scrive e legge byte: su Windows la modalità testo avrebbe scritto CRLF e letto i sorgenti UTF-8 come cp1252. Il profilo rigenerato dal kit è identico a quello nel repository |
+| T-UR-189 | La descrizione della release CLI prende versione e profili dal manifest di `bundles/embedded`: bundle operativo, CAD e SIOC, dati di riferimento CAD. Runbook e README dicono lo stesso |
+| T-UR-190 | Su Windows `sqlite.yml` esegue test e misure su una copia del checkout in un volume NTFS, con lo stesso script di `ci.yml`. Se il volume non è NTFS fisso il job si ferma prima, senza qualifica |
+| T-UR-191 | Un'eccezione del registro vale solo con una motivazione testuale non vuota: null, numeri ed elenchi sono rifiutati come «no reason». Le tre eccezioni approvate non cambiano |
+| T-UR-192 | Git non converte più i terminatori in `docs/unified-post-m9/`, quindi il controllo del piano riesce anche con `core.autocrlf=true`; digest e confronto restano gli stessi. Lo script legge i testi in UTF-8 su ogni sistema |
 
 ## Verifiche locali, Linux, 26, 27 e 28 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
-| `cargo fmt --all -- --check`, core | `5bce914` | PASS |
-| `cargo fmt --all -- --check`, desktop | `5bce914` | PASS |
-| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `5bce914` | PASS |
-| Clippy del core con le feature predefinite | `5bce914` | PASS |
+| `cargo fmt --all -- --check`, core | `a7c4ff7` | PASS |
+| `cargo fmt --all -- --check`, desktop | `a7c4ff7` | PASS |
+| `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `a7c4ff7` | PASS |
+| Clippy del core con le feature predefinite | `a7c4ff7` | PASS |
 | Clippy di `xtask` | `205029d` | PASS |
-| `cargo test --workspace --locked` | `5bce914` | PASS, 1227 superati, 8 ignorati |
-| `cargo test --workspace --all-features --locked` | `5bce914` | PASS, 1252 superati, 8 ignorati |
-| `cargo test -p lintra --no-default-features --locked` | `5bce914` | PASS, 1227 superati, 8 ignorati |
-| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `5bce914` | PASS, 22 superati |
-| Desktop: `cargo test --locked`, profilo debug | `5bce914` | PASS, 198 superati, 8 ignorati |
-| Desktop: clippy, profilo debug | `5bce914` | PASS |
+| `cargo test --workspace --locked` | `a7c4ff7` | PASS, 1227 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `a7c4ff7` | PASS, 1252 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `a7c4ff7` | PASS, 1227 superati, 8 ignorati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `a7c4ff7` | PASS, 22 superati |
+| Desktop: `cargo test --locked`, profilo debug | `a7c4ff7` | PASS, 198 superati, 8 ignorati |
+| Desktop: clippy, profilo debug | `a7c4ff7` | PASS |
 | Desktop: clippy per `x86_64-pc-windows-gnu`, compilatore C e `windres` fittizi | `c867bb1` | PASS, solo controllo dei tipi |
-| Desktop: `npm run lint`, `npm test` | `5bce914` | PASS, 304 test Node |
+| Desktop: `npm run lint`, `npm test` | `a7c4ff7` | PASS, 304 test Node |
 | Desktop: `npm run build` | `c867bb1` | PASS |
 | Desktop e CLI in release, costruiti da `build()` di `full_scorecard.py` | `c867bb1` | PASS |
 | Prova GUI `flussi_gui` con Chromium headless (`--include-ignored`) | albero poi salvato in `4379043` | PASS |
@@ -313,11 +321,11 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | `reference_filesystem` e `reference_service` con umask 0000, 0002, 0077 | `3539ccb` | PASS |
 | Smoke dei tre benchmark | `39e8aec` | PASS |
 | `qualify_sqlite.py` completo per Linux, con le asserzioni di debug attive | albero poi salvato in `1d66fc2` | PASS, 10.000, 100.000 e 300.000 identità |
-| `check_workspace.py` | `5bce914` | PASS |
+| `check_workspace.py` | `a7c4ff7` | PASS |
 | Autotest dei quattro harness nativi, di `perf_direct` e `full_scorecard` | `c867bb1` | PASS |
 | Script PowerShell con PowerShell 7 su Linux: sintassi, tre casi nuovi del self-test, digest del frontend | albero poi salvato in `c867bb1` | PASS |
-| Test degli script | `5bce914` | PASS, 61 superati |
-| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `5bce914` | PASS, solo controllo dei tipi |
+| Test degli script | `a7c4ff7` | PASS, 63 superati |
+| Clippy per `x86_64-pc-windows-gnu` con compilatore C fittizio | `a7c4ff7` | PASS, solo controllo dei tipi |
 | `cli_version_regression.py`: self-test, e confronto della CLI di debug con sé stessa, senza corpus | `1d1b511` | PASS |
 | `schema_update_dryrun.py` con la CLI release `synthetic-bundle`, Python ordinario e `-O` | `5bce914` | PASS, 9 comandi; ZIP identico a quello di T-P18-02 |
 | `schema_update_dryrun.py` con la CLI release `embedded-bundle` | `5bce914` | PASS: rifiuto atteso, nessuna evidenza |
@@ -329,9 +337,7 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Test e clippy del desktop in release, smoke Xvfb, riproducibilità, SBOM | | NOT_RUN |
 | Sessioni complete degli harness nativi (`native_run`, `perf_native`, `lifecycle_native`, `privacy_capture`, `windows_capture.ps1`, `full_scorecard.py`) | | NOT_RUN |
 
-Le verifiche su `5bce914` e su `1d1b511` sono state eseguite sugli alberi poi salvati in quei commit. Dopo la corsa
-completa per `5bce914` sono cambiati solo `schema_update_dryrun.py` e il suo test; i test degli script e il dry-run reale
-sono stati rieseguiti dopo. In `1d1b511`
+Le verifiche su `a7c4ff7`, `5bce914` e `1d1b511` sono state eseguite sugli alberi poi salvati in quei commit. In `1d1b511`
 l'unica modifica successiva alle prove è il messaggio d'errore di `cli_version_regression.py`, con self-test e confronto rieseguiti dopo. Da `39e8aec` in poi i file
 di `xtask`, frontend e benchmark non sono cambiati.
 
@@ -396,7 +402,8 @@ T-UR-180, 181 e 182: con i sorgenti di prima le tre prove falliscono. Il rifiuto
 la fine dava 130 invece di 0, e lo schema usato come tracciato dava 2. T-UR-183: rimettendo `eprintln!` l'uscita è 101.
 T-UR-184, 185, 186 e 188: con gli script di prima i test nuovi falliscono, e per la 188 anche rimettendo la sola
 scrittura in modalità testo. T-UR-187: con il `build.rs` di prima, una build da archivio dentro un altro repository
-dichiarava il commit di quello.
+dichiarava il commit di quello. T-UR-189, 190, 191 e 192: rimettendo il file di prima, uno alla volta, il test
+corrispondente fallisce. Per la 191 erano già rifiutate le motivazioni mancanti o di soli spazi.
 Non eseguita per T-UR-164, che riguarda solo Windows, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
@@ -432,6 +439,12 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-187: un archivio estratto sopra la radice di un altro progetto che traccia un proprio `build.rs` ne eredita
   ancora il commit.
 - T-UR-188: la modalità testo di Windows è simulata, con CRLF e cp1252. Il generatore non è stato eseguito su Windows.
+- T-UR-189: provata la descrizione preparata dal publisher con un'API finta; nessuna release è stata creata. Le note
+  di `0.1.1-rc.2` restano com'erano: descrivono una release precedente a D-03.
+- T-UR-190: il workflow non è stato eseguito, né analizzato da un parser YAML; il test ne controlla il testo. Su Windows
+  le misure passano ora da un disco virtuale VHDX, quindi non sono confrontabili con quelle fatte sul disco del runner.
+- T-UR-192: chi ha già un checkout Windows convertito deve riestrarre `docs/unified-post-m9/`. La conversione è provata
+  su Linux con un clone `core.autocrlf=true`.
 - Con `python -O` fallisce anche `test_extracted_smoke`, perché l'autotest di `extracted_smoke.py` usa `assert`. È fuori
   dalle schede e la CI non usa `-O`.
 - T-UR-173: il guasto dopo il rename è provocato con una cartella scrivibile ma non leggibile, quindi il test richiede
