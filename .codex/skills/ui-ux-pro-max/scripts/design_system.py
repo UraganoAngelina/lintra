@@ -473,18 +473,28 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         output_dir: Optional output directory (defaults to current working directory)
 
     Returns:
-        Formatted design system string
+        Formatted design system string, followed by the files written when persist is set
     """
     generator = DesignSystemGenerator()
     design_system = generator.generate(query, project_name)
     
     # Persist to files if requested
-    if persist:
-        persist_design_system(design_system, page, output_dir, query)
+    note = format_persist_note(persist_design_system(design_system, page, output_dir, query)) if persist else ""
 
     if output_format == "markdown":
-        return format_markdown(design_system)
-    return format_ascii_box(design_system)
+        return format_markdown(design_system) + note
+    return format_ascii_box(design_system) + note
+
+
+def format_persist_note(persisted: dict) -> str:
+    """Name the files persist_design_system wrote."""
+    root = Path(persisted["design_system_dir"])
+    master, *pages = persisted["created_files"]
+    lines = ["", "", "=" * 60, f"✅ Design system persisted to {root}", f"   📄 {master} (Global Source of Truth)"]
+    lines += [f"   📄 {page} (Page Overrides)" for page in pages]
+    lines += ["", f"📖 Usage: When building a page, check {root / 'pages' / '[page].md'} first.",
+              f"   If it exists, its rules override {master}. Otherwise, use {master}.", "=" * 60]
+    return "\n".join(lines)
 
 
 # ============ PERSISTENCE FUNCTIONS ============
@@ -501,7 +511,7 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     Returns:
         dict with created file paths and status
     """
-    base_dir = Path(output_dir) if output_dir else Path.cwd()
+    base_dir = Path(output_dir or ".")
     
     # Use project name for project-specific folder
     project_name = design_system.get("project_name", "default")
@@ -556,7 +566,7 @@ def format_master_md(design_system: dict) -> str:
     # Logic header
     lines.append("# Design System Master File")
     lines.append("")
-    lines.append("> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.")
+    lines.append("> **LOGIC:** When building a specific page, first check `pages/[page-name].md` beside this file.")
     lines.append("> If that file exists, its rules **override** this Master file.")
     lines.append("> If not, strictly follow the rules below.")
     lines.append("")
@@ -819,7 +829,7 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     lines.append(f"> **Generated:** {timestamp}")
     lines.append(f"> **Page Type:** {page_overrides.get('page_type', 'General')}")
     lines.append("")
-    lines.append("> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`design-system/MASTER.md`).")
+    lines.append("> ⚠️ **IMPORTANT:** Rules in this file **override** the Master file (`../MASTER.md`).")
     lines.append("> Only deviations from the Master are documented here. For all other rules, refer to the Master.")
     lines.append("")
     lines.append("---")
