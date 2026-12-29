@@ -7,7 +7,7 @@ B=/home/alberto/Desktop/LINTRA/m-flussi-evidence/mf05-win11
 I=$B/installers/daafd59/lintra-desktop-installer-daafd59a5b86bb2581b8f7598fdb22d6fcf6d869
 V=Windows11-Lintra-Test
 export MF05_ROUND=r1
-cd "$A"
+cd "$A" || { echo "bench folder $A not available" >&2; exit 1; }
 v() { virsh -c qemu:///system "$@"; }
 log() { echo "[$(date +%T)] $*"; }
 up() { for i in $(seq 1 60); do ssh -o BatchMode=yes -o ConnectTimeout=5 lintra-win-admin "echo up" 2>/dev/null | grep -q up && return 0; sleep 10; done; log "VM not reachable"; exit 9; }
@@ -16,14 +16,16 @@ must() { out=$(run "$1" "$2"); echo "$out"; echo "$out" | grep -q "exit=0" || { 
 logon() { # user stage other func name
   python3 render.py logon.template.ps1 "r/logon-$5.ps1" USER="$1" STAGE="$2" OTHERARG="$3" FUNCARG="$4"
   run "logon-$5" "r/logon-$5.ps1"; sleep 60; up; }
+want=() # files the final collection must bring back
 wait_result() { # user folder name
   python3 render.py wait-result.template.ps1 "r/wait-$3.ps1" USER="$1" STAGE="$2"
-  must "$3" "r/wait-$3.ps1"; }
-state() { python3 render.py state.template.ps1 "r/state-$1.ps1" LABEL="$1"; must "state-$1" "r/state-$1.ps1"; }
+  must "$3" "r/wait-$3.ps1"; want+=("$1-$2/result.json"); }
+state() { python3 render.py state.template.ps1 "r/state-$1.ps1" LABEL="$1"; must "state-$1" "r/state-$1.ps1"; want+=("data-$1.json"); }
 install() { # file sha name
   python3 render.py install.template.ps1 "r/install-$3.ps1" SETUP="$1" SHA256="$2"; must "install-$3" "r/install-$3.ps1"; }
 
-rm -rf evidence-r1 && mkdir evidence-r1
+for d in installed-r1 out-r1; do [ ! -e "$B/$d" ] || { log "STOP: $B/$d holds an earlier attempt, move it away"; exit 1; }; done
+rm -rf evidence-r1 && mkdir evidence-r1 || exit 1
 log "MemAvailable $(grep MemAvailable /proc/meminfo)"
 v destroy $V >/dev/null 2>&1; v snapshot-revert $V LINTRA-M-FLUSSI-05-PRETEST-20261216 || exit 1
 v start $V >/dev/null; up; sleep 240
@@ -42,7 +44,11 @@ must 00-boot-check-3 boot-check.ps1
 
 log "clean install of the candidate 0.2.0"
 install Lintra_0.2.0_x64-setup-daafd59.exe 73a28b8316795d3fcaabb694f30b9cf41f590fbfd9d3a2b9c7d60e2cc817bbe0 020-daafd59
-mkdir -p "$B/installed-r1" && scp -q -o BatchMode=yes "lintra-win-admin:C:/Program Files/Lintra/lintra-desktop.exe" "$B/installed-r1/lintra-desktop-0.2.0-daafd59.exe" 2>/dev/null; sha256sum "$B/installed-r1/lintra-desktop-0.2.0-daafd59.exe"
+exe="$B/installed-r1/lintra-desktop-0.2.0-daafd59.exe"
+mkdir "$B/installed-r1" && scp -q -o BatchMode=yes "lintra-win-admin:C:/Program Files/Lintra/lintra-desktop.exe" "$exe" 2>/dev/null \
+  && digest=$(sha256sum <"$exe" | cut -c1-64) && grep -q "installed_exe_sha256.*$digest" evidence-r1/install-020-daafd59.json \
+  || { log "STOP: installed executable not collected"; exit 1; }
+sha256sum "$exe"
 must 00-boot-check-4 boot-check.ps1
 state s0
 
@@ -76,5 +82,7 @@ wait_result lintra-test2 reinstall p804-test2-reinstall
 state s6
 
 log "collect the VM outputs"
-mkdir -p "$B/out-r1" && scp -q -r -o BatchMode=yes "lintra-win-admin:C:/LintraMF05/out/*" "$B/out-r1/" 2>/dev/null; ls "$B/out-r1" | head -40
+mkdir "$B/out-r1" && scp -q -r -o BatchMode=yes "lintra-win-admin:C:/LintraMF05/out/*" "$B/out-r1/" 2>/dev/null || { log "STOP: VM outputs not copied"; exit 1; }
+for f in "${want[@]}"; do [ -s "$B/out-r1/$f" ] || { log "STOP: $f not collected"; exit 1; }; done
+ls "$B/out-r1" | head -40
 log "DONE"

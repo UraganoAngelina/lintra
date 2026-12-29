@@ -240,6 +240,17 @@ SHA.
   `win11-r2` verificano 109/109 e 85/85 voci. `win11-r1/fixtures/SHA256SUMS`
   elenca anche gli 11 input presi da `tests/fixtures/`, non duplicati.
 
+> **Nota (T-UR-207, T-UR-208 e T-UR-209, 29 dicembre 2026).** I runner `run-r1.sh`, `run-r2.sh` e
+> `run-07.sh` nelle cartelle delle evidenze sono stati corretti dopo le campagne e non sono stati
+> rieseguiti sulla VM. Le versioni che hanno prodotto gli esiti di questo dossier sono quelle del commit
+> `450d931`, con SHA-256 `d2086b5f…`, `ce002928…` e `2f022c4d…`. Nei tre `SHA256SUMS` è cambiata solo la
+> riga del runner; log, ricevute e uscite sono quelli di allora. Ora i runner si fermano se manca la
+> cartella del banco o se ci sono raccolte di un tentativo precedente, ed escono con zero solo se le
+> prove sono state raccolte. `run-07.sh` ripristina la VM anche quando la prova fallisce e riporta
+> a parte prova, raccolta, ripristino e spegnimento. Nel giro del 18 dicembre il controllo dello
+> spegnimento non poteva riuscire, perché cercava «shut off» e `virsh` rispondeva «terminato»: il log
+> mostra comunque la VM spenta, e `restore-check.json` non trova residui.
+
 Windows 11, round 1 (R1-01), 17/12/2026, banco in
 `evidence/mf05/win11-r1/`. Installer di `desktop.yml` 50027759441 (ricevuta
 in `win11-r1/installer-receipt.json`, `source_sha` `daafd59`):
