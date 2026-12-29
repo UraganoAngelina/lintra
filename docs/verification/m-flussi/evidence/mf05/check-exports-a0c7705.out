@@ -1,0 +1,13 @@
+source_sha a0c7705cf6f16099900fc9827fd690776aeca55e
+tracked_changes 0
+build cargo build --locked --features embedded-bundle
+binary_sha256 20f663a3d2cf15fc0f6ed524b1de6b0642251100fa1bd81529bb516e8d89a842
+script_sha256 c3338b77ccb1ad05cdab543ad9a3749063cac29eacdf6d90947c6969a214e454
+command uv run --no-project --with jsonschema==4.26.0 python docs/verification/m-flussi/check_exports.py target/debug/lintra /home/alberto/.cache/lur-oracle-a0c7705/exports
+started_utc 2026-12-29T15:23:57Z
+ended_utc 2026-12-29T15:24:31Z
+soffice LibreOffice 26.8.3.1 2a5c50aec00f5089b0a548d311057968ba8df89e
+exit 0
+stdout_sha256 f1d5bd3428a6a51859dd9e01b9ed8809938183e7a8451e3b03380d49c90f7768
+stdout:
+runs 41; JSONL lines valid 73; optional branches filled 7/7; negative cases rejected 7; soffice sheets converted 82; Errori rows equal to Lintra CSV 73

@@ -3,8 +3,8 @@
 Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 209 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-209 (13 P0, 59 P1, 65 P2, 72 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 213 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-213 (13 P0, 59 P1, 66 P2, 75 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -224,8 +224,13 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-207 | P3 | Confinare la pulizia iniziale dei banchi Windows | `16fd56c` |
 | T-UR-208 | P3 | Propagare l’esito di MF07 e verificare il ripristino | `16fd56c` |
 | T-UR-209 | P3 | Verificare la raccolta delle evidenze dei runner Windows | `16fd56c` |
+| T-UR-210 | P3 | Richiedere un riscontro esplicito del diniego tra account | `edbb98c` |
+| T-UR-211 | P3 | Rendere obbligatorie le asserzioni dell’oracolo export | `59acd96` |
+| T-UR-212 | P3 | Verificare il framing canonico JSONL nell’oracolo export | `59acd96` |
+| T-UR-213 | P2 | Attribuire le prove JSON Schema e LibreOffice al candidato finale | nel commit che registra le schede 210…213 |
 
-La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
+La scheda T-UR-137 ha ricevuto dopo la chiusura l'alias F-UR-233, sui banchi installati MF05: è corretto in
+`edbb98c`. La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
 corretto in `43bde15`.
 
 ### Comportamento, P0
@@ -332,6 +337,11 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-207 | I tre runner M-FLUSSI della VM si fermano prima di pulizia e azioni sulla VM se la cartella del banco non è accessibile |
 | T-UR-208 | `run-07.sh` ripristina la VM anche quando la prova fallisce o non arriva, controlla le risposte di `restore-check.ps1` e lo spegnimento, ed esce con zero solo se tutto è riuscito. I quattro esiti sono in `evidence-r07/outcome.out`. `virsh` gira con `LC_ALL=C`, perché in italiano «shut off» non compare mai |
 | T-UR-209 | I runner escono con zero solo se le copie dalla VM sono riuscite, l'eseguibile ha il digest registrato all'installazione e c'è il risultato di ogni stage atteso. Se restano raccolte di un tentativo precedente si fermano prima di partire, senza toccarle |
+| T-UR-210 | Lo stage della VM accetta come isolamento solo un diniego esplicito. Una cartella assente vale «non applicabile» nel primo stage, che precede il secondo profilo, e fa fallire gli altri; ogni altro errore fa fallire lo stage |
+| T-UR-211 | `check_exports.py` si ferma al primo controllo fallito anche con `python -O`. I negativi rifiutati sono contati: erano 8 da T-UR-095, ma il riepilogo diceva 7 |
+| T-UR-212 | Il JSONL è controllato sui byte: un LF per riga, flusso vuoto ammesso, CR rifiutato. U+2028 e simili dentro un valore non spezzano la riga |
+| T-UR-213 | R3.3 e R3.5 (b) di M-FLUSSI restano PASS su `a0c7705` con una prova propria: l'oracolo di allora, rieseguito da un checkout pulito di quel commit, dà la stessa uscita byte per byte. L'oracolo ora stampa digest del binario e commit del checkout |
+| T-UR-137, alias F-UR-233 | Il banco sull'app installata confronta l'esito di ognuna delle otto LocalOnly, prima in Esecuzione e poi in Risultati, con record, diagnostiche e ambito |
 | T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
 ## Verifiche locali, Linux, dal 26 al 29 dicembre 2026
@@ -348,6 +358,10 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Clippy del core per `x86_64-pc-windows-gnu` con compilatore C fittizio | `43bde15` | PASS, solo controllo dei tipi |
 | Test degli script; anche da un clone con `core.autocrlf=true` | `43bde15` | PASS, 78 eseguiti, 2 saltati perché richiedono `powershell` |
 | `check_workspace.py`, `check_unified_plan.py` | `43bde15` | PASS |
+| Test degli script, `check_workspace.py`, `check_unified_plan.py` | `edbb98c` | PASS, 90 eseguiti, 3 saltati senza `powershell`; quello di T-UR-210 eseguito a parte con PowerShell 7.7.1 su Linux |
+| Desktop: `npm run lint`, `npm test` | `edbb98c` | PASS, 306 test Node |
+| `check_exports.py` corretto, con `jsonschema` 4.26.0 e LibreOffice 26.8.3, sulla CLI di debug | `edbb98c` | PASS, 46 run, 85 righe, 8 negativi rifiutati, 92 fogli |
+| `check_exports.py` di allora, checkout pulito e CLI di debug propria | `a0c7705` | PASS, uscita uguale a `check-exports.out` |
 | Test degli script, `check_workspace.py`, `cargo fmt`, i tre `SHA256SUMS` dei banchi | `16fd56c` | PASS, 84 eseguiti, 2 saltati. Codice Rust e desktop invariati da `43bde15`, suite non rieseguite |
 | `verify_progress` (59 casi), `verify_lifecycle` (53), `verify_paging` (72), `verify_detail` (59), `verify_parity` | `43bde15` | PASS |
 | Cattura Hyprland (T-UR-198) in un compositor annidato, con e senza finestra sovrapposta | `43bde15` | PASS |
@@ -462,6 +476,9 @@ nuova è identica, byte per byte, alla cattura senza finestra sovrapposta. T-UR-
 aggiunto o modificato non cambia nessuno dei due manifest. T-UR-201, 203, 204 e F-UR-220: rimettendo il codice di prima
 il verificatore o il test fallisce. Per T-UR-202 manca una prova separata: il verificatore si ferma prima, sul caso della 203.
 T-UR-207, 208 e 209: con i runner di prima falliscono 31 casi dei test nuovi; passano solo il giro nominale e i manifest.
+T-UR-211 e 212: con l'oracolo di prima falliscono tutti i test nuovi, due perché mancano le funzioni o il framing non è
+controllato, gli altri perché l'errore non è esplicito o, con `-O`, non arriva. T-UR-137 (alias): togliendo uno alla volta
+il confronto in Esecuzione e quello in Risultati, il test fallisce. T-UR-210: manca una prova separata sul codice di prima.
 Per T-UR-195 i due probe Node conservano una ricevuta comparsa durante la run; il codice di prima non è stato eseguito.
 Non eseguita per T-UR-199 e T-UR-164, che riguardano solo Windows, per T-UR-205 e 206, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
@@ -535,6 +552,9 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-198: il binario dello spike era una build di debug già presente nel checkout principale, non ricostruita.
 - T-UR-201: dentro `src/schema/raw.rs` cambiano l'ordine dei campi e alcuni commenti. La forma canonica ordina le chiavi,
   quindi gli hash degli schemi non cambiano.
+- T-UR-210 e alias della 137: `stage.ps1` e `flows.js` non sono stati rieseguiti sulla VM. I test provano la funzione del
+  diniego con errori simulati e la verifica degli esiti con una pagina finta; anche qui cambiano i `SHA256SUMS`.
+- T-UR-213: la CLI provata è una build di debug locale di `a0c7705`, non un binario della CI.
 - T-UR-207, 208 e 209: i runner sono provati con `virsh`, `ssh` e `scp` finti, non sulla VM. Stanno nelle cartelle delle
   evidenze, quindi cambia la loro riga nei `SHA256SUMS`; `M-FLUSSI.md` riporta i digest delle versioni eseguite. Le copie
   nel banco esterno `m-flussi-evidence/` sono ancora quelle vecchie. `run-r1.sh` e `run-r2.sh` non prevedevano un

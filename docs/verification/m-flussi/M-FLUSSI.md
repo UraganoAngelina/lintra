@@ -250,6 +250,15 @@ SHA.
 > a parte prova, raccolta, ripristino e spegnimento. Nel giro del 18 dicembre il controllo dello
 > spegnimento non poteva riuscire, perché cercava «shut off» e `virsh` rispondeva «terminato»: il log
 > mostra comunque la VM spenta, e `restore-check.json` non trova residui.
+>
+> **Banco degli stage (T-UR-210 e T-UR-137, 29 dicembre 2026).** Anche `stage.ps1` (`38297c94…`) e i due
+> `flows.js` (round 1 `4283760f…`, round 2 `da93363b…`) sono stati corretti dopo le campagne; tra parentesi i
+> digest delle versioni eseguite. `stage.ps1` accettava come isolamento qualsiasi errore diverso da «allowed».
+> Nei due round lo stage `first` di `lintra-agent` ha registrato `ItemNotFoundException`, perché l'altro
+> profilo non c'era ancora: non prova l'isolamento. Lo provano `reopen-update` e `reopen-reinstall` di
+> `lintra-agent` e `other` di `lintra-test2`, tutti con `denied`. `flows.js` non confrontava l'esito delle otto
+> LocalOnly con quello atteso; gli esiti registrati nei due `result.json` sono comunque quelli di R1.4, mentre
+> Risultati era stato aperto una volta sola, senza controllarne i valori.
 
 Windows 11, round 1 (R1-01), 17/12/2026, banco in
 `evidence/mf05/win11-r1/`. Installer di `desktop.yml` 50027759441 (ricevuta
@@ -514,9 +523,9 @@ il suo SHA-256 sul commit indicato.
 | R2.7 | 05 | `git diff 843e7f7..HEAD` tocca packaging e bundle incorporato (`bundles/embedded/*`, `Cargo.toml`, `package.json`, `tests/packaging_probe.py`, `xtask/src/bundle_data.rs`), percorsi dell'account (`account.rs`, `main.rs`) e dialoghi (`native_picker.rs`, `history/*`): elenco in `evidence/mf05/r27-files.out`. **RIVERIFICA MANUALE WIN 11 CONSIGLIATA**. La qualifica funzionale nella VM Windows 11 del round 1 è una prova automatica in VM. Non sostituisce la riverifica manuale del committente sui PC dei colleghi | Dichiarato | |
 | R3.1 | 05 | D-20. `tests/report_exports.rs::the_three_exports_agree_on_every_fixture_of_both_flows`: 37 fixture CAD e SIOC dalla CLI; CSV = proiezione del JSONL = foglio «Errori» letto con calamine, sulle 14 colonne di DET A.2 | PASS | `a0c7705` |
 | R3.2 | 05 | Stesso test: righe di ogni export = `total_errors` = somma di `errors_by_code`, anche nel riepilogo su stdout; GUI: riepilogo uguale a quello della CLI (R1.7). T-UR-153: di stdout si cercava solo `CODICE: n` come sottostringa e mai il totale; ora `Errors: N` e i conteggi per codice si leggono a righe intere e si confrontano con le righe esportate, anche a zero errori. `history preview` non stampa conteggi | PASS | `a0c7705` |
-| R3.3 | 05 | JSON Schema `docs/reports/errors-jsonl.v1.schema.json` (Draft 2020-12). `check_exports.py`: 73 righe JSONL valide da 41 run (fixture, Full di CAD e SIOC, SYNTHETIC con identità), 7/7 rami facoltativi riempiti, 7 righe malformate rifiutate. `raw_hex` (sempre null) ed `expected` null (solo riuso cross-run) dichiarati, coperti dalla riga valida scritta a mano. Lo stesso test Rust confronta le chiavi di ogni riga con lo schema. `evidence/mf05/check-exports.out` | PASS | `a0c7705` |
+| R3.3 | 05 | JSON Schema `docs/reports/errors-jsonl.v1.schema.json` (Draft 2020-12). `check_exports.py`: 73 righe JSONL valide da 41 run (fixture, Full di CAD e SIOC, SYNTHETIC con identità), 7/7 rami facoltativi riempiti, 7 righe malformate rifiutate. `raw_hex` (sempre null) ed `expected` null (solo riuso cross-run) dichiarati, coperti dalla riga valida scritta a mano. Lo stesso test Rust confronta le chiavi di ogni riga con lo schema. `evidence/mf05/check-exports.out`, prodotto su `b4e581b`. **T-UR-213**: rieseguito il 29/12/2026 da un checkout pulito di `a0c7705`, exit 0 e uscita identica byte per byte; commit, comando, digest del binario (CLI di debug compilata lì) e dell'uscita in `evidence/mf05/check-exports-a0c7705.out` | PASS | `a0c7705` |
 | R3.4 | 05 | `tests/csv_sink.rs::exact_rfc4180_bytes_quote_commas_quotes_and_both_newline_bytes` (virgola, virgolette, CR, LF, accenti); rilettura RFC 4180 in `quotes_accents_formulas_and_leading_zeros_stay_text_in_every_format` | PASS | `a0c7705` |
-| R3.5 | 05 | (a) calamine in ogni test di `report_exports.rs`; (b) `soffice --headless --convert-to csv`: 82 fogli convertiti, «Errori» = CSV di Lintra in 41 run; (c) `00123456`, `001.1000` testo con gli zeri; (d) nessuna formula (`=1+1` resta testo) | PASS | `a0c7705` |
+| R3.5 | 05 | (a) calamine in ogni test di `report_exports.rs`; (b) `soffice --headless --convert-to csv`: 82 fogli convertiti, «Errori» = CSV di Lintra in 41 run; (c) `00123456`, `001.1000` testo con gli zeri; (d) nessuna formula (`=1+1` resta testo). La prova di (b) sul candidato finale è `evidence/mf05/check-exports-a0c7705.out` (T-UR-213, riga R3.3); (a), (c) e (d) sono dei test Rust | PASS | `a0c7705` |
 | R3.6 | 05 | Valore grezzo = byte del record alle posizioni dichiarate, padding compreso, in ogni diagnostica con campo (`check_agreement`). T-UR-154: una diagnostica con campo ma senza valore saltava il confronto; ora fallisce, e campo e posizioni si confrontano con `expected.json` | PASS | `a0c7705` |
 | R3.7 | 05 | Full di CAD e SIOC: la colonna tracciato copre tutti i tracciati, nei tre formati (`gui_and_cli_exports_are_equivalent`, `history_preview_runs_the_full_of_cad_and_never_writes_the_archive`). T-UR-155: l'insieme atteso era confrontato solo nel JSONL; ora anche in CSV e XLSX, per CAD e SIOC | PASS | `a0c7705` |
 | R3.8 | 05 | 0 diagnostiche: JSONL vuoto (D-04), CSV e «Errori» con la sola intestazione (fixture `valid`) | PASS | `a0c7705` |
