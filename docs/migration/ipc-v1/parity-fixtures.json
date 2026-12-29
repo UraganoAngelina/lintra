@@ -172,7 +172,7 @@
     "docs/verification/generate_semantic_goldens.py": "6550a668b52fe0f1030fc87d9f789b1123c1c99be98640e45d85b03e4eb5a58d",
     "docs/verification/generate_dsl_goldens.py": "709feec14b868e4e398d4727deab710026fe81524f48944642d7344864335970",
     "docs/verification/generate_derived_goldens.py": "8e82a29ffea1d68aedb9862cd3d90ef5b0177bbabe7a4dd16bb0630b6421aee7",
-    "docs/verification/generate_sioc_referential_goldens.py": "3b6cdae54f9cd06c8e8b10fee6a2fd3eb2917a57b23bff17c7a754316bb0fa5d"
+    "docs/verification/generate_sioc_referential_goldens.py": "4b6906290d59224076dc0b205f5391d71cac6103b105b99b836aca5d0578f028"
   },
   "native_parity": "NOT_RUN; adapter does not yet exist"
 }

@@ -120,7 +120,7 @@ def main():
                         'cardinality':'Duplicate source anagraphic PK diagnosed once; scalar joins retain both parents and return Unknown, not first(); one_or_many administrative join remains satisfied.'}[scenario]))
     files[DEST/'oracle-manifest.json']=(json.dumps(dict(schema_canonical_sha256=schema_hash,decision='CNF-SIOC-REFERENTIAL-G0-01',
         expected_source='Independent normative case specification; no Rust output read.',cases=specifications,
-        artifacts={str(path.relative_to(DEST)):sha256(body).hexdigest() for path,body in files.items()}),ensure_ascii=False,indent=2)+'\n').encode()
+        artifacts={path.relative_to(DEST).as_posix():sha256(body).hexdigest() for path,body in files.items()}),ensure_ascii=False,indent=2)+'\n').encode()
     for path,body in files.items():
         if write:path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(body)
         else:assert path.read_bytes()==body,f'golden differs: {path}'

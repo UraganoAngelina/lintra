@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 import secrets
 
-from paging_reference import decimal, preview
+from paging_reference import actual_visible, decimal, preview
 from reference_codec import Rejected, decode
 
 MAX_TEXT_BYTES = 16_384
@@ -36,10 +36,11 @@ def text_chunk(text, offset, limit):
 
 
 class Detail:
-    def __init__(self, view, proper_field_subsets, guides):
-        # Coverage/guide are computed from the captured compiled schema in Rust.
+    def __init__(self, view, guides):
+        # Guides are computed from the captured compiled schema in Rust, like the
+        # coverage, which is the view's own: grid and detail cannot disagree.
         self.view = view
-        self.subsets = dict(proper_field_subsets)
+        self.subsets = view.subsets
         self.guides = dict(guides)
         self.selection = None
 
@@ -66,12 +67,8 @@ class Detail:
                 add("field_name", field["name"])
                 add("guide", self.guides.get(key))
             actual = row["actual"]
-            allowed = field is not None and self.subsets.get(key) == (field["start"], field["end"])
-            # Generic record-length diagnostics contain a byte count, not input.
-            count_metadata = (not field and row["code"] == "E_RECORD_LENGTH" and actual is not None
-                              and actual["raw_hex"] is None and actual["display"].isascii()
-                              and actual["display"].isdigit())
-            if actual is not None and (allowed or count_metadata):
+            visible = actual_visible(row, self.subsets)
+            if visible:
                 add("actual", actual["display"])
             # Individual identity components for the selected diagnostic only;
             # no wildcard technical_ids map or raw record is exposed.
@@ -81,7 +78,7 @@ class Detail:
                    "diagnostic_ref": diagnostic_ref, "run": deepcopy(self.view.run), "line": str(row["line"]),
                    "field_position": {"schemaVersion": 1, "start": str(field["start"]), "end": str(field["end"]),
                                       "units": "one_based_inclusive_bytes"} if field else None,
-                   "actual_visibility": "available" if actual is not None and (allowed or count_metadata)
+                   "actual_visibility": "available" if visible
                                         else "not_present" if actual is None else "local_report_only_record_scope",
                    "components": [{"schemaVersion": 1, "component_ref": token, "kind": value["kind"],
                                    "preview": preview(value["text"])} for token, value in components.items()]}

@@ -220,11 +220,12 @@ def main():
     if sys.argv[1:] == ['--write']:
         DEST.mkdir(parents=True, exist_ok=True)
         for name, value in artifacts.items():
-            (DEST / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+            # Bytes, not text: .2 binds the SHA-256 of flow_schema.json with LF.
+            (DEST / name).write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode())
     else:
         assert not sys.argv[1:]
         for name, value in artifacts.items():
-            assert json.loads((DEST / name).read_text()) == value, name
+            assert json.loads((DEST / name).read_bytes()) == value, name
     for mutation in ('padding', 'unknown'):
         broken = deepcopy(flow)
         if mutation == 'padding':

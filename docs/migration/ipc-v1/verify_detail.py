@@ -41,12 +41,12 @@ def main():
     file = io.BytesIO(b''.join(json.dumps(row, ensure_ascii=False).encode() + b'\n' for row in records))
     ref = {'schemaVersion': 1, 'instance_id': 'a' * 32, 'run_id': '1'}
     view = Paging('owner', file, ref, 'SYNTHETIC', 'v1', ['T1', 'T2'], 260,
-                  {'E_SYNTHETIC_RULE': 259, 'E_RECORD_LENGTH': 1})
+                  {'E_SYNTHETIC_RULE': 259, 'E_RECORD_LENGTH': 1}, {('T1', 'F1'): (1, 3)})
     query = view.open_query('owner', {'schemaVersion': 1})
     page = view.page('owner', query['query_ref'], '0')
+    first_actual = page['rows'][0]['actual']
     # Captured Rust metadata: only F1 is a proper subset, F2 covers the whole record.
-    detail = Detail(view, {('T1', 'F1'): (1, 3)},
-                    {('T1', 'F1'): 'Guida T1 catturata', ('T2', 'F2'): 'Guida T2 catturata'})
+    detail = Detail(view, {('T1', 'F1'): 'Guida T1 catturata', ('T2', 'F2'): 'Guida T2 catturata'})
     dto = detail.select('owner', query['query_ref'], page['rows'][0]['diagnostic_ref'])
     selection = dto['selection_ref']
     components = {item['kind']: item for item in dto['components']}
@@ -149,6 +149,8 @@ def main():
     reject('previous source reader cannot replay after source change', lambda: declared.page('owner'), 'IPC_STALE_CONTEXT')
 
     page = view.page('owner', query['query_ref'], '258', 2)
+    check('grid withholds the whole record and keeps the byte count and proper fields', page['rows'][1]['actual'] is None and
+          'SYNTHETIC_FULL_RECORD' not in json.dumps(page) and page['rows'][0]['actual']['text'] == '42' and first_actual['text'] == '\\0é')
     length = detail.select('owner', query['query_ref'], page['rows'][0]['diagnostic_ref'])
     check('record length count is metadata not a record payload', length['field_position'] is None and length['actual_visibility'] == 'available' and
           next(item for item in length['components'] if item['kind'] == 'actual')['preview']['text'] == '42')

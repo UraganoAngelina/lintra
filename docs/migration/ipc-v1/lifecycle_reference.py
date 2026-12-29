@@ -46,6 +46,7 @@ class Lifecycle:
         self.next_id = 1
         self.current = None
         self.last_report = None
+        self.data_lease = None  # The one data reply this context may own (PROGRESS.md).
         self.closed = False
 
     def authorize(self, owner):

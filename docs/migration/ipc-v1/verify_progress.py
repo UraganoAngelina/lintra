@@ -78,6 +78,20 @@ def main():
     record("old data reply cannot overwrite new run", accept_progress(old_frame, next_ref) is None)
     reject("old progress handle cannot read new state", lambda: slot.begin_read("native-owner"), "IPC_STALE_CONTEXT")
 
+    # The lease belongs to the window context, not to one run (T-UR-203).
+    manager, ref, slot = fresh()
+    held, _ = slot.begin_read("native-owner")
+    manager.service_completed(ref); manager.finish_validation(ref, "completed_valid", "complete", False, True)
+    manager.acknowledge("native-owner", ref)
+    next_ref = manager.start("native-owner", "request_2", "full_plan", "full")
+    newer_slot = ProgressSlot(manager, next_ref); manager.enter_worker(next_ref)
+    reject("a new run cannot open a second data reply", lambda: newer_slot.begin_read("native-owner"), "IPC_BUSY")
+    record("control lane free while the old reply is owned", manager.snapshot("native-owner", next_ref)["state"] == "running")
+    record("old reply completes after the run change", slot.end_read(held))
+    lease, frame = newer_slot.begin_read("native-owner")
+    record("the freed lease serves the current run", frame["run"] == next_ref and not slot.end_read(held)
+           and newer_slot.end_read(lease))
+
     manager, ref, slot = fresh()
     slot.records(ref, "trace_a", 5)
     lease, frame = slot.begin_read("native-owner"); slot.end_read(lease)
@@ -91,12 +105,22 @@ def main():
     reject("version mismatch", lambda: accept_progress({**frame, "schemaVersion": 2}, ref), "IPC_UNSUPPORTED_VERSION")
     reject("malformed RunRef", lambda: accept_progress({**frame, "run": {**ref, "run_id": 1}}, ref), "IPC_INVALID_MESSAGE")
 
+    # A finished trace never starts again (T-UR-202).
+    manager, ref, slot = fresh()
+    slot.records(ref, "trace_a", 5)
+    record("a second trace starts normally", slot.trace_started(ref, "trace_b") and slot.records(ref, "trace_b", 2))
+    before = deepcopy(slot.latest)
+    record("return to a started trace seals only progress", not slot.trace_started(ref, "trace_a") and slot.failed
+           and slot.latest == before and manager.snapshot("native-owner", ref)["state"] == "running")
+    reject("return to a started trace classified technical", lambda: slot.begin_read("native-owner"), "IPC_TECHNICAL_FAILURE")
+
     for name, broken in [
         ("counter regression", lambda s, r: s.records(r, "trace_a", 4)),
         ("wrong trace", lambda s, r: s.records(r, "trace_b", 6)),
         ("counter overflow", lambda s, r: s.records(r, "trace_a", MAX_U64 + 1)),
         ("boolean counter", lambda s, r: s.records(r, "trace_a", True)),
         ("phase regression", lambda s, r: s.phase(r, "preflight")),
+        ("repeated trace start", lambda s, r: s.trace_started(r, "trace_a")),
     ]:
         manager, ref, slot = fresh(); slot.records(ref, "trace_a", 5)
         before = deepcopy(slot.latest)

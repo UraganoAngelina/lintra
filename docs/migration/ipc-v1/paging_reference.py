@@ -35,14 +35,28 @@ def preview(text, limit=PREVIEW_BYTES):
 ROW_TEXT_BYTES = 128
 
 
+def actual_visible(row, subsets):
+    """Grid and detail alike: a value that covers the record stays in the local report."""
+    field, actual = row["field"], row["actual"]
+    if actual is None:
+        return False
+    if field is not None:
+        return subsets.get((row["trace"], field["id"])) == (field["start"], field["end"])
+    # Generic record-length diagnostics contain a byte count, not input.
+    return (row["code"] == "E_RECORD_LENGTH" and actual["raw_hex"] is None
+            and actual["display"].isascii() and actual["display"].isdigit())
+
+
 class Paging:
-    def __init__(self, owner, file, run, flow, version, traces, total, by_code):
+    def __init__(self, owner, file, run, flow, version, traces, total, by_code, proper_field_subsets):
         # File/summary come from an owned completed report in Rust, never IPC.
         validate_ref(run)
         self.owner, self.file, self.run = owner, file, deepcopy(run)
         self.flow, self.version, self.traces = flow, version, tuple(traces)
         self.trace_handles = {"t" + str(i): trace for i, trace in enumerate(self.traces)}
         self.total, self.by_code = total, dict(by_code)
+        # Coverage computed from the captured compiled schema in Rust.
+        self.subsets = dict(proper_field_subsets)
         self.generation = 0
         self.query = None
         self.pages = OrderedDict()
@@ -169,7 +183,7 @@ class Paging:
                              "field": preview(field["name"]) if field is not None else None,
                              "message": preview(row["message"], ROW_TEXT_BYTES),
                              "expected": preview(row["expected"], ROW_TEXT_BYTES) if row["expected"] is not None else None,
-                             "actual": preview(row["actual"]["display"], ROW_TEXT_BYTES) if row["actual"] is not None else None})
+                             "actual": preview(row["actual"]["display"], ROW_TEXT_BYTES) if actual_visible(row, self.subsets) else None})
                 handles[token] = position
         except (OSError, ValueError, KeyError, TypeError, StopIteration, Rejected) as error:
             raise Rejected("IPC_TECHNICAL_FAILURE") from error

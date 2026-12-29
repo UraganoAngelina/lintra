@@ -2,7 +2,8 @@
 
 T-MIG-P2-04,14 novembre2026. Design dipendente dal [lifecycle](LIFECYCLE.md)
 e dal [wire ratificato](CONTRACT.md); nessun handler Tauri è già implementato.
-[Reference integrata](progress_reference.py), [49scenari](verify_progress.py).
+[Reference integrata](progress_reference.py), [scenari](verify_progress.py): 49 alla
+consegna, 59 dopo T-UR-202 (trace già avviato) e T-UR-203 (lease del contesto).
 
 ## Flusso e limiti applicativi
 

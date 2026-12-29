@@ -5,6 +5,9 @@ parity-fixtures.json congela14scenari già versionati:6synthetic,2semantic,
 2DSL,2derived e2Full cross-trace. SHA-256 di schema/input/attesi e documenti/
 generatori indipendenti. Nessuna nuova norma, dato reale o rigenerazione attesi.
 I generatori derivano da tabelle esplicite, non dagli output dell’adapter.
+Gli hash dei generatori valgono sui byte con LF, che `.gitattributes` impone in
+ogni checkout (T-UR-206). Quello del generatore SIOC è stato aggiornato dopo
+T-UR-083 e T-UR-204: i 21 file attesi che produce non sono cambiati.
 
 verify_parity.py verifica hash/file regolari e definisce il confronto byte
 per byte di errors.jsonl/summary.json per scenario. Directory di artefatti

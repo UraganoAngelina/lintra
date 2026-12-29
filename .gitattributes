@@ -29,6 +29,8 @@ docs/unified-post-m9/** -text
 # Approved CAD source datasets and hashed membership assets retain exact bytes.
 schemas/cad/components/2024-06.clinical-lookups.1/source/** -text
 schemas/cad/components/2024-06.clinical-lookups.1/data/** -text
+# The IPC oracles bind the bytes of these generators (parity-fixtures.json, T-UR-206).
+docs/verification/generate_*_goldens.py text eol=lf
 # Progressive provenance cites these exact versioned component bytes.
 schemas/cad/components/2024-06.namespace.1/component.json -text
 schemas/cad/components/2024-06.progressives.1/component.json -text

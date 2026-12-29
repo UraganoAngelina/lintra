@@ -40,7 +40,8 @@ def main():
 
     def server(file, total=512, codes=None):
         return Paging('native-owner', file, ref, 'SYNTHETIC', 'v1', ['T1', 'T2'], total,
-                      codes if codes is not None else {'E_SYNTHETIC_RULE': total} if total else {})
+                      codes if codes is not None else {'E_SYNTHETIC_RULE': total} if total else {},
+                      {(trace, 'F1'): (1, 3) for trace in ('T1', 'T2')})
 
     with tempfile.TemporaryDirectory(prefix='lintra-p2-paging-') as folder:
         path = Path(folder) / 'synthetic.jsonl'

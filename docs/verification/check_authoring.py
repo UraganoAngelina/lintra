@@ -71,7 +71,7 @@ for example in examples:
         assert payload["version"] == dependency["version"]
 manifest = read(DOC / "examples/MANIFEST.json")
 manifest_validator.validate(manifest)
-expected_files = {str(p.relative_to(DOC / "examples"))
+expected_files = {p.relative_to(DOC / "examples").as_posix()
                   for folder in ("schemas", "reference-data")
                   for p in (DOC / "examples" / folder).glob("*.json")}
 assert set(manifest["files"]) == expected_files

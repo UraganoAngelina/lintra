@@ -22,7 +22,7 @@ class ProgressSlot:
         self.sequence = 0
         self.latest = {"phase": None, "trace_ref": None, "trace_records": 0, "cross_records": 0}
         self.failed = False
-        self.lease = None
+        self.started = set()
 
     def ready(self, ref):
         # A late old producer cannot poison either a new sample or its error bit.
@@ -57,9 +57,10 @@ class ProgressSlot:
         if not self.ready(ref):
             return False
         if (self.latest["phase"] != "local_validation" or not isinstance(trace_ref, str)
-                or not IDENTIFIER.fullmatch(trace_ref)):
-            self.failed = True
+                or not IDENTIFIER.fullmatch(trace_ref) or trace_ref in self.started):
+            self.failed = True  # A trace starts once: a second start would reset its counter.
             return False
+        self.started.add(trace_ref)
         return self.replace({**self.latest, "trace_ref": trace_ref, "trace_records": 0})
 
     def records(self, ref, trace_ref, count):
@@ -86,19 +87,21 @@ class ProgressSlot:
         self.manager.matching(self.ref)
         if self.failed:
             raise Rejected("IPC_TECHNICAL_FAILURE")
-        if self.lease is not None:
+        if self.manager.data_lease is not None:
             raise Rejected("IPC_BUSY")
         packet = {"schemaVersion": 1, "run": deepcopy(self.ref), "sequence": str(self.sequence),
                   "phase": self.latest["phase"], "trace_ref": self.latest["trace_ref"],
                   "trace_records": str(self.latest["trace_records"]),
                   "cross_records": str(self.latest["cross_records"])}
-        self.lease = object()  # Native private response ownership, never a wire/C1 token.
-        return self.lease, packet
+        # Native private response ownership, never a wire/C1 token. It belongs to
+        # the window context: a new run does not free the reply of the previous one.
+        self.manager.data_lease = object()
+        return self.manager.data_lease, packet
 
     def end_read(self, lease):
-        if lease is not self.lease or lease is None:
+        if lease is None or lease is not self.manager.data_lease:
             return False
-        self.lease = None
+        self.manager.data_lease = None
         return True
 
 
