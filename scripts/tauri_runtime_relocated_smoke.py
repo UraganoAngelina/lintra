@@ -17,6 +17,8 @@ smoke = Path(sys.argv[2] if len(sys.argv) > 2 else default).resolve(strict=True)
 with tempfile.TemporaryDirectory(prefix="lintra-relocated-probe-", dir="/tmp") as rt:
     copied = Path(rt) / exe.name
     shutil.copy2(exe, copied)
-    assert hashlib.sha256(copied.read_bytes()).digest() == hashlib.sha256(exe.read_bytes()).digest()
+    # Not assert: python -O removes it.
+    if hashlib.sha256(copied.read_bytes()).digest() != hashlib.sha256(exe.read_bytes()).digest():
+        sys.exit("The relocated copy differs from the executable")
     subprocess.run([sys.executable, str(smoke), str(copied)], cwd=rt, check=True, timeout=50)
     print("RELOCATED_NATIVE_SMOKE_PASS independent_cwd embedded_assets", flush=True)

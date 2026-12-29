@@ -5,9 +5,14 @@ provenance files and the refusals are exercised on hand-made data, so these
 tests run with the other script tests on Linux and Windows. The real gate runs
 in both desktop.yml jobs.
 """
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -41,7 +46,7 @@ class DesktopReproducibleTests(unittest.TestCase):
             argv = ["--target", "x86_64-pc-windows-msvc", "--artifact", str(exe),
                     "--clean-dir", str(root / "c"), "--output", str(root / "o")]
             with patch.dict(r.os.environ, {"RUSTFLAGS": "-C link-arg=/Brepro"}), \
-                    patch.object(r.subprocess, "run") as build, self.assertRaises(ValueError):
+                    patch.object(r.subprocess, "run") as build, self.assertRaisesRegex(ValueError, "crt-static"):
                 r.main(argv)
             build.assert_not_called()
             self.assertFalse((root / "c").exists() or (root / "o").exists())
@@ -82,6 +87,90 @@ class DesktopReproducibleTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 r.write_output(output, "lintra-desktop", b"other", {})
             self.assertEqual((output / "lintra-desktop").read_bytes(), b"\x7fELF")
+
+    def rebuild(self, root, during=lambda: None, rebuilt=b"exe"):
+        """main() on a real Git checkout; npm and cargo are reduced to their outputs."""
+        target = "x86_64-unknown-linux-gnu"
+
+        def run(command, cwd, env=None):
+            if command[0] == "cargo":
+                exe = root / "clean" / target / "release" / "lintra-desktop"
+                exe.parent.mkdir(parents=True)
+                exe.write_bytes(rebuilt)
+                during()
+
+        with patch.object(r, "ROOT", root / "repo"), patch.object(r, "DESKTOP", root / "repo"), \
+                patch.object(r, "run", run), patch.object(r.shutil, "which", return_value=sys.executable), \
+                patch.dict(r.os.environ), contextlib.redirect_stdout(io.StringIO()):
+            r.os.environ.pop("GITHUB_SHA", None)
+            r.os.environ.update(self.environment)
+            r.main(["--target", target, "--artifact", str(root / "lintra-desktop"),
+                    "--clean-dir", str(root / "clean"), "--output", str(root / "out")])
+        return json.loads((root / "out" / "BUILD.json").read_bytes())
+
+    def checkout(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        (root / "lintra-desktop").write_bytes(b"exe")
+        (root / "repo" / "dist").mkdir(parents=True)
+        (root / "repo" / "dist" / "index.html").write_bytes(b"<html>")
+        (root / "repo" / ".gitignore").write_bytes(b"dist/\n")
+        (root / "repo" / "main.rs").write_bytes(b"fn main() {}\n")
+        self.environment = {}
+        self.git(root, "init", "-q")
+        self.git(root, "add", "-A")
+        self.git(root, "commit", "-q", "-m", "sources")
+        return root, self.git(root, "rev-parse", "HEAD")
+
+    @staticmethod
+    def git(root, *arguments):
+        return subprocess.check_output(["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "commit.gpgsign=false",
+                                        "-c", "core.hooksPath=/dev/null", "-C", str(root / "repo"), *arguments], text=True).strip()
+
+    @unittest.skipUnless(shutil.which("cargo") and shutil.which("rustc"), "BUILD.json records the toolchain")
+    def test_a_clean_checkout_is_attributed_to_its_commit(self):
+        root, head = self.checkout()
+        self.environment = {"GITHUB_SHA": head}
+        build = self.rebuild(root)
+        self.assertEqual((build["source_sha"], build["reproducible"]), (head, True))
+
+    def test_sources_that_no_commit_describes_get_no_receipt(self):
+        def edit(root):
+            (root / "repo" / "main.rs").write_bytes(b"fn main() { changed() }\n")
+
+        def add(root):
+            (root / "repo" / "new").mkdir()
+            (root / "repo" / "new" / "module.rs").write_bytes(b"")
+
+        def commit(root):
+            edit(root)
+            self.git(root, "commit", "-q", "-am", "moved")
+
+        for change in (edit, add):
+            with self.subTest(change=change.__name__, when="before"):
+                root, _ = self.checkout()
+                change(root)
+                with self.assertRaisesRegex(ValueError, "not those of a commit"):
+                    self.rebuild(root)
+                self.assertFalse((root / "clean").exists() or (root / "out").exists())
+        for change, reason in ((edit, "not those of a commit"), (commit, "HEAD moved")):
+            with self.subTest(change=change.__name__, when="during the rebuild"):
+                root, _ = self.checkout()
+                with self.assertRaisesRegex((ValueError, RuntimeError), reason):
+                    self.rebuild(root, during=lambda: change(root))
+                self.assertFalse((root / "out").exists())
+        with self.subTest("another commit than the CI's"):
+            root, _ = self.checkout()
+            self.environment = {"GITHUB_SHA": "0" * 40}
+            with self.assertRaisesRegex(ValueError, "GITHUB_SHA"):
+                self.rebuild(root)
+
+    def test_different_bytes_keep_the_not_reproducible_verdict(self):
+        root, _ = self.checkout()
+        with self.assertRaisesRegex(RuntimeError, "reproducibility gate failed: lengths 3/3, first difference at 0x2"):
+            self.rebuild(root, rebuilt=b"exX")
+        self.assertFalse((root / "out").exists())
 
     def test_refusals_happen_before_any_build(self):
         with tempfile.TemporaryDirectory() as temporary:

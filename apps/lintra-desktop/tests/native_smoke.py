@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory(prefix="lintra-desktop-smoke-") as temporary:
     print(json.dumps({"binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
                       "exit_code": result.returncode, "stdout": result.stdout,
                       "stderr": result.stderr}), flush=True)
-    assert result.returncode == 0, "native process failed"
-    assert result.stdout.splitlines().count("LINTRA_DESKTOP_READY") == 1, "missing React/IPC ack"
+    # Not assert: python -O removes it and the smoke would pass unchecked.
+    if result.returncode != 0:
+        sys.exit("native process failed")
+    if result.stdout.splitlines().count("LINTRA_DESKTOP_READY") != 1:
+        sys.exit("missing or repeated React/IPC ack")
     print("NATIVE_DESKTOP_SMOKE_PASS", flush=True)

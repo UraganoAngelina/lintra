@@ -24,7 +24,8 @@ def command(*args):
 
 exe = Path(sys.argv[1]).resolve(strict=True)
 out = Path(sys.argv[2])
-assert not out.exists(), "Evidence must not be overwritten"
+if out.exists():  # Early refusal; the exclusive creation below is the guarantee.
+    raise FileExistsError(f"Evidence must not be overwritten: {out}")
 roots = [exe, *map(Path, [
     "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
     "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
@@ -81,6 +82,8 @@ record = {
     "deployment_contract": "Keep the complete recorded OS packages installed, including WebKit/GTK resources; rebuild and rerun the native smoke after host ABI/runtime changes.",
     "limits": "ELF closure includes WebKit auxiliaries and sandbox helpers. Late-loaded driver/media/accessibility plugins depend on the installed desktop; this does not certify a hand-extracted library bundle or another host.",
 }
-out.write_text(json.dumps(record, indent=2) + "\n")
+profile = (json.dumps(record, indent=2) + "\n").encode()
+with out.open("xb") as handle:  # Another collection may have published meanwhile.
+    handle.write(profile)
 print(json.dumps({"ELF_files": len(paths), "OS_packages": len(packages), "missing": 0,
-                  "binary_sha256": record["binary_sha256"], "profile_sha256": digest(out)}))
+                  "binary_sha256": record["binary_sha256"], "profile_sha256": hashlib.sha256(profile).hexdigest()}))

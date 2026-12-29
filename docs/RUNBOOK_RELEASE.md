@@ -166,7 +166,8 @@ artefatti di `desktop.yml`, con questa policy:
   quella del job. Lo prova a ogni run `scripts/desktop_reproducible.py`:
   ricompila il frontend (stesso `dist/`) e l'eseguibile da una cartella target
   vuota e confronta i byte. Una differenza fa fallire il job con lunghezze e
-  primo offset; non si normalizza nulla.
+  primo offset; non si normalizza nulla. Lo script vuole un checkout senza
+  modifiche né file nuovi, prima e dopo la build: in locale serve prima un commit.
 - **Come.** Checkout, cargo, rustup e cartella target sono rimappati su alias
   fissi (`/lintra`, `/cargo`, `/rustup`, `/lintra-build`); su Windows il link
   usa `/Brepro` al posto della data nel PE. Il verifier di P8-03 resta il gate

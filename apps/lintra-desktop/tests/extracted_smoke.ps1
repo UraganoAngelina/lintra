@@ -32,6 +32,13 @@ param(
     [switch] $InjectDialogFailure
 )
 $ErrorActionPreference = 'Stop'
+# The result must not replace the zip under test. While the zip is held open,
+# opening an existing result exclusively fails if it is the same file, whatever
+# its spelling (relative, 8.3, link): the filesystem decides. Nothing is written.
+$held = [IO.File]::Open($Zip, 'Open', 'Read', 'Read')
+try { if ([IO.File]::Exists($Output)) { [IO.File]::Open($Output, 'Open', 'Write', 'None').Dispose() } }
+catch { throw "-Output is the zip itself or cannot be written: $Output ($($_.Exception.Message))" }
+finally { $held.Dispose() }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @'

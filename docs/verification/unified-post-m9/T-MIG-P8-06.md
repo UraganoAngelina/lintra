@@ -105,6 +105,10 @@ Replica del job Linux con il nuovo gate (`01-linux-job-replica.sh`, log
 | `scripts/supply_chain.py check` | PASS |
 | `python3 -m unittest discover -s scripts/tests` | PASS 48/48 |
 
+T-UR-197: `02-BUILD.json` riporta come sorgente il solo `cc2d837`, senza le modifiche
+della task presenti nel worktree. Prova che le due build confrontate sono identiche, non
+che derivino da quel commit. Da questa correzione lo script rifiuta un checkout modificato.
+
 Lo stesso eseguibile `84fe58c5…` è uscito da tre cartelle target diverse
 (esperimento, target del job, cartella pulita del gate).
 

@@ -148,6 +148,9 @@ def missing_runtime(executable, scratch):
 
 
 def run(archive, expected, output):
+    # The filesystem decides, so links and other spellings of the zip count too.
+    if output.exists() and output.samefile(archive):
+        raise ValueError(f"the result file is the artifact itself: {output}")
     record = {"artifact": archive.name}
     data = archive.read_bytes()
     record["zip_sha256"] = digest(data)

@@ -6,6 +6,8 @@ Usage (from the repository root, after the job built the executable):
 The job has already built the frontend (`npm run build`) and the executable with
 its RUSTFLAGS, which map the checkout, cargo, rustup and the adapter's target
 directory to fixed aliases. This script then:
+0. requires a checkout with no change against HEAD (and HEAD = GITHUB_SHA in
+   CI), before and after the rebuild: BUILD.json names that commit as the source;
 1. rebuilds the frontend and requires an identical dist/ tree;
 2. builds the executable again from an empty CARGO_TARGET_DIR (DIR must not
    exist), with the job's RUSTFLAGS plus an alias that maps that directory to
@@ -92,6 +94,19 @@ def version(command):
     return subprocess.check_output(command, text=True).strip()
 
 
+def source_sha():
+    """The commit the checkout really holds; refuse sources that no SHA describes."""
+    git = ["git", "-C", str(ROOT)]
+    changes = version([*git, "status", "--porcelain", "--untracked-files=all"])
+    if changes:
+        raise ValueError(f"the sources are not those of a commit; commit them first:\n{changes}")
+    head = version([*git, "rev-parse", "HEAD"])
+    expected = os.environ.get("GITHUB_SHA") or head
+    if head != expected:
+        raise ValueError(f"the checkout is at {head}, not at GITHUB_SHA {expected}")
+    return head
+
+
 def write_output(output, binary_name, data, build):
     """BUILD.json and SHA256SUMS next to the exact compared bytes; never overwrite."""
     files = {binary_name: data, "BUILD.json": (json.dumps(build, indent=2, sort_keys=True) + "\n").encode()}
@@ -116,6 +131,7 @@ def main(argv=None):
     if args.clean_dir.exists() or args.output.exists():
         raise ValueError("clean build directory and output must not exist")
     require_static_crt(args.target, os.environ.get("RUSTFLAGS", "").split())
+    source = source_sha()
     shipped = artifact.read_bytes()
 
     dist = DESKTOP / "dist"
@@ -142,7 +158,8 @@ def main(argv=None):
                            "lengths %d/%d, first difference at %#x" % difference)
     print(f"reproducible=true target={args.target} binary_sha256={digest(shipped)}", flush=True)
 
-    source = os.environ.get("GITHUB_SHA") or version(["git", "-C", str(ROOT), "rev-parse", "HEAD"])
+    if source_sha() != source:
+        raise RuntimeError("HEAD moved during the rebuild")
     build = {
         "product": "desktop",
         "source_sha": source,
