@@ -1,10 +1,10 @@
 # T-UR: correzioni della ultrareview
 
-Stato al 28 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
+Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 192 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-192 (13 P0, 59 P1, 62 P2, 58 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 206 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-206 (13 P0, 59 P1, 65 P2, 69 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -207,6 +207,23 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-190 | P3 | Predisporre NTFS per la qualifica SQLite Windows | `a7c4ff7` |
 | T-UR-191 | P3 | Richiedere una motivazione testuale nel registro eccezioni | `a7c4ff7` |
 | T-UR-192 | P3 | Verificare la provenienza del piano con i byte originali anche nei checkout CRLF | `a7c4ff7` |
+| T-UR-193 | P2 | Attribuire R2.2 agli ZIP effettivamente verificati | `5a09a68` |
+| T-UR-194 | P3 | Rendere obbligatorie le verifiche di esito degli smoke desktop | `f4ec430`, spike in `e8d2201` |
+| T-UR-195 | P3 | Preservare i profili runtime già salvati | `f4ec430`, probe Node in `e8d2201` |
+| T-UR-196 | P3 | Proteggere lo ZIP di input dalla scrittura della ricevuta | `f4ec430` |
+| T-UR-197 | P3 | Registrare la provenienza effettiva delle build desktop locali | `f4ec430` |
+| T-UR-198 | P2 | Limitare la cattura Hyprland alla finestra sintetica | `e8d2201` |
+| T-UR-199 | P3 | Salvare solo la finestra sintetica nel probe Windows P1-02 | `e8d2201` |
+| T-UR-200 | P3 | Includere i file nascosti nei manifest di invarianza Program Files | `e8d2201` |
+| T-UR-201 | P2 | Rigenerare il modello schema preservando il formato 3 | `5981112` |
+| T-UR-202 | P3 | Rifiutare i trace già avviati nella reference progresso | `43bde15` |
+| T-UR-203 | P3 | Applicare il lease della reference progresso al contesto proprietario | `43bde15` |
+| T-UR-204 | P3 | Serializzare i percorsi dei manifest con separatori portabili | `43bde15` |
+| T-UR-205 | P3 | Preservare i byte approvati nella rigenerazione SIOC .1 | `43bde15` |
+| T-UR-206 | P3 | Rendere ripetibile il controllo di provenienza dei generatori IPC | `43bde15` |
+
+La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
+corretto in `43bde15`.
 
 ### Comportamento, P0
 
@@ -295,11 +312,39 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-190 | Su Windows `sqlite.yml` esegue test e misure su una copia del checkout in un volume NTFS, con lo stesso script di `ci.yml`. Se il volume non è NTFS fisso il job si ferma prima, senza qualifica |
 | T-UR-191 | Un'eccezione del registro vale solo con una motivazione testuale non vuota: null, numeri ed elenchi sono rifiutati come «no reason». Le tre eccezioni approvate non cambiano |
 | T-UR-192 | Git non converte più i terminatori in `docs/unified-post-m9/`, quindi il controllo del piano riesce anche con `core.autocrlf=true`; digest e confronto restano gli stessi. Lo script legge i testi in UTF-8 su ogni sistema |
+| T-UR-193 | R2.2 di M-FLUSSI è «NON VERIFICATO» su `a0c7705`: le ricevute di estrazione riguardano gli ZIP di `ab9ab70`. Lo stato DONE della milestone non è stato toccato |
+| T-UR-194 | Gli smoke desktop, compreso quello dello spike, terminano con un errore esplicito quando l'esito non è quello atteso, anche con `python -O` |
+| T-UR-195 | Inventario, profilo e sicurezza scrivono la ricevuta in creazione esclusiva: se nel frattempo ne è comparsa una, quella resta e la run fallisce |
+| T-UR-196 | `extracted_smoke` rifiuta un `--output` che è lo ZIP di input, anche per un altro nome o un link, prima di aprirlo in scrittura |
+| T-UR-197 | `desktop_reproducible.py` pretende un checkout pulito e lo stesso commit prima e dopo la build, uguale a `GITHUB_SHA` se presente |
+| T-UR-198 | La cattura chiede al compositor la superficie della finestra del processo figlio (`grim -T`): una finestra sovrapposta o un cambio di focus non entrano nel PNG. Senza grim 1.5 non salva nulla |
+| T-UR-199 | Il probe P1-02 salva il rettangolo della sua finestra, su qualunque monitor, e solo se è in primo piano prima e dopo la copia. Il file ora si chiama `interactive-window.png` |
+| T-UR-200 | I manifest di Program Files dei due probe comprendono i file nascosti (`-Force`) |
+| T-UR-201 | `generate_raw_model.py` parte dalla grammatica del formato 3 e riproduce `src/schema/raw.rs`. Tipi, campi e nomi JSON sono gli stessi; `RawCrossRunMode` non è più `Copy` |
+| T-UR-202 | La reference del progresso rifiuta un secondo avvio dello stesso trace |
+| T-UR-203 | Il lease dei dati appartiene al contesto della finestra: una nuova run non apre una seconda risposta |
+| T-UR-204 | I manifest di authoring e dei golden SIOC scrivono i percorsi con `/` su ogni sistema |
+| T-UR-205 | Il profilo SIOC .1 è scritto e verificato in byte, con LF: il digest che .2 dichiara resta valido |
+| T-UR-206 | I generatori dei golden restano LF in ogni checkout, perché il manifest di parità ne lega i byte. La voce del generatore SIOC era rimasta indietro da T-UR-083 (`eb10503`) e `verify_parity.py` falliva: ora passa |
+| T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
-## Verifiche locali, Linux, 26, 27 e 28 dicembre 2026
+## Verifiche locali, Linux, dal 26 al 29 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
+| `cargo fmt --all -- --check` e clippy del core, feature predefinite e tutte | `43bde15` | PASS |
+| `cargo test --workspace --locked` | `43bde15` | PASS, 1227 superati, 8 ignorati |
+| `cargo test --workspace --all-features --locked` | `43bde15` | PASS, 1252 superati, 8 ignorati |
+| `cargo test -p lintra --no-default-features --locked` | `43bde15` | PASS, 1227 superati, 8 ignorati |
+| `xtask`, test con `--include-ignored` e `LINTRA_TEST_BIN` | `43bde15` | PASS, 22 superati |
+| Desktop: `cargo test --locked` e clippy, profilo debug | `43bde15` | PASS, 198 superati, 8 ignorati |
+| Desktop: `npm run lint`, `npm test`, `npm run build` | `43bde15` | PASS, 304 test Node |
+| Clippy del core per `x86_64-pc-windows-gnu` con compilatore C fittizio | `43bde15` | PASS, solo controllo dei tipi |
+| Test degli script; anche da un clone con `core.autocrlf=true` | `43bde15` | PASS, 78 eseguiti, 2 saltati perché richiedono `powershell` |
+| `check_workspace.py`, `check_unified_plan.py` | `43bde15` | PASS |
+| `verify_progress` (59 casi), `verify_lifecycle` (53), `verify_paging` (72), `verify_detail` (59), `verify_parity` | `43bde15` | PASS |
+| Cattura Hyprland (T-UR-198) in un compositor annidato, con e senza finestra sovrapposta | `43bde15` | PASS |
+| Manifest di Program Files (T-UR-200) con PowerShell 7 su Linux | `43bde15` | PASS |
 | `cargo fmt --all -- --check`, core | `a7c4ff7` | PASS |
 | `cargo fmt --all -- --check`, desktop | `a7c4ff7` | PASS |
 | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | `a7c4ff7` | PASS |
@@ -404,7 +449,13 @@ T-UR-184, 185, 186 e 188: con gli script di prima i test nuovi falliscono, e per
 scrittura in modalità testo. T-UR-187: con il `build.rs` di prima, una build da archivio dentro un altro repository
 dichiarava il commit di quello. T-UR-189, 190, 191 e 192: rimettendo il file di prima, uno alla volta, il test
 corrispondente fallisce. Per la 191 erano già rifiutate le motivazioni mancanti o di soli spazi.
-Non eseguita per T-UR-164, che riguarda solo Windows, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
+T-UR-194…197: con gli script di prima i test nuovi falliscono; con `-O` i vecchi smoke accettavano esiti sbagliati.
+T-UR-198: in un Hyprland annidato, con una finestra rossa sopra a tutto, l'immagine vecchia è rossa al 100% e quella
+nuova è identica, byte per byte, alla cattura senza finestra sovrapposta. T-UR-200: tolto `-Force`, un file nascosto
+aggiunto o modificato non cambia nessuno dei due manifest. T-UR-201, 203, 204 e F-UR-220: rimettendo il codice di prima
+il verificatore o il test fallisce. Per T-UR-202 manca una prova separata: il verificatore si ferma prima, sul caso della 203.
+Per T-UR-195 i due probe Node conservano una ricevuta comparsa durante la run; il codice di prima non è stato eseguito.
+Non eseguita per T-UR-199 e T-UR-164, che riguardano solo Windows, per T-UR-205 e 206, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
 ## Limiti e punti da confermare
@@ -470,3 +521,12 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-064: chi scrive in una cartella di backup prima che la copia sia verificata perde quanto
   scritto, perché la copia non corrisponde più ed è rimossa. Un restore fallito lascia la copia se
   non riesce a rileggerla.
+- T-UR-196, 199 e 200: gli script sono stati letti da PowerShell 7 su Linux, con le parti eseguibili lì. Nulla è stato
+  provato su Windows PowerShell 5.1; la cattura di T-UR-199 non è mai stata eseguita. Il test del manifest gira solo
+  dove c'è `powershell`, cioè in CI su Windows, che è `NOT_RUN`.
+- T-UR-198: il binario dello spike era una build di debug già presente nel checkout principale, non ricostruita.
+- T-UR-201: dentro `src/schema/raw.rs` cambiano l'ordine dei campi e alcuni commenti. La forma canonica ordina le chiavi,
+  quindi gli hash degli schemi non cambiano.
+- `docs/migration/ipc-v1/verify_full_contract.py` fallisce («qualified Rust test source unchanged tests/cli_full.rs»). Falliva
+  già su `integration` (`450d931`): il manifest `full-cases.json` lega byte di `cli_full.rs` precedenti. Nessuna scheda lo
+  cita, quindi non è stato corretto; aggiornare quel digest vuol dire riqualificare i casi Full.
