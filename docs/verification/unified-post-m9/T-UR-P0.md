@@ -3,8 +3,8 @@
 Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 206 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-206 (13 P0, 59 P1, 65 P2, 69 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 209 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-209 (13 P0, 59 P1, 65 P2, 72 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -221,6 +221,9 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-204 | P3 | Serializzare i percorsi dei manifest con separatori portabili | `43bde15` |
 | T-UR-205 | P3 | Preservare i byte approvati nella rigenerazione SIOC .1 | `43bde15` |
 | T-UR-206 | P3 | Rendere ripetibile il controllo di provenienza dei generatori IPC | `43bde15` |
+| T-UR-207 | P3 | Confinare la pulizia iniziale dei banchi Windows | `16fd56c` |
+| T-UR-208 | P3 | Propagare l’esito di MF07 e verificare il ripristino | `16fd56c` |
+| T-UR-209 | P3 | Verificare la raccolta delle evidenze dei runner Windows | `16fd56c` |
 
 La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
 corretto in `43bde15`.
@@ -326,6 +329,9 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-204 | I manifest di authoring e dei golden SIOC scrivono i percorsi con `/` su ogni sistema |
 | T-UR-205 | Il profilo SIOC .1 è scritto e verificato in byte, con LF: il digest che .2 dichiara resta valido |
 | T-UR-206 | I generatori dei golden restano LF in ogni checkout, perché il manifest di parità ne lega i byte. La voce del generatore SIOC era rimasta indietro da T-UR-083 (`eb10503`) e `verify_parity.py` falliva: ora passa |
+| T-UR-207 | I tre runner M-FLUSSI della VM si fermano prima di pulizia e azioni sulla VM se la cartella del banco non è accessibile |
+| T-UR-208 | `run-07.sh` ripristina la VM anche quando la prova fallisce o non arriva, controlla le risposte di `restore-check.ps1` e lo spegnimento, ed esce con zero solo se tutto è riuscito. I quattro esiti sono in `evidence-r07/outcome.out`. `virsh` gira con `LC_ALL=C`, perché in italiano «shut off» non compare mai |
+| T-UR-209 | I runner escono con zero solo se le copie dalla VM sono riuscite, l'eseguibile ha il digest registrato all'installazione e c'è il risultato di ogni stage atteso. Se restano raccolte di un tentativo precedente si fermano prima di partire, senza toccarle |
 | T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
 ## Verifiche locali, Linux, dal 26 al 29 dicembre 2026
@@ -342,6 +348,7 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Clippy del core per `x86_64-pc-windows-gnu` con compilatore C fittizio | `43bde15` | PASS, solo controllo dei tipi |
 | Test degli script; anche da un clone con `core.autocrlf=true` | `43bde15` | PASS, 78 eseguiti, 2 saltati perché richiedono `powershell` |
 | `check_workspace.py`, `check_unified_plan.py` | `43bde15` | PASS |
+| Test degli script, `check_workspace.py`, `cargo fmt`, i tre `SHA256SUMS` dei banchi | `16fd56c` | PASS, 84 eseguiti, 2 saltati. Codice Rust e desktop invariati da `43bde15`, suite non rieseguite |
 | `verify_progress` (59 casi), `verify_lifecycle` (53), `verify_paging` (72), `verify_detail` (59), `verify_parity` | `43bde15` | PASS |
 | Cattura Hyprland (T-UR-198) in un compositor annidato, con e senza finestra sovrapposta | `43bde15` | PASS |
 | Manifest di Program Files (T-UR-200) con PowerShell 7 su Linux | `43bde15` | PASS |
@@ -454,6 +461,7 @@ T-UR-198: in un Hyprland annidato, con una finestra rossa sopra a tutto, l'immag
 nuova è identica, byte per byte, alla cattura senza finestra sovrapposta. T-UR-200: tolto `-Force`, un file nascosto
 aggiunto o modificato non cambia nessuno dei due manifest. T-UR-201, 203, 204 e F-UR-220: rimettendo il codice di prima
 il verificatore o il test fallisce. Per T-UR-202 manca una prova separata: il verificatore si ferma prima, sul caso della 203.
+T-UR-207, 208 e 209: con i runner di prima falliscono 31 casi dei test nuovi; passano solo il giro nominale e i manifest.
 Per T-UR-195 i due probe Node conservano una ricevuta comparsa durante la run; il codice di prima non è stato eseguito.
 Non eseguita per T-UR-199 e T-UR-164, che riguardano solo Windows, per T-UR-205 e 206, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
@@ -527,6 +535,10 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-198: il binario dello spike era una build di debug già presente nel checkout principale, non ricostruita.
 - T-UR-201: dentro `src/schema/raw.rs` cambiano l'ordine dei campi e alcuni commenti. La forma canonica ordina le chiavi,
   quindi gli hash degli schemi non cambiano.
+- T-UR-207, 208 e 209: i runner sono provati con `virsh`, `ssh` e `scp` finti, non sulla VM. Stanno nelle cartelle delle
+  evidenze, quindi cambia la loro riga nei `SHA256SUMS`; `M-FLUSSI.md` riporta i digest delle versioni eseguite. Le copie
+  nel banco esterno `m-flussi-evidence/` sono ancora quelle vecchie. `run-r1.sh` e `run-r2.sh` non prevedevano un
+  ripristino finale e continuano a non farlo.
 - `docs/migration/ipc-v1/verify_full_contract.py` fallisce («qualified Rust test source unchanged tests/cli_full.rs»). Falliva
   già su `integration` (`450d931`): il manifest `full-cases.json` lega byte di `cli_full.rs` precedenti. Nessuna scheda lo
   cita, quindi non è stato corretto; aggiornare quel digest vuol dire riqualificare i casi Full.
