@@ -21,6 +21,7 @@ Run from the repository root:
     docs/verification/m-flussi/check_exports.py target/debug/lintra <out-dir>
 """
 import csv
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -34,6 +35,12 @@ SCHEMA = json.loads((ROOT / "docs/reports/errors-jsonl.v1.schema.json").read_tex
 FILTER = "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,true,false,false,-1"
 
 
+def require(condition, *what):
+    """A failed check ends the script, `python -O` included (T-UR-211)."""
+    if not condition:
+        raise SystemExit(f"check failed: {what}")
+
+
 def run(lintra, out, flow, version, trace, data, extra=()):
     return export(lintra, out, ["validate", "--flow", flow, "--schema-version", version,
                                 "--trace", trace, "--input", data, *extra])
@@ -45,13 +52,16 @@ def export(lintra, out, command):
             "--errors", out / "errors.jsonl", "--csv", out / "errors.csv",
             "--xlsx", out / "report.xlsx", "--summary", out / "summary.json"]
     code = subprocess.run([str(a) for a in args], capture_output=True).returncode
-    assert code in (0, 2), (command, code)
+    require(code in (0, 2), command, code)
     return out
 
 
 def check_jsonl(validator, path, seen):
+    # One object per line, each closed by a single LF; no object, no bytes
+    # (docs/REPORT_JSONL.md). A line separator inside a value is not a delimiter.
     raw = path.read_bytes()
-    lines = raw.decode("utf-8").splitlines()
+    require(b"\r" not in raw and (not raw or raw.endswith(b"\n")), path, "lines not closed by a single LF")
+    lines = raw.decode("utf-8").split("\n")[:-1]
     for line in lines:
         value = json.loads(line)
         validator.validate(value)
@@ -112,20 +122,19 @@ def check_soffice(out):
     result = subprocess.run(
         ["soffice", "--headless", "--convert-to", FILTER, "--outdir", str(converted),
          str(out / "report.xlsx")], capture_output=True, text=True, timeout=180)
-    assert result.returncode == 0, result.stderr
+    require(result.returncode == 0, result.stderr)
     sheets = sorted(p.name for p in converted.iterdir())
-    assert sheets == ["report-Errori.csv", "report-Riepilogo.csv"], sheets
+    require(sheets == ["report-Errori.csv", "report-Riepilogo.csv"], sheets)
     with open(converted / "report-Errori.csv", newline="", encoding="utf-8") as f:
         office = list(csv.reader(f))
     with open(out / "errors.csv", newline="", encoding="utf-8") as f:
         lintra = list(csv.reader(f))
-    assert office == lintra, (out, office[:3], lintra[:3])
+    require(office == lintra, out, office[:3], lintra[:3])
     return len(lintra) - 1
 
 
-def main(lintra, base):
-    validator = Draft202012Validator(SCHEMA)
-    Draft202012Validator.check_schema(SCHEMA)
+def check_schema_rejects(validator):
+    """A valid line written by hand and its malformed variants, each rejected."""
     good = {"code": "E_INVALID_DATE", "flow": "F", "schema_version": "v", "trace": "1", "line": 1,
             "record_identity": {"sioc_record_id": None, "fiscal_code": None, "episode_id": None,
                                 "technical_ids": {}},
@@ -133,10 +142,26 @@ def main(lintra, base):
             "actual": {"display": "x", "raw_hex": None}, "expected": None, "context": [],
             "message": "m"}
     validator.validate(good)
-    for bad in [{k: v for k, v in good.items() if k != "expected"}, {**good, "line": 0},
-                {**good, "extra": 1}, {**good, "code": "e_lower"}, {**good, "code": "E_SCHEMA_ERROR"}, {**good, "field": {"id": "3"}},
-                {**good, "actual": {"display": "x"}}, {**good, "trace": ""}]:
-        assert not validator.is_valid(bad), bad
+    malformed = [{k: v for k, v in good.items() if k != "expected"}, {**good, "line": 0},
+                 {**good, "extra": 1}, {**good, "code": "e_lower"}, {**good, "code": "E_SCHEMA_ERROR"}, {**good, "field": {"id": "3"}},
+                 {**good, "actual": {"display": "x"}}, {**good, "trace": ""}]
+    for bad in malformed:
+        require(not validator.is_valid(bad), "malformed line accepted", bad)
+    return len(malformed)
+
+
+def git(*arguments):
+    return subprocess.run(["git", "-C", ROOT, *arguments], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def main(lintra, base):
+    # What the outcome below is about: the binary, and the checkout whose
+    # schema and fixtures are used (T-UR-213).
+    changed = ", modified" if git("status", "--porcelain", "--untracked-files=no") else ""
+    print(f"lintra sha256 {hashlib.sha256(Path(lintra).read_bytes()).hexdigest()}; checkout {git('rev-parse', 'HEAD')}{changed}")
+    validator = Draft202012Validator(SCHEMA)
+    Draft202012Validator.check_schema(SCHEMA)
+    rejected = check_schema_rejects(validator)
     base.mkdir(parents=True)
     runs = []
     fixtures = ROOT / "tests/fixtures"
@@ -167,10 +192,10 @@ def main(lintra, base):
     lines = sum(check_jsonl(validator, out / "errors.jsonl", seen) for out in runs)
     missing = {"context", "field null", "actual null", "sioc_record_id",
                "fiscal_code", "episode_id", "technical_ids"} - seen
-    assert not missing, missing
+    require(not missing, "branches never filled", missing)
     rows = sum(check_soffice(out) for out in runs)
     print(f"runs {len(runs)}; JSONL lines valid {lines}; optional branches filled {len(seen)}/7; "
-          "negative cases rejected 7; "
+          f"negative cases rejected {rejected}; "
           f"soffice sheets converted {2 * len(runs)}; Errori rows equal to Lintra CSV {rows}")
 
 
