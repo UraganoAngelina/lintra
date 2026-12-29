@@ -3,8 +3,8 @@
 Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 213 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-213 (13 P0, 59 P1, 66 P2, 75 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 220 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-220 (13 P0, 59 P1, 66 P2, 82 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -228,6 +228,13 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-211 | P3 | Rendere obbligatorie le asserzioni dell’oracolo export | `59acd96` |
 | T-UR-212 | P3 | Verificare il framing canonico JSONL nell’oracolo export | `59acd96` |
 | T-UR-213 | P2 | Attribuire le prove JSON Schema e LibreOffice al candidato finale | nel commit che registra le schede 210…213 |
+| T-UR-214 | P3 | Confrontare i link di Hallmark pagina per pagina | `e8d0734` |
+| T-UR-215 | P3 | Dare a ogni route il proprio file di cattura | `e8d0734` |
+| T-UR-216 | P3 | Confrontare solo le catture del tentativo corrente | `e8d0734` |
+| T-UR-217 | P3 | Restituire lo stile inline dopo la misura del contrasto | `e8d0734` |
+| T-UR-218 | P3 | Leggere il credito delle foto anche nei componenti | `e8d0734` |
+| T-UR-219 | P3 | Accettare i temi con CRLF | `e8d0734` |
+| T-UR-220 | P3 | Annunciare i percorsi scritti davvero da ui-ux-pro-max | `9112f7b` |
 
 La scheda T-UR-137 ha ricevuto dopo la chiusura l'alias F-UR-233, sui banchi installati MF05: è corretto in
 `edbb98c`. La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
@@ -342,6 +349,13 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-212 | Il JSONL è controllato sui byte: un LF per riga, flusso vuoto ammesso, CR rifiutato. U+2028 e simili dentro un valore non spezzano la riga |
 | T-UR-213 | R3.3 e R3.5 (b) di M-FLUSSI restano PASS su `a0c7705` con una prova propria: l'oracolo di allora, rieseguito da un checkout pulito di quel commit, dà la stessa uscita byte per byte. L'oracolo ora stampa digest del binario e commit del checkout |
 | T-UR-137, alias F-UR-233 | Il banco sull'app installata confronta l'esito di ognuna delle otto LocalOnly, prima in Esecuzione e poi in Risultati, con record, diagnostiche e ambito |
+| T-UR-214 | Un link tolto da una pagina dà `FAIL kept` su quella pagina, anche se un'altra lo conserva; il riepilogo conta le occorrenze per pagina. Per una route, il sorgente del progetto vale solo per i link che nessun'altra route mostra, come un menu chiuso |
+| T-UR-215 | Il nome delle catture per URL porta un digest dell'indirizzo. In `capture.mjs` lo porta solo una route che non si scrive come `/nome`; le sezioni di `compare.html` hanno per titolo l'URL |
+| T-UR-216 | All'avvio il render toglie `compare.html` e le proprie immagini precedenti delle pagine richieste. Una cattura mancata è un `WARN render` con il motivo; se la navigazione fallisce il confronto non esiste |
+| T-UR-217 | Dopo la misura tornano valori, priorità e assenza dell'attributo `style`, anche se la cattura fallisce. Sparisce anche il marcatore della sonda, che alla larghezza seguente poteva indicare un altro elemento |
+| T-UR-218 | Il gate 76 accetta il credito in Vue, JSX, Svelte e Astro se il markup ha `data-credits`. Un credito commentato non vale; HTML ed esenzioni non cambiano |
+| T-UR-219 | `theme.mjs` e `refcheck.mjs` leggono LF e CRLF allo stesso modo; un campo mancante resta un errore |
+| T-UR-220 | La conferma elenca i file restituiti dalla scrittura, con `--output-dir` e con il nome ricavato dalla query. Master e pagina si indicano con percorsi relativi; `SKILL.md` riporta la cartella del progetto |
 | T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
 ## Verifiche locali, Linux, dal 26 al 29 dicembre 2026
@@ -361,6 +375,10 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Test degli script, `check_workspace.py`, `check_unified_plan.py` | `edbb98c` | PASS, 90 eseguiti, 3 saltati senza `powershell`; quello di T-UR-210 eseguito a parte con PowerShell 7.7.1 su Linux |
 | Desktop: `npm run lint`, `npm test` | `edbb98c` | PASS, 306 test Node |
 | `check_exports.py` corretto, con `jsonschema` 4.26.0 e LibreOffice 26.8.3, sulla CLI di debug | `edbb98c` | PASS, 46 run, 85 righe, 8 negativi rifiutati, 92 fogli |
+| Test degli script, `check_workspace.py`, `check_unified_plan.py`, `cargo fmt --check` | `e8d0734` | PASS, 92 eseguiti, 3 saltati senza `powershell` |
+| Desktop: `npm run lint`, `npm test` | `e8d0734` | PASS, 313 test Node |
+| `refcheck.mjs --errors` di Hallmark, copia LF e copia CRLF | `e8d0734` | PASS |
+| Hallmark con Chromium e `puppeteer-core` veri, due route con lo stesso nome leggibile | `e8d0734` | PASS, 10 catture distinte per lato (5 col codice precedente); testo inline grigio nella cattura a 1440: 133 e 146 pixel, contro 10 |
 | `check_exports.py` di allora, checkout pulito e CLI di debug propria | `a0c7705` | PASS, uscita uguale a `check-exports.out` |
 | Test degli script, `check_workspace.py`, `cargo fmt`, i tre `SHA256SUMS` dei banchi | `16fd56c` | PASS, 84 eseguiti, 2 saltati. Codice Rust e desktop invariati da `43bde15`, suite non rieseguite |
 | `verify_progress` (59 casi), `verify_lifecycle` (53), `verify_paging` (72), `verify_detail` (59), `verify_parity` | `43bde15` | PASS |
@@ -483,6 +501,9 @@ Per T-UR-195 i due probe Node conservano una ricevuta comparsa durante la run; i
 Non eseguita per T-UR-199 e T-UR-164, che riguardano solo Windows, per T-UR-205 e 206, e per T-UR-011, 018, 041, 048, 051, 055 e 057. Per le altre
 task questo dossier non ha una prova registrata: la review non la dia per acquisita.
 
+- T-UR-214…220: con gli script di `b802400` falliscono tutti i sette test di `design-tools.test.mjs` e i due di
+  `test_design_system_persist.py`. Per eseguire quello di T-UR-217 sul codice vecchio la funzione è stata esportata.
+
 ## Limiti e punti da confermare
 
 - **Fusione con `work/SIAR-01`**: la prova dà conflitti in 33 file (erano 7 con le sole P0), fra cui
@@ -555,6 +576,12 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-210 e alias della 137: `stage.ps1` e `flows.js` non sono stati rieseguiti sulla VM. I test provano la funzione del
   diniego con errori simulati e la verifica degli esiti con una pagina finta; anche qui cambiano i `SHA256SUMS`.
 - T-UR-213: la CLI provata è una build di debug locale di `a0c7705`, non un binario della CI.
+- T-UR-214…219: Hallmark è codice di terzi (`nutlope/hallmark`) e ora la copia ha modifiche locali. `computedHash` in
+  `skills-lock.json` segue i byte locali; reinstallare o aggiornare la skill le cancella.
+- T-UR-214: per un componente (`.tsx`, `.vue`) senza route renderizzata il confronto dei link resta sull'intero progetto,
+  perché un link può passare legittimamente da un file all'altro.
+- T-UR-215: le catture `before` prese prima della correzione hanno il vecchio nome e non si abbinano; va rifatto `--before`.
+- T-UR-214…217: i test usano un Puppeteer finto e, per la sonda, un DOM minimo. La prova con Chromium è solo locale.
 - T-UR-207, 208 e 209: i runner sono provati con `virsh`, `ssh` e `scp` finti, non sulla VM. Stanno nelle cartelle delle
   evidenze, quindi cambia la loro riga nei `SHA256SUMS`; `M-FLUSSI.md` riporta i digest delle versioni eseguite. Le copie
   nel banco esterno `m-flussi-evidence/` sono ancora quelle vecchie. `run-r1.sh` e `run-r2.sh` non prevedevano un
