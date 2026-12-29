@@ -6,8 +6,9 @@ Banco e risultati della prova dell'installer `Lintra_0.2.0_x64-setup.exe`
 [U-REL-02.md](../U-REL-02.md).
 
 Controllo: `python3 check_evidence.py` stampa `U_REL_02_EVIDENCE_PASS` (exit
-0); `--self-test` dimostra che fallisce se cambia un byte dei dati o se una
-sessione non passa.
+0); `--self-test` dimostra che fallisce se cambia un byte dei dati, se una
+sessione non passa, se una sessione o una fotografia sta al posto di un'altra o
+se la disinstallazione lascia residui.
 
 ## Contenuto
 

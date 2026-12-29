@@ -6,6 +6,8 @@ Exit 1 if any check fails."""
 import json, re, subprocess, sys
 from pathlib import Path
 
+from full_rows import full_rows_pass, inventory
+
 PRODUCT = "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c"
 LOCALONLY = "2edfe80"
 V = Path("docs/verification/unified-post-m9")
@@ -34,9 +36,9 @@ win = load(P906 / "windows-ci/windows-ci-full-tests.json")
 facts["full_rows"] = {k: len(v) for k, v in rows.items()}
 facts["windows_ci_full_tests"] = f'{win["passed"]}/{win["expected"]}'
 checks["full_scorecard_final_sha"] = (card["source_sha"] == PRODUCT and card["worktree_clean"] is True
-    and card["linux"] == "PASS" and all(s == "PASS" for v in rows.values() for s in v)
-    and win["passed"] == win["expected"] > 0
-    and all(all(win[k].values()) for k in ("contract", "bridge")))
+    and card["linux"] == "PASS" and full_rows_pass(card, win, inventory(
+        git("show", f"{PRODUCT}:docs/migration/ipc-v1/full-cases.json"),
+        git("show", f"{PRODUCT}:apps/lintra-desktop/tests/full_scorecard.py"))))
 
 # 2. LocalOnly signoff (P9-01, 2edfe80) still describes the product sources.
 facts["sources_changed_localonly_to_product"] = names(LOCALONLY, PRODUCT, *SOURCES)

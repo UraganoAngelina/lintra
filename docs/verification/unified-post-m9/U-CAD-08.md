@@ -357,6 +357,13 @@ sorgente `git archive` con SHA-256 verificato, Edge 158.0.4370.61 headless):
 | smoke nativo, rebuild riproducibile, suite del core | NOT_RUN |
 | CI remota | NOT_RUN (nessun push) |
 
+Gli script eseguiti nella VM hanno SHA-256 `7a3ba6ba…add191b1` (`run.ps1`,
+round 1) e `b934858f…4db09a1b` (`run2.ps1`, round 2). Registravano solo l'ultimo
+exit code nativo: `node-version` e `rust-version` non coprono il primo dei due
+comandi, `edge-version` non ha esito e per la versione vale il suo log. Dal
+29 dicembre 2026 (T-UR-226) ogni passo registra i propri fallimenti; le versioni
+corrette, con i digest nuovi nei `SHA256SUMS`, non sono state eseguite nella VM.
+
 Su Linux, sullo stesso SHA, `cad_ -- --include-ignored` (scenario IPC,
 controllo dei percorsi, test GUI) passa (`gui-4184d15.log`); la CI completa
 di sopra è stata eseguita prima di un'ultima modifica a un commento della

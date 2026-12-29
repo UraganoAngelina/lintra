@@ -47,7 +47,7 @@ in [scorecard-oracle.json](U-UI-02-evidence/scorecard-oracle.json).
 
 | Controllo dell'oracle | Cosa verifica |
 |---|---|
-| `full_scorecard_final_sha` | scorecard Full di P9-06 su `39c1ffa`, worktree pulito, Linux PASS, 18+13+13 righe PASS; test Full della CI Windows 31/31 |
+| `full_scorecard_final_sha` | scorecard Full di P9-06 su `39c1ffa`, worktree pulito, Linux PASS, 18+13+13 righe PASS; test Full della CI Windows 31/31. Dal 29 dicembre 2026 (T-UR-225) le righe devono essere quelle dell'inventario di `39c1ffa` ([full_rows.py](U-UI-02-evidence/full_rows.py)) |
 | `localonly_sources_identical` | nessun sorgente di core, app, schemi, bundle o golden cambiato fra `2edfe80` (firma LocalOnly) e `39c1ffa` |
 | `installer_digest_consistent` | digest dell'installer uguale nella ricevuta CI, in `SHA256SUMS-artifacts` e nel record d'installazione della VM |
 | `product_unchanged_since_final` | dopo `39c1ffa` solo documentazione |

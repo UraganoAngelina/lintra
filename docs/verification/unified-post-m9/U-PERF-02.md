@@ -100,7 +100,7 @@ workflow. L'unico codice di prodotto è la CLI (due righe).
 [`U-PERF-02-perf/campaign.sh`](U-PERF-02-perf/campaign.sh), [log](U-PERF-02-perf/campaign.log):
 input scritti una volta e resi di sola lettura, manifest SHA-256 di 30 file
 ([manifest.json](U-PERF-02-perf/manifest.json)) verificato dopo ogni percorso
-(5 × `PERF_MANIFEST_OK`), uno scenario per processo (VmHWM dello scenario).
+(quattro controlli riusciti nel log), uno scenario per processo (VmHWM dello scenario).
 Binari in [binaries.sha256](U-PERF-02-perf/binaries.sha256): banco
 `lintra_desktop-47477b12…`, CLI base `29097b35…` (`integration` `02d393b`) e
 CLI con buffer `b166104b…`. Build release, `--features tauri/custom-protocol`.
@@ -334,7 +334,13 @@ CI locale Linux con i comandi ufficiali di `desktop.yml` (job Linux) e
 | Test mirati prima della campagna: `cli_validate`, `cli_history`, `cli_full`, `cli_xlsx`, `golden`, `cross_run_validation`, `jsonl_sink` | PASS |
 | `python3 tests/perf_direct.py --self-test` | PASS |
 | Byte del JSONL CLI base contro buffer (`cli_bytes.sh`) | PASS, identici |
-| Campagna (`campaign.sh`) | exit 0, `CAMPAIGN_DONE`, 5 × `PERF_MANIFEST_OK` |
+| Campagna (`campaign.sh`) | exit 0, `CAMPAIGN_DONE`, quattro controlli del manifest riusciti |
+
+Correzione del 29 dicembre 2026 (T-UR-224): il dossier contava cinque
+marcatori. I controlli sono quattro e ognuno ne stampava due, uno da
+`perf_manifest.py` e uno dalla shell. Gli script delle due campagne non si
+fermavano su un controllo fallito; ora sì. I log registrano tutti i controlli
+come riusciti (quattro qui, due nel round 3), quindi le misure restano valide.
 
 Prima esecuzione della campagna: FAIL dello scenario T1 bridge per il
 timeout di test di 60 s di `until` (l'approvazione ne dura ≈95); corretto il
@@ -515,6 +521,11 @@ Decisione dell'autore (14 dicembre): misura nella VM
   negato all'account standard; i dati di sistema sopra vengono da .NET e
   dalla configurazione della VM). Le sei ricevute sono `MEASURED` con
   l'oracolo per traccia superato.
+- **Script.** Il `run.ps1` eseguito nella VM ha SHA-256 `59c1fd23…aefe226e`.
+  Per `system`, `versions` e `input-hashes` il suo exit code non copriva i
+  comandi intermedi o i cmdlet: per i digest vale il confronto di
+  `input-hashes.log` con il manifest. La versione corretta (T-UR-226,
+  29 dicembre 2026) registra ogni fallimento e non è stata eseguita nella VM.
 
 | Scenario (n=1) | Validazione s | di cui finalizzazione storica | Approvazione s | Linux p50, validazione / approvazione | Picco working set MiB | Picco memoria privata MiB |
 |---|---:|---:|---:|---|---:|---:|

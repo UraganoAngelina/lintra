@@ -15,10 +15,20 @@ function Step([string]$name, [string]$dir, [scriptblock]$body) {
   Push-Location $dir
   $log = Join-Path $ev "$name.log"
   $start = Get-Date
-  & $body *> $log
-  $rc = $LASTEXITCODE
+  # Each statement of the body answers for itself, the next ones still run and the
+  # first failure is the step's: an exit code, or 1 for a PowerShell error. The
+  # stderr of a native command is no error (5.1 records it as NativeCommandError).
+  $script:rc = 0
+  & {
+    foreach ($statement in $body.Ast.EndBlock.Statements) {
+      $global:LASTEXITCODE = 0; $Error.Clear()
+      try { & ([scriptblock]::Create($statement.Extent.Text)) } catch { $_ | Out-String }
+      $failed = if ($LASTEXITCODE) { $LASTEXITCODE } elseif ($Error | Where-Object { $_.FullyQualifiedErrorId -notlike 'NativeCommandError*' }) { 1 } else { 0 }
+      if (-not $script:rc) { $script:rc = $failed }
+    }
+  } *> $log
   Pop-Location
-  Add-Content -Path $codes -Value ("{0} {1} {2:N0}s" -f $name, $rc, ((Get-Date) - $start).TotalSeconds)
+  Add-Content -Path $codes -Value ("{0} {1} {2:N0}s" -f $name, $script:rc, ((Get-Date) - $start).TotalSeconds)
 }
 $env:PATH = (Join-Path $HOME 'LintraQualification\U-CAD-08\node-v26.13.0-win-x64') + ';' + $env:PATH
 $app = Join-Path $src 'apps\lintra-desktop'

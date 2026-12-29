@@ -92,7 +92,13 @@ Nessun file di prodotto, test, golden o workflow cambia. L'eseguibile provato
 
 Controllo: `python3 U-REL-02-evidence/check_evidence.py` stampa
 `U_REL_02_EVIDENCE_PASS` (exit 0). `--self-test` stampa `SELF_TEST_PASS`:
-fallisce con un byte dei dati cambiato e con una sessione non passata.
+il controllo fallisce con un byte dei dati cambiato, una sessione non passata
+e una ricevuta messa al posto di un'altra.
+
+Dal 29 dicembre 2026 (T-UR-221…223) il controllo legge anche account, fase e
+digest dell'eseguibile dichiarati da ogni sessione, l'etichetta e
+l'installazione di ogni fotografia, e la ricevuta `uninstall`. Le evidenze del
+15 dicembre, invariate, passano.
 
 | Passo | Esito |
 | --- | --- |
