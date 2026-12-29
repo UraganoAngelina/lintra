@@ -59,7 +59,8 @@ async function main() {
   finally {
     if (child && child.exitCode === null && child.signalCode === null) child.kill();
     fs.rmSync(temp, { recursive: true, force: true });
-    fs.writeFileSync(output, JSON.stringify(result, null, 2) + "\n", { mode: 0o600 });
+    // wx: another run may have published to the same path meanwhile.
+    fs.writeFileSync(output, JSON.stringify(result, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   }
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   process.exitCode = result.passed ? 0 : 1;

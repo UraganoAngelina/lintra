@@ -11,9 +11,10 @@ with tempfile.TemporaryDirectory(prefix="lintra-native-spike-",dir="/tmp") as rt
     result=subprocess.run([str(exe),"--smoke-test"],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=45)
     print(result.stdout,flush=True)
     print("native_process_exit",result.returncode,flush=True)
-    assert result.returncode==0,"native process did not exit successfully"
+    # Not assert: python -O removes it.
+    if result.returncode!=0:sys.exit("native process did not exit successfully")
     prefix="LINTRA_RUNTIME_RENDER_ACK "
     acks=[json.loads(line[len(prefix):]) for line in result.stdout.splitlines() if line.startswith(prefix)]
-    assert len(acks)==1,"exactly one native React/Rust render acknowledgment required"
-    assert acks[0]["protocol"]==1 and acks[0]["width"]>=640 and acks[0]["height"]>=480,acks
+    if len(acks)!=1:sys.exit("exactly one native React/Rust render acknowledgment required")
+    if not(acks[0]["protocol"]==1 and acks[0]["width"]>=640 and acks[0]["height"]>=480):sys.exit(f"unexpected acknowledgment {acks}")
     print("NATIVE_WAYLAND_SMOKE_PASS",json.dumps(acks[0]),flush=True)

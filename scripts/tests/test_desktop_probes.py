@@ -64,6 +64,16 @@ class ProbeTests(unittest.TestCase):
             with self.subTest(code=code, stdout=stdout):
                 self.refused(reason, "SMOKE_PASS", NATIVE, run=self.process(code, stdout))
 
+    @unittest.skipIf(sys.platform == "win32", "the spike smoke works in /tmp")
+    def test_the_spike_smoke_is_as_strict(self):
+        script = REPO / "spikes" / "tauri-runtime" / "tools" / "native_smoke.py"
+        good = 'LINTRA_RUNTIME_RENDER_ACK {"protocol": 1, "width": 918, "height": 498}\n'
+        self.assertIn("NATIVE_WAYLAND_SMOKE_PASS", self.probe(script, run=self.process(0, good)))
+        for code, stdout, reason in ((3, good, "did not exit"), (0, "", "exactly one"), (0, good * 2, "exactly one"),
+                                     (0, good.replace("918", "10"), "unexpected acknowledgment")):
+            with self.subTest(code=code, stdout=stdout):
+                self.refused(reason, "SMOKE_PASS", script, run=self.process(code, stdout))
+
     def test_the_missing_library_probe_accepts_only_the_named_loader_failure(self):
         script = REPO / "scripts" / "tauri_runtime_missing_library.py"
         self.assertIn("MISSING_WEBKIT_NEGATIVE_PASS", self.probe(script, run=self.process(127, LOADER)))

@@ -8,7 +8,6 @@ New-Item -ItemType Directory -Path $resultRoot -Force | Out-Null
 $result = [ordered]@{ passed = $false; account = [Security.Principal.WindowsIdentity]::GetCurrent().Name }
 $app = $null
 try {
-    Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
@@ -16,9 +15,12 @@ try {
 using System;
 using System.Runtime.InteropServices;
 public static class LintraDesktopProbe {
+    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("kernel32.dll")] public static extern uint WTSGetActiveConsoleSessionId();
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
 }
 '@
     $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -68,7 +70,7 @@ public static class LintraDesktopProbe {
     $result.executable_sha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
     $installRoot = Split-Path -Parent $exe
     function Get-InstallManifest {
-        @(Get-ChildItem -LiteralPath $installRoot -File -Recurse | Sort-Object FullName | ForEach-Object {
+        @(Get-ChildItem -LiteralPath $installRoot -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
             $_.FullName.Substring($installRoot.Length) + ':' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         })
     }
@@ -86,28 +88,36 @@ public static class LintraDesktopProbe {
     } until (($app.MainWindowHandle -ne [IntPtr]::Zero -and $ack -match 'LINTRA_RUNTIME_RENDER_ACK') -or [DateTime]::UtcNow -ge $deadline)
     if ($ack -notmatch 'LINTRA_RUNTIME_RENDER_ACK') { throw 'No real React/Rust render acknowledgment' }
     $result.render_ack = $ack.Trim()
+    $window = $app.MainWindowHandle
     $result.window_title = $app.MainWindowTitle
     $result.app_session = $app.SessionId
-    $result.window_visible = [LintraDesktopProbe]::IsWindowVisible($app.MainWindowHandle)
+    $result.window_visible = [LintraDesktopProbe]::IsWindowVisible($window)
     if (-not $result.window_visible -or $result.app_session -ne $result.session) { throw 'Probe window not visible in this desktop' }
-    [LintraDesktopProbe]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    # The middle dot is spelled out: PowerShell 5 reads this BOM-less file as ANSI.
+    if ($result.window_title -ne ('Lintra ' + [char]0x00B7 + ' Verifica runtime')) { throw 'Unexpected probe window' }
+    [LintraDesktopProbe]::SetForegroundWindow($window) | Out-Null
     Start-Sleep -Seconds 2
     # UI Automation complements the IPC acknowledgment with actual rendered text.
     # Some WebView builds omit the accessibility subtree until it is requested;
     # capture all exposed names, while retaining the independent native screenshot.
     try {
-        $root = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+        $root = [Windows.Automation.AutomationElement]::FromHandle($window)
         $nodes = $root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
         $result.accessible_names = @($nodes | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique)
     } catch { $result.accessibility_error = $_.Exception.Message }
-    $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+    # Only the probe's window, on whichever monitor it is, and only while it is
+    # in the foreground: what surrounds or covers it is not evidence.
+    $rect = [LintraDesktopProbe+Rect]::new()
+    if (-not [LintraDesktopProbe]::GetWindowRect($window, [ref]$rect)) { throw 'Cannot read the probe window bounds' }
+    $bitmap = [Drawing.Bitmap]::new($rect.Right - $rect.Left, $rect.Bottom - $rect.Top)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
     try {
-        $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
-        $bitmap.Save((Join-Path $resultRoot 'interactive-desktop.png'), [Drawing.Imaging.ImageFormat]::Png)
+        if ([LintraDesktopProbe]::GetForegroundWindow() -ne $window) { throw 'Probe does not own the foreground' }
+        $graphics.CopyFromScreen([Drawing.Point]::new($rect.Left, $rect.Top), [Drawing.Point]::Empty, $bitmap.Size)
+        if ([LintraDesktopProbe]::GetForegroundWindow() -ne $window) { throw 'Probe lost the foreground during the capture' }
+        $bitmap.Save((Join-Path $resultRoot 'interactive-window.png'), [Drawing.Imaging.ImageFormat]::Png)
+        $result.window_capture = @{ width = $bitmap.Width; height = $bitmap.Height }
     } finally { $graphics.Dispose(); $bitmap.Dispose() }
-    $result.screen = @{ width = $bounds.Width; height = $bounds.Height }
     if (-not $app.CloseMainWindow()) { throw 'Normal window-close request failed' }
     if (-not $app.WaitForExit(30000)) { throw 'Probe did not close normally' }
     $result.interactive_exit = $app.ExitCode

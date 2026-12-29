@@ -21,13 +21,14 @@ checks native window visibility and brings the probe to the foreground. It
 does not synthesize a successful render. The existing Rust `render_ack` command
 provides that signal only after React has received the Rust reply, awaited local
 fonts and completed two animation frames. The script requires that signal and
-a visible native window, captures the user's desktop, and records accessible
-text where exposed by WebView2. Review the capture as part of this actual run.
+a visible native window, captures that window only, while it owns the
+foreground, and records accessible text where exposed by WebView2 (before
+T-UR-199 it captured the whole primary monitor). Review the capture as part of this actual run.
 The window is closed normally, then `--smoke-test` must produce another render
 acknowledgment and exit zero. Bounded waits fail explicitly. A `finally` block
 closes a remaining probe and writes `desktop-result.json` even on failure.
 
-`Get-InstallManifest` hashes the installed tree before and after ordinary use;
+`Get-InstallManifest` hashes the installed tree, hidden files included, before and after ordinary use;
 any content change fails the check. WebView profile locations and account/session
 identity are recorded separately for each user. Results and PNG captures live
 under that user's `%LOCALAPPDATA%\LintraQualification\P1-02`.

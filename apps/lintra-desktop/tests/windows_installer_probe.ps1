@@ -90,7 +90,7 @@ public static class LintraInstallerProbe {
     $installRoot = Split-Path -Parent $exe
     $result.exe = [ordered]@{ path = $exe; sha256 = Get-Sha256 $exe; file_version = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion }
     function Get-InstallManifest {
-        @(Get-ChildItem -LiteralPath $installRoot -File -Recurse | Sort-Object FullName | ForEach-Object {
+        @(Get-ChildItem -LiteralPath $installRoot -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
             $_.FullName.Substring($installRoot.Length) + ':' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
         })
     }

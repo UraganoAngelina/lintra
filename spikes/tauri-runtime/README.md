@@ -62,8 +62,10 @@ python3 tools/native_capture.py src-tauri/target/debug/lintra-runtime-spike /tmp
 ```
 
 I due harness isolano cache/config/dati WebView in cartelle temporanee private.
-La cattura filtra per PID figlio, verifica il titolo e il focus e ritaglia solo
-la finestra. Nessun titolo di altre applicazioni viene registrato. L'API Lua
+La cattura filtra per PID figlio, verifica il titolo e chiede al compositor la
+sola superficie di quella finestra (`grim -T`, da grim 1.5): una finestra
+sovrapposta non entra nell'immagine. Nessun titolo di altre applicazioni viene
+registrato. L'API Lua
 segue la [documentazione Hyprland 0.57](https://wiki.hypr.land/0.57.0/configuring/core/dispatchers/).
 L'icona riprende la geometria di `ui/ui/main.slint` (ora nel tag
 `slint-legacy-final`); il PNG è generato con il
