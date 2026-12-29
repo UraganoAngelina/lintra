@@ -1,4 +1,5 @@
 """The M-FLUSSI runners of the Windows 11 VM, whole, with virsh, ssh, scp and sleep replaced (T-UR-207, 208, 209)."""
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -162,12 +163,34 @@ class VmRunnerTests(unittest.TestCase):
                 self.assertIn(outcome, (self.admin / "evidence-r07" / "outcome.out").read_text())
                 self.assertEqual(self.calls().count("snapshot-revert"), 2)
 
-    def test_the_manifests_cover_the_runners(self):
+    def test_the_manifests_of_the_benches_hold(self):
         for script, *_ in RUNNERS.values():
             folder = (EVIDENCE / script).parents[1]
-            digest = re.search(rf"^(\w+)  admin/{Path(script).name}$", (folder / "SHA256SUMS").read_text(), re.M)[1]
-            found = subprocess.run(["sha256sum", EVIDENCE / script], capture_output=True, text=True).stdout
-            self.assertTrue(found.startswith(digest), script)
+            for line in (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+                digest, name = line.split("  ", 1)
+                self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), digest, folder / name)
+
+
+@unittest.skipUnless(shutil.which("powershell"), "the stage is written for Windows PowerShell 5.1")
+class StageTests(unittest.TestCase):
+    def test_only_a_denial_proves_that_the_accounts_are_apart(self):
+        """T-UR-210: a missing folder is no proof, and only the first stage may meet one."""
+        source = (EVIDENCE / "mf05/win11-r1/bench/stage.ps1").read_text(encoding="utf-8")
+        function = re.search(r"^function Get-OtherListing.*?^}\n", source, re.M | re.S)[0]
+        accepted = re.search(r"\$result\.other_account_listing (-in [^)]*?) -and", source)[1]
+        cases = {"": "allowed", "throw [UnauthorizedAccessException]::new('x')": "denied",
+                 "throw [Management.Automation.ItemNotFoundException]::new('x')": None,
+                 "throw [IO.IOException]::new('x')": "IOException"}
+        script, expected = [function], []
+        for body, listing in cases.items():
+            script.append(f"function Get-ChildItem {{ {body} }}")
+            for stage in ("first", "other"):
+                script.append(f"$l = Get-OtherListing 'x' '{stage}'; \"$l $($l {accepted})\"")
+                value = listing or ("not_applicable" if stage == "first" else "missing")
+                expected.append(f"{value} {value in ('denied', 'not_applicable')}")
+        done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "\n".join(script)],
+                              capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.stdout.splitlines(), expected, done.stderr)
 
 
 if __name__ == "__main__":

@@ -127,6 +127,27 @@
     step(`LocalOnly ${id} ${trace}: ${outcome}`);
     return outcome;
   }
+  const VERSION = { CAD: "2024-06.runtime-candidate.1", SIOC: "2026-04-20.cross-run-monthly.1" };
+  /** R1.4: LocalOnly of the valid file of a trace, with its own outcome in
+   * the run panel and then in Risultati, which starts empty at every visit.
+   * Only SIOC 1 has no check between records or traces to skip (D-07). */
+  async function valid(id, trace) {
+    const whole = id === "SIOC" && trace === "1";
+    const outcome = await localOnly(id, trace);
+    check(outcome === (whole ? "Nessuna violazione nei controlli eseguiti" : "Controlli incompleti"), `${id} ${trace}: ${outcome}`);
+    await view("Risultati");
+    const field = (title, part) => {
+      const card = [...document.querySelectorAll(".summary .kpi")].find(item => text(item.querySelector("h2")) === title);
+      return card ? text(card.querySelector(part)).trim() : "";
+    };
+    const shown = await until(() => {
+      const values = [field("Esito", ".kpi-value"), field("Esito", ".kpi-note"), field("Record analizzati", ".kpi-value"), field("Diagnostiche nel report", ".kpi-value")];
+      return values.every(value => value !== "" && value !== "—") ? values.join(" | ") : null;
+    }, `Risultati of ${id} ${trace}`);
+    const expected = `Nessuna violazione nei controlli eseguiti${whole ? "" : ", controlli incompleti"} | ${id} · ${VERSION[id]} · verifiche ${whole ? "complete nell'ambito richiesto" : "parziali"} | 1 | 0`;
+    check(shown === expected && !document.querySelector(".report-previous"), `Risultati of ${id} ${trace}: ${shown}`);
+    step(`Risultati ${id} ${trace}: ${shown}`);
+  }
   async function archive(id, firstKey) {
     await view("Storico");
     if (firstKey) {
@@ -271,10 +292,8 @@
     await until(() => flowOptions().length > 0, "catalog");
     check(JSON.stringify(flowOptions()) === JSON.stringify(["CAD", "SIOC"]), `catalog ${flowOptions()}`);
     step("catalog without external bundle: CAD, SIOC");
-    for (const trace of ["A", "B1", "B2", "C", "D"]) await localOnly("CAD", trace);
-    for (const trace of ["1", "2", "3"]) await localOnly("SIOC", trace);
-    await view("Risultati");
-    await until(() => text().includes("Record analizzati"), "Risultati");
+    for (const trace of ["A", "B1", "B2", "C", "D"]) await valid("CAD", trace);
+    for (const trace of ["1", "2", "3"]) await valid("SIOC", trace);
     await archive("SIOC", true);
     await full("SIOC", ["1", "2", "3"], [["organisation_namespace", "1"], ["reporting_year", "2026"], ["reporting_month", "1"]]);
     await archive("CAD", false);

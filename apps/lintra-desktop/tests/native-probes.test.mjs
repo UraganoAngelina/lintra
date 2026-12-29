@@ -92,3 +92,43 @@ test("the texts the native probes wait for are the ones the interface shows", ()
   assert.ok(linux.length >= 12 && windows.length >= 9);
   for (const text of [...linux, ...windows].filter(text => text !== "IBM Plex")) assert.ok(sources.includes(text), text);
 });
+
+// T-UR-137, alias F-UR-233: the page scripts of the installed app (M-FLUSSI-05,
+// Windows 11 rounds 1 and 2) accept only the outcome of each valid file.
+for (const round of ["r1", "r2"]) test(`the installed bench ${round} checks the outcome of every combination`, async () => {
+  const source = readFileSync(new URL(`../../../docs/verification/m-flussi/evidence/mf05/win11-${round}/bench/flows.js`, import.meta.url), "utf8");
+  assert.match(source, /for \(const trace of \["A", "B1", "B2", "C", "D"\]\) await valid\("CAD", trace\);\s+for \(const trace of \["1", "2", "3"\]\) await valid\("SIOC", trace\);/);
+  const body = source.match(/ {2}const VERSION = [\s\S]*?\n {2}\}\n/)[0];
+  const PARTIAL = "Controlli incompleti", CLEAN = "Nessuna violazione nei controlli eseguiti";
+  const cards = (outcome, scope, records = "1", diagnostics = "0") => ({ Esito: [outcome, scope], "Record analizzati": [records, ""], "Diagnostiche nel report": [diagnostics, ""] });
+  const run = async (id, trace, outcome, shown, previous = false) => {
+    const document = {
+      querySelector: () => (previous ? {} : null),
+      querySelectorAll: () => Object.entries(shown).map(([title, [value, note]]) => ({
+        querySelector: part => ({ textContent: { h2: title, ".kpi-value": value, ".kpi-note": note }[part] }) })),
+    };
+    const steps = [];
+    const check = (condition, what) => { if (!condition) throw new Error(`check failed: ${what}`); };
+    const until = async (what, label) => what() || check(false, `timeout: ${label}`);
+    const text = node => (node && node.textContent) || "";
+    const valid = new Function("localOnly", "view", "until", "document", "check", "step", "text", `${body}; return valid;`)(
+      async () => outcome, async () => {}, until, document, check, what => steps.push(what), text);
+    await valid(id, trace);
+    return steps;
+  };
+  const cad = "CAD · 2024-06.runtime-candidate.1 · verifiche parziali";
+  const sioc = "SIOC · 2026-04-20.cross-run-monthly.1 · verifiche ";
+  assert.equal((await run("CAD", "A", PARTIAL, cards(`${CLEAN}, controlli incompleti`, cad))).length, 1);
+  await run("SIOC", "1", CLEAN, cards(CLEAN, `${sioc}complete nell'ambito richiesto`));
+  await run("SIOC", "2", PARTIAL, cards(`${CLEAN}, controlli incompleti`, `${sioc}parziali`));
+  const good = cards(`${CLEAN}, controlli incompleti`, cad);
+  for (const [id, trace, outcome, shown, previous] of [
+    ["CAD", "A", "Violazioni rilevate", good], ["CAD", "A", "Analisi parziale", good], ["CAD", "A", CLEAN, good],
+    ["SIOC", "1", PARTIAL, cards(CLEAN, `${sioc}complete nell'ambito richiesto`)],
+    ["CAD", "A", PARTIAL, cards("Violazioni rilevate, controlli incompleti", cad)],
+    ["CAD", "A", PARTIAL, cards(`${CLEAN}, controlli incompleti`, `${sioc}parziali`)],
+    ["CAD", "A", PARTIAL, cards(`${CLEAN}, controlli incompleti`, cad, "0")],
+    ["CAD", "A", PARTIAL, cards(`${CLEAN}, controlli incompleti`, cad, "1", "2")],
+    ["CAD", "A", PARTIAL, cards("—", "—", "—", "—")], ["CAD", "A", PARTIAL, {}], ["CAD", "A", PARTIAL, good, true],
+  ]) await assert.rejects(run(id, trace, outcome, shown, previous), /check failed/);
+});

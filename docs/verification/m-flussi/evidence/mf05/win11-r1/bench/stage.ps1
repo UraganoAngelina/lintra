@@ -125,8 +125,16 @@ $result.elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.Win
 function Get-Sha256([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
 
 # The other account's data must stay out of reach (two accounts, one machine).
-$otherData = "C:\Users\$other\AppData\Local\Lintra"
-$result.other_account_listing = try { Get-ChildItem -LiteralPath $otherData -ErrorAction Stop | Out-Null; 'allowed' } catch [System.UnauthorizedAccessException] { 'denied' } catch { "$($_.Exception.GetType().Name)" }
+# Only an explicit denial proves it: Windows denies what exists, and says "not
+# found" of what does not. The first stage runs before the other profile is
+# created, so there a missing folder is no proof, and is recorded as such.
+function Get-OtherListing([string]$path, [string]$stage) {
+    try { Get-ChildItem -LiteralPath $path -ErrorAction Stop | Out-Null; 'allowed' }
+    catch [System.UnauthorizedAccessException] { 'denied' }
+    catch [System.Management.Automation.ItemNotFoundException] { if ($stage -eq 'first') { 'not_applicable' } else { 'missing' } }
+    catch { "$($_.Exception.GetType().Name)" }
+}
+$result.other_account_listing = Get-OtherListing "C:\Users\$other\AppData\Local\Lintra" $Stage
 
 if ($Stage -eq 'first') {
     if (Test-Path -LiteralPath $keyDir) { throw 'Key folder already present on a first stage' }
@@ -337,7 +345,7 @@ $result.data = foreach ($name in $roots.Keys) {
     $files = if (Test-Path -LiteralPath $root) { @(Get-ChildItem -LiteralPath $root -File -Recurse -Force | Sort-Object FullName | ForEach-Object { [ordered]@{ path = $_.FullName.Substring($root.Length); bytes = $_.Length; sha256 = Get-Sha256 $_.FullName } }) } else { @() }
     [ordered]@{ root = $name; files = $files }
 }
-$result.passed = (-not $result.bench_error) -and $result.flow.ok -and $result.unanswered -eq 0 -and $result.closed -eq 'exit 0' -and $result.other_account_listing -ne 'allowed' -and -not $result.elevated -and $result.external_bundle_env.Count -eq 0
+$result.passed = (-not $result.bench_error) -and $result.flow.ok -and $result.unanswered -eq 0 -and $result.closed -eq 'exit 0' -and $result.other_account_listing -in 'denied', 'not_applicable' -and -not $result.elevated -and $result.external_bundle_env.Count -eq 0
 $result.finished_utc = [DateTime]::UtcNow.ToString('o')
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $out 'result.json') -Encoding utf8
 if (-not $result.passed) { exit 1 }
