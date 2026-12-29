@@ -11,12 +11,21 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-PATH = ROOT / 'docs/schema-authoring/flow-v2.schema.json'
-GRAMMAR = json.loads(PATH.read_text())
+# The latest grammar: each format only adds to the previous one (T-UR-201).
+PATH = ROOT / 'docs/schema-authoring/flow-v3.schema.json'
+SOURCE = PATH.read_text(encoding='utf-8')  # LF on every checkout, so the digest below is portable
+GRAMMAR = json.loads(SOURCE)
 NAMES = {key: 'Raw' + ''.join(s.title() for s in key.split('_')) for key in GRAMMAR['$defs']}
 NAMES.update(trace='RawRecordSchema', field='RawFieldSpec', rule='RawRule',
              identity_binding='RawIdentitySpec', join='RawJoinSpec', encoding='RawEncodingSpec',
              reference='RawReferenceDataDependency', expr='RawExpr', ref='RawRef')
+# Shorter names for the inline objects of format 3.
+POLICY = 'RawPersistence'
+INLINE = {POLICY + 'NamespaceBindingsItem': 'RawNamespaceBinding',
+          'RawNamespaceBindingComparison': 'RawNamespaceComparison',
+          POLICY + 'CrossRunValidation': 'RawCrossRunValidation',
+          'RawCrossRunValidationTracesItem': 'RawCrossRunTrace', 'RawCrossRunTraceMode': 'RawCrossRunMode',
+          'RawCrossRunValidationContentIdentity': 'RawCrossRunContentIdentity'}
 DEFINITIONS = []
 ENUMS = {}
 DERIVE = '#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]\n'
@@ -110,6 +119,7 @@ def emit(node, name):
 def rust_type(node, name, inline=False, in_array=False):
     if name == 'RawFlowSchemaEncoding':
         name = 'RawEncodingSpec'
+    name = INLINE.get(name, name)
     if '$ref' in node:
         target = NAMES[node['$ref'].split('/')[-1]]
         return f'Box<{target}>' if target == 'RawExpr' and not in_array else target
@@ -144,7 +154,7 @@ def rust_type(node, name, inline=False, in_array=False):
     raise ValueError((name, node))
 
 
-HEADER = '''//! Raw format-1/2 DTO superset, generated from the approved flow-v2.schema.json.
+HEADER = '''//! Raw format-1/2/3 DTO superset, generated from the approved flow-v3.schema.json.
 //! Format-specific acceptance belongs to lint/compiler; raw data is not executable.
 //! Not executable schemas: bounds, references and compatibility require lint/compile.
 //! Regenerate using docs/verification/generate_raw_model.py --write.
@@ -256,22 +266,22 @@ def objects(text):
 
 
 def main():
-    referenced = set(re.findall(r'"\$ref": "#/\$defs/([^"]+)"', PATH.read_text()))
+    referenced = set(re.findall(r'"\$ref": "#/\$defs/([^"]+)"', SOURCE))
     for key, node in GRAMMAR['$defs'].items():
         if key in referenced:
             emit(node, NAMES[key])
     emit(GRAMMAR, 'RawFlowSchema')
-    text = HEADER + '\n// Grammar SHA-256: ' + hashlib.sha256(PATH.read_bytes()).hexdigest() + '\n\n' + '\n'.join(DEFINITIONS)
+    text = HEADER + '\n// Grammar SHA-256: ' + hashlib.sha256(SOURCE.encode()).hexdigest() + '\n\n' + '\n'.join(DEFINITIONS)
     text += '\n#[cfg(test)]\n#[path = "raw_tests.rs"]\nmod tests;\n'
-    formatted = subprocess.run(['rustfmt', '--edition', '2024', '--emit', 'stdout'], input=text, text=True, capture_output=True, check=True).stdout
+    formatted = subprocess.run(['rustfmt', '--edition', '2024', '--emit', 'stdout'], input=text, encoding='utf-8', capture_output=True, check=True).stdout
     formatted = objects(formatted)
     output = ROOT / 'src/schema/raw.rs'
     if sys.argv[1:] == ['--write']:
-        output.write_text(formatted)
+        output.write_bytes(formatted.encode())
     else:
         assert sys.argv[1:] == ['--check']
-        assert output.read_text() == formatted, 'raw.rs differs from approved grammar generation'
-    print('PASS: reproducible format-1/2 DTO superset; format acceptance remains in lint/compiler')
+        assert output.read_text(encoding='utf-8') == formatted, 'raw.rs differs from approved grammar generation'
+    print('PASS: reproducible format-1/2/3 DTO superset; format acceptance remains in lint/compiler')
 
 
 if __name__ == '__main__':

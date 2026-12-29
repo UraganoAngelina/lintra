@@ -89,7 +89,7 @@ pub(super) fn compile(
             }
             Ok(CrossRunTracePlan {
                 trace_index,
-                mode: trace.mode,
+                mode: trace.mode.clone(),
                 duplicate_in_second_pass: trace.duplicate_in_second_pass,
                 reuse_error: trace.reuse_error.parse().map_err(|_| fail())?,
                 missing_error: trace.missing_error.parse().map_err(|_| fail())?,

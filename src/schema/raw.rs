@@ -1,4 +1,4 @@
-//! Raw format-1/2 DTO superset, generated from the approved flow-v2.schema.json.
+//! Raw format-1/2/3 DTO superset, generated from the approved flow-v3.schema.json.
 //! Format-specific acceptance belongs to lint/compiler; raw data is not executable.
 //! Not executable schemas: bounds, references and compatibility require lint/compile.
 //! Regenerate using docs/verification/generate_raw_model.py --write.
@@ -109,7 +109,7 @@ macro_rules! object {
     };
 }
 
-// Grammar SHA-256: c1a01f9533bc6679b29f789776181544f94a6a7d570b66bb590bd2a0d7017f92
+// Grammar SHA-256: c230ae53a2954069f289a5c49ac03509b37b2426e9b025f78de15a0864c907bc
 
 pub type RawByte = u8;
 
@@ -1132,18 +1132,6 @@ pub enum RawPersistenceStorageProtection {
     ExternalSecureConfigurationRequired,
 }
 
-object! {
-/// Declarative field-to-namespace comparison, never a general DSL parameter.
-#[serde(deny_unknown_fields)]
-pub struct RawNamespaceBinding {
-    pub trace: String,
-    pub field: String,
-    pub parameter: String,
-    pub comparison: RawNamespaceComparison,
-    pub error_code: String,
-    pub message_template: String,
-}
-}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RawNamespaceComparison {
     #[serde(rename = "logical_text_exact")]
@@ -1152,21 +1140,54 @@ pub enum RawNamespaceComparison {
 
 object! {
 #[serde(deny_unknown_fields)]
+pub struct RawNamespaceBinding {
+    pub trace: String,
+    pub field: String,
+    pub parameter: String,
+    pub error_code: String,
+    pub message_template: String,
+    pub comparison: RawNamespaceComparison,
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RawCrossRunContentIdentity {
+    #[serde(rename = "fixed_width_record_bytes_without_terminator.v1")]
+    FixedWidthRecordBytesWithoutTerminatorV1,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RawCrossRunMode {
+    #[serde(rename = "cumulative_identical")]
+    CumulativeIdentical,
+    #[serde(rename = "reject_previously_seen")]
+    RejectPreviouslySeen,
+}
+
+object! {
+#[serde(deny_unknown_fields)]
+pub struct RawCrossRunTrace {
+    pub trace: String,
+    pub mode: RawCrossRunMode,
+    pub duplicate_in_second_pass: bool,
+    pub reuse_error: String,
+    pub missing_error: String,
+}
+}
+
+object! {
+#[serde(deny_unknown_fields)]
+pub struct RawCrossRunValidation {
+    pub content_identity: RawCrossRunContentIdentity,
+    pub year_parameter: String,
+    pub month_parameter: String,
+    pub traces: Vec<RawCrossRunTrace>,
+}
+}
+
+object! {
+#[serde(deny_unknown_fields)]
 pub struct RawPersistence {
-    /// Explicit format-3 normative producer, absent in every legacy profile.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present_cross_run"
-    )]
-    pub cross_run_validation: Option<RawCrossRunValidation>,
-    /// Format 3 only. Absence preserves the canonical serialization of formats 1/2.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present_namespace_bindings"
-    )]
-    pub namespace_bindings: Option<Vec<RawNamespaceBinding>>,
     pub namespace_parameters: Vec<String>,
     pub version_compatibility: RawPersistenceVersionCompatibility,
     pub run_uniqueness: Vec<RawPolicyKey>,
@@ -1176,6 +1197,18 @@ pub struct RawPersistence {
     pub snapshot: Option<RawSnapshot>,
     pub temporal_rules: Vec<RawTemporal>,
     pub storage_protection: RawPersistenceStorageProtection,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub namespace_bindings: Option<Vec<RawNamespaceBinding>>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cross_run_validation: Option<RawCrossRunValidation>,
 }
 }
 
@@ -1226,10 +1259,6 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     ReferenceMetadataV1,
     #[serde(rename = "persistence.audit.v1")]
     PersistenceAuditV1,
-    #[serde(rename = "persistence.cross_run.v1")]
-    PersistenceCrossRunV1,
-    #[serde(rename = "persistence.namespace_binding.v1")]
-    PersistenceNamespaceBindingV1,
     #[serde(rename = "persistence.snapshot.v1")]
     PersistenceSnapshotV1,
     #[serde(rename = "history.existence.v1")]
@@ -1240,6 +1269,10 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     TemporalAfterDateV1,
     #[serde(rename = "temporal.inactivity.v1")]
     TemporalInactivityV1,
+    #[serde(rename = "persistence.namespace_binding.v1")]
+    PersistenceNamespaceBindingV1,
+    #[serde(rename = "persistence.cross_run.v1")]
+    PersistenceCrossRunV1,
 }
 
 object! {
@@ -1264,47 +1297,3 @@ pub struct RawFlowSchema {
 #[cfg(test)]
 #[path = "raw_tests.rs"]
 mod tests;
-
-fn present_namespace_bindings<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> Result<Option<Vec<RawNamespaceBinding>>, D::Error> {
-    Vec::<RawNamespaceBinding>::deserialize(d).map(Some)
-}
-
-object! {
-/// Generic approved-history policy. Values identify schema bindings, not flows.
-#[serde(deny_unknown_fields)]
-pub struct RawCrossRunValidation {
-    pub content_identity: RawCrossRunContentIdentity,
-    pub year_parameter: String,
-    pub month_parameter: String,
-    pub traces: Vec<RawCrossRunTrace>,
-}
-}
-object! {
-#[serde(deny_unknown_fields)]
-pub struct RawCrossRunTrace {
-    pub trace: String,
-    pub mode: RawCrossRunMode,
-    pub duplicate_in_second_pass: bool,
-    pub reuse_error: String,
-    pub missing_error: String,
-}
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RawCrossRunMode {
-    CumulativeIdentical,
-    RejectPreviouslySeen,
-}
-fn present_cross_run<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> Result<Option<RawCrossRunValidation>, D::Error> {
-    RawCrossRunValidation::deserialize(d).map(Some)
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RawCrossRunContentIdentity {
-    #[serde(rename = "fixed_width_record_bytes_without_terminator.v1")]
-    FixedWidthRecordBytesWithoutTerminatorV1,
-}
