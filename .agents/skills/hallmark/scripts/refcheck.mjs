@@ -26,7 +26,7 @@ const MD = FILES.filter((f) => f.endsWith('.md'));
 const TEXT = FILES.filter((f) => /\.(md|mjs|json|yaml|css|html)$/.test(f));
 const BY_BASE = new Map();
 for (const f of FILES) { const b = basename(f); if (!BY_BASE.has(b)) BY_BASE.set(b, []); BY_BASE.get(b).push(f); }
-const read = (f) => readFileSync(f, 'utf8');
+const read = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const findings = [];
 const add = (level, file, line, rule, msg) => findings.push({ level, file: relative(ROOT, file), line, rule, msg });
 const lineAt = (src, i) => src.slice(0, i).split('\n').length;
@@ -256,7 +256,7 @@ for (const f of [...reach]) {
 for (const f of MD) if (!reach.has(f) && basename(f) !== 'README.md') add('warn', f, 1, 'orphan', 'no file reachable from SKILL.md names this file');
 
 const skillBytes = Buffer.byteLength(read(SKILL));
-const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(SKILL, 'utf8'));
+const front = /^---\n([\s\S]*?)\n---\n/.exec(read(SKILL));
 const fm = front ? Object.fromEntries(front[1].split('\n').map((l) => /^([a-z-]+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]])) : {};
 if (!fm.name || !fm.description) add('error', SKILL, 1, 'frontmatter', 'SKILL.md needs name and description in its frontmatter, or installers find no skill');
 else if (!/^"(?:[^"\\]|\\.)*"$/.test(fm.description) || fm.description.length > 1026) add('error', SKILL, 2, 'frontmatter', 'the description must be one double-quoted line of 1,024 characters or fewer; an unquoted colon breaks strict YAML parsers');

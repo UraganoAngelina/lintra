@@ -35,6 +35,9 @@ function usage() {
   node theme.mjs validate <files...>`);
 }
 
+// A Windows checkout gives CRLF; the theme parsers read LF.
+function readText(f) { return readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); }
+
 function parseHeader(src, file) {
   const m = /^---\n([\s\S]*?)\n---/.exec(src);
   if (!m) throw new Error(`${file}: no header block`);
@@ -63,7 +66,7 @@ function parseHeader(src, file) {
 
 function buildIndex() {
   const files = readdirSync(THEMES).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
-  const entries = files.map((f) => parseHeader(readFileSync(join(THEMES, f), 'utf8'), f));
+  const entries = files.map((f) => parseHeader(readText(join(THEMES, f)), f));
   const slugs = new Set();
   for (const e of entries) {
     if (slugs.has(e.slug)) throw new Error(`duplicate slug ${e.slug}`);
@@ -188,7 +191,7 @@ function draw() {
   const low = (x) => String(x || '').toLowerCase();
   let pictured = [];
   const slug = flag('theme', '');
-  if (slug && isSlug(slug) && existsSync(join(THEMES, `${slug}.md`))) pictured = low(parseHeader(readFileSync(join(THEMES, `${slug}.md`), 'utf8'), slug).pictured).split(/,\s*/).map((x) => x.replace(/ hero$/, ''));
+  if (slug && isSlug(slug) && existsSync(join(THEMES, `${slug}.md`))) pictured = low(parseHeader(readText(join(THEMES, `${slug}.md`)), slug).pictured).split(/,\s*/).map((x) => x.replace(/ hero$/, ''));
   const recent = (k, n) => log.slice(0, n).map((r) => low(r[k]));
   const near = (opts, n, k, extra = []) => { const bad = new Set([...recent(k, n), ...extra]); const ok = opts.filter((o) => ![...bad].some((b) => b && b.includes(low(o)))); return ok.length ? ok : opts; };
   const take = (opts, m = 1) => { const pool = [...new Set(opts)]; const out = []; while (out.length < m && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]); return out; };
@@ -349,7 +352,7 @@ async function photos() {
   if (slug) {
     const file = join(THEMES, `${slug}.md`);
     if (!isSlug(slug) || !existsSync(file)) { console.error(`no theme at ${file}`); process.exit(1); }
-    const src = readFileSync(file, 'utf8');
+    const src = readText(file);
     header = parseHeader(src, file);
     treat = treatmentOf(header.photo, tokensOf(src, file));
     if (treat.bad.length) console.error(`${slug}'s photo: line: ${treat.bad.join('; ')}`);
@@ -511,7 +514,7 @@ function scaffold() {
   if (!custom) {
     const file = join(THEMES, `${slug}.md`);
     if (!isSlug(slug) || !existsSync(file)) { console.error(`no theme at ${file}; run \`theme.mjs list\` for the slugs`); process.exit(1); }
-    const src = readFileSync(file, 'utf8');
+    const src = readText(file);
     header = parseHeader(src, file);
     name = header.name;
     tokens = tokenBlockOf(src, file);
@@ -533,13 +536,13 @@ function scaffold() {
     ? `@theme static {\n${themed.map((d) => `  ${d};`).join('\n')}\n}\n:root {\n${scheme}${decls.filter((d) => !themed.includes(d)).map((d) => `  ${d};`).join('\n')}\n}\n`
     : `:root {\n${scheme}${scale}\n${tokens}\n}\n`;
   writeFileSync(out, css);
-  const own = !custom && /## Build hint[\s\S]*?(::selection\s*\{[^}]*\})/.exec(readFileSync(join(THEMES, `${slug}.md`), 'utf8'));
+  const own = !custom && /## Build hint[\s\S]*?(::selection\s*\{[^}]*\})/.exec(readText(join(THEMES, `${slug}.md`)));
   const base = own ? BASE.replace(/::selection \{[^}]*\}/, own[1].replace(/\s+/g, ' ')) : custom && !brand ? BASE_CUSTOM : BASE;
   const steps = base.split('\n').filter((l) => /^@media[^{]*\{\s*:root/.test(l));
-  const photo = custom ? '' : treatmentOf(header.photo, tokensOf(readFileSync(join(THEMES, `${slug}.md`), 'utf8'), slug)).css;
+  const photo = custom ? '' : treatmentOf(header.photo, tokensOf(readText(join(THEMES, `${slug}.md`)), slug)).css;
   writeFileSync(baseOut, (tw ? base.split('\n').filter((l) => !steps.includes(l)).join('\n') : base) + (photo ? `\n/* photographs: ${header.photo} */\n${photo}` : '') + '\n');
   if (tw) writeFileSync(out, readFileSync(out, 'utf8') + steps.join('\n') + '\n');
-  const src = custom ? '' : readFileSync(join(THEMES, `${slug}.md`), 'utf8');
+  const src = custom ? '' : readText(join(THEMES, `${slug}.md`));
   const dial = /stated in the stamp \(`([a-z0-9-]+):/.exec(src);
   const theme = brand ? 'brand' : custom ? 'custom' : `${name} (${flag('dealt', '') ? `deal ${flag('dealt', '')}` : 'by request'})`;
   const made = custom ? `\n * paper: oklch(<>) · accent: oklch(<>) · display: <face> · body: <face>` : '';
@@ -577,7 +580,7 @@ function validate(files) {
   let bad = 0;
   for (const f of files) {
     try {
-      const src = readFileSync(f, 'utf8');
+      const src = readText(f);
       const e = parseHeader(src, f);
       const problems = [];
       if (!PAPER_BANDS.has(e.paper.band)) problems.push(`paper band ${e.paper.band}`);

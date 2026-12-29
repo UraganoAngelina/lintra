@@ -1,14 +1,19 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const WIDTHS = [320, 375, 414, 768, 1024, 1280, 1920];
 const CHROMES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'];
 const isUrl = (t) => /^https?:\/\//.test(t);
-const slugOf = (t) => isUrl(t) ? t.replace(/^https?:\/\//, '').replace(/[^\w.-]+/g, '-').replace(/-+$/, '') : basename(t, '.html');
+// The readable part of a URL is lossy (/user/settings and /user-settings), so the digest keeps one file per route.
+const slugOf = (t) => isUrl(t) ? `${t.replace(/^https?:\/\//, '').replace(/[^\w.-]+/g, '-').replace(/-+$/, '')}-${createHash('sha256').update(t).digest('hex').slice(0, 10)}` : basename(t, '.html');
+const TAGS = ['1280x800', '1440x900', '1920x1080', '1440-full', '375', 'hero-1280x800', 'hero-1440x900', 'hero-1920x1080', 'hero-375x812'];
+const recordDir = (t) => join(isUrl(t) ? process.cwd() : dirname(t), '.hallmark');
 
 const SHOTS = [];
+const MISSED = new Map();
 let SHOT_DIR = 'shots';
 const frames = (page) => page.evaluate(async () => { if (document.fonts && document.fonts.status !== 'loaded') await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }).catch(() => {});
 const settleImages = (page) => page.evaluate(async () => { for (const i of document.querySelectorAll('img[loading="lazy"]')) i.loading = 'eager'; for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); } window.scrollTo(0, 0); const waiting = [...document.images].filter((i) => !i.complete); await Promise.race([Promise.all(waiting.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), new Promise((r) => setTimeout(r, 15000))]); await Promise.all([...document.images].map((i) => (i.complete && i.naturalWidth && i.decode ? i.decode().catch(() => {}) : null))); }).catch(() => {});
@@ -19,18 +24,25 @@ function contrast(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-async function pixelBehind(page, probe) {
+export async function pixelBehind(page, probe) {
   const HIDE = [['color', 'transparent'], ['text-shadow', 'none'], ['-webkit-text-stroke', '0'], ['text-decoration-color', 'transparent']];
-  const restore = () => page.evaluate((n, props) => {
+  // The whole inline style goes back, priorities and shorthands included; the marker goes, so the next width cannot match it.
+  const restore = () => page.evaluate((n) => {
     const el = document.querySelector(`[data-hm-probe="${n}"]`);
-    if (el) for (const [k] of props) el.style.removeProperty(k);
+    if (el) {
+      if (el.__hmStyle) el.style.cssText = el.__hmStyle.css;
+      if (el.__hmStyle && !el.__hmStyle.had) el.removeAttribute('style');
+      delete el.__hmStyle;
+      el.removeAttribute('data-hm-probe');
+    }
     window.scrollTo(0, 0);
-  }, probe, HIDE).catch(() => {});
+  }, probe).catch(() => {});
   try {
     const rect = await page.evaluate((n, props) => {
       const el = document.querySelector(`[data-hm-probe="${n}"]`);
       if (!el) return null;
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      el.__hmStyle = { had: el.hasAttribute('style'), css: el.style.cssText };
       for (const [k, v] of props) el.style.setProperty(k, v, 'important');
       const r = el.getBoundingClientRect();
       const x = Math.max(0, r.left), y = Math.max(0, r.top);
@@ -58,14 +70,17 @@ async function pixelBehind(page, probe) {
 
 async function shoot(page, file, tag, fullPage) {
   try {
-    const dir = isUrl(file) ? join(process.cwd(), '.hallmark', SHOT_DIR) : join(dirname(file), '.hallmark', SHOT_DIR);
+    const dir = join(recordDir(file), SHOT_DIR);
     mkdirSync(dir, { recursive: true });
     const ignore = join(dirname(dir), '.gitignore');
     if (!existsSync(ignore)) writeFileSync(ignore, 'shots/\nbefore/\nbefore.json\nbefore.txt\ncompare.html\n');
     const out = join(dir, `${slugOf(file)}-${tag}.png`);
     await page.screenshot({ path: out, fullPage });
     SHOTS.push(out);
-  } catch {}
+  } catch (e) {
+    if (!MISSED.has(file)) MISSED.set(file, { tags: [], why: String((e && e.message) || e).split('\n')[0] });
+    MISSED.get(file).tags.push(tag);
+  }
 }
 
 export async function renderCheck(htmlFiles, metaIn) {
@@ -73,6 +88,9 @@ export async function renderCheck(htmlFiles, metaIn) {
   const meta = { genre: null, postureByFile: {}, heroPostureByFile: {}, photoShapeByFile: {}, jobByFile: {}, stage: 'page', scope: 'page', before: false, ...(metaIn || {}) };
   const heroOnly = meta.stage === 'hero';
   SHOT_DIR = meta.before ? 'before' : 'shots';
+  SHOTS.length = 0;
+  MISSED.clear();
+  for (const t of htmlFiles) rmSync(join(recordDir(t), 'compare.html'), { force: true });
   const inventories = {};
   let puppeteer = null;
   const { createRequire } = await import('node:module');
@@ -113,6 +131,8 @@ export async function renderCheck(htmlFiles, metaIn) {
   const findings = [];
   const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
   try {
+    // An earlier attempt's pictures must not stand in for the ones this run fails to take.
+    for (const t of htmlFiles) for (const tag of TAGS) rmSync(join(recordDir(t), SHOT_DIR, `${slugOf(t)}-${tag}.png`), { force: true });
     for (const file of htmlFiles) {
       const page = await browser.newPage();
       try {
@@ -242,6 +262,8 @@ export async function renderCheck(htmlFiles, metaIn) {
   }
   if (SHOTS.length) console.error(heroOnly ? `render tier: ${SHOTS.length} hero screenshots in ${dirname(SHOTS[0])} (1280x800, 1440x900, 1920x1080 and 375x812 first screens)` : `render tier: ${SHOTS.length} screenshots in ${dirname(SHOTS[0])} (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)`);
 
+  for (const [file, m] of MISSED) findings.push({ gate: 'render', grade: 'WARN', file, line: 1, evidence: `screenshots not taken: ${m.tags.join(', ')} (${m.why})`, fix: 'Rerun once the cause is fixed; never review or sign off a page from a partial set' });
+
   const seen = new Set();
   const kept = findings.filter((f) => {
     const k = f.file + '|' + f.gate + '|' + f.evidence.replace(/^\[\d+px\] /, '');
@@ -257,18 +279,18 @@ export async function renderCheck(htmlFiles, metaIn) {
 export function writeCompare(targets, note) {
   const groups = new Map();
   for (const t of targets) {
-    const dir = isUrl(t) ? join(process.cwd(), '.hallmark') : join(dirname(t), '.hallmark');
+    const dir = recordDir(t);
     if (!groups.has(dir)) groups.set(dir, []);
-    groups.get(dir).push(slugOf(t));
+    groups.get(dir).push({ slug: slugOf(t), name: isUrl(t) ? t : slugOf(t) });
   }
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const made = [];
-  for (const [dir, slugs] of groups) {
+  for (const [dir, targets] of groups) {
     const has = (side, slug, tag) => existsSync(join(dir, side, `${slug}-${tag}.png`));
-    const pages = slugs.filter((x) => has('before', x, '1440x900') && has('shots', x, '1440x900'));
+    const pages = targets.filter((x) => has('before', x.slug, '1440x900') && has('shots', x.slug, '1440x900'));
     if (!pages.length) continue;
-    const pair = (slug, tag, label, cls) => (has('before', slug, tag) && has('shots', slug, tag) ? `<div class="pair ${cls}"><figure><img src="before/${esc(slug)}-${tag}.png" alt="${esc(slug)} before, ${label}"><figcaption>Before, ${label}</figcaption></figure><figure><img src="shots/${esc(slug)}-${tag}.png" alt="${esc(slug)} after, ${label}"><figcaption>After, ${label}</figcaption></figure></div>` : '');
-    const body = pages.map((x) => `<section><h2>${esc(x)}</h2>${pair(x, '1440x900', 'first screen at 1440', '')}${pair(x, '1440-full', 'whole page at 1440', '')}${pair(x, '375', 'whole page on a phone', 'phone')}</section>`).join('\n');
+    const pair = ({ slug, name }, tag, label, cls) => (has('before', slug, tag) && has('shots', slug, tag) ? `<div class="pair ${cls}"><figure><img src="before/${esc(slug)}-${tag}.png" alt="${esc(name)} before, ${label}"><figcaption>Before, ${label}</figcaption></figure><figure><img src="shots/${esc(slug)}-${tag}.png" alt="${esc(name)} after, ${label}"><figcaption>After, ${label}</figcaption></figure></div>` : '');
+    const body = pages.map((x) => `<section><h2>${esc(x.name)}</h2>${pair(x, '1440x900', 'first screen at 1440', '')}${pair(x, '1440-full', 'whole page at 1440', '')}${pair(x, '375', 'whole page on a phone', 'phone')}</section>`).join('\n');
     const html = `<!doctype html>
 <html lang="en">
 <head>

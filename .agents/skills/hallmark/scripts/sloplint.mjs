@@ -3930,7 +3930,10 @@ const COMMONS = /upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f
 const STOCK = /(?:images|plus)\.unsplash\.com\/(premium_photo|photo)-[\w-]+|images\.pexels\.com\/photos\/\d+|cdn\.pixabay\.com\/photo\//g;
 function check76(ctx) {
   const lib = library();
-  const text = ctx.docs.filter((d) => d.kind === 'html').map((d) => d.src).join('\n');
+  // A component's credit counts when its markup carries data-credits; the credit itself may come from the script's data.
+  const uncommented = (d) => (d.raw || d.src).replace(/<!--[\s\S]*?-->|\{\/\*[\s\S]*?\*\/\}/g, '');
+  const marked = (d) => /\sdata-credits(?=[\s=>/])/.test(uncommented(d).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ''));
+  const text = ctx.docs.map((d) => (d.kind === 'html' ? d.src : marked(d) ? uncommented(d) : '')).join('\n');
   const credited = (p) => /^(CC0|Public domain|PD)/i.test(p.license) || text.includes(p.page) || text.includes(p.page.replace(/^https:/, '')) || text.includes(p.author);
   const seen = new Set();
   for (const doc of ctx.docs) {
@@ -4250,9 +4253,9 @@ if (opts.kept) {
     for (const m of stamps.matchAll(/\/\*\s*Hallmark\s*·\s*(dropped|reworded)\s+([^·*]+?)\s*·\s*([^*]+?)\s*\*\//gi)) if (m[2].trim() && m[3].trim().length < 12) report('kept', 'WARN', SNAP, 1, `${m[1]} ${trunc(m[2].trim(), 40)} is not on the record: its reason is under 12 characters`, 'Say why in a clause');
     const allowed = [...stamps.matchAll(/\/\*\s*Hallmark\s*·\s*(dropped|reworded)\s+([^·*]+?)\s*·\s*([^*]+?)\s*\*\//gi)].filter((m) => m[3].trim().length >= 12).flatMap((m) => (m[1].toLowerCase() === 'reworded' ? [...m[2].matchAll(/"([^"]+)"/g)].map((q) => q[1]) : m[2].split(',')).map((t) => t.trim().replace(/^[`"']|[`"']$/g, '').toLowerCase()).filter(Boolean));
     const acked = {};
-    const gone = (a, b, cat) => (a || []).filter((x) => {
+    const gone = (a, b, cat, page = '') => (a || []).filter((x) => {
       if ((b || []).includes(x)) return false;
-      if (allowed.some((t) => x.toLowerCase() === t || (t.length >= 4 && x.toLowerCase().includes(t)))) { if (cat) (acked[cat] ||= new Set()).add(x); return false; }
+      if (allowed.some((t) => x.toLowerCase() === t || (t.length >= 4 && x.toLowerCase().includes(t)))) { if (cat) (acked[cat] ||= new Set()).add(`${page} ${x}`); return false; }
       return true;
     });
     const fieldsGone = (b, a, where) => {
@@ -4263,8 +4266,16 @@ if (opts.kept) {
     };
     const hard = { links: new Set(), fields: new Set(), forms: new Set(), handlers: new Set(), 'test hooks': new Set(), scripts: new Set() };
     const soft = { headings: new Set(), figures: new Set(), images: new Set(), ids: new Set() };
-    const total = { links: new Set(was.wiring.links), fields: new Set(was.wiring.fields), handlers: new Set(was.wiring.handlers), 'test hooks': new Set(was.wiring.hooks), headings: new Set(), figures: new Set() };
-    for (const x of gone(was.wiring.links, now.wiring.links, 'links')) hard.links.add(x);
+    const total = { links: new Set(), fields: new Set(was.wiring.fields), handlers: new Set(was.wiring.handlers), 'test hooks': new Set(was.wiring.hooks), headings: new Set(), figures: new Set() };
+    // A link belongs to its page: the same link on another page does not make up for the one this page lost.
+    const lostLinks = new Map();
+    const onPages = new Set();
+    const compareLinks = (page, before, after) => {
+      for (const x of before || []) { onPages.add(x); total.links.add(`${page} ${x}`); }
+      for (const x of gone(before, after, 'links', page)) loseLink(page, x);
+    };
+    const loseLink = (page, x) => { total.links.add(`${page} ${x}`); hard.links.add(`${page} ${x}`); if (!lostLinks.has(page)) lostLinks.set(page, new Set()); lostLinks.get(page).add(x); };
+    for (const [f, w] of Object.entries(was.files || {})) if (now.files[f] && extname(f).toLowerCase() === '.html') compareLinks(f, w.links, now.files[f].links);
     for (const x of gone(was.wiring.fields, now.wiring.fields, 'fields')) hard.fields.add(x);
     for (const x of gone(was.wiring.handlers, now.wiring.handlers, 'handlers')) hard.handlers.add(x);
     for (const x of gone(was.wiring.hooks, now.wiring.hooks, 'test hooks')) hard['test hooks'].add(x);
@@ -4275,11 +4286,12 @@ if (opts.kept) {
     for (const [k, b] of Object.entries(was.pages || {})) {
       const a = now.pages[k];
       if (!a) { skipped.push(k); continue; }
-      for (const x of b.links || []) total.links.add(x);
       for (const x of b.fields || []) total.fields.add(x);
       for (const x of b.headings || []) total.headings.add(x);
       for (const x of b.figures || []) total.figures.add(x);
-      for (const x of gone(b.links, [...a.links, ...now.wiring.links], 'links')) hard.links.add(x);
+      // A route has no source of its own here: the project's source answers only for links no other page shows.
+      const elsewhere = new Set(Object.entries(now.pages).filter(([j]) => j !== k).flatMap(([, p]) => p.links));
+      compareLinks(k, b.links, [...a.links, ...(now.files[k] ? now.files[k].links : now.wiring.links.filter((x) => !elsewhere.has(x)))]);
       for (const x of fieldsGone(b.fields, a.fields, ` on ${k}`)) hard.fields.add(x);
       for (const x of gone(b.actions, a.actions)) hard.forms.add(x);
       for (const x of gone(b.headings, a.headings, 'headings')) soft.headings.add(x);
@@ -4287,6 +4299,10 @@ if (opts.kept) {
       for (const x of gone(b.images, a.images)) soft.images.add(x);
       wordsWas += b.words || 0; wordsNow += a.words || 0;
     }
+    const [paged, loose] = [was.wiring.links.filter((x) => onPages.has(x)), was.wiring.links.filter((x) => !onPages.has(x))];
+    for (const x of loose) total.links.add(` ${x}`);
+    for (const x of gone(loose, now.wiring.links, 'links')) loseLink('', x);
+    for (const x of gone(paged, now.wiring.links)) if (![...lostLinks.values()].some((set) => set.has(x))) loseLink('', x);
     const list = (set, n = 8) => { const a = [...set]; return a.slice(0, n).map((x) => trunc(x, 48)).join(', ') + (a.length > n ? ` and ${a.length - n} more` : ''); };
     const fix = 'Restore each one, or record it in the stamp: /* Hallmark · dropped <item>, <item> · <the reason> */';
     total['script hooks'] = new Set(); hard['script hooks'] = new Set();
@@ -4315,7 +4331,8 @@ if (opts.kept) {
       }
     }
     for (const x of [...hard.fields]) if ([...hard.fields].some((y) => y.startsWith(`${x} in `))) hard.fields.delete(x);
-    for (const [k, set] of Object.entries(hard)) if (set.size) report('kept', 'FAIL', SNAP, 1, k === 'script hooks' ? `a script still queries what its page no longer has: ${list(set)}` : k === 'forms' ? `a form lost what it had before: ${list(set)}` : `${k} the page had before and no longer has: ${list(set)}`, k === 'script hooks' ? 'Keep the ids, classes and attributes scripts query, or change the script with the markup' : fix);
+    for (const [page, set] of lostLinks) report('kept', 'FAIL', page || SNAP, 1, `links the page had before and no longer has: ${list(set)}`, fix);
+    for (const [k, set] of Object.entries(hard)) if (set.size && k !== 'links') report('kept', 'FAIL', SNAP, 1, k === 'script hooks' ? `a script still queries what its page no longer has: ${list(set)}` : k === 'forms' ? `a form lost what it had before: ${list(set)}` : `${k} the page had before and no longer has: ${list(set)}`, k === 'script hooks' ? 'Keep the ids, classes and attributes scripts query, or change the script with the markup' : fix);
     for (const [k, set] of Object.entries(soft)) if (set.size) report('kept', 'WARN', SNAP, 1, `${k} gone or reworded since the before record: ${list(set)}`, 'Restore it, or record it in the stamp: /* Hallmark · reworded "<old>" to "<new>" · <the gate that named it> */ or dropped <item> · <the reason>');
     if (wordsWas > 80 && wordsNow < wordsWas * 0.6) report('kept', 'WARN', SNAP, 1, `the pages hold ${wordsNow} words where they held ${wordsWas}`, 'Check that no section of content was dropped');
     if (skipped.length) report('kept', 'WARN', SNAP, 1, `not compared, because this run did not render them: ${list(skipped, 4)}`, 'Render the same pages or URLs the before record holds');

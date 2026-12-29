@@ -10,10 +10,12 @@
 // --remote-debugging-port=<port>, a WebView2 or CEF app) and captures its window as it is.
 //
 // Opens each route at 1440 x 900 (desktop) and 390 x 844 (phone), waits for fonts and images,
-// and writes PNGs into --out (default ./images/screens). It prints, for each file, its size and a
+// and writes PNGs into --out (default ./images/screens), one per route and size: a route its file name
+// cannot spell (/user/settings) carries a short digest. It prints, for each file, its size and a
 // ready <img> for a data-slot. --selector captures one element (a panel, a chart, a dialog) instead
 // of the viewport; --full captures the whole scroll height. It never draws a browser bar or a device
 // frame: the page frames the picture in the theme's material.
+import { createHash } from 'node:crypto';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -84,6 +86,12 @@ const urlFor = (route) => {
   const r = new URL(route, u.origin);
   return r.origin === u.origin ? r.href : null;
 };
+// Only a name that spells its route exactly goes without a digest, so no two routes share a file.
+const slugFor = (route) => {
+  if (route === '/') return 'home';
+  if (/^\/[a-z0-9_-]+$/.test(route) && route !== '/home') return route.slice(1);
+  return `${route.replace(/^\/|\/$/g, '').replace(/[^\w-]+/g, '-')}-${createHash('sha256').update(route).digest('hex').slice(0, 10)}`;
+};
 mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 const made = [];
@@ -101,8 +109,7 @@ try {
       await p.evaluate(async () => { if (document.fonts) await document.fonts.ready; for (const i of document.querySelectorAll('img[loading="lazy"]')) i.loading = 'eager'; await Promise.race([Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => { i.onload = i.onerror = r; }))), new Promise((r) => setTimeout(r, 6000))]); }).catch(() => {});
       await new Promise((r) => setTimeout(r, wait));
       await p.bringToFront();
-      const slug = route === '/' ? 'home' : route.replace(/^\/|\/$/g, '').replace(/[^\w-]+/g, '-');
-      const file = join(out, `${name}-${slug}-${size}${selector ? '-part' : ''}.png`);
+      const file = join(out, `${name}-${slugFor(route)}-${size}${selector ? '-part' : ''}.png`);
       let shot;
       if (selector) {
         const el = await p.$(selector);
