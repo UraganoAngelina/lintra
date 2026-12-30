@@ -3,8 +3,8 @@
 Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 231 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-231 (13 P0, 59 P1, 66 P2, 93 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 232 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-232 (13 P0, 60 P1, 65 P2, 94 P3). L'audit di Codex è concluso (44 unità su 44) e l'indice è definitivo.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -33,7 +33,7 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-016 | P1 | Rifiutare domini stringa vuoti e valori vuoti in compilazione | `99f24b4` |
 | T-UR-017 | P1 | Rendere fallibile e limitata l'espansione delle condizioni nominate | `f60c5e0` |
 | T-UR-018 | P0 | Impedire la falsa completezza del controllo di inattività senza valutazioni B1 | `e8cbeeb` |
-| T-UR-019 | P2 | Verificare i placeholder dei diagnostici join nelle regole temporali | `87228ed`, `10c8173` |
+| T-UR-019 | P1 | Verificare i placeholder dei diagnostici join nelle regole temporali | `87228ed`, `10c8173` |
 | T-UR-020 | P1 | Rifiutare la policy Unknown per assenza accertata nelle join esplicite obbligatorie | `19716db` |
 | T-UR-021 | P2 | Risolvere i membri reali del gruppo compatibile per gli schemi binding-only | `68eb3c0` |
 | T-UR-022 | P1 | Garantire coerenza tra scope snapshot, namespace e rilettura della fonte storica | `a07060b` |
@@ -246,6 +246,7 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-229 | P3 | Vincolare le repliche T-MIG al checkout previsto | `6af22b5` |
 | T-UR-230 | P3 | Vincolare il confronto prestazionale P7-08 agli stessi input | `6af22b5` |
 | T-UR-231 | P3 | Precisare nel dossier P9-06 quali passi furono replicati localmente | `6af22b5` |
+| T-UR-232 | P3 | Attribuire correttamente le eccezioni CI nel dossier G-MIG-8 | `80303d1` |
 
 La scheda T-UR-137 ha ricevuto dopo la chiusura l'alias F-UR-233, sui banchi installati MF05: è corretto in
 `edbb98c`. La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
@@ -376,6 +377,7 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-229 | Le cinque repliche senza guardia si fermano prima di ogni comando se il checkout manca o non è alla revisione registrata nel dossier |
 | T-UR-230 | Un corpus diverso dal round 1 chiude la campagna con errore prima delle misure |
 | T-UR-231 | Il dossier P9-06 chiama parziali le repliche locali, elenca i passi Linux provati solo dalla CI e descrive la differenza di versione del `package-lock.json` |
+| T-UR-232 | G-MIG-8 attribuisce l'avvio sul branch di default a P8-01, la copia NTFS a P8-02 e la barriera del test di durabilità a P8-03, ciascuno con il suo commit. Run, esiti e criteri del gate non cambiano |
 | T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
 ## Verifiche locali, Linux, dal 26 al 30 dicembre 2026
