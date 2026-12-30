@@ -438,7 +438,8 @@ riduzioni scalari o temporali storiche non implementate sono rifiutate.
 `history_unless_current` pone la stessa domanda da un altro tracciato, soltanto
 per le entità senza un record target nell'invio corrente: un requisito
 dell'evento vale così anche quando il suo file è vuoto, e non è segnalato due
-volte quando il record c'è. Due join con stesso target, stessa correlazione e
+volte quando il record c'è: lì la regola risulta non applicabile
+(`I_HISTORY_ASKED_ON_TARGET`), mai soddisfatta, perché risponde l'altro tracciato. Due join con stesso target, stessa correlazione e
 stesso predicato condividono fatti e origini (T-UR-078).
 I percorsi ordinario e audit-only conservano il rifiuto di questo profilo.
 

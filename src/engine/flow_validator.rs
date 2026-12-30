@@ -4,7 +4,9 @@ use super::{
     cross_diagnostics::CrossDiagnosticInput,
     error_factory::ErrorFactory,
     expression_evaluator::EvaluatedTruth,
-    projected_context::{ProjectedEvaluationContext, ProjectedFieldContext, validate_cross_inputs},
+    projected_context::{
+        HistoricalAnswer, ProjectedEvaluationContext, ProjectedFieldContext, validate_cross_inputs,
+    },
     rule_diagnostics::{RuleDiagnosticError, assertion_refs},
     rule_validator::{AssertionFailure, validate_assertion},
 };
@@ -14,7 +16,7 @@ use crate::{
     ResolvedFieldValue, TraceId, TruthValue, UnknownReason, ValidationError, ValidationSink,
     schema::compiled::*,
 };
-use std::{error::Error, fmt};
+use std::{error::Error, fmt, sync::LazyLock};
 
 pub enum CrossRuleOutcome<'a> {
     Satisfied,
@@ -237,6 +239,12 @@ fn cause_for_assertion(
     }
     Ok(None)
 }
+/// Why a `history_unless_current` rule was not put to a record.
+static ASKED_ON_TARGET: LazyLock<RelatedDiagnostic> = LazyLock::new(|| RelatedDiagnostic {
+    code: "I_HISTORY_ASKED_ON_TARGET".into(),
+    message_template: "Controllo eseguito sui record del tracciato collegato presenti nell’invio."
+        .into(),
+});
 fn existence<'a>(
     flow: &'a CompiledFlowSchema,
     context: &ProjectedEvaluationContext<'_>,
@@ -250,10 +258,19 @@ fn existence<'a>(
         .get(join_index)
         .is_some_and(|j| j.scope.is_historical())
     {
-        return match context
-            .historical_truth(join_index)
+        let truth = match context
+            .historical_answer(join_index)
             .ok_or(CrossRecordValidationError::InvalidPlan)?
         {
+            HistoricalAnswer::Decided(truth) => truth,
+            HistoricalAnswer::AskedOnTarget => {
+                return Ok(Decision::NotApplicable {
+                    join_id: &flow.cross_record_plan().joins[join_index].id,
+                    diagnostic: &ASKED_ON_TARGET,
+                });
+            }
+        };
+        return match truth {
             TruthValue::True => Ok(Decision::Passed),
             TruthValue::False => Ok(Decision::Failure {
                 violation: FieldViolation {

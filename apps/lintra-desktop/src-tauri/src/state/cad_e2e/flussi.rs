@@ -657,6 +657,12 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     );
     assert_eq!(lines[0]["revisions"], "3");
     assert_eq!(imported["imported"]["line_count"], "1");
+    // IR-05: the periods are told apart, in the question and in the answer.
+    assert_eq!(
+        lines[0]["periods"],
+        json!(["2026-01", "2026-01", "2026-02"]),
+        "{imported}"
+    );
     assert_eq!(
         lines[0]["records"], "6",
         "empty January, then three records twice"
@@ -664,7 +670,9 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     assert_eq!(imported["imported"]["replaced"], Value::Null);
     let shown = other.operator.1.borrow().last().unwrap().clone();
     assert!(
-        shown.contains("organisation_namespace=1: 3 revisioni, 6 record"),
+        shown.contains(
+            "organisation_namespace=1: 3 revisioni, 6 record, periodi 2026-01, 2026-01, 2026-02"
+        ),
         "{shown}"
     );
     assert_eq!(other.sioc_revisions().len(), 3);
@@ -812,6 +820,65 @@ fn interrupted_imports(
     let mut app = start();
     let resolved = app.flow_archive("history_archive_default");
     assert_eq!(resolved["active"]["default"], true, "{resolved}");
+
+    // IR-06: another archive is remembered. While the interrupted one cannot be
+    // put back, the flow does not fall back on it: not by itself, not by choice,
+    // not for a run of Analisi or of Storico.
+    std::thread::sleep(Duration::from_millis(1100));
+    let plan = app.analysis_plan("interrotto", None, 3, &rows(&TRACES));
+    app.operator.expect([Dialog::Archive(backup.to_owned())]);
+    let chosen = app.flow_archive("history_archive_select");
+    assert_eq!(chosen["active"]["default"], false, "{chosen}");
+    let remembered = fs::read(backup.join("lintra.db")).unwrap();
+    let replaced = fs::read(&database).unwrap();
+    failing(&[false, true, true]);
+    let stuck = import(&mut app);
+    assert_eq!(stuck["state"]["rejection"], "import_interrupted", "{stuck}");
+    failing(&[true; 5]);
+    // The archive chosen without a flow is held, but not used for this one.
+    app.operator.expect([Dialog::Archive(backup.to_owned())]);
+    let held = app.ok("history_archive_choose", json!({"schemaVersion":1}));
+    let held = held["archive"]["archive_ref"].as_str().unwrap().to_owned();
+    let input = files.dir.path().join("interrotto.dat");
+    fs::write(&input, b"").unwrap();
+    app.operator.expect([Dialog::Input(input)]);
+    app.ok(
+        "history_input_choose",
+        json!({"schemaVersion":1,"schema_ref":app.schema_ref,"trace_id":"1"}),
+    );
+    let refused = app.ok(
+        "history_run_start",
+        json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":held,
+            "submission_id":"interrotto","values":[],"reference_policy":"strict"}),
+    );
+    assert_eq!(refused["rejection"], "import_interrupted", "{refused}");
+    for operation in ["history_archive_default", "history_archive_select"] {
+        // No folder is asked for: the operator would find no dialog scripted.
+        let blocked = app.flow_archive(operation);
+        assert_eq!(
+            blocked["state"]["rejection"], "import_interrupted",
+            "{blocked}"
+        );
+        assert_eq!(blocked["active"], Value::Null, "{blocked}");
+        assert_eq!(blocked["state"]["archive"], Value::Null, "{blocked}");
+    }
+    let refused = app.ok(
+        "analysis_history_start",
+        json!({"schemaVersion":1,"plan_ref":plan}),
+    );
+    assert_eq!(refused["rejection"], "import_interrupted", "{refused}");
+    failing(&[]);
+    // Put back: said once, and the remembered archive is the active one again.
+    let recovered = app.flow_archive("history_archive_default");
+    assert_eq!(
+        recovered["state"]["rejection"], "import_undone",
+        "{recovered}"
+    );
+    assert_eq!(recovered["active"]["default"], false, "{recovered}");
+    assert_eq!(fs::read(&database).unwrap(), replaced);
+    assert_eq!(fs::read(backup.join("lintra.db")).unwrap(), remembered);
+    let again = app.flow_archive("history_archive_default");
+    assert_eq!(again["state"]["rejection"], Value::Null, "{again}");
     app.finish();
 }
 
@@ -1086,6 +1153,30 @@ fn analysis_full_of_hospice_refuses_a_key_of_another_quarter() {
             (trace.to_owned(), vec![row])
         })
         .into();
+    // A trace left out in Storico: refused as for a monthly flow, with no
+    // consent to ask for, since the core would refuse it.
+    let input = files.dir.path().join("solo-1.dat");
+    fs::write(&input, b"").unwrap();
+    app.operator.expect([Dialog::Input(input)]);
+    app.ok(
+        "history_input_choose",
+        json!({"schemaVersion":1,"schema_ref":app.schema_ref,"trace_id":"1"}),
+    );
+    let values = [
+        ("azienda", "text", "050503"),
+        ("anno", "integer", "2027"),
+        ("trimestre", "integer", "1"),
+    ]
+    .map(|(id, kind, text)| {
+        json!({"schemaVersion":1,"parameter_id":id,
+            "value":{"schemaVersion":1,"kind":kind,"text":text}})
+    });
+    let refused = app.ok(
+        "history_run_start",
+        json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":app.archive_ref,
+            "submission_id":"solo-1","values":values,"reference_policy":"strict"}),
+    );
+    assert_eq!(refused["rejection"], "traces_required", "{refused}");
     // The same stay discharged in April, field 43 at byte 136.
     let mut second = first.clone();
     second.get_mut("2").unwrap()[0][135..143].copy_from_slice(b"02042027");
@@ -1213,6 +1304,23 @@ fn analysis_full_of_cot_commits_cumulative_quarters() {
         (&json!("4"), &json!("4")),
         "{ready}"
     );
+    // IR-05: the quarters of an imported archive are told apart.
+    let backup = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+    );
+    let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
+    let backup = files.dir.path().join("local/Lintra/backups").join(backup);
+    app.operator
+        .expect([Dialog::Archive(backup), Dialog::Import(true)]);
+    let imported = app.flow_archive("history_archive_import");
+    assert_eq!(
+        imported["imported"]["lines"][0]["periods"],
+        json!(["2027-T1", "2027-T2"]),
+        "{imported}"
+    );
+    let shown = app.operator.1.borrow().last().unwrap().clone();
+    assert!(shown.contains("periodi 2027-T1, 2027-T2"), "{shown}");
     app.close();
 }
 

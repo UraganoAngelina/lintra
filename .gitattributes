@@ -34,10 +34,8 @@ docs/verification/generate_*_goldens.py text eol=lf
 # Progressive provenance cites these exact versioned component bytes.
 schemas/cad/components/2024-06.namespace.1/component.json -text
 schemas/cad/components/2024-06.progressives.1/component.json -text
-# Executable CAD profile and its membership hashes are portable data artifacts.
-schemas/operational/CAD/** -text
-schemas/operational/SIOC/** -text
-schemas/operational/SIAR/** -text
+# Executable profiles and their membership hashes are portable data artifacts.
+schemas/operational/** -text
 tests/fixtures/SIAR/**/*.dat -whitespace
 tests/golden/cad83/**/*.dat -whitespace
 

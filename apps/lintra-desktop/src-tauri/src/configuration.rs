@@ -2498,6 +2498,9 @@ impl Configuration {
             }
             InputPreview::inspect(path).map_err(|_| ErrorCode::TechnicalFailure)?;
         }
+        if let Err(reason) = self.history_preflight.recovered(&key) {
+            return rejected(reason);
+        }
         let bound = match self.history_preflight.bind(
             &archive_ref,
             &key,
@@ -2510,6 +2513,12 @@ impl Configuration {
         };
         let scope = run::scope(&key, &bound.parameters);
         absent.sort_by(|a, b| a.0.cmp(&b.0));
+        // The core refuses a cross-run flow with a trace missing
+        // (`MissingRequiredTrace`), by month or by quarter; say so before
+        // reading any input.
+        if bound.kind == crate::history::preflight::Kind::CrossRun && !absent.is_empty() {
+            return rejected("traces_required");
+        }
         let (period, attestations, consent) = match bound.period {
             crate::history::preflight::Period::Quarter { year, quarter } => {
                 let period = (year, quarter);
@@ -2532,11 +2541,6 @@ impl Configuration {
                     attestations,
                     consent.filter(|_| !absent.is_empty()),
                 )
-            }
-            // The core refuses a cross-run flow with a trace missing
-            // (`MissingRequiredTrace`); say so before reading any input.
-            crate::history::preflight::Period::Month { .. } if !absent.is_empty() => {
-                return rejected("traces_required");
             }
             crate::history::preflight::Period::Month { .. } => (None, Vec::new(), None),
         };

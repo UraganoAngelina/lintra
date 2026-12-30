@@ -1,7 +1,8 @@
 //! Streaming producer and pinned, namespace-scoped lifecycle evidence. SQL and
 //! cryptography remain application dependencies, never engine responsibilities.
 use crate::engine::{
-    flow_execution::FlowRecordObserver, projected_context::HistoricalSetContext,
+    flow_execution::FlowRecordObserver,
+    projected_context::{HistoricalAnswer, HistoricalSetContext},
     record_validator::OperandValidity,
 };
 use crate::persistence::history::*;
@@ -301,7 +302,7 @@ pub(crate) struct HistoryCollector<'a> {
     /// `missing_origins` needs to attest that exact entity.
     keys: HashMap<(usize, Fingerprint), JoinKey>,
     source_validity: HashMap<(TraceId, u64), Box<[OperandValidity]>>,
-    results: HashMap<(usize, TraceId, u64), TruthValue>,
+    results: HashMap<(usize, TraceId, u64), HistoricalAnswer>,
     pub(crate) projections: Vec<ProjectedHistoricalRecord>,
     token_count: u64,
     /// Ordinal of the first token of the record last observed.
@@ -626,7 +627,7 @@ impl HistoricalSetContext for HistoryCollector<'_> {
                 .unwrap_or(OperandValidity::Unavailable),
         )
     }
-    fn exists(&self, join: usize, trace: &TraceId, line: u64) -> Option<TruthValue> {
+    fn exists(&self, join: usize, trace: &TraceId, line: u64) -> Option<HistoricalAnswer> {
         self.results
             .get(&(join, trace.clone(), line))
             .copied()
@@ -641,7 +642,11 @@ impl HistoricalSetContext for HistoryCollector<'_> {
                             .id()
                             == trace
                     })
-                    .map(|_| TruthValue::Unknown(UnknownReason::InvalidFieldValue))
+                    .map(|_| {
+                        HistoricalAnswer::Decided(TruthValue::Unknown(
+                            UnknownReason::InvalidFieldValue,
+                        ))
+                    })
             })
     }
 }
@@ -810,20 +815,22 @@ impl FlowRecordObserver for HistoryCollector<'_> {
                 .iter()
                 .position(|p| p.joins().any(|index| index == *join))
                 .ok_or(PersistenceError::CorruptStorage)?;
-            let truth = match entity {
-                None => TruthValue::Unknown(UnknownReason::InvalidFieldValue),
+            let answer = match entity {
+                None => {
+                    HistoricalAnswer::Decided(TruthValue::Unknown(UnknownReason::InvalidFieldValue))
+                }
                 Some(entity) => {
                     let elsewhere = self.schema.cross_record_plan().joins[*join].scope
                         == crate::JoinScope::HistoryUnlessCurrent
                         && recorded[index].contains(entity);
                     if elsewhere {
-                        TruthValue::True
+                        HistoricalAnswer::AskedOnTarget
                     } else {
-                        self.views[index].exists(entity, self.period)
+                        HistoricalAnswer::Decided(self.views[index].exists(entity, self.period))
                     }
                 }
             };
-            self.results.insert((*join, trace.clone(), *line), truth);
+            self.results.insert((*join, trace.clone(), *line), answer);
         }
         self.checkpoint()?;
         self.finished = true;
@@ -851,7 +858,13 @@ impl HistoryCollector<'_> {
                 .ok_or(PersistenceError::CorruptStorage)?;
             let view = &self.views[index];
             if view.origins.contains_key(entity)
-                || self.results.get(&(*join, trace.clone(), *line)) == Some(&TruthValue::True)
+                || matches!(
+                    self.results.get(&(*join, trace.clone(), *line)),
+                    Some(
+                        HistoricalAnswer::Decided(TruthValue::True)
+                            | HistoricalAnswer::AskedOnTarget
+                    )
+                )
             {
                 continue;
             }

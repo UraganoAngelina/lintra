@@ -133,7 +133,11 @@ fn lines_dto(lines: &[lintra::HistoryLine]) -> Vec<Value> {
                 .revisions
                 .iter()
                 .take(SHOWN_PERIODS)
-                .map(|source| shown_label(source.period().unwrap_or("-")))
+                .map(|source| {
+                    source
+                        .period_label()
+                        .unwrap_or_else(|| shown_label(source.period().unwrap_or("-")))
+                })
                 .collect();
             json!({"schemaVersion":1,"organization":organization,
                 "revisions":line.revisions.len().to_string(),
@@ -283,11 +287,8 @@ impl Preflight {
     /// and Storico. Kept as it is when it is already the one held.
     pub(crate) fn resolve_active(&mut self, key: &SchemaKey) -> Result<(), &'static str> {
         let id = archive_id(key);
-        let recovered = self.recover_import(&id);
+        self.recovered(key)?;
         let (path, default) = self.active_path(&id)?;
-        if default {
-            recovered?;
-        }
         let folder = |path: &Path| {
             path.file_name()
                 .and_then(|n| n.to_str())
@@ -318,6 +319,17 @@ impl Preflight {
         Ok(())
     }
 
+    /// `recover_import` for the archive `key` uses, whichever one is remembered
+    /// or held: until the interrupted one is back no other archive takes its
+    /// place, so on failure nothing stays held (T-UR-120).
+    pub(crate) fn recovered(&mut self, key: &SchemaKey) -> Result<(), &'static str> {
+        self.recover_import(&archive_id(key)).inspect_err(|_| {
+            self.archive = None;
+            self.active = None;
+            self.origins = Default::default();
+        })
+    }
+
     /// Puts the previous archive back when an import stopped between its two
     /// renames, also in an earlier session: no default archive, and the
     /// staging and replaced folders of the same import both there. Without
@@ -331,8 +343,12 @@ impl Preflight {
         }
         let name = flow_folder(id).ok_or("archive_unavailable")?;
         let import = format!(".{name}-import");
-        let interrupted = fs::read_dir(storico)
-            .map_err(|_| "archive_unavailable")?
+        let entries = match fs::read_dir(storico) {
+            // No folder yet: nothing was interrupted in it.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            entries => entries.map_err(|_| "archive_unavailable")?,
+        };
+        let interrupted = entries
             .filter_map(|entry| {
                 let staging = entry.ok()?.file_name().to_str()?.to_owned();
                 let date = staging.strip_prefix(&import)?;
@@ -390,6 +406,9 @@ impl Preflight {
                 let Some(storico) = self.storico.clone() else {
                     return Ok(self.flow_state(Some("account_unavailable")));
                 };
+                if let Err(reason) = self.recovered(key) {
+                    return Ok(self.flow_state(Some(reason)));
+                }
                 let Some(root) = pickers.archive_folder_in(&storico)? else {
                     return Ok(self.flow_state(None));
                 };

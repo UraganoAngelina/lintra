@@ -215,8 +215,9 @@ byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 {"schemaVersion":1,"preflight":null,"rejection":"invalid_binding"}
 ```
 
-- Il periodo è un trimestre per `kind: "snapshot"` (`month: null`) e un mese
-  di invio per `kind: "cross_run"` (`quarter: null`): esattamente uno dei due.
+- Il periodo è un trimestre per `kind: "snapshot"` (`month: null`). Per
+  `kind: "cross_run"` è il mese di invio (SIOC, `quarter: null`) o il trimestre
+  (HOSPICE, `month: null`): esattamente uno dei due.
 - `base_generation` è la generazione corrente del namespace in quell'archivio
   (testo u64, `null` se mai scritto). La run la osserva di nuovo e la riporta
   nella review: può cambiare fra preflight e run.
@@ -850,8 +851,9 @@ con queste differenze, tutte additive:
 
 - **Preflight.** `history_namespace_check` lega il mese di invio
   (`reporting_month`) con `HistoricalValidationService::preflight_cross_run`
-  e risponde `kind: "cross_run"`, `quarter: null`, `month`.
-- **Avvio.** Un invio SIOC comprende tutti i tracciati del profilo: senza un
+  e risponde `kind: "cross_run"`, `quarter: null`, `month`. Un profilo
+  trimestrale (HOSPICE) lega il trimestre: `month: null`, `quarter`.
+- **Avvio.** Un invio cross-run comprende tutti i tracciati del profilo: senza un
   input per ciascuno l'avvio risponde `rejection: "traces_required"` senza
   pubblicare omissioni né chiedere PROCEED. Il budget D09 usa lo stesso
   profilo (`historical_resource_preflight`).
@@ -861,12 +863,14 @@ con queste differenze, tutte additive:
 
 ```json
 "cross_run":{"schemaVersion":1,"base_generation":"2","reporting_year":"2026","reporting_month":"2",
- "initial_baseline":false,"unreported_errors":"0",
+ "reporting_quarter":null,"initial_baseline":false,"unreported_errors":"0",
  "traces":[{"schemaVersion":1,"trace_id":"1","baseline_revision":"2","carry_forward_identical":"1",
   "new_records":"0","historical_key_content_mismatch":"0","reused_records":"0",
   "missing_previous_records":"0","indeterminate":false,"unknown_reason":null}]}
 ```
 
+  Uno solo fra `reporting_month` e `reporting_quarter` è valorizzato, l'altro è
+  `null`.
   `unknown_reason` è il nome della causa che il core assegna a un confronto
   indeterminato (per esempio `missing_initial_baseline`). Nessuna origine C1
   e nessuna omissione vengono pubblicate per una run cross-run. Lo slot
@@ -943,11 +947,14 @@ chiude fra i due rename, restano entrambe le cartelle con la stessa data: la
 prima operazione successiva sul flusso, anche dopo un riavvio, rimette al suo
 posto l'archivio precedente e lo dice una volta (`import_undone`); finché non ci
 riesce risponde `import_interrupted` e non crea né usa un altro archivio
-(T-UR-120).
+(T-UR-120). Vale anche per un archivio ricordato, scelto a mano o aperto con
+«Scegli l'archivio»: nessuno resta attivo per quel flusso e nessuna run parte.
 
 `imported` è `{lines:[{organization, revisions, records, periods}], line_count,
 organizations_differ, replaced}` o `null`. `lines` porta al più 32 linee e
-`periods` al più 32 periodi per linea, i testi al più 128 byte; `line_count` e
+`periods` al più 32 periodi per linea, nella forma `2027-01` o `2027-T1` letta
+dal legame verificato della revisione (un periodo libero di vecchio formato resta
+com'è), i testi al più 128 byte; `line_count` e
 `revisions` dicono sempre quanti sono. La conferma nativa usa gli stessi limiti
 (T-UR-127).
 Nel core l'unica aggiunta è la lettura `verify_history_lines`.

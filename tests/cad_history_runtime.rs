@@ -883,6 +883,83 @@ fn an_event_without_evaluations_still_needs_a_live_initial() {
     }
 }
 
+/// IR-03: with B1 rows of its own the event is asked there, and the rule on A
+/// says so: never a historical True, whatever those rows prove.
+#[test]
+fn the_event_rule_is_not_applicable_where_the_evaluations_answer() {
+    let f = Fixture::new();
+    let initial = rows("501", 1)["B1"][0].clone();
+    let again = |day: &str, progressive| evaluation("2", day, progressive);
+    // Satisfied, not applicable, unknown and skipped of A, then of B1.
+    // The rule on B1 is about reevaluations: an initial row satisfies it.
+    type Case = (&'static str, Option<Vec<Vec<u8>>>, [u64; 4], [u64; 4]);
+    let cases: [Case; 5] = [
+        (
+            "valid initial",
+            Some(vec![initial.clone()]),
+            [0, 1, 0, 0],
+            [1, 0, 0, 0],
+        ),
+        (
+            "no initial, no origin",
+            Some(vec![again("01032026", 2)]),
+            [0, 1, 0, 0],
+            [0, 0, 1, 0],
+        ),
+        (
+            "the only initial repeats a key",
+            Some(vec![again("01032026", 1), initial, again("02032026", 2)]),
+            [0, 1, 0, 0],
+            [1, 0, 2, 0],
+        ),
+        ("empty file", Some(vec![]), [0, 0, 1, 0], [0; 4]),
+        ("file left out", None, [0, 0, 1, 0], [0; 4]),
+    ];
+    for (case, evaluations, a, b1) in cases {
+        let (_dir, repo) = archive();
+        let mut records = rows("501", 1);
+        for trace in ["B1", "B2", "C", "D"] {
+            records.insert(trace.into(), Vec::new());
+        }
+        let omitted = evaluations.is_none();
+        match evaluations {
+            Some(rows) => records.insert("B1".into(), rows),
+            None => records.remove("B1"),
+        };
+        let mut request = f.request("T1", "501", 1, &records);
+        if omitted {
+            request.proceed_consent = Some(
+                MissingTraceProceedConsent::new(
+                    vec![TraceId("B1".into())],
+                    FixedClock.now().into(),
+                )
+                .unwrap(),
+            );
+        }
+        let (result, sink) = execute(&f, &repo, request).unwrap();
+        let full = summary(&result).full_validation.as_ref().unwrap().clone();
+        let counts = |trace: &str| {
+            let found = full.controls.iter().find(|c| {
+                c.trace_id.0 == trace
+                    && c.rule_id
+                        == if trace == "A" {
+                            "CAD-EVENT-INITIAL-HISTORY"
+                        } else {
+                            "CAD-INITIAL-HISTORY"
+                        }
+            });
+            let c = found.unwrap_or_else(|| panic!("{:?}", full.controls));
+            [c.satisfied, c.not_applicable, c.unknown, c.skipped]
+        };
+        assert_eq!(
+            (counts("A"), counts("B1")),
+            (a, b1),
+            "{case}: {:?}",
+            sink.errors()
+        );
+    }
+}
+
 /// T-UR-079: the prescribed code for a provision without its access.
 #[test]
 fn a_provision_without_access_has_the_prescribed_code() {

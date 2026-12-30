@@ -91,10 +91,18 @@ pub enum RelatedResolution<'a> {
     Records(RelatedRecordSet<'a>),
     Unavailable(UnknownReason),
 }
+/// Answer to a historical predicate for one source record.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HistoricalAnswer {
+    Decided(crate::TruthValue),
+    /// `history_unless_current`, for an entity with its own record in the current
+    /// input: that record is asked, and nothing was decided for this one.
+    AskedOnTarget,
+}
 /// Pure, already prepared results of historical predicates. The engine receives
 /// no repository/key and cannot turn missing context into a current-only query.
 pub(crate) trait HistoricalSetContext {
-    fn exists(&self, join: usize, source: &TraceId, line: u64) -> Option<crate::TruthValue>;
+    fn exists(&self, join: usize, source: &TraceId, line: u64) -> Option<HistoricalAnswer>;
     fn operand(
         &self,
         source: &TraceId,
@@ -280,7 +288,7 @@ impl<'a> ProjectedEvaluationContext<'a> {
         }
         self
     }
-    pub(crate) fn historical_truth(&self, join: usize) -> Option<crate::TruthValue> {
+    pub(crate) fn historical_answer(&self, join: usize) -> Option<HistoricalAnswer> {
         self.history?
             .exists(join, &self.projected.trace_id, self.projected.line_number)
     }

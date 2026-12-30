@@ -1325,6 +1325,27 @@ impl ApprovalPreview<'_> {
     }
 }
 
+impl SourceSubmission {
+    /// The bound period as an operator reads it, `2027-01` or `2027-T1`. `None`
+    /// for a source bound to no calendar period or with a legacy free-form one.
+    pub fn period_label(&self) -> Option<String> {
+        let binding = ApprovalBinding::decode(self.period()).ok()?;
+        if !binding.matches_source(self) {
+            return None;
+        }
+        match binding {
+            ApprovalBinding::Snapshot(v) => Some(format!("{:04}-T{}", v.year.1, v.quarter.1)),
+            ApprovalBinding::CrossRun(v) => {
+                let (_, number) = v.period()?;
+                Some(match v.month {
+                    Some(_) => format!("{:04}-{number:02}", v.year.1),
+                    None => format!("{:04}-T{number}", v.year.1),
+                })
+            }
+            ApprovalBinding::Audit(_) => None,
+        }
+    }
+}
 /// Decode only authenticated, canonical monthly or quarterly sources. Absence is an
 /// unqualified legacy context, not proof of an empty normative baseline.
 pub(super) fn cross_run_binding(

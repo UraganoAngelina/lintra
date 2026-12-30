@@ -1,8 +1,9 @@
 # INTEGRAZIONE-01: flussi di novembre 2026 e correzioni della ultrareview
 
-Stato al 30 dicembre 2026: branch locale `work/INTEGRAZIONE-01`, creato da `work/T-UR-P0` (`67ec84d`) con la
-fusione di `work/SIAR-01` (`117c2ab`). `integration` è ancora `450d931`, base comune dei due branch. Non ancora in
-review e non pubblicato.
+Stato al 30 dicembre 2026: branch `work/INTEGRAZIONE-01`, creato da `work/T-UR-P0` (`67ec84d`) con la fusione di
+`work/SIAR-01` (`117c2ab`). `integration` è ancora `450d931`, base comune dei due branch. Prima review di Codex su
+`e957b47`: CHANGES_REQUESTED. Le correzioni sono nella sezione «Rework dopo la prima review»; IR-01 attende una
+decisione dell'autore.
 
 I dossier delle singole task restano la fonte per il loro contenuto: [T-UR-P0](T-UR-P0.md), [ADI-01](ADI-01.md),
 [SIOC-01](SIOC-01.md), [HOSPICE-01](HOSPICE-01.md), [COT-01](COT-01.md). Qui c'è solo ciò che nasce dalla fusione.
@@ -51,7 +52,7 @@ SIAR-01. Sono stati tradotti anche i messaggi che le correzioni avevano aggiunto
 
 ## Verifiche
 
-Tutte su Linux, sull'albero fuso, prima del commit.
+Tutte su Linux, sull'albero fuso di `e957b47`.
 
 | Comando o ambito | Esito |
 |---|---|
@@ -65,7 +66,10 @@ Tutte su Linux, sull'albero fuso, prima del commit.
 | Smoke dei tre benchmark | PASS |
 | Generatori: `raw.rs`, ADI, SIOC, HOSPICE, COT, SIAR | PASS, nessuna differenza |
 | Interfaccia vera in Chromium headless: LocalOnly CAD e SIOC, Full SIOC, HOSPICE, COT e CAD, importazione XLSX | PASS |
-| CI remota di questo branch | NOT_RUN, non pubblicato |
+
+CI remota di `e957b47`, tutta PASS: CI 52716555678 (Linux, Windows, confronto dei JSONL, riapertura dello snapshot nelle
+due direzioni), Desktop 52716560206 (Linux e Windows, installer NSIS non richiesto), SQLite 52716564869 (Linux e
+Windows). Sono runner GitHub: non sostituiscono la prova sulla VM Windows 11.
 
 CI remota dei due branch di partenza:
 
@@ -74,7 +78,55 @@ CI remota dei due branch di partenza:
 | `work/SIAR-01`, `117c2ab` | PASS, 52710538912 | PASS, 52710543280 | non avviata |
 | `work/T-UR-P0` | PASS su `51a0b75`, 52710974232 | FAIL su `67ec84d`, 52710534613 | PASS su `67ec84d`, 52710547598 |
 
-I due test falliti nel desktop Windows sono corretti qui e la conferma su Windows manca ancora.
+I due test falliti nel desktop Windows sono corretti qui e passano su Windows nella run 52716560206.
+
+## Rework dopo la prima review
+
+| Rilievo | Esito | Che cosa cambia |
+|---|---|---|
+| IR-01, forme IPC v1 | aperto | Allineati i punti di `HISTORY.md` sul trimestre. La regola di versione è una decisione dell'autore: vedi sotto. |
+| IR-02, CRLF | corretto | `.gitattributes` protegge tutto `schemas/operational/`. `test_checkout_bytes.py` confronta le tabelle con il loro digest con `core.autocrlf` false e true. |
+| IR-03, regola su A | corretto | Con righe B1 dell'evento nell'invio la regola su A è «non applicabile» (`I_HISTORY_ASKED_ON_TARGET`), non più soddisfatta. Risponde B1. |
+| IR-04, dossier | corretto | Run, SHA e distinzione fra runner e VM sono sopra. |
+| IR-05, periodi nell'importazione | corretto | La conferma e la risposta mostrano `2027-01` o `2027-T1`, letti dal legame verificato (`SourceSubmission::period_label`). |
+| IR-06, recupero fallito | corretto | Finché l'archivio precedente non torna, la risoluzione, la scelta a mano e l'avvio da Analisi o da Storico rispondono `import_interrupted` e nessun archivio resta attivo. |
+
+Difetto vicino, non segnalato dalla review: in Storico un invio HOSPICE senza un tracciato chiedeva il consenso
+PROCEED, che il core rifiuta per i confronti fra invii. Ora risponde `traces_required`, come SIOC.
+
+Prove RED sul codice di `e957b47`:
+
+- IR-02: due tabelle, COT e HOSPICE, diverse dal digest con `autocrlf=true`. Con la CLI in `strict`, COT B e HOSPICE 2
+  escono con 1 su 200634 byte. Con la correzione escono con 0 su 187892 byte in entrambe le configurazioni.
+- IR-05: le etichette erano testi JSON troncati, in SIOC e in COT.
+- IR-06: con un archivio ricordato la risoluzione rispondeva senza rifiuto e lo attivava.
+- HOSPICE: la risposta era `consent_required`.
+- IR-03: la prova è quella della review; i cinque casi sono in
+  `the_event_rule_is_not_applicable_where_the_evaluations_answer`.
+
+| Comando o ambito, dopo il rework | Esito |
+|---|---|
+| `cargo test --workspace --all-features --locked` | PASS, 1321 test |
+| `cargo test --workspace --locked` e `-p lintra --no-default-features` | PASS, 1270 test predefiniti |
+| Desktop: `cargo test --locked`, clippy | PASS, 202 test |
+| Node: test, lint, build | PASS, 313 test |
+| `scripts/tests` con PowerShell 7 | PASS, 109 test |
+| `xtask` con i test ignorati, smoke dei tre benchmark | PASS |
+| Clippy di core, fmt, workspace, piano unificato, `raw.rs`, parità IPC | PASS |
+| Interfaccia vera in Chromium headless | PASS tre volte su tre da sola; una volta FAIL insieme alle compilazioni («timeout: input COT A») |
+| CI remota del rework | NOT_RUN |
+
+Il FAIL della prova nel browser sembra un clic perso: `plan_input_choose` non è mai partito. Con la macchina carica la
+prova può cliccare dopo l'invio di un parametro e prima che la pagina mostri il pulsante disattivato, e l'app ignora il
+clic. Non è stato riprodotto né corretto.
+
+### Decisione aperta: versione delle forme IPC
+
+La ratifica del 14 novembre chiede una nuova versione per ogni modifica incompatibile. Rispetto a `450d931` cambiano
+forma il backup dell'archivio (`archive_ref`), lo stato dell'importazione XLSX, l'esito del confronto fra invii
+(`reporting_quarter`), l'importazione dell'archivio (`line_count`) e l'esito di export sconosciuto (`published_roles`
+nullo). Interfaccia e servizio stanno nello stesso eseguibile, quindi le due metà non possono avere versioni diverse
+e nessun client precedente è supportato. Resta però la lettera della ratifica: serve la parola dell'autore.
 
 ## Limiti e punti da confermare
 
@@ -83,4 +135,4 @@ I due test falliti nel desktop Windows sono corretti qui e la conferma su Window
 - T-UR-078 in 2026-11: ogni evento deve avere la valutazione iniziale nell'archivio nuovo o nell'invio. È coerente con
   la decisione che chiude tutte le prese in carico il 31/12 e le riapre l'1/1. Un evento non riaperto è un errore.
 - `python verify_full_contract.py` fallisce già su `integration`, come scritto nel dossier T-UR-P0.
-- Desktop su Windows, VM, probe nativi e build di release riproducibile: NOT_RUN su questo branch.
+- VM Windows, probe nativi e build di release riproducibile: NOT_RUN su questo branch.
