@@ -3,8 +3,8 @@
 Stato al 29 dicembre 2026: branch `work/T-UR-P0`, creato da `integration` (`450d931`), lo snapshot
 revisionato. Non ancora in review, non pubblicato. Il nome del file viene dal primo blocco, le P0.
 
-Fonte: le 226 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
-T-UR-226 (13 P0, 59 P1, 66 P2, 88 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
+Fonte: le 231 task di `TASK_INDEX.md` nella cartella `remediation` della ultrareview, da T-UR-001 a
+T-UR-231 (13 P0, 59 P1, 66 P2, 93 P3). L'audit di Codex è ancora in corso e l'indice può crescere.
 Il commit `32473e5` cita F-UR-148 e F-UR-149 perché precede le schede T-UR-135 e T-UR-136. L'autore ha
 autorizzato lo sviluppo e un solo handoff finale; merge e push restano da autorizzare.
 
@@ -241,6 +241,11 @@ commit; per le P0 e per quelle dalla 130 in poi è anche nelle tabelle successiv
 | T-UR-224 | P3 | Fermare le campagne U-PERF-02 su un manifest diverso | `d78b6be` |
 | T-UR-225 | P3 | Richiedere l'inventario Full completo nell'oracolo U-UI-02 | `d78b6be` |
 | T-UR-226 | P3 | Registrare l'esito di ogni comando nei runner Windows | `d78b6be` |
+| T-UR-227 | P3 | Attribuire il riepilogo Full Windows ai job verificati | `6af22b5` |
+| T-UR-228 | P3 | Controllare entrambi i percorsi nelle rinomine dei gate documentali | `6af22b5` |
+| T-UR-229 | P3 | Vincolare le repliche T-MIG al checkout previsto | `6af22b5` |
+| T-UR-230 | P3 | Vincolare il confronto prestazionale P7-08 agli stessi input | `6af22b5` |
+| T-UR-231 | P3 | Precisare nel dossier P9-06 quali passi furono replicati localmente | `6af22b5` |
 
 La scheda T-UR-137 ha ricevuto dopo la chiusura l'alias F-UR-233, sui banchi installati MF05: è corretto in
 `edbb98c`. La scheda T-UR-111 ha ricevuto dopo la chiusura l'alias F-UR-220, sulla reference Python del paging: è
@@ -366,9 +371,14 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | T-UR-224 | Un controllo del manifest fallito chiude la campagna con errore; nel round 3 quello iniziale impedisce le misure. Il marcatore è uno per controllo. U-PERF-02 ne contava cinque: i controlli sono quattro, tutti riusciti |
 | T-UR-225 | L'oracolo richiede le 18, 13 e 13 righe per identità e i 31 casi MSVC, dall'inventario di `39c1ffa` |
 | T-UR-226 | In un passo ogni comando risponde per sé: vale il primo fallimento, nativo o di PowerShell, e i comandi successivi girano comunque |
+| T-UR-227 | Il riepilogo registra job, run, revisione e digest letti da ogni log, e passa solo con i due job attesi su `39c1ffa`. L'oracolo U-UI-02 li confronta con la scorecard, con `final-ci-runs.json` e con i log archiviati |
+| T-UR-228 | Il gate P9-05, `final_diff.py` e l'oracolo U-UI-02 vedono anche il percorso rimosso da una rinomina; una rinomina fra documenti resta valida |
+| T-UR-229 | Le cinque repliche senza guardia si fermano prima di ogni comando se il checkout manca o non è alla revisione registrata nel dossier |
+| T-UR-230 | Un corpus diverso dal round 1 chiude la campagna con errore prima delle misure |
+| T-UR-231 | Il dossier P9-06 chiama parziali le repliche locali, elenca i passi Linux provati solo dalla CI e descrive la differenza di versione del `package-lock.json` |
 | T-UR-111, alias F-UR-220 | Anche la griglia della reference Python tace il valore che copre l'intero record; la regola è una sola funzione, usata da griglia e dettaglio |
 
-## Verifiche locali, Linux, dal 26 al 29 dicembre 2026
+## Verifiche locali, Linux, dal 26 al 30 dicembre 2026
 
 | Verifica | SHA | Esito |
 |---|---|---|
@@ -392,6 +402,10 @@ T-UR-064 e T-UR-065 sono in un solo commit perché riscrivono la stessa funzione
 | Test degli script, `check_workspace.py`, `check_unified_plan.py`, `cargo fmt --check` | `d78b6be` | PASS, 97 eseguiti, 4 saltati senza `powershell`; quello di T-UR-226 eseguito a parte con PowerShell 7.7.1 su Linux |
 | `check_evidence.py` di U-REL-02, anche `--self-test`; `SHA256SUMS` di U-CAD-08 | `d78b6be` | PASS |
 | `scorecard_oracle.py` di U-UI-02 | `d78b6be` | `full_scorecard_final_sha` vero. Exit 1 per quattro controlli sullo stato del 4 dicembre, superati dallo sviluppo successivo; falsi anche prima della modifica |
+| Test degli script (con PowerShell 7.7.1 su Linux), Node, `check_workspace.py`, `check_unified_plan.py`, `cargo fmt --check` | `6af22b5` | PASS: 108 script, 313 Node |
+| `final_diff.py` su `7e06a67`; gate P9-05 sul commit `b324025`, base `73905f9` | `6af22b5` | PASS, exit 0; JSON identici a quelli registrati |
+| `SHA256SUMS` di P8-05 e P9-06, `MANIFEST.sha256` di P8-06 | `6af22b5` | PASS |
+| `scorecard_oracle.py` di U-UI-02 | `6af22b5` | `full_scorecard_final_sha` vero con l'attribuzione; exit 1 per gli stessi quattro controlli |
 | `check_exports.py` di allora, checkout pulito e CLI di debug propria | `a0c7705` | PASS, uscita uguale a `check-exports.out` |
 | Test degli script, `check_workspace.py`, `cargo fmt`, i tre `SHA256SUMS` dei banchi | `16fd56c` | PASS, 84 eseguiti, 2 saltati. Codice Rust e desktop invariati da `43bde15`, suite non rieseguite |
 | `verify_progress` (59 casi), `verify_lifecycle` (53), `verify_paging` (72), `verify_detail` (59), `verify_parity` | `43bde15` | PASS |
@@ -519,6 +533,9 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-221…226: il vecchio `check_evidence.py` non segnala undici delle tredici alterazioni del nuovo `--self-test`; la
   vecchia regola Full accetta liste Linux vuote; le vecchie campagne finiscono con 0 su un manifest diverso e i vecchi
   runner registrano 0 per un cmdlet fallito dopo un processo riuscito.
+- T-UR-227…230: il vecchio riepilogo dà 31/31 ed exit 0 anche con i log di `2edfe80`; i vecchi gate non elencano
+  l'origine di una rinomina; senza checkout le vecchie repliche lavorano nella cartella del chiamante, e due ne cancellano
+  gli output; la vecchia campagna completa le misure su un corpus diverso.
 
 ## Limiti e punti da confermare
 
@@ -601,6 +618,9 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-224: le campagne sono provate intere con un banco finto; le misure non sono state ripetute.
 - T-UR-226: i runner corretti non sono stati eseguiti nella VM né con Windows PowerShell 5.1. I dossier di U-CAD-08 e
   U-PERF-02 riportano i digest delle versioni eseguite e quali passi non coprivano tutti i comandi.
+- T-UR-227: job, run e revisione vengono dal testo dei log archiviati; GitHub non è stato interrogato di nuovo.
+- T-UR-229, 230: repliche e campagna sono provate con comandi finti. I worktree storici non esistono più, quindi non sono
+  state rieseguite.
 - T-UR-207, 208 e 209: i runner sono provati con `virsh`, `ssh` e `scp` finti, non sulla VM. Stanno nelle cartelle delle
   evidenze, quindi cambia la loro riga nei `SHA256SUMS`; `M-FLUSSI.md` riporta i digest delle versioni eseguite. Le copie
   nel banco esterno `m-flussi-evidence/` sono ancora quelle vecchie. `run-r1.sh` e `run-r2.sh` non prevedevano un
