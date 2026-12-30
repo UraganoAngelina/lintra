@@ -409,7 +409,7 @@ fn a_compatibility_group_refuses_valid_members_with_different_bindings() {
         assert_eq!(
             group(a, b),
             Err(vec![
-                "compatibility group changes the declared namespace projection".to_owned()
+                "una versione compatibile cambia l’organizzazione dell’archivio".to_owned()
             ])
         );
     }

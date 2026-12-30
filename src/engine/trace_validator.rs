@@ -1,10 +1,18 @@
 //! Common streaming trace execution; Full pass-one collection is internal.
+use super::{
+    error_factory::ErrorFactory,
+    expression_evaluator::{
+        EvaluationContext, ExpressionEvaluator, LocalEvaluationContext, TruthValue,
+    },
+};
 use crate::{
-    BomPolicy, CompiledFlowSchema, InputAuditSession, InputError, NewlinePolicy,
-    RecordValidationError, RecordValidator, TraceId, ValidationSink, ValidationSummaryBuilder,
-    input::reader::RecordReader, preflight_bom,
+    BomPolicy, CompiledFlowSchema, CompiledRecordSchema, InputAuditSession, InputError, JoinKey,
+    JoinKeyError, NewlinePolicy, RecordValidationError, RecordValidator, RecordView, TraceId,
+    ValidationSink, ValidationSummaryBuilder, build_join_key, input::reader::RecordReader,
+    preflight_bom,
 };
 use std::{
+    collections::HashMap,
     error::Error,
     fmt,
     io::{BufRead, BufReader},
@@ -56,10 +64,12 @@ pub enum TraceValidationError {
 impl fmt::Display for TraceValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Collection(_) => "flow projection collection failed",
-            Self::Input(_) => "trace input failed",
-            Self::Record(_) => "trace record processing failed",
-            Self::PreviousFailure => "trace validator cannot resume after technical failure",
+            Self::Collection(_) => "raccolta dei record collegati non riuscita",
+            Self::Input(_) => "lettura del tracciato non riuscita",
+            Self::Record(_) => "elaborazione di un record del tracciato non riuscita",
+            Self::PreviousFailure => {
+                "il controllo del tracciato non può riprendere dopo un errore tecnico"
+            }
         })
     }
 }
@@ -77,6 +87,7 @@ impl Error for TraceValidationError {
 /// One compiled trace, one reusable record buffer per invocation. Errors are
 /// streamed; RecordValidator alone owns processed/valid/invalid record counts.
 pub struct TraceValidator<'schema> {
+    flow: &'schema CompiledFlowSchema,
     record: TraceRecordExecution<'schema>,
     trace_id: TraceId,
     newline: NewlinePolicy,
@@ -96,6 +107,7 @@ impl<'schema> TraceValidator<'schema> {
         newline: NewlinePolicy,
     ) -> Result<Self, TraceValidationError> {
         Ok(Self {
+            flow,
             record: TraceRecordExecution::Local(
                 RecordValidator::new(flow, trace).map_err(TraceValidationError::Record)?,
             ),
@@ -114,6 +126,7 @@ impl<'schema> TraceValidator<'schema> {
         observer: &'schema mut dyn crate::ReferenceEvaluationObserver,
     ) -> Result<Self, TraceValidationError> {
         Ok(Self {
+            flow,
             record: TraceRecordExecution::Reference {
                 validator: crate::ReferenceRecordValidator::new(flow, trace, prepared)
                     .map_err(TraceValidationError::Record)?,
@@ -277,6 +290,7 @@ impl<'schema> TraceValidator<'schema> {
         let mut buffer = Vec::new();
         let mut count = 0;
         let mut notified = 0;
+        let mut unique = UniqueKeys::new(self.flow, &self.trace_id);
         loop {
             if summary.error_limit_reached() {
                 self.notify_count(control, count, &mut notified);
@@ -315,7 +329,7 @@ impl<'schema> TraceValidator<'schema> {
                     count,
                 });
             };
-            let local = match &mut self.record {
+            let mut local = match &mut self.record {
                 TraceRecordExecution::Local(validator) => {
                     if collector.is_some() {
                         validator.validate_full_pass_one(record, sink, summary)
@@ -344,13 +358,18 @@ impl<'schema> TraceValidator<'schema> {
                     }),
             }
             .map_err(TraceValidationError::Record)?;
+            let namespace_compatible = match &self.record {
+                TraceRecordExecution::Local(v) => v.namespace_compatible(),
+                TraceRecordExecution::Reference { validator, .. } => {
+                    validator.namespace_compatible()
+                }
+            };
+            if namespace_compatible {
+                unique
+                    .check(record, &mut local, sink, summary)
+                    .map_err(TraceValidationError::Collection)?;
+            }
             if let Some(collector) = &mut collector {
-                let namespace_compatible = match &self.record {
-                    TraceRecordExecution::Local(v) => v.namespace_compatible(),
-                    TraceRecordExecution::Reference { validator, .. } => {
-                        validator.namespace_compatible()
-                    }
-                };
                 collector
                     .collect(
                         record,
@@ -392,6 +411,89 @@ impl<'schema> TraceValidator<'schema> {
             });
             *notified = count;
         }
+    }
+}
+/// Declared `unique_keys` of one input, for LocalOnly and Full alike. Memory
+/// grows with the records only when the schema declares such keys.
+struct UniqueKeys<'a> {
+    flow: &'a CompiledFlowSchema,
+    schema: Option<&'a CompiledRecordSchema>,
+    seen: Vec<HashMap<JoinKey, u64>>,
+}
+impl<'a> UniqueKeys<'a> {
+    fn new(flow: &'a CompiledFlowSchema, trace: &TraceId) -> Self {
+        let schema = flow
+            .trace(trace)
+            .filter(|schema| !schema.unique_keys().is_empty());
+        Self {
+            flow,
+            seen: vec![HashMap::new(); schema.map_or(0, |s| s.unique_keys().len())],
+            schema,
+        }
+    }
+    /// Like a duplicate record key, the later occurrence is the invalid one. A
+    /// record without one of the key values has nothing to compare, and neither
+    /// has one on which the condition of the key is not known to hold.
+    fn check(
+        &mut self,
+        record: crate::RawRecord<'_>,
+        local: &mut crate::LocalRecordValidationArtifacts,
+        sink: &mut dyn ValidationSink,
+        summary: &mut ValidationSummaryBuilder,
+    ) -> Result<(), Box<dyn Error + Send + Sync>> {
+        let Some(schema) = self.schema else {
+            return Ok(());
+        };
+        if record.bytes.len() != schema.record_length() {
+            return Ok(());
+        }
+        let view = RecordView::new(record.bytes);
+        let local_fields = LocalEvaluationContext {
+            record: &view,
+            schema,
+        };
+        let context = EvaluationContext {
+            fields: &local_fields,
+        };
+        for (plan, seen) in schema.unique_keys().iter().zip(&mut self.seen) {
+            if summary.error_limit_reached() {
+                return Ok(());
+            }
+            if plan.when.as_ref().is_some_and(|when| {
+                ExpressionEvaluator.evaluate(when, &context) != TruthValue::True
+            }) {
+                continue;
+            }
+            let key = match build_join_key(&view, &plan.field_indexes, schema) {
+                Ok(key) => key,
+                Err(JoinKeyError::MissingComponent(_)) => continue,
+                Err(error) => return Err(Box::new(error)),
+            };
+            let Some(&first) = seen.get(&key) else {
+                seen.insert(key, record.line_number);
+                continue;
+            };
+            let error = ErrorFactory {
+                flow_id: &self.flow.key().flow_id,
+                schema_version: &self.flow.key().version,
+                trace_id: schema.id(),
+                encoding: self.flow.encoding(),
+            }
+            .duplicate_unique_key_error(
+                &view,
+                record.line_number,
+                local.identity.as_ref().unwrap_or(&Default::default()),
+                schema,
+                plan,
+                first,
+            );
+            sink.on_error(&error)?;
+            summary.error_emitted(&error.code)?;
+            if std::mem::take(&mut local.valid) {
+                summary.invalidate_previously_valid_record()?;
+            }
+        }
+        Ok(())
     }
 }
 /// Lower-level testable entry point, sharing implementation with validate_path.

@@ -37,7 +37,7 @@ fn directory(root: &Path) -> io::Result<()> {
     if root.as_os_str().is_empty() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "explicit nonempty root required",
+            "serve una cartella, indicata in modo esplicito",
         ));
     }
     // Open the directory for read access without scanning unrelated datasets.
@@ -77,7 +77,7 @@ pub fn reference_list(args: ReferenceListArgs, output: &mut dyn Write) -> Result
         .map(|(decl, dep)| {
             let evidence = prepared
                 .evidence(&dep.key)
-                .expect("provider returns one evidence per binding");
+                .expect("un esito per ogni dato di riferimento richiesto");
             let audit = ReferenceDatasetAudit {
                 requested: dep.key.clone(),
                 declared: evidence.declared_key().cloned(),
@@ -118,7 +118,7 @@ pub fn schema_import(args: ImportArgs, diagnostics: &mut dyn Write) -> Result<()
         Ok(_) => {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                "import output already exists",
+                "il file di output dell’importazione esiste già",
             )
             .into());
         }
@@ -140,9 +140,11 @@ pub fn schema_import(args: ImportArgs, diagnostics: &mut dyn Write) -> Result<()
         .iter()
         .any(|issue| issue.severity == SchemaIssueSeverity::Error)
     {
-        return Err(
-            io::Error::new(io::ErrorKind::InvalidData, "imported draft has lint errors").into(),
-        );
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "la bozza importata contiene errori di schema",
+        )
+        .into());
     }
     let bytes = canonical_schema_bytes(&raw)?;
     let parent = args
@@ -156,7 +158,9 @@ pub fn schema_import(args: ImportArgs, diagnostics: &mut dyn Write) -> Result<()
     pending.write_all(&bytes)?;
     pending.flush()?;
     pending.as_file().sync_all()?;
-    pending.persist_noclobber(&args.output)?;
+    pending
+        .persist_noclobber(&args.output)
+        .map_err(|error| error.error)?;
     Ok(())
 }
 
@@ -171,7 +175,14 @@ pub fn structural_import(args: super::args::StructuralArgs) -> Result<(), Failur
     let mut types = BTreeMap::new();
     for pair in args.choices {
         let (row, kind) = pair.split_once('=').ok_or("Usa --field-type RIGA=AN|N|D")?;
-        if types.insert(row.parse::<u32>()?, kind.to_owned()).is_some() {
+        if types
+            .insert(
+                row.parse::<u32>()
+                    .map_err(|_| "Usa --field-type RIGA=AN|N|D")?,
+                kind.to_owned(),
+            )
+            .is_some()
+        {
             return Err("Tipo ripetuto per la stessa riga".into());
         }
     }
@@ -229,7 +240,7 @@ pub fn structural_import(args: super::args::StructuralArgs) -> Result<(), Failur
         plan.publish(args.confirm).map_err(|e| -> Failure { e })?;
         summary["saved"] = json!(true);
     }
-    emit(&summary, &mut io::stdout().lock())
+    emit(&summary, &mut super::italian::screen(io::stdout().lock()))
 }
 
 #[cfg(test)]

@@ -66,23 +66,32 @@ pub enum SchemaLoadError {
 impl fmt::Display for SchemaLoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Bundle(error) => write!(f, "schema bundle acquisition failed: {error}"),
-            Self::EmptyRoot => f.write_str("an explicit nonempty schema root is required"),
-            Self::InvalidKey { component, reason } => {
-                write!(f, "invalid schema selector {component:?}: {reason:?}")
+            Self::Bundle(error) => write!(f, "lettura dei dati degli schemi non riuscita: {error}"),
+            Self::EmptyRoot => {
+                f.write_str("serve la cartella degli schemi, indicata in modo esplicito")
             }
+            Self::InvalidKey { component, .. } => f.write_str(match component {
+                SchemaKeyComponent::FlowId => "identificativo del flusso non valido",
+                SchemaKeyComponent::Version => "versione dello schema non valida",
+            }),
             Self::NotFound { key } => write!(
                 f,
-                "schema {:?} version {:?} was not found",
+                "schema {:?} versione {:?} non trovato",
                 key.flow_id.0, key.version.0
             ),
-            Self::Io { path, .. } => write!(f, "cannot read schema file {}", path.display()),
-            Self::Json { path, .. } => write!(f, "invalid schema JSON in {}", path.display()),
-            Self::KeyMismatch { .. } => {
-                f.write_str("loaded schema identity does not match the requested flow and version")
+            Self::Io { path, .. } => write!(
+                f,
+                "impossibile leggere il file dello schema {}",
+                path.display()
+            ),
+            Self::Json { path, .. } => {
+                write!(f, "JSON dello schema non valido in {}", path.display())
             }
+            Self::KeyMismatch { .. } => f.write_str(
+                "lo schema caricato non corrisponde al flusso e alla versione richiesti",
+            ),
             Self::DuplicateKey { .. } => {
-                f.write_str("schema flow and version are already registered")
+                f.write_str("flusso e versione dello schema già registrati")
             }
         }
     }
@@ -284,7 +293,10 @@ pub(crate) fn read_regular(path: &Path) -> io::Result<Vec<u8>> {
     use io::Read;
     let regular = |metadata: fs::Metadata| {
         metadata.is_file().then_some(()).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "schema must be a regular file")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "lo schema deve essere un file regolare",
+            )
         })
     };
     regular(fs::metadata(path)?)?;
@@ -332,7 +344,7 @@ impl<'de> Deserialize<'de> for UniqueJson {
         impl<'de> Visitor<'de> for Structure {
             type Value = UniqueJson;
             fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("JSON with unique object keys")
+                f.write_str("JSON con chiavi uniche")
             }
             fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<Self::Value, E> {
                 Ok(UniqueJson)
@@ -360,7 +372,7 @@ impl<'de> Deserialize<'de> for UniqueJson {
                 let mut keys = HashSet::new();
                 while let Some(key) = map.next_key::<String>()? {
                     if !keys.insert(key) {
-                        return Err(A::Error::custom("duplicate JSON key"));
+                        return Err(A::Error::custom("chiave JSON duplicata"));
                     }
                     map.next_value::<UniqueJson>()?;
                 }

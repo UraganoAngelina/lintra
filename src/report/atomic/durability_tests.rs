@@ -99,7 +99,7 @@ fn directory_sync_failure_is_technical_but_does_not_claim_publication_was_undone
     );
     assert_eq!(fs::read(&path).unwrap(), b"new complete output");
     assert!(!path.with_file_name("synthetic.report.part").exists());
-    assert!(error.to_string().contains("published"));
+    assert!(error.to_string().contains("pubblicato"));
 }
 
 struct OwnedChild(Child);

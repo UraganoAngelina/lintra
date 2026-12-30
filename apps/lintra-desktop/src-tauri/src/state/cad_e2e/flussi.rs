@@ -13,6 +13,8 @@ use super::*;
 use std::{collections::BTreeSet, sync::Arc};
 
 const TRACES: [&str; 3] = ["1", "2", "3"];
+/// The layout of the golden records; the default is November 2026.
+const SIOC_APRIL: &str = "2026-04-20.cross-run-monthly.1";
 
 /// Golden records of traces 1–3; `empty` traces get no record.
 fn rows(empty: &[&str]) -> BTreeMap<String, Vec<Vec<u8>>> {
@@ -85,6 +87,13 @@ impl<'a> App<'a> {
             .clone();
         app.schema_ref = entry["schema_ref"].as_str().unwrap().to_owned();
         app
+    }
+    /// Another version of a flow, chosen in the list instead of the default.
+    fn version(&mut self, flow: &str, version: &str) {
+        let catalog = self.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}));
+        let mut entries = catalog["entries"].as_array().unwrap().iter();
+        let entry = entries.find(|e| e["flow_id"] == flow && e["schema_version"] == version);
+        self.schema_ref = entry.unwrap()["schema_ref"].as_str().unwrap().to_owned();
     }
     /// One of the four flow-archive operations on the selected schema.
     fn flow_archive(&mut self, operation: &str) -> Value {
@@ -287,11 +296,15 @@ impl<'a> App<'a> {
     }
     /// Approved revisions of organization 1, as (revision, submission).
     fn sioc_revisions(&mut self) -> Vec<(String, String)> {
+        self.revisions_of(("organisation_namespace", "integer", "1"))
+    }
+    /// Approved revisions of the organization, as (revision, submission).
+    fn revisions_of(&mut self, (id, kind, text): (&str, &str, &str)) -> Vec<(String, String)> {
         let page = self.ok(
             "history_read_snapshots",
             json!({"schemaVersion":1,"schema_ref":self.schema_ref,"archive_ref":self.archive_ref,
-                "values":[{"schemaVersion":1,"parameter_id":"organisation_namespace",
-                    "value":{"schemaVersion":1,"kind":"integer","text":"1"}}],"after":null}),
+                "values":[{"schemaVersion":1,"parameter_id":id,
+                    "value":{"schemaVersion":1,"kind":kind,"text":text}}],"after":null}),
         );
         assert_eq!(page["rejection"], Value::Null, "{page}");
         page["snapshots"]
@@ -419,6 +432,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     let files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let storico = files.dir.path().join("local/Lintra/storico");
 
     // D-09: without a key nothing is resolved, never an empty history.
@@ -553,6 +567,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
 
     // A restart: the key comes back by itself, the flow's archive with it.
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let state = app.ok("history_archive_state", json!({"schemaVersion":1}));
     assert_eq!(state["key"]["key_id"], KEY_ID, "{state}");
     let resolved = app.flow_archive("history_archive_default");
@@ -570,6 +585,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     let backup = files.dir.path().join("local/Lintra/backups").join(name);
     app.finish();
     let mut other = App::embedded(&files, &transcript, embedded_state(&files, "other"), "SIOC");
+    other.version("SIOC", SIOC_APRIL);
     other.operator.expect([Dialog::Key(files.key.clone())]);
     other.ok(
         "history_key_choose",
@@ -707,7 +723,11 @@ fn interrupted_imports(
             })
             .count()
     };
-    let start = || App::embedded(files, transcript, embedded_state(files, "other"), "SIOC");
+    let start = || {
+        let mut app = App::embedded(files, transcript, embedded_state(files, "other"), "SIOC");
+        app.version("SIOC", SIOC_APRIL);
+        app
+    };
     let import = |app: &mut App| {
         app.operator
             .expect([Dialog::Archive(backup.to_owned()), Dialog::Import(true)]);
@@ -799,6 +819,8 @@ fn interrupted_imports(
 /// valid, is committed by itself as the namespace's first snapshot; a
 /// reevaluation-only file of ULSS 502 is Unknown (an event without origin),
 /// so nothing is written for it; a plan without B2 is never prepared.
+/// The 2024-06 layout then uses its own archive: neither sees the other's
+/// quarters, and an archive of one is never imported as the other's.
 #[test]
 fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     let files = files();
@@ -810,7 +832,10 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
         json!({"schemaVersion":1,"key_id":KEY_ID}),
     );
     let created = app.flow_archive("history_archive_create_default");
-    assert_eq!(created["active"]["name"], "storico-cad", "{created}");
+    assert_eq!(
+        created["active"]["name"], "storico-cad-2026-11",
+        "{created}"
+    );
     let params = |unit: &'static str| {
         [
             ("sending_ulss", "text", unit),
@@ -818,10 +843,11 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
             ("quarter", "integer", "1"),
         ]
     };
-    let mut without_b2 = cad83::rows("501", 1);
+    let mut without_b2 = cad83::adi_rows(&cad83::rows("501", 1));
     without_b2.remove("B2");
     app.analysis_plan_with("cad-partial", None, &params("501"), &without_b2, 5);
-    let plan = app.analysis_plan_with("cad-501", None, &params("501"), &cad83::rows("501", 1), 5);
+    let first = cad83::adi_rows(&cad83::rows("501", 1));
+    let plan = app.analysis_plan_with("cad-501", None, &params("501"), &first, 5);
     let (job, facts, order) = app.analysis_full_traced(&plan);
     assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
     assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
@@ -835,7 +861,7 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
         "cad-502",
         None,
         &params("502"),
-        &reevaluation_only("502", 1, "01032026"),
+        &cad83::adi_rows(&reevaluation_only("502", 1, "01032026")),
         5,
     );
     let (_, facts) = app.analysis_full(&plan);
@@ -845,6 +871,348 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     assert_eq!(revisions.len(), 1, "{revisions:?}");
     assert!(revisions[0].1.starts_with("analisi-cad-"), "{revisions:?}");
     assert!(app.revisions("502").is_empty());
+
+    let adi = app.schema_ref.clone();
+    app.version("CAD", "2024-06.runtime-candidate.2");
+    let missing = app.flow_archive("history_archive_default");
+    assert_eq!(
+        missing["state"]["rejection"], "archive_missing",
+        "{missing}"
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-cad", "{created}");
+    let plan = app.analysis_plan_with("cad-old", None, &params("501"), &cad83::rows("501", 1), 5);
+    let (_, facts) = app.analysis_full(&plan);
+    let old = app.revisions("501");
+    assert_eq!(committed(&files, "local", &facts, &old), "1");
+    assert_eq!(app.revisions("501").len(), 1);
+    let backup = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+    );
+    let name = backup["backup"]["name"].as_str().unwrap();
+    let backup = files.dir.path().join("local/Lintra/backups").join(name);
+    app.schema_ref = adi;
+    app.operator.expect([Dialog::Archive(backup)]);
+    let wrong = app.flow_archive("history_archive_import");
+    assert_eq!(wrong["state"]["rejection"], "archive_other_flow", "{wrong}");
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(
+        resolved["active"]["name"], "storico-cad-2026-11",
+        "{resolved}"
+    );
+    assert_eq!(app.revisions("501"), revisions);
+    app.close();
+}
+
+/// SIAR from Analisi, the same cycle as CAD: complete and valid quarters are
+/// committed one after the other on the flow's own archive; a plan without
+/// one trace is never prepared and an invalid quarter writes nothing.
+#[test]
+fn analysis_full_of_siar_commits_each_valid_quarter() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIAR");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-siar", "{created}");
+    let params = |quarter: &'static str| {
+        [
+            ("sending_ulss", "text", "503"),
+            ("year", "integer", "2027"),
+            ("quarter", "integer", quarter),
+        ]
+    };
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIAR");
+    let rows = |case: &str| -> BTreeMap<String, Vec<Vec<u8>>> {
+        ["A", "B", "C"]
+            .map(|trace| {
+                let bytes = fs::read(fixtures.join(trace).join(format!("{case}.dat"))).unwrap();
+                (
+                    trace.to_owned(),
+                    vec![bytes.strip_suffix(b"\n").unwrap().to_vec()],
+                )
+            })
+            .into()
+    };
+    let mut without_c = rows("valid");
+    without_c.remove("C");
+    app.analysis_plan_with("siar-partial", None, &params("1"), &without_c, 3);
+    for quarter in ["1", "2"] {
+        let name = format!("siar-{quarter}");
+        let plan = app.analysis_plan_with(&name, None, &params(quarter), &rows("valid"), 3);
+        let (job, facts) = app.analysis_full(&plan);
+        assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+        assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
+        let revisions = app.revisions("503");
+        assert_eq!(committed(&files, "local", &facts, &revisions), quarter);
+    }
+    let plan = app.analysis_plan_with("siar-bad", None, &params("3"), &rows("length"), 3);
+    let (job, facts) = app.analysis_full(&plan);
+    assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+    assert_eq!(facts["approval"], Value::Null, "{facts}");
+    let revisions = app.revisions("503");
+    assert_eq!(revisions.len(), 2, "{revisions:?}");
+    assert!(
+        revisions
+            .iter()
+            .all(|(_, s)| s.starts_with("analisi-siar-"))
+    );
+    app.close();
+}
+
+/// SIOC November 2026, the default version: its own archive, born from the empty
+/// January, then a month committed by itself. The April layout keeps
+/// `storico-sioc`, and an archive of one is never imported as the other's.
+#[test]
+fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    let name = "storico-sioc-2026-11";
+    assert_eq!(created["active"]["name"], name, "{created}");
+    let params = [
+        ("organisation_namespace", "integer", "1"),
+        ("reporting_year", "integer", "2027"),
+        ("reporting_month", "integer", "1"),
+    ];
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/SIOC/2026-11");
+    let january: BTreeMap<String, Vec<Vec<u8>>> = TRACES
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let row = bytes.strip_suffix(b"\n").unwrap().to_vec();
+            (trace.to_owned(), vec![row])
+        })
+        .into();
+    for (label, records, revision) in [("vuoto", rows(&TRACES), "1"), ("gennaio", january, "2")] {
+        let plan = app.analysis_plan_with(label, None, &params, &records, 3);
+        let (job, facts) = app.analysis_full(&plan);
+        assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+        assert_eq!(facts["outcome"]["completeness"], "complete", "{facts}");
+        let revisions = app.sioc_revisions();
+        assert_eq!(committed(&files, "local", &facts, &revisions), revision);
+    }
+
+    // An import stopped between its renames is undone in this archive's own
+    // folder by the next one, which then replaces it and says so.
+    let backup = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+    );
+    let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
+    let backup = files.dir.path().join("local/Lintra/backups").join(backup);
+    crate::history::preflight::FAILING_RENAMES
+        .with_borrow_mut(|next| *next = [false, true, true].into());
+    let mut import = || {
+        app.operator
+            .expect([Dialog::Archive(backup.clone()), Dialog::Import(true)]);
+        app.flow_archive("history_archive_import")
+    };
+    let stuck = import();
+    assert_eq!(stuck["state"]["rejection"], "import_interrupted", "{stuck}");
+    // The replaced copies are named to the second.
+    std::thread::sleep(Duration::from_millis(1100));
+    let done = import();
+    let replaced = done["imported"]["replaced"].as_str().unwrap_or_default();
+    assert!(
+        replaced.starts_with(&format!("{name}-sostituito-")),
+        "{done}"
+    );
+    assert_eq!(done["active"]["name"], name, "{done}");
+
+    app.version("SIOC", SIOC_APRIL);
+    let missing = app.flow_archive("history_archive_default");
+    assert_eq!(
+        missing["state"]["rejection"], "archive_missing",
+        "{missing}"
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-sioc", "{created}");
+    let plan = app.analysis_plan("aprile", None, 1, &rows(&TRACES));
+    let (_, facts) = app.analysis_full(&plan);
+    let revisions = app.sioc_revisions();
+    assert_eq!(committed(&files, "local", &facts, &revisions), "1");
+    let backup = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+    );
+    let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
+    let backup = files.dir.path().join("local/Lintra/backups").join(backup);
+    app.version("SIOC", "2026-11.runtime-candidate.1");
+    app.operator.expect([Dialog::Archive(backup)]);
+    let wrong = app.flow_archive("history_archive_import");
+    assert_eq!(wrong["state"]["rejection"], "archive_other_flow", "{wrong}");
+    let resolved = app.flow_archive("history_archive_default");
+    assert_eq!(resolved["active"]["name"], name, "{resolved}");
+    assert_eq!(app.sioc_revisions().len(), 2);
+    app.close();
+}
+
+/// HOSPICE (author, 23/12): the operator gives company, year and quarter; a key
+/// is unique across quarters, and no empty submission has to come first.
+#[test]
+fn analysis_full_of_hospice_refuses_a_key_of_another_quarter() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(
+        &files,
+        &transcript,
+        embedded_state(&files, "local"),
+        "HOSPICE",
+    );
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-hospice", "{created}");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/HOSPICE");
+    let first: BTreeMap<String, Vec<Vec<u8>>> = ["1", "2"]
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let row = bytes.strip_suffix(b"\n").unwrap().to_vec();
+            (trace.to_owned(), vec![row])
+        })
+        .into();
+    // The same stay discharged in April, field 43 at byte 136.
+    let mut second = first.clone();
+    second.get_mut("2").unwrap()[0][135..143].copy_from_slice(b"02042027");
+    for (label, quarter, records, reused) in [
+        ("primo", "1", &first, "0"),
+        ("secondo", "2", &second, "1"),
+        ("primo-di-nuovo", "1", &first, "0"),
+    ] {
+        let period = [
+            ("azienda", "text", "050503"),
+            ("anno", "integer", "2027"),
+            ("trimestre", "integer", quarter),
+        ];
+        let values: Vec<_> = period
+            .iter()
+            .map(|(id, kind, text)| {
+                json!({"schemaVersion":1,"parameter_id":id,
+                    "value":{"schemaVersion":1,"kind":kind,"text":text}})
+            })
+            .collect();
+        let check = app.ok(
+            "history_namespace_check",
+            json!({"schemaVersion":1,"schema_ref":app.schema_ref,"archive_ref":app.archive_ref,
+                "submission_id":label,"values":values}),
+        );
+        let bound = &check["preflight"];
+        assert_eq!(bound["quarter"].to_string(), quarter, "{check}");
+        assert_eq!(bound["month"], Value::Null, "{check}");
+        let plan = app.analysis_plan_with(label, None, &period, records, 2);
+        let (job, facts) = app.analysis_full(&plan);
+        let compared = &facts["outcome"]["cross_run"];
+        assert_eq!(compared["reporting_quarter"], quarter, "{facts}");
+        assert_eq!(compared["reporting_month"], Value::Null, "{facts}");
+        for trace in compared["traces"].as_array().unwrap() {
+            assert_eq!(trace["reused_records"], reused, "{facts}");
+        }
+        if reused == "0" {
+            assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+            let revision = if label == "primo" { "1" } else { "2" };
+            let revisions = app.revisions_of(period[0]);
+            assert_eq!(committed(&files, "local", &facts, &revisions), revision);
+        } else {
+            assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+            assert_eq!(facts["approval"], Value::Null, "{facts}");
+        }
+    }
+    app.close();
+}
+
+/// COT (author, 23/12): the quarterly submission repeats the year so far, on the
+/// CAD and SIAR history, with one definitive setting per transition.
+#[test]
+fn analysis_full_of_cot_commits_cumulative_quarters() {
+    let files = files();
+    let transcript = RefCell::new(Vec::new());
+    let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "COT");
+    app.operator.expect([Dialog::Key(files.key.clone())]);
+    app.ok(
+        "history_key_choose",
+        json!({"schemaVersion":1,"key_id":KEY_ID}),
+    );
+    let created = app.flow_archive("history_archive_create_default");
+    assert_eq!(created["active"]["name"], "storico-cot", "{created}");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/COT");
+    let first: BTreeMap<String, Vec<Vec<u8>>> = ["A", "B", "C"]
+        .map(|trace| {
+            let bytes = fs::read(fixtures.join(trace).join("valid.dat")).unwrap();
+            let rows = bytes.strip_suffix(b"\n").unwrap().split(|b| *b == b'\n');
+            (trace.to_owned(), rows.map(<[u8]>::to_vec).collect())
+        })
+        .into();
+    // A second transition closed in April: fields 3.23, 3.25 and 3.27.
+    let mut both = first.clone();
+    for (trace, rows) in &first {
+        for row in rows {
+            let mut row = row.clone();
+            row[3..15].copy_from_slice(b"202700000002");
+            if trace == "C" && row[21] == b'D' {
+                for date in [51, 63, 75] {
+                    row[date..date + 8].copy_from_slice(b"20042027");
+                }
+            }
+            both.get_mut(trace).unwrap().push(row);
+        }
+    }
+    let mut two_definitive = both.clone();
+    let mut again = first["C"][1].clone();
+    again[15..21].copy_from_slice(b"000003");
+    two_definitive.get_mut("C").unwrap().push(again);
+    for (label, quarter, records, revision) in [
+        ("cot-1", "1", &first, Some("1")),
+        ("cot-presto", "1", &both, None),
+        ("cot-doppio", "2", &two_definitive, None),
+        ("cot-2", "2", &both, Some("2")),
+    ] {
+        let period = [
+            ("azienda", "text", "503"),
+            ("anno", "integer", "2027"),
+            ("trimestre", "integer", quarter),
+        ];
+        let plan = app.analysis_plan_with(label, None, &period, records, 3);
+        let (job, facts) = app.analysis_full(&plan);
+        if let Some(revision) = revision {
+            assert_eq!(job["outcome"]["status"], "completed_valid", "{job}");
+            let revisions = app.revisions_of(period[0]);
+            assert_eq!(committed(&files, "local", &facts, &revisions), revision);
+        } else {
+            assert_eq!(job["outcome"]["status"], "completed_invalid", "{job}");
+            assert_eq!(facts["approval"], Value::Null, "{facts}");
+        }
+    }
+    // Storico reads the second revision back: the first transition is unchanged.
+    let mut line = app.line("503");
+    line["values"][0]["parameter_id"] = json!("azienda");
+    line["revision"] = json!("2");
+    let started = app.ok("history_read_diff", line);
+    assert_eq!(started["started"], true, "{started}");
+    let ready = app.until("history_read_diff_state", json!({"schemaVersion":1}), |s| {
+        s["diff"]["phase"] != "running"
+    });
+    assert_eq!(ready["diff"]["phase"], "ready", "{ready}");
+    let counts = &ready["diff"]["counts"];
+    assert_eq!(
+        (&counts["inserted"], &counts["unchanged"]),
+        (&json!("4"), &json!("4")),
+        "{ready}"
+    );
     app.close();
 }
 
@@ -888,11 +1256,11 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     );
     let account = files.dir.path().join("local/Lintra");
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../schemas/operational/CAD/2024-06.runtime-candidate.1");
+        .join("../../../schemas/operational/CAD/2026-11.runtime-candidate.1");
     let mut zztest: Value =
         serde_json::from_slice(&fs::read(source.join("flow.json")).unwrap()).unwrap();
     zztest["flow_id"] = json!("ZZTEST");
-    let folder = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    let folder = account.join("schemas/ZZTEST/2026-11.runtime-candidate.1");
     fs::create_dir_all(&folder).unwrap();
     fs::write(
         folder.join("flow.json"),
@@ -900,12 +1268,12 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
     )
     .unwrap();
     fs::create_dir_all(account.join("reference-data/data")).unwrap();
-    for dataset in ["icd9-membership.json", "prestations-membership.json"] {
-        fs::copy(
-            source.join("data").join(dataset),
-            account.join("reference-data/data").join(dataset),
-        )
-        .unwrap();
+    for dataset in fs::read_dir(source.join("data")).unwrap() {
+        let dataset = dataset.unwrap();
+        let copy = account
+            .join("reference-data/data")
+            .join(dataset.file_name());
+        fs::copy(dataset.path(), copy).unwrap();
     }
     let flows = |app: &mut App| -> Vec<(String, String)> {
         app.ok("catalog_page", json!({"schemaVersion":1,"offset":"0"}))["entries"]
@@ -982,7 +1350,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         .find(|f| f["id"] == "1.10")
         .unwrap();
     field["constraints"][0]["values"] = json!(["2"]);
-    let cad = account.join("schemas/CAD/2024-06.runtime-candidate.1");
+    let cad = account.join("schemas/CAD/2026-11.runtime-candidate.1");
     fs::create_dir_all(&cad).unwrap();
     fs::write(cad.join("flow.json"), serde_json::to_vec(&changed).unwrap()).unwrap();
     app.ok("catalog_refresh", json!({"schemaVersion":1}));
@@ -1043,7 +1411,7 @@ fn a_flow_added_to_the_external_folder_appears_validates_and_disappears() {
         "completed_valid"
     );
     // An invalid external schema is refused; the previous listing stays.
-    let broken = account.join("schemas/ZZTEST/2024-06.runtime-candidate.1");
+    let broken = account.join("schemas/ZZTEST/2026-11.runtime-candidate.1");
     fs::create_dir_all(&broken).unwrap();
     fs::write(broken.join("flow.json"), b"{ broken").unwrap();
     assert_eq!(
@@ -1096,6 +1464,7 @@ fn an_unsaved_choice_holds_for_the_session_and_a_refused_commit_is_a_technical_f
     let files = files();
     let transcript = RefCell::new(Vec::new());
     let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), "SIOC");
+    app.version("SIOC", SIOC_APRIL);
     let account = files.dir.path().join("local/Lintra");
     app.operator.expect([Dialog::Key(files.key.clone())]);
     app.ok(
@@ -1378,10 +1747,10 @@ fn gui_and_cli_exports_are_equivalent() {
         &'a [&'a str],
         [(&'a str, &'a str, &'a str); 3],
     );
-    let flows: [Flow; 2] = [
+    let flows: [Flow; 3] = [
         (
             "CAD",
-            "2024-06.runtime-candidate.1",
+            cad83::ADI,
             &["A", "B1", "B2", "C", "D"],
             [
                 ("sending_ulss", "text", "501"),
@@ -1390,8 +1759,18 @@ fn gui_and_cli_exports_are_equivalent() {
             ],
         ),
         (
+            "SIAR",
+            "2026-11-03.runtime-candidate.1",
+            &["A", "B", "C"],
+            [
+                ("sending_ulss", "text", "503"),
+                ("year", "integer", "2027"),
+                ("quarter", "integer", "1"),
+            ],
+        ),
+        (
             "SIOC",
-            "2026-04-20.cross-run-monthly.1",
+            SIOC_APRIL,
             &["1", "2", "3"],
             [
                 ("organisation_namespace", "integer", "1"),
@@ -1404,6 +1783,7 @@ fn gui_and_cli_exports_are_equivalent() {
     for (flow, version, traces, params) in &flows {
         let transcript = RefCell::new(Vec::new());
         let mut app = App::embedded(&files, &transcript, embedded_state(&files, "local"), flow);
+        app.version(flow, version);
         app.operator.expect([Dialog::Key(files.key.clone())]);
         app.ok(
             "history_key_choose",
@@ -1412,10 +1792,17 @@ fn gui_and_cli_exports_are_equivalent() {
         if app.flow_archive("history_archive_default")["state"]["rejection"] == "archive_missing" {
             app.flow_archive("history_archive_create_default");
         }
-        let rows: BTreeMap<String, Vec<Vec<u8>>> = traces
+        let mut rows: BTreeMap<String, Vec<Vec<u8>>> = traces
             .iter()
             .map(|t| ((*t).to_owned(), input(flow, t)))
             .collect();
+        // The CAD fixtures have the 2024-06 layout, where only B1 differs.
+        for record in rows.get_mut("B1").into_iter().flatten() {
+            if record.len() == 198 {
+                let codes = [("2.11", "K77"), ("2.37", "I50.9")];
+                *record = cad83::adi_record(&cad83::adi(), "B1", record, &codes);
+            }
+        }
         let gui_export = |app: &mut App, run: &Value, name: &str| {
             let dir = out.join(name);
             fs::create_dir_all(dir.join("gui")).unwrap();
@@ -1512,8 +1899,9 @@ fn gui_and_cli_exports_are_equivalent() {
             ]);
         }
         let archive = files.dir.path().join(format!(
-            "local/Lintra/storico/storico-{}",
-            flow.to_lowercase()
+            "local/Lintra/storico/storico-{}{}",
+            flow.to_lowercase(),
+            if *flow == "CAD" { "-2026-11" } else { "" }
         ));
         args.extend([
             "--archive".into(),
@@ -1625,7 +2013,7 @@ fn equivalent_reports(dir: &Path, expected_traces: &[String]) {
                 let rows: Vec<String> = text
                     .split("<row ")
                     .map(|row| {
-                        if row.contains("<t>/elapsed/") || row.contains("<t>/started_at</t>") {
+                        if row.contains("<t>/durata/") || row.contains("<t>/inizio</t>") {
                             let value = row.rfind("<t>").unwrap();
                             let end = row[value..].find("</t>").unwrap() + value;
                             format!("{}<t>{}", &row[..value], &row[end..])

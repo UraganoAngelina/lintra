@@ -88,19 +88,21 @@ pub fn command() -> Command {
         Arg::new(name)
             .long(name)
             .required(true)
+            .value_name("TESTO")
             .value_parser(NonEmptyStringValueParser::new())
     };
     let path = |name: &'static str| {
         Arg::new(name)
             .long(name)
+            .value_name("PERCORSO")
             .value_parser(value_parser!(PathBuf))
     };
     let validation_command = |name: &'static str, full: bool| {
         let common = Command::new(name)
             .about(if full {
-                "Valida un bundle Full con correlazioni fra tracciati"
+                "Valida un flusso completo, con i controlli fra tracciati"
             } else {
-                "Valida un tracciato LocalOnly"
+                "Valida un solo tracciato, con i controlli locali"
             })
             .arg(text("flow"))
             .arg(text("schema-version"))
@@ -119,6 +121,7 @@ pub fn command() -> Command {
                 Arg::new("encoding")
                     .long("encoding")
                     .required(true)
+                    .value_name("CODIFICA")
                     .value_parser(["utf8"]),
             )
             .arg(path("bundle-manifest"))
@@ -127,6 +130,7 @@ pub fn command() -> Command {
             .arg(
                 Arg::new("reference-policy")
                     .long("reference-policy")
+                    .value_name("MODALITÀ")
                     .value_parser(["continue", "strict"])
                     .default_value("continue"),
             );
@@ -135,10 +139,10 @@ pub fn command() -> Command {
         let common = if name == "preview" {
             common
         } else {
-            common.arg(path("resource-budget").help("Configurazione JSON v1 di budget soft misurati"))
+            common.arg(path("resource-budget").help("Configurazione JSON v1 dei limiti di risorse misurati"))
                 .arg(Arg::new("proceed-over-budget").long("proceed-over-budget")
                     .requires("resource-budget").action(clap::ArgAction::SetTrue)
-                    .help("Procedi comunque sul budget soft per questa richiesta; non ignora errori tecnici"))
+                    .help("Procedi anche oltre i limiti di risorse per questa richiesta; non ignora errori tecnici"))
         };
         if full {
             common
@@ -148,21 +152,21 @@ pub fn command() -> Command {
                         .required(true)
                         .action(clap::ArgAction::Append)
                         .value_parser(value_parser!(OsString))
-                        .value_name("ID=PATH"),
+                        .value_name("ID=PERCORSO"),
                 )
                 .arg(
                     Arg::new("parameter")
                         .long("parameter")
                         .action(clap::ArgAction::Append)
                         .value_parser(NonEmptyStringValueParser::new())
-                        .value_name("ID=VALUE"),
+                        .value_name("ID=VALORE"),
                 )
         } else {
             common.arg(text("trace")).arg(path("input").required(true))
         }
     };
     Command::new("lintra")
-        .about("Validazione fixed-width LocalOnly, Full e audit storico locale")
+        .about("Validazione di file a larghezza fissa: controlli locali, flusso completo e storico locale")
         .version(concat!(
             env!("CARGO_PKG_VERSION"),
             " (commit ",
@@ -195,7 +199,7 @@ pub fn command() -> Command {
                 )
                 .subcommand(
                     Command::new("import")
-                        .about("Importa un draft XLSX con blueprint e profilo revisionati")
+                        .about("Importa una bozza XLSX con modello e profilo revisionati")
                         .arg(path("input").required(true))
                         .arg(path("blueprint").required(true))
                         .arg(path("profile").required(true))
@@ -204,7 +208,7 @@ pub fn command() -> Command {
                 )
                 .subcommand(
                     Command::new("lint")
-                        .about("Verifica lo schema con il compiler attualmente supportato")
+                        .about("Verifica lo schema con il compilatore attuale")
                         .arg(text("flow"))
                         .arg(text("schema-version"))
                         .arg(path("schema-dir").required(true))
@@ -212,12 +216,14 @@ pub fn command() -> Command {
                             Arg::new("encoding")
                                 .long("encoding")
                                 .required(true)
-                                .value_parser(["utf8"]),
+                                .value_name("CODIFICA")
+                    .value_parser(["utf8"]),
                         ),
                 ),
         )
         .subcommand(
             Command::new("reference-data")
+                .about("Strumenti per i dati di riferimento")
                 .subcommand_required(true)
                 .arg_required_else_help(true)
                 .subcommand(
@@ -233,7 +239,7 @@ pub fn command() -> Command {
         .subcommand(validation_command("validate-flow", true))
         .subcommand(
             Command::new("history")
-                .about("Archivio locale e preview storico: audit-only con approvazione separata, CAD solo preview")
+                .about("Archivio locale e anteprima dello storico: approvazione separata, per CAD solo anteprima")
                 .subcommand_required(true)
                 .arg_required_else_help(true)
                 .subcommand(
@@ -255,7 +261,7 @@ pub fn command() -> Command {
                 .subcommand(
                     validation_command("preview", true)
                         .about(
-                            "Valida Full e confronta lo storico locale; nessun commit automatico",
+                            "Valida il flusso completo e lo confronta con lo storico locale; nessuna approvazione automatica",
                         )
                         .arg(path("archive").required(true))
                         .arg(text("key-id"))
@@ -267,7 +273,7 @@ pub fn command() -> Command {
                             Arg::new("review")
                                 .long("review")
                                 .action(clap::ArgAction::SetTrue)
-                                .help("Dopo la preview richiede conferma esatta o ABORT su stdin"),
+                                .help("Dopo l’anteprima chiede di digitare la conferma esatta oppure ANNULLA"),
                         ),
                 ),
         )
@@ -277,7 +283,7 @@ pub fn command() -> Command {
 fn required<T: Clone + Send + Sync + 'static>(matches: &ArgMatches, name: &str) -> T {
     matches
         .get_one::<T>(name)
-        .expect("clap validated required argument")
+        .expect("argomento obbligatorio già verificato")
         .clone()
 }
 /// Accept native argument sequences for deterministic tests and production argv.
@@ -288,9 +294,13 @@ where
     T: Into<OsString> + Clone,
 {
     let matches = command().try_get_matches_from(arguments)?;
-    let (name, args) = matches.subcommand().expect("clap requires a subcommand");
+    let (name, args) = matches
+        .subcommand()
+        .expect("comando obbligatorio già verificato");
     let (name, args, historical) = if name == "history" {
-        let (operation, args) = args.subcommand().expect("clap requires history operation");
+        let (operation, args) = args
+            .subcommand()
+            .expect("operazione sullo storico già verificata");
         if operation == "init" {
             return Ok(CliCommand::HistoryInit(archive_args(args)));
         }
@@ -304,7 +314,7 @@ where
     if name == "reference-data" {
         let (_, list) = args
             .subcommand()
-            .expect("clap requires reference-data subcommand");
+            .expect("comando sui dati di riferimento già verificato");
         return Ok(CliCommand::ReferenceList(ReferenceListArgs {
             schema_root: required(list, "schema-dir"),
             reference_root: required(list, "reference-data-dir"),
@@ -315,7 +325,9 @@ where
         }));
     }
     if name == "schema" {
-        let (operation, lint) = args.subcommand().expect("clap requires schema subcommand");
+        let (operation, lint) = args
+            .subcommand()
+            .expect("comando sugli schemi già verificato");
         if operation == "list" {
             return Ok(CliCommand::SchemaList(required(lint, "schema-dir")));
         }
@@ -357,7 +369,7 @@ where
     let (scope, mode, parameters) = if name == "validate-flow" {
         let traces = args
             .get_many::<OsString>("trace-input")
-            .expect("clap requires trace inputs")
+            .expect("tracciati di input già verificati")
             .map(|value| {
                 split_trace_input(value).map_err(|message| {
                     clap::Error::raw(clap::error::ErrorKind::InvalidValue, message)
@@ -369,13 +381,13 @@ where
             let Some((id, value)) = parameter.split_once('=') else {
                 return Err(clap::Error::raw(
                     clap::error::ErrorKind::InvalidValue,
-                    "parameter requires ID=VALUE",
+                    "il parametro va scritto come ID=VALORE",
                 ));
             };
             if id.is_empty() || parameters.insert(id.into(), value.into()).is_some() {
                 return Err(clap::Error::raw(
                     clap::error::ErrorKind::InvalidValue,
-                    "parameter ID is empty or duplicated",
+                    "l’ID del parametro è vuoto o ripetuto",
                 ));
             }
         }
@@ -461,10 +473,11 @@ fn split_trace_input(value: &OsStr) -> Result<TraceValidationInput, &'static str
     let index = bytes
         .iter()
         .position(|byte| *byte == b'=')
-        .ok_or("trace input requires ID=PATH")?;
-    let id = std::str::from_utf8(&bytes[..index]).map_err(|_| "trace ID must be UTF-8")?;
+        .ok_or("il tracciato di input va scritto come ID=PERCORSO")?;
+    let id = std::str::from_utf8(&bytes[..index])
+        .map_err(|_| "l’ID del tracciato deve essere in UTF-8")?;
     if id.is_empty() || index + 1 == bytes.len() {
-        return Err("trace input ID and PATH must be nonempty");
+        return Err("l’ID e il percorso del tracciato non possono essere vuoti");
     }
     Ok(TraceValidationInput {
         trace_id: TraceId(id.into()),
@@ -480,10 +493,11 @@ fn split_trace_input(value: &OsStr) -> Result<TraceValidationInput, &'static str
     let index = units
         .iter()
         .position(|unit| *unit == u16::from(b'='))
-        .ok_or("trace input requires ID=PATH")?;
-    let id = String::from_utf16(&units[..index]).map_err(|_| "trace ID must be Unicode")?;
+        .ok_or("il tracciato di input va scritto come ID=PERCORSO")?;
+    let id = String::from_utf16(&units[..index])
+        .map_err(|_| "l’ID del tracciato deve essere in Unicode")?;
     if id.is_empty() || index + 1 == units.len() {
-        return Err("trace input ID and PATH must be nonempty");
+        return Err("l’ID e il percorso del tracciato non possono essere vuoti");
     }
     Ok(TraceValidationInput {
         trace_id: TraceId(id),

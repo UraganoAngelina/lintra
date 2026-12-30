@@ -23,7 +23,7 @@ impl<'de> DeserializeSeed<'de> for Root<'_> {
 impl<'de> Visitor<'de> for Root<'_> {
     type Value = MembershipDocument;
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("a closed membership v1 object")
+        f.write_str("un oggetto membership v1 senza proprietà aggiuntive")
     }
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
         let (mut format, mut id, mut version, mut keys) = (None, None, None, None);
@@ -31,7 +31,9 @@ impl<'de> Visitor<'de> for Root<'_> {
         while let Some(name) = map.next_key::<String>()? {
             if !seen.insert(name.clone()) {
                 *self.0 = Some(Issue::DuplicateProperty(name));
-                return Err(M::Error::custom("duplicate membership property"));
+                return Err(M::Error::custom(
+                    "proprietà duplicata nella tabella di riferimento",
+                ));
             }
             let property = match name.as_str() {
                 "dataset_format_version" => Property::FormatVersion,
@@ -40,7 +42,9 @@ impl<'de> Visitor<'de> for Root<'_> {
                 "keys_hex" => Property::KeysHex,
                 _ => {
                     *self.0 = Some(Issue::UnknownProperty(name));
-                    return Err(M::Error::custom("unknown membership property"));
+                    return Err(M::Error::custom(
+                        "proprietà sconosciuta nella tabella di riferimento",
+                    ));
                 }
             };
             *self.0 = Some(Issue::InvalidProperty(property));
@@ -54,7 +58,7 @@ impl<'de> Visitor<'de> for Root<'_> {
         }
         let mut required = |property| {
             *self.0 = Some(Issue::MissingProperty(property));
-            M::Error::custom("missing membership property")
+            M::Error::custom("proprietà mancante nella tabella di riferimento")
         };
         Ok(MembershipDocument {
             format: format.ok_or_else(|| required(Property::FormatVersion))?,

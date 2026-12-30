@@ -53,7 +53,12 @@ pub(super) fn prepare(
         Some(never) => match *never {},
         None => match selected.roots.get(1) {
             Some(root) => ResourceReferenceSource::Filesystem(root),
-            None => return Err(io::Error::other("selected reference source is unavailable").into()),
+            None => {
+                return Err(io::Error::other(
+                    "l’origine dei dati di riferimento scelta non è disponibile",
+                )
+                .into());
+            }
         },
     };
     let prepared = selected.service.resource_preflight(
@@ -65,13 +70,14 @@ pub(super) fn prepare(
     if prepared.audit().requires_confirmation() {
         writeln!(
             io::stderr().lock(),
-            "Avviso: budget operativo soft superato. Annulla o scegli Procedi comunque con --proceed-over-budget per questa richiesta."
+            "Avviso: limite di risorse superato. Annulla, oppure procedi comunque per questa richiesta con --proceed-over-budget."
         )?;
     }
     let accepted = prepared.accept(args.proceed_over_budget)?;
     // Only aggregate counters and the decision escape: no file names, hashes,
     // measurement-source text, raw records or patient identifiers in this log.
-    serde_json::to_writer(io::stderr().lock(), &accepted.audit())?;
-    writeln!(io::stderr().lock())?;
+    let mut log = super::italian::screen(io::stderr().lock());
+    serde_json::to_writer(&mut log, &accepted.audit())?;
+    writeln!(log)?;
     Ok(Some(accepted))
 }

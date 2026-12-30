@@ -150,7 +150,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn('"embedded-bundle"', recipe)
             self.assertNotIn("synthetic-bundle", recipe)
             version = json.loads((r.ROOT / "bundles/embedded/MANIFEST.json").read_bytes())["bundle_version"]
-            self.assertRegex(created["body"], rf"operational bundle {version}: CAD \S+, SIOC \S+, with the CAD reference data\.$")
+            self.assertRegex(created["body"], rf"operational bundle {version}: CAD \S+, (?:[A-Z]+ \S+, )+SIOC \S+, with their reference data\.$")
             self.assertNotIn("synthetic", created["body"].casefold())
 
     def test_upload_errors_and_mismatched_server_digests_never_publish(self):

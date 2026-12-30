@@ -68,33 +68,43 @@ fn render(writer: &mut dyn Write, summary: &ValidationSummary) -> Result<(), Rep
         })
         .collect::<Result<BTreeMap<_, _>, _>>()?;
     let result = match summary.run_status {
-        RunStatus::CompletedValid => "VALID",
-        RunStatus::CompletedInvalid => "INVALID",
-        RunStatus::Cancelled => "CANCELLED",
+        RunStatus::CompletedValid => "VALIDO",
+        RunStatus::CompletedInvalid => "NON VALIDO",
+        RunStatus::Cancelled => "ANNULLATO",
     };
     let mode = match summary.validation_mode {
-        ValidationMode::LocalOnly => "LocalOnly (local checks)",
-        ValidationMode::Full => "Full",
+        ValidationMode::LocalOnly => "solo controlli locali",
+        ValidationMode::Full => "flusso completo",
     };
     // The closure uses io::Result so every formatting/flush failure retains its
     // original OS cause when converted once at this adapter boundary.
     let write = || -> std::io::Result<()> {
-        writeln!(writer, "Result: {result}")?;
-        writeln!(writer, "Mode: {mode}")?;
+        writeln!(writer, "Esito: {result}")?;
+        writeln!(writer, "Modalità: {mode}")?;
         if summary.reference_validation.is_some() || summary.full_validation.is_some() {
-            writeln!(writer, "Completeness: {:?}", summary.completeness())?;
+            let completeness = match summary.completeness() {
+                crate::ValidationCompleteness::Complete => "completa",
+                crate::ValidationCompleteness::Partial => "parziale",
+            };
+            writeln!(writer, "Completezza: {completeness}")?;
             if summary.completeness() == crate::ValidationCompleteness::Partial {
                 writeln!(
                     writer,
-                    "Partial validation: absence of violations does not establish full conformance."
+                    "Validazione parziale: l’assenza di violazioni non dimostra la piena conformità."
                 )?;
             }
             if let Some(audit) = &summary.reference_validation {
                 for control in &audit.controls {
                     for (kind, count) in control.warnings() {
+                        let kind = match kind {
+                            crate::ReferenceWarningKind::ProvisionalEvidence => "dati provvisori",
+                            crate::ReferenceWarningKind::SearchNotExhaustive => {
+                                "ricerca non esaustiva"
+                            }
+                        };
                         writeln!(
                             writer,
-                            "Reference warning: {kind:?}; field {}; evaluations {count}",
+                            "Avviso sui dati di riferimento: {kind}; campo {}; valutazioni {count}",
                             control.field_id.0
                         )?;
                     }
@@ -106,7 +116,7 @@ fn render(writer: &mut dyn Write, summary: &ValidationSummary) -> Result<(), Rep
                 if control.unknown > 0 || control.not_applicable > 0 || control.skipped > 0 {
                     writeln!(
                         writer,
-                        "Cross control: {}; trace {}; inconclusive {}; not applicable {}; skipped {}",
+                        "Controllo fra tracciati: {}; tracciato {}; non conclusi {}; non applicabili {}; saltati {}",
                         control.rule_id,
                         control.trace_id.0,
                         control.unknown,
@@ -116,49 +126,56 @@ fn render(writer: &mut dyn Write, summary: &ValidationSummary) -> Result<(), Rep
                 }
             }
         }
-        writeln!(writer, "Flow: {}", summary.schema_key.flow_id.0)?;
+        writeln!(writer, "Flusso: {}", summary.schema_key.flow_id.0)?;
         match &summary.scope_summary {
-            ScopeSummary::Trace { trace_id } => writeln!(writer, "Trace: {}", trace_id.0)?,
+            ScopeSummary::Trace { trace_id } => writeln!(writer, "Tracciato: {}", trace_id.0)?,
             ScopeSummary::Flow { trace_ids } => {
-                write!(writer, "Traces:")?;
+                write!(writer, "Tracciati:")?;
                 for id in trace_ids {
                     write!(writer, " {}", id.0)?;
                 }
                 writeln!(writer)?;
             }
         }
-        writeln!(writer, "Schema version: {}", summary.schema_key.version.0)?;
+        writeln!(writer, "Versione schema: {}", summary.schema_key.version.0)?;
         if summary.inputs.is_empty() {
-            writeln!(writer, "Input: (none supplied)")?;
+            writeln!(writer, "File: (nessuno)")?;
         }
         for input in &summary.inputs {
             // Debug string formatting quotes/escapes control characters while
             // retaining only the already-validated basename, never an absolute path.
             writeln!(
                 writer,
-                "Input: {:?} (trace {}, {} bytes)",
+                "File: {:?} (tracciato {}, {} byte)",
                 input.file_name, input.trace_id.0, input.file_size_bytes
             )?;
         }
-        writeln!(writer, "Records processed: {}", summary.records_processed)?;
-        writeln!(writer, "Valid records: {}", summary.valid_records)?;
-        writeln!(writer, "Invalid records: {}", summary.invalid_records)?;
-        writeln!(writer, "Errors: {}", summary.total_errors)?;
-        writeln!(writer, "Skipped rules: {}", summary.skipped_rules)?;
-        writeln!(writer, "Truncated: {}", summary.truncated)?;
+        writeln!(writer, "Record elaborati: {}", summary.records_processed)?;
+        writeln!(writer, "Record validi: {}", summary.valid_records)?;
+        writeln!(writer, "Record non validi: {}", summary.invalid_records)?;
+        writeln!(writer, "Errori: {}", summary.total_errors)?;
+        writeln!(writer, "Regole saltate: {}", summary.skipped_rules)?;
         writeln!(
             writer,
-            "Elapsed: {}.{:09}s",
+            "Troncato: {}",
+            if summary.truncated { "sì" } else { "no" }
+        )?;
+        writeln!(
+            writer,
+            "Durata: {}.{:09} s",
             summary.elapsed.as_secs(),
             summary.elapsed.subsec_nanos()
         )?;
         writeln!(writer)?;
         if summary.run_status == RunStatus::Cancelled {
-            writeln!(writer, "Validation cancelled; results are incomplete.")?;
+            writeln!(
+                writer,
+                "Validazione annullata; i risultati sono incompleti."
+            )?;
         } else if summary.truncated {
-            writeln!(writer, "Validation truncated; results are incomplete.")?;
+            writeln!(writer, "Validazione troncata; i risultati sono incompleti.")?;
         } else if summary.total_errors == 0 {
-            writeln!(writer, "No validation errors found in the selected mode.")?;
+            writeln!(writer, "Nessun errore trovato nella modalità scelta.")?;
         }
         for (code, count) in codes {
             writeln!(writer, "{code}: {count}")?;

@@ -34,16 +34,16 @@ pub enum ProtectionError {
 impl fmt::Display for ProtectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::MissingKey => "persistence protection key is not configured",
-            Self::KeyUnavailable => "persistence protection key is unavailable",
-            Self::ShortKey => "persistence protection key must contain at least 32 bytes",
-            Self::InvalidContext => "invalid persistence protection metadata",
-            Self::InvalidAudit => "invalid persistence protection audit",
-            Self::KeyMismatch => "persistence protection key differs from historical context",
-            Self::Unattested => "persistence value has no verified protection provenance",
-            Self::InvalidAttestation => "persistence protection provenance is invalid",
-            Self::LengthOverflow => "persistence protection component is too large",
-            Self::Metadata(_) => "invalid protected identity metadata",
+            Self::MissingKey => "chiave di protezione dell’archivio non configurata",
+            Self::KeyUnavailable => "chiave di protezione dell’archivio non disponibile",
+            Self::ShortKey => "la chiave di protezione deve contenere almeno 32 byte",
+            Self::InvalidContext => "dati di protezione dell’archivio non validi",
+            Self::InvalidAudit => "controllo della protezione dell’archivio non valido",
+            Self::KeyMismatch => "la chiave di protezione è diversa da quella usata per lo storico",
+            Self::Unattested => "un valore dell’archivio non ha una protezione verificata",
+            Self::InvalidAttestation => "provenienza della protezione non valida",
+            Self::LengthOverflow => "un componente da proteggere è troppo grande",
+            Self::Metadata(_) => "dati dell’identità protetta non validi",
         })
     }
 }

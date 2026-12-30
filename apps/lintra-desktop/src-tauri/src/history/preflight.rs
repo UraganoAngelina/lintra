@@ -356,7 +356,7 @@ pub(crate) fn resolve(
         .map(|resolved| (Kind::CrossRun, resolved)))
 }
 
-/// The period the core bound: a CAD quarter or a SIOC reporting month.
+/// The period the core bound: a CAD, SIAR, HOSPICE or COT quarter or a SIOC month.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Period {
     Quarter { year: u16, quarter: u8 },
@@ -605,14 +605,14 @@ impl Preflight {
                 }),
             Kind::CrossRun => service
                 .preflight_cross_run(key, &parameters, submission_id)
-                .map(|p| {
-                    (
-                        p.base_generation,
-                        Period::Month {
-                            year: p.year,
-                            month: p.month,
-                        },
-                    )
+                .and_then(|p| {
+                    let year = p.year;
+                    let period = match (p.month, p.quarter) {
+                        (Some(month), None) => Period::Month { year, month },
+                        (None, Some(quarter)) => Period::Quarter { year, quarter },
+                        _ => return Err(HistoricalValidationError::InvalidRequest),
+                    };
+                    Ok((p.base_generation, period))
                 }),
         };
         Ok(match bound {
@@ -710,8 +710,7 @@ impl Preflight {
             PreflightRequest::Flow { request, .. } => {
                 let (key, raw) = schema.ok_or(ErrorCode::StaleContext)?;
                 let historical = resolve(raw, &key)?.is_some();
-                let mut answer =
-                    self.dispatch_flow(request, &key.flow_id.0, historical, pickers)?;
+                let mut answer = self.dispatch_flow(request, &key, historical, pickers)?;
                 // An import always says what it imported, `null` included.
                 if request == FlowArchive::Import
                     && let Some(object) = answer.as_object_mut()

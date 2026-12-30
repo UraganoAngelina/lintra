@@ -8,7 +8,10 @@ fn assert_context(error: ValidationRunError, expected: ContextError) {
         error.source().unwrap().downcast_ref::<ContextError>(),
         Some(&expected)
     );
-    assert_eq!(error.to_string(), "run context storage failed");
+    assert_eq!(
+        error.to_string(),
+        "memorizzazione temporanea dei record collegati non riuscita"
+    );
 }
 
 #[test]

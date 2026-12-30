@@ -2,7 +2,8 @@
 //! Risultati), through the bridge of `gui.rs` to `AppState::handle`. The page
 //! script is `tests/flussi-gui/probe.ts`: every trace of both flows in
 //! LocalOnly, Full of SIOC and CAD with the flow's archive and the automatic
-//! commit, a missing trace named before the start (R1.6), and ZZTEST added
+//! commit, a missing trace named before the start (R1.6), Full of HOSPICE and COT
+//! with their company and quarter, and ZZTEST added
 //! to and removed from the account's external folder with «Aggiorna elenco».
 //!
 //! Screenshots are taken through the browser's DevTools protocol when the
@@ -38,7 +39,7 @@ fn fixture(flow: &str, trace: &str) -> PathBuf {
 
 /// What Risultati must show for each LocalOnly run of a valid file (R1.4): one
 /// record, no diagnostic, and the checks between records and traces skipped
-/// (D-07) for every trace but SIOC 1, the only one without any.
+/// (D-07). Each trace has some: in SIOC 1 the related stay (SIOC-1-EPISODE).
 fn expected_results() -> Value {
     let combinations = CAD_TRACES
         .iter()
@@ -46,19 +47,12 @@ fn expected_results() -> Value {
         .chain(SIOC_TRACES.iter().map(|trace| ("SIOC", *trace)));
     let mut expected = serde_json::Map::new();
     for (flow, trace) in combinations {
-        let version = match flow {
-            "CAD" => "2024-06.runtime-candidate.1",
-            _ => "2026-04-20.cross-run-monthly.1",
-        };
-        let (partial, checks) = match (flow, trace) {
-            ("SIOC", "1") => ("", "complete nell'ambito richiesto"),
-            _ => (", controlli incompleti", "parziali"),
-        };
+        let version = "2026-11.runtime-candidate.1";
         expected.insert(
             format!("{flow} {trace}"),
             json!({
-                "outcome": format!("Nessuna violazione nei controlli eseguiti{partial}"),
-                "scope": format!("{flow} · {version} · verifiche {checks}"),
+                "outcome": "Nessuna violazione nei controlli eseguiti, controlli incompleti",
+                "scope": format!("{flow} · {version} · verifiche parziali"),
                 "records": "1",
                 "diagnostics": "0",
             }),
@@ -70,13 +64,6 @@ fn expected_results() -> Value {
 /// Every native dialog of `probe.ts`, in its order.
 fn dialogs(files: &Files) -> Vec<Dialog> {
     let mut script = Vec::new();
-    for trace in CAD_TRACES {
-        script.push(Dialog::Input(fixture("CAD", trace)));
-    }
-    for trace in SIOC_TRACES {
-        script.push(Dialog::Input(fixture("SIOC", trace)));
-    }
-    script.push(Dialog::Key(files.key.clone()));
     let inputs = files.dir.path().join("flussi-gui-inputs");
     let write = |name: String, records: &[Vec<u8>]| {
         fs::create_dir_all(&inputs).unwrap();
@@ -89,12 +76,30 @@ fn dialogs(files: &Files) -> Vec<Dialog> {
         fs::write(&path, bytes).unwrap();
         Dialog::Input(path)
     };
+    // The first quarter of ULSS 501, in the layout of the default version.
+    let rows = cad83::adi_rows(&cad83::rows("501", 1));
+    for trace in CAD_TRACES {
+        // The CAD fixtures have the 2024-06 layout, where only B1 differs.
+        script.push(match trace {
+            "B1" => write("cad-local-B1.dat".into(), &rows[trace]),
+            _ => Dialog::Input(fixture("CAD", trace)),
+        });
+    }
+    for trace in SIOC_TRACES {
+        script.push(Dialog::Input(fixture("SIOC/2026-11", trace)));
+    }
+    script.push(Dialog::Key(files.key.clone()));
     // SIOC Full: the empty January (DEC-SIOC-HIST-02-A01).
     for trace in SIOC_TRACES {
         script.push(write(format!("sioc-{trace}.dat"), &[]));
     }
-    // CAD Full: the first quarter of ULSS 501.
-    let rows = cad83::rows("501", 1);
+    for trace in ["1", "2"] {
+        script.push(Dialog::Input(fixture("HOSPICE", trace)));
+    }
+    for trace in ["A", "B", "C"] {
+        script.push(Dialog::Input(fixture("COT", trace)));
+    }
+    // CAD Full.
     for trace in CAD_TRACES {
         script.push(write(format!("cad-{trace}.dat"), &rows[trace]));
     }
@@ -314,6 +319,9 @@ fn devtools(answered: usize, drip: bool) -> u16 {
             }
             return;
         }
+        // Closing with a request still unread would reset the connection, and
+        // Windows then drops the answer too: wait for the client to leave.
+        let _ = io::copy(streams.last_mut().unwrap(), &mut io::sink());
     });
     port
 }
@@ -489,6 +497,9 @@ fn flussi_gui_cad_and_sioc_driven_by_the_real_react_app() {
             "risultati-cad",
             "risultati-sioc",
             "full-sioc",
+            "hospice-trimestre",
+            "full-hospice",
+            "full-cot",
             "full-cad",
             "zztest",
             "xlsx-preview",

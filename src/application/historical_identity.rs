@@ -30,13 +30,13 @@ pub enum HistoricalProjectionError {
 impl fmt::Display for HistoricalProjectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::NotDeclared => "no supported historical identity projection is declared",
+            Self::NotDeclared => "lo schema non dichiara un’identità storica supportata",
             Self::InvalidRecord => {
-                "historical projection requires a full-width record and a positive source line"
+                "il confronto storico richiede un record a lunghezza piena e un numero di riga positivo"
             }
-            Self::Key(_) => "historical key extraction failed",
-            Self::Protection(_) => "historical identity protection failed",
-            Self::KeyComponent { .. } => "typed key component does not fit its declared field",
+            Self::Key(_) => "estrazione della chiave storica non riuscita",
+            Self::Protection(_) => "protezione dell’identità storica non riuscita",
+            Self::KeyComponent { .. } => "un componente della chiave non rispetta il campo dichiarato",
         })
     }
 }
@@ -556,6 +556,9 @@ fn invariant_error(
         actual: None,
         expected: Some(expected.into()),
         context: vec![],
-        message: message.into(),
+        message: format!(
+            "{message}{}",
+            CanonicalKeyField::checked(plan.progressive.iter().chain(&plan.event))
+        ),
     }))
 }

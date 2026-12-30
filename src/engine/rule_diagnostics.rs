@@ -1,7 +1,7 @@
 //! Rule report enrichment from real execution metadata and physical record bytes.
 use super::error_factory::ErrorFactory;
 use crate::{
-    DiagnosticContextItem, FieldDiagnostic, FieldViolation, RecordIdentity, RecordView,
+    DiagnosticContextItem, FieldDiagnostic, FieldViolation, RecordIdentity, RecordView, TraceId,
     ValidationError, render_diagnostic_value,
     schema::{
         compiled::*,
@@ -17,8 +17,8 @@ pub enum RuleDiagnosticError {
 impl fmt::Display for RuleDiagnosticError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidPlan => "local rule diagnostic plan is inconsistent",
-            Self::InvalidTemplate => "local rule message template is invalid",
+            Self::InvalidPlan => "la definizione dell’errore di una regola locale non è coerente",
+            Self::InvalidTemplate => "il messaggio di una regola locale non è valido",
         })
     }
 }
@@ -66,6 +66,15 @@ impl ErrorFactory<'_> {
                 }),
             }
         }
+        // The assertion first: those are the fields that failed.
+        let mut involved = Vec::new();
+        assertion_refs(assertion, input.schema, &mut involved)?;
+        expression_refs(&rule.when, input.schema, &mut involved)?;
+        let involved = involved
+            .into_iter()
+            .map(|reference| Ok((field(reference, input.schema)?, None)))
+            .collect::<Result<Vec<_>, _>>()?;
+        name_fields(&mut message, involved);
         let actual = primary
             .map(|spec| {
                 input
@@ -75,7 +84,7 @@ impl ErrorFactory<'_> {
                     .map(|value| render_diagnostic_value(value.raw, self.encoding))
             })
             .transpose()?;
-        // Preserve the schema-authored message verbatim; enrich the shared
+        // Keep the schema-authored text verbatim, then the names; enrich the shared
         // expected value with the actual assertion domain and physical guide.
         let mut expected = violation.expected.clone();
         if let Some(spec) = primary {
@@ -141,6 +150,32 @@ impl ErrorFactory<'_> {
         Ok(context)
     }
 }
+/// Adds the ID and name of the checked fields the message does not name yet, so
+/// that no rule leaves the reader with a number, or with no field at all. A
+/// field of another trace carries that trace.
+pub(crate) fn name_fields<'a>(
+    message: &mut String,
+    fields: impl IntoIterator<Item = (&'a CompiledFieldSpec, Option<&'a TraceId>)>,
+) {
+    let mut names: Vec<String> = Vec::new();
+    for (field, trace) in fields {
+        let name = match trace {
+            None => format!("{} ({})", field.id().0, field.name()),
+            Some(trace) => format!("{} ({}, tracciato {})", field.id().0, field.name(), trace.0),
+        };
+        if !names.contains(&name) && !message.contains(&name) {
+            names.push(name);
+        }
+    }
+    if !names.is_empty() {
+        if !message.ends_with(['.', '!', '?', ':']) {
+            message.push('.');
+        }
+        message.push_str(" Campi controllati: ");
+        message.push_str(&names.join(", "));
+        message.push('.');
+    }
+}
 fn field<'a>(
     reference: &ResolvedFieldRef,
     schema: &'a CompiledRecordSchema,
@@ -201,7 +236,8 @@ fn derived_refs<'a>(
         .get(index)
         .ok_or(RuleDiagnosticError::InvalidPlan)?
     {
-        DerivedValuePlan::Substring { source, .. } => refs.push(source),
+        DerivedValuePlan::Substring { source, .. }
+        | DerivedValuePlan::CalendarQuarter { source, .. } => refs.push(source),
         DerivedValuePlan::AgeInCompletedYears {
             birth, reference, ..
         }
@@ -228,7 +264,8 @@ pub(crate) fn assertion_refs<'a>(
             refs.extend(parts);
         }
         CompiledAssertion::ConditionTrue(expr) => expression_refs(expr, schema, refs)?,
-        CompiledAssertion::DerivedCompare { derived_index, .. } => {
+        CompiledAssertion::DerivedCompare { derived_index, .. }
+        | CompiledAssertion::DerivedCompareParameter { derived_index, .. } => {
             derived_refs(*derived_index, schema, refs)?
         }
         CompiledAssertion::SubstringEqualsDerivedYear { field, source, .. } => {
@@ -298,7 +335,7 @@ pub(crate) fn condition_text(
                         if matches!(expr, CompiledExpr::In(..)) {
                             "IN"
                         } else {
-                            "NOT IN"
+                            "NON IN"
                         },
                         values.join(", ")
                     ));
@@ -310,7 +347,7 @@ pub(crate) fn condition_text(
                     output.push_str(&format!("{} mancante", label(reference)))
                 }
                 CompiledExpr::Not(child) => {
-                    output.push_str("NOT (");
+                    output.push_str("NON (");
                     work.push(Step::Text(")"));
                     work.push(Step::Expr(child));
                 }
@@ -321,9 +358,9 @@ pub(crate) fn condition_text(
                         work.push(Step::Expr(child));
                         if index > 0 {
                             work.push(Step::Text(if matches!(expr, CompiledExpr::And(_)) {
-                                " AND "
+                                " E "
                             } else {
-                                " OR "
+                                " O "
                             }));
                         }
                     }
@@ -371,10 +408,10 @@ fn derived_text(
                 target,
                 range,
             } => format!(
-                "sottostringa {} di {} [start {}, length {}]",
+                "sottostringa {} di {} [inizio {}, lunghezza {}]",
                 match target {
-                    ValueTarget::Raw => "raw",
-                    ValueTarget::Logical => "logical",
+                    ValueTarget::Raw => "grezza",
+                    ValueTarget::Logical => "logica",
                 },
                 label(source),
                 range
@@ -386,6 +423,9 @@ fn derived_text(
             DerivedValuePlan::CalendarYearDelta {
                 birth, reference, ..
             } => format!("differenza anni({}, {})", label(birth), label(reference)),
+            DerivedValuePlan::CalendarQuarter { source, .. } => {
+                format!("trimestre({})", label(source))
+            }
             DerivedValuePlan::AgeInCompletedYears {
                 birth,
                 reference,

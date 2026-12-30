@@ -30,24 +30,28 @@ pub enum InputAuditError {
 impl fmt::Display for InputAuditError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io(_) => f.write_str("input audit source I/O failed"),
-            Self::InvalidAudit(_) => f.write_str("invalid input audit metadata"),
-            Self::NonUtf8Basename => f.write_str("input audit basename is not UTF-8"),
-            Self::MissingBasename => f.write_str("input audit source has no basename"),
-            Self::NotRegularFile => f.write_str("input audit source is not a regular file"),
+            Self::Io(_) => {
+                f.write_str("lettura del file di input non riuscita durante il controllo")
+            }
+            Self::InvalidAudit(_) => f.write_str("dati del file di input non validi"),
+            Self::NonUtf8Basename => f.write_str("il nome del file di input non è in UTF-8"),
+            Self::MissingBasename => f.write_str("il file di input non ha un nome"),
+            Self::NotRegularFile => f.write_str("l’input non è un file regolare"),
             Self::SizeMismatch { expected, actual } => write!(
                 f,
-                "input audit size mismatch at EOF: expected {expected}, read {actual}"
+                "dimensione del file cambiata durante la lettura: attesi {expected} byte, letti {actual}"
             ),
-            Self::ByteCountOverflow => f.write_str("input audit byte count exceeds u64::MAX"),
+            Self::ByteCountOverflow => f.write_str("i byte letti superano il limite gestito"),
             Self::InvalidReadCount => {
-                f.write_str("input source returned a count larger than the supplied buffer")
+                f.write_str("la lettura ha restituito più byte di quelli richiesti")
             }
             Self::MetadataAlreadyContainsInputs => {
-                f.write_str("run metadata already contains independent input audits")
+                f.write_str("i dati dell’esecuzione contengono già i controlli sui file di input")
             }
-            Self::ClosedSession => f.write_str("input audit session is finalized"),
-            Self::PoisonedSession => f.write_str("input audit session lock is poisoned"),
+            Self::ClosedSession => f.write_str("il controllo dei file di input è già concluso"),
+            Self::PoisonedSession => {
+                f.write_str("il controllo dei file di input si è interrotto per un errore interno")
+            }
         }
     }
 }

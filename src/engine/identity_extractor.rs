@@ -19,9 +19,11 @@ impl fmt::Display for IdentityExtractionError {
     /// Fixed text keeps identity contents outside technical messages.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::RecordLength { .. } => "identity extraction requires a full-width record",
-            Self::InvalidFieldIndex { .. } => "identity field index is outside compiled fields",
-            Self::FieldOutOfBounds { .. } => "identity field range is outside record bytes",
+            Self::RecordLength { .. } => {
+                "l’identità del record richiede un record a lunghezza piena"
+            }
+            Self::InvalidFieldIndex { .. } => "il campo dell’identità non esiste nello schema",
+            Self::FieldOutOfBounds { .. } => "il campo dell’identità è fuori dal record",
         })
     }
 }

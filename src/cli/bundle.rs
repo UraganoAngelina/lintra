@@ -123,7 +123,7 @@ pub(super) fn compose(
         if args.bundle_manifest.is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "--bundle-manifest requires an external bundle",
+                "--bundle-manifest richiede una cartella dati esterna",
             )
             .into());
         }
@@ -134,7 +134,7 @@ pub(super) fn compose(
         }
     }
     #[cfg(not(feature = "embedded-bundle"))]
-    unreachable!("without embedded-bundle the resolver returns only external sources")
+    unreachable!("senza dati incorporati sono possibili solo origini esterne")
 }
 
 /// The embedded snapshot holding the requested key, if any.

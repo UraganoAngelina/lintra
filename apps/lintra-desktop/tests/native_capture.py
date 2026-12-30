@@ -32,8 +32,8 @@ STOPS = {"collegamento": 1, "risultati": 3, "storico": 4, "informazioni": 5, "te
 BACK = {"risultati": 14, "informazioni": 12}
 FULL_EXTRA = 2  # two file buttons and two parameters instead of trace and file
 # Down from «Scegli» to SYNTHETIC, the flow of every sample here: a release
-# embeds CAD and SIOC and lists them before it (T-UR-163, checked too).
-FLOW_STEPS = 3
+# embeds five flows and lists them before it (T-UR-163, checked too).
+FLOW_STEPS = 6
 SELECT = ["Tab"] * STOPS["flusso"] + ["Down"] * FLOW_STEPS + ["wait", "Tab", "Down", "wait", "Tab", "Tab", "Down", "wait"]
 # P5-05: the 140000-byte file assigned, then four Tab (XLSX, JSONL, CSV,
 # Avvia analisi) and Return. A configured input threshold of 64 KiB is

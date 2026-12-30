@@ -106,8 +106,8 @@ fn valid_process_publishes_empty_jsonl_and_audited_local_summary() {
     file.old_reports();
     let out = file.run();
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).starts_with("Result: VALID\nMode: LocalOnly"));
-    assert!(text(&out.stdout).contains("No validation errors found in the selected mode."));
+    assert!(text(&out.stdout).starts_with("Esito: VALIDO\nModalità: solo controlli locali"));
+    assert!(text(&out.stdout).contains("Nessun errore trovato nella modalità scelta."));
     assert!(fs::read(file.root.join("errors.jsonl")).unwrap().is_empty());
     let bytes = fs::read(file.root.join("summary.json")).unwrap();
     assert!(!bytes.starts_with(&[239, 187, 191]));
@@ -132,7 +132,7 @@ fn normative_invalidity_returns_two_with_real_streamed_diagnostics() {
     let file = Fixture::new(b"002A  \n\n");
     let out = file.run();
     assert_eq!(out.status.code(), Some(2), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).starts_with("Result: INVALID\n"));
+    assert!(text(&out.stdout).starts_with("Esito: NON VALIDO\n"));
     let bytes = fs::read(file.root.join("errors.jsonl")).unwrap();
     let errors: Vec<serde_json::Value> = text(&bytes)
         .lines()
@@ -159,7 +159,7 @@ fn bom_and_schema_failures_preserve_existing_reports_and_clean_parts() {
         let out = file.run();
         assert_eq!(out.status.code(), Some(1));
         assert!(out.stdout.is_empty());
-        assert!(text(&out.stderr).contains("command failed:"));
+        assert!(text(&out.stderr).contains("comando non riuscito:"));
         file.assert_old();
     }
 }
@@ -336,7 +336,7 @@ fn a_budget_configuration_that_is_not_a_regular_file_never_waits() {
         let out = owned_child::Owned(Some(child)).wait(std::time::Duration::from_secs(20));
         assert_eq!(out.status.code(), Some(1), "{budget:?}");
         assert!(
-            text(&out.stderr).contains("requires regular files"),
+            text(&out.stderr).contains("richiede file regolari"),
             "{budget:?}: {}",
             text(&out.stderr)
         );
@@ -402,7 +402,7 @@ fn a_publication_failure_counts_the_outputs_already_visible() {
             "{case}"
         );
         assert_eq!(
-            text(&out.stderr).contains("durability could not be confirmed"),
+            text(&out.stderr).contains("non ha confermato la scrittura su disco"),
             !locked.is_empty(),
             "{case}"
         );
@@ -538,9 +538,9 @@ fn sigint_returns_130_and_preserves_old_reports() {
     assert!(signal.success(), "failed to send SIGINT to CLI process");
     let out = child.wait(std::time::Duration::from_secs(120));
     assert_eq!(out.status.code(), Some(130));
-    assert!(text(&out.stdout).starts_with("Result: CANCELLED\n"));
-    assert!(text(&out.stdout).contains("results are incomplete"));
-    assert!(!text(&out.stdout).contains("No validation errors found"));
+    assert!(text(&out.stdout).starts_with("Esito: ANNULLATO\n"));
+    assert!(text(&out.stdout).contains("i risultati sono incompleti"));
+    assert!(!text(&out.stdout).contains("Nessun errore trovato"));
     let mut events = String::new();
     stderr.read_to_string(&mut events).unwrap();
     assert!(events.contains("run_completed"));
@@ -632,7 +632,7 @@ fn actual_environment_pair_resolves_and_partial_pair_fails_without_fallback() {
         .output()
         .unwrap();
     assert_eq!(partial.status.code(), Some(1));
-    assert!(text(&partial.stderr).contains("incomplete external bundle"));
+    assert!(text(&partial.stderr).contains("cartella dati esterna incompleta"));
     file.assert_old();
 }
 // Concurrent process spawning can transiently hold the just-copied executable
@@ -888,7 +888,7 @@ fn derived_rules_reach_cli_and_unknown_keeps_existing_reports() {
             assert_eq!(error["context"][0]["value"]["display"], "A  ");
             assert_eq!(
                 error["message"],
-                "Regola DERIVED-CHECK: sottostringa logical di F2 [start 1, length 1] = \"A\""
+                "Regola DERIVED-CHECK: sottostringa logica di F2 [inizio 1, lunghezza 1] = \"A\". Campi controllati: F2 (Synthetic text code)."
             );
         }
         file.assert_no_parts();

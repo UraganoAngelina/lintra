@@ -3,8 +3,8 @@ use crate::{
         DiagnosticValue, FieldDiagnostic, FlowId, RecordIdentity, SchemaVersion, TraceId,
         ValidationCode, ValidationError,
     },
-    input::encoding::render_diagnostic_value,
-    schema::compiled::{CompiledFieldSpec, EncodingSpec},
+    input::{encoding::render_diagnostic_value, record::RecordView},
+    schema::compiled::{CompiledFieldSpec, CompiledRecordSchema, EncodingSpec, RecordKeyPlan},
     validators::FieldViolation,
 };
 
@@ -92,6 +92,53 @@ impl ErrorFactory<'_> {
             expected: Some("chiave univoca nel tracciato dell’invio corrente".into()),
             context: Vec::new(),
             message: format!("Chiave record duplicata; prima occorrenza alla riga {first_line}."),
+        }
+    }
+
+    /// `unique_keys`: a single-field key also names the field and its value.
+    pub(crate) fn duplicate_unique_key_error(
+        &self,
+        record: &RecordView<'_>,
+        line_number: u64,
+        identity: &RecordIdentity,
+        schema: &CompiledRecordSchema,
+        key: &RecordKeyPlan,
+        first_line: u64,
+    ) -> ValidationError {
+        let fields: Vec<_> = key
+            .field_indexes
+            .iter()
+            .map(|&index| &schema.fields()[index])
+            .collect();
+        let names: Vec<_> = fields
+            .iter()
+            .map(|field| format!("{} ({})", field.id().0, field.name()))
+            .collect();
+        let single = (fields.len() == 1).then(|| fields[0]);
+        // Schema literals only, never record values.
+        let among = key.when.as_ref();
+        let among =
+            among.and_then(|when| super::rule_diagnostics::condition_text(when, schema).ok());
+        let among = among.map_or(String::new(), |text| format!(", fra i record con {text}"));
+        ValidationError {
+            code: key.error_code.clone(),
+            flow_id: self.flow_id.clone(),
+            schema_version: self.schema_version.clone(),
+            trace_id: self.trace_id.clone(),
+            line_number,
+            record_identity: identity.clone(),
+            field: single.map(|field| {
+                FieldDiagnostic::from_range(field.id().clone(), field.name().into(), field.range())
+            }),
+            actual: single
+                .and_then(|field| record.field(field))
+                .map(|raw| render_diagnostic_value(raw.as_bytes(), self.encoding)),
+            expected: Some("valore univoco nel tracciato dell’invio corrente".into()),
+            context: Vec::new(),
+            message: format!(
+                "{}: valore già presente alla riga {first_line}{among}.",
+                names.join(", ")
+            ),
         }
     }
 

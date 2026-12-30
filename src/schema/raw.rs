@@ -30,7 +30,7 @@ impl TryFrom<Number> for RawInteger {
         if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
             Ok(Self(number))
         } else {
-            Err("expected a JSON integer without fraction or exponent")
+            Err("è richiesto un intero JSON senza decimali né esponente")
         }
     }
 }
@@ -55,13 +55,13 @@ fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     impl<'de, T: Deserialize<'de>> Visitor<'de> for Unique<T> {
         type Value = BTreeMap<String, T>;
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("an object with unique keys")
+            f.write_str("un oggetto con chiavi uniche")
         }
         fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
             let mut values = BTreeMap::new();
             while let Some((key, value)) = map.next_entry::<String, T>()? {
                 if values.insert(key, value).is_some() {
-                    return Err(A::Error::custom("duplicate map key"));
+                    return Err(A::Error::custom("chiave duplicata"));
                 }
             }
             Ok(values)
@@ -96,7 +96,7 @@ macro_rules! object {
         const _: () = {
             type Target = $name;
             #[derive(Deserialize)]
-            #[serde(remote = "Target", expecting = "a JSON object")]
+            #[serde(remote = "Target", expecting = "un oggetto JSON")]
             $(#[$attribute])*
             #[allow(dead_code)]
             $kind Object { $($body)* }
@@ -109,7 +109,7 @@ macro_rules! object {
     };
 }
 
-// Grammar SHA-256: c230ae53a2954069f289a5c49ac03509b37b2426e9b025f78de15a0864c907bc
+// Grammar SHA-256: 0377817ac168a111e353b721f52ea1ba2560f08723e6270a4053f2ae369b368b
 
 pub type RawByte = u8;
 
@@ -615,6 +615,11 @@ pub enum RawDerived {
         reference_date_ref: RawRef,
         date_format: RawPhysicalDateFormat,
     },
+    #[serde(rename = "calendar_quarter")]
+    CalendarQuarter {
+        source_ref: RawRef,
+        date_format: RawPhysicalDateFormat,
+    },
 }
 }
 
@@ -733,6 +738,20 @@ pub enum RawOperator {
 }
 
 object! {
+#[serde(deny_unknown_fields)]
+pub struct RawParameterRef {
+    pub parameter: String,
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RawDerivedOperand {
+    Literal(RawValue),
+    Parameter(RawParameterRef),
+}
+
+object! {
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum RawAssertion {
     #[serde(rename = "constraint")]
@@ -757,7 +776,7 @@ pub enum RawAssertion {
     DerivedCompare {
         derived_value: String,
         operator: RawOperator,
-        value: RawValue,
+        value: RawDerivedOperand,
     },
     #[serde(rename = "record_exists")]
     RecordExists { join: String },
@@ -807,6 +826,12 @@ pub struct RawRecordKey {
     pub fields: Vec<String>,
     pub uniqueness_scope: RawRecordKeyUniquenessScope,
     pub error_code: RawSymbolicError,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub when: Option<Box<RawExpr>>,
 }
 }
 
@@ -879,6 +904,12 @@ pub struct RawRecordSchema {
     pub record_length: u32,
     pub fields: Vec<RawFieldSpec>,
     pub record_key: RawRecordKey,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unique_keys: Option<Vec<RawRecordKey>>,
     pub joins: Vec<RawJoinSpec>,
     pub identity: Vec<RawIdentitySpec>,
     #[serde(deserialize_with = "unique_map")]
@@ -1180,7 +1211,18 @@ object! {
 pub struct RawCrossRunValidation {
     pub content_identity: RawCrossRunContentIdentity,
     pub year_parameter: String,
-    pub month_parameter: String,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub month_parameter: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub quarter_parameter: Option<String>,
     pub traces: Vec<RawCrossRunTrace>,
 }
 }
@@ -1255,6 +1297,10 @@ pub enum RawFlowSchemaRequiredCapabilitiesItem {
     DerivedAgeInCompletedYearsV1,
     #[serde(rename = "derived.calendar_year_delta.v1")]
     DerivedCalendarYearDeltaV1,
+    #[serde(rename = "derived.calendar_quarter.v1")]
+    DerivedCalendarQuarterV1,
+    #[serde(rename = "parameters.compare.v1")]
+    ParametersCompareV1,
     #[serde(rename = "reference_metadata.v1")]
     ReferenceMetadataV1,
     #[serde(rename = "persistence.audit.v1")]

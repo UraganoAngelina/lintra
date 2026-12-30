@@ -1,0 +1,1216 @@
+{
+ "_comment": "Codici attesi scritti a mano dalla fonte (docs/normative/siar), prima di eseguire il motore. set/full usano gli ID campo; full = tracciato A dello stesso invio.",
+ "base": {
+  "A": {
+   "1.1": "050",
+   "1.2": "503",
+   "1.3": "024116",
+   "1.4": "050",
+   "1.5": "503",
+   "1.6": "050123",
+   "1.7": "15012027",
+   "1.10": "16012027",
+   "1.15": "b1",
+   "1.21": "02",
+   "1.23": "05",
+   "1.25": "20",
+   "1.33": "030",
+   "1.34": "0040",
+   "1.35": "SYNTHETICPATIENT",
+   "1.36": "0",
+   "1.37": "01021960",
+   "1.38": "1",
+   "1.39": "IT",
+   "1.40": "02",
+   "1.42": "4",
+   "1.43": "6",
+   "1.44": "04",
+   "1.45": "1",
+   "1.46": "2",
+   "1.47": "3",
+   "1.48": "1",
+   "1.49": "1",
+   "1.50": "1",
+   "1.51": "1",
+   "1.52": "8",
+   "1.53": "2",
+   "1.54": "1",
+   "1.55": "2",
+   "1.56": "2",
+   "1.57": "2",
+   "1.58": "2",
+   "1.59": "2",
+   "1.60": "2",
+   "1.61": "2",
+   "1.62": "2",
+   "1.63": "2",
+   "1.64": "2",
+   "1.65": "2",
+   "1.66": "2",
+   "1.68": "000000000001",
+   "1.69": "05",
+   "1.76": "I69.351"
+  },
+  "B": {
+   "2.1": "050",
+   "2.2": "503",
+   "2.3": "050123",
+   "2.4": "15012027",
+   "2.5": "16012027",
+   "2.6": "14022027",
+   "2.7": "030",
+   "2.8": "02,5",
+   "2.9": "1",
+   "2.10": "14022027",
+   "2.11": "1",
+   "2.12": "2",
+   "2.15": "1",
+   "2.16": "3",
+   "2.17": "1",
+   "2.18": "1",
+   "2.19": "1",
+   "2.20": "1",
+   "2.21": "8",
+   "2.22": "2",
+   "2.24": "1",
+   "2.32": "20012027",
+   "2.33": "22012027",
+   "2.34": "1",
+   "2.35": "13022027",
+   "2.36": "14022027",
+   "2.37": "01",
+   "2.38": "000000000001",
+   "2.39": "000000000001",
+   "2.44": "1"
+  },
+  "C": {
+   "3.1": "2027",
+   "3.2": "050",
+   "3.3": "503",
+   "3.4": "050123",
+   "3.5": "000010",
+   "3.6": "000010",
+   "3.7": "000010",
+   "3.8": "000010",
+   "3.9": "000010",
+   "3.10": "000010",
+   "3.11": "000010",
+   "3.12": "000010",
+   "3.13": "000010",
+   "3.14": "000010",
+   "3.15": "000010",
+   "3.16": "000010",
+   "3.17": "000010"
+  }
+ },
+ "cases": [
+  {
+   "id": "a_valido",
+   "trace": "A",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "b_valido",
+   "trace": "B",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "c_valido",
+   "trace": "C",
+   "set": {},
+   "expect": []
+  },
+  {
+   "id": "a_richiedente_10_due_cifre",
+   "trace": "A",
+   "set": {
+    "1.44": "10"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-A-REOPENING-DATE"
+   ]
+  },
+  {
+   "id": "a_richiedente_zero_a_sinistra",
+   "trace": "A",
+   "set": {
+    "1.44": "09"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_richiedente_spazio_a_sinistra",
+   "trace": "A",
+   "set": {
+    "1.44": " 4"
+   },
+   "expect": [
+    "E_INVALID_TYPE"
+   ]
+  },
+  {
+   "id": "a_richiedente_spazio_a_destra",
+   "trace": "A",
+   "set": {
+    "1.44": "4 "
+   },
+   "expect": [
+    "E_INVALID_TYPE"
+   ]
+  },
+  {
+   "id": "a_richiedente_11",
+   "trace": "A",
+   "set": {
+    "1.44": "11"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_richiedente_vuoto",
+   "trace": "A",
+   "set": {
+    "1.44": ""
+   },
+   "expect": [
+    "E_REQUIRED_FIELD"
+   ]
+  },
+  {
+   "id": "a_riapertura_prima_del_2027",
+   "trace": "A",
+   "set": {
+    "1.7": "01122026",
+    "1.11": "43820",
+    "1.76": "",
+    "1.44": "10"
+   },
+   "expect": [
+    "E_SIAR_REOPENING_DATE"
+   ],
+   "rules": [
+    "SIAR-A-REOPENING-DATE"
+   ]
+  },
+  {
+   "id": "a_pic_2026_icd9",
+   "trace": "A",
+   "set": {
+    "1.7": "01122026",
+    "1.11": "43820",
+    "1.76": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "a_pic_2026_senza_icd9",
+   "trace": "A",
+   "set": {
+    "1.7": "31122026",
+    "1.76": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_pic_2027_primo_giorno",
+   "trace": "A",
+   "set": {
+    "1.7": "01012027"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_pic_2027_con_icd9",
+   "trace": "A",
+   "set": {
+    "1.11": "43820",
+    "1.12": "4019"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "a_pic_2027_senza_icd10",
+   "trace": "A",
+   "set": {
+    "1.76": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_icd10_con_spazio_interno",
+   "trace": "A",
+   "set": {
+    "1.77": "I69 51"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_dipendente_si_sposta_da_solo",
+   "trace": "A",
+   "set": {
+    "1.46": "3",
+    "1.47": "1"
+   },
+   "expect": [
+    "E_SIAR_AUTONOMY_MOBILITY"
+   ],
+   "rules": [
+    "SIAR-A-AUTONOMY-MOBILITY"
+   ]
+  },
+  {
+   "id": "a_dipendente_assistito",
+   "trace": "A",
+   "set": {
+    "1.46": "3",
+    "1.47": "3"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-A-AUTONOMY-MOBILITY"
+   ]
+  },
+  {
+   "id": "a_codice_provvisorio_11_cifre",
+   "trace": "A",
+   "set": {
+    "1.36": "4",
+    "1.35": "12345678901"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-A-PROVISIONAL-TAX-CODE"
+   ]
+  },
+  {
+   "id": "a_codice_provvisorio_10_cifre",
+   "trace": "A",
+   "set": {
+    "1.36": "4",
+    "1.35": "1234567890"
+   },
+   "expect": [
+    "E_SIAR_PROVISIONAL_TAX_CODE"
+   ],
+   "rules": [
+    "SIAR-A-PROVISIONAL-TAX-CODE"
+   ]
+  },
+  {
+   "id": "a_residente_estero",
+   "trace": "A",
+   "set": {
+    "1.1": "999",
+    "1.2": "999",
+    "1.3": "999FRA"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-A-ABROAD-REGION",
+    "SIAR-A-ABROAD-UNIT"
+   ]
+  },
+  {
+   "id": "a_estero_comune_italiano",
+   "trace": "A",
+   "set": {
+    "1.1": "999",
+    "1.2": "999"
+   },
+   "expect": [
+    "E_SIAR_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIAR-A-ABROAD-REGION"
+   ]
+  },
+  {
+   "id": "a_estero_solo_azienda",
+   "trace": "A",
+   "set": {
+    "1.2": "999"
+   },
+   "expect": [
+    "E_SIAR_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "SIAR-A-ABROAD-UNIT"
+   ]
+  },
+  {
+   "id": "a_senza_fissa_dimora",
+   "trace": "A",
+   "set": {
+    "1.3": "999999"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_percentuale_limiti_0",
+   "trace": "A",
+   "set": {
+    "1.8": "000"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_percentuale_limiti_100",
+   "trace": "A",
+   "set": {
+    "1.8": "100"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_percentuale_101",
+   "trace": "A",
+   "set": {
+    "1.8": "101"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "a_durata_pri_365",
+   "trace": "A",
+   "set": {
+    "1.33": "365"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_durata_pri_366",
+   "trace": "A",
+   "set": {
+    "1.33": "366"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "a_durata_pri_0",
+   "trace": "A",
+   "set": {
+    "1.33": "000"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "a_ore_pri_0",
+   "trace": "A",
+   "set": {
+    "1.34": "0000"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "a_esito_4_senza_scala",
+   "trace": "A",
+   "set": {
+    "1.28": "12"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_esito_4_con_scala",
+   "trace": "A",
+   "set": {
+    "1.28": "12",
+    "1.27": "00"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_esito_5_senza_scala",
+   "trace": "A",
+   "set": {
+    "1.30": "12"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_esito_5_con_scala",
+   "trace": "A",
+   "set": {
+    "1.30": "12",
+    "1.29": "00"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_esito_6_senza_scala",
+   "trace": "A",
+   "set": {
+    "1.32": "12"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "a_esito_6_con_scala",
+   "trace": "A",
+   "set": {
+    "1.32": "12",
+    "1.31": "00"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_ambito_icf_non_valido",
+   "trace": "A",
+   "set": {
+    "1.16": "z1"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_cittadinanza_mancante",
+   "trace": "A",
+   "set": {
+    "1.39": "99"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_cittadinanza_minuscola",
+   "trace": "A",
+   "set": {
+    "1.39": "it"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "a_comune_non_valido",
+   "trace": "A",
+   "set": {
+    "1.3": "02411A"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "b_durata_media_minima",
+   "trace": "B",
+   "set": {
+    "2.8": "00,5"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_durata_media_massima",
+   "trace": "B",
+   "set": {
+    "2.8": "24,0"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_durata_media_oltre",
+   "trace": "B",
+   "set": {
+    "2.8": "24,5"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "b_durata_media_quarto_ora",
+   "trace": "B",
+   "set": {
+    "2.8": "02,2"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "b_durata_media_zero",
+   "trace": "B",
+   "set": {
+    "2.8": "00,0"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "b_durata_999",
+   "trace": "B",
+   "set": {
+    "2.7": "999"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_durata_0",
+   "trace": "B",
+   "set": {
+    "2.7": "000"
+   },
+   "expect": [
+    "E_OUT_OF_RANGE"
+   ]
+  },
+  {
+   "id": "b_conferma_senza_rivalutazione",
+   "trace": "B",
+   "set": {
+    "2.12": "1",
+    "2.15": "",
+    "2.16": "",
+    "2.17": "",
+    "2.18": "",
+    "2.19": "",
+    "2.20": "",
+    "2.21": "",
+    "2.22": "",
+    "2.24": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "b_conferma_con_rivalutazione",
+   "trace": "B",
+   "set": {
+    "2.12": "1"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "b_non_conferma_senza_autonomia",
+   "trace": "B",
+   "set": {
+    "2.15": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "b_conferma_con_icd10",
+   "trace": "B",
+   "set": {
+    "2.12": "1",
+    "2.15": "",
+    "2.16": "",
+    "2.17": "",
+    "2.18": "",
+    "2.19": "",
+    "2.20": "",
+    "2.21": "",
+    "2.22": "",
+    "2.24": "",
+    "2.45": "I69.351",
+    "2.46": "I10"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "b_pic_2027_con_icd9",
+   "trace": "B",
+   "set": {
+    "2.13": "43820",
+    "2.14": "99999"
+   },
+   "expect": [
+    "E_FORBIDDEN_FIELD",
+    "E_FORBIDDEN_FIELD"
+   ]
+  },
+  {
+   "id": "b_supporto_senza_trattamenti",
+   "trace": "B",
+   "set": {
+    "2.9": "2"
+   },
+   "expect": [
+    "E_SIAR_SOCIAL_SUPPORT"
+   ],
+   "rules": [
+    "SIAR-B-SOCIAL-SUPPORT"
+   ]
+  },
+  {
+   "id": "b_nessun_supporto_senza_trattamenti",
+   "trace": "B",
+   "set": {
+    "2.9": "2",
+    "2.24": "3"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-B-SOCIAL-SUPPORT"
+   ]
+  },
+  {
+   "id": "b_chiusura_96_al_31122026",
+   "trace": "B",
+   "set": {
+    "2.37": "96",
+    "2.36": "31122026"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-B-CODING-CLOSURE-DATE"
+   ]
+  },
+  {
+   "id": "b_chiusura_96_altra_data",
+   "trace": "B",
+   "set": {
+    "2.37": "96"
+   },
+   "expect": [
+    "E_SIAR_CODING_CLOSURE_DATE"
+   ],
+   "rules": [
+    "SIAR-B-CODING-CLOSURE-DATE"
+   ]
+  },
+  {
+   "id": "b_riunione_dato_mancante",
+   "trace": "B",
+   "set": {
+    "2.35": "99999999"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_riunione_vuota",
+   "trace": "B",
+   "set": {
+    "2.35": ""
+   },
+   "expect": [
+    "E_INVALID_DATE"
+   ]
+  },
+  {
+   "id": "b_senza_sospensione",
+   "trace": "B",
+   "set": {
+    "2.32": "",
+    "2.33": "",
+    "2.34": ""
+   },
+   "expect": [
+    "E_REQUIRED_FIELD",
+    "E_REQUIRED_FIELD",
+    "E_REQUIRED_FIELD"
+   ]
+  },
+  {
+   "id": "c_ore_dato_mancante",
+   "trace": "C",
+   "set": {
+    "3.5": "999999"
+   },
+   "expect": []
+  },
+  {
+   "id": "c_ore_zero",
+   "trace": "C",
+   "set": {
+    "3.6": "000000"
+   },
+   "expect": []
+  },
+  {
+   "id": "full_evento_presente",
+   "trace": "B",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "SIAR-B-PARENT-EVENT",
+    "SIAR-B-SAME-PIC"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_evento_assente",
+   "trace": "B",
+   "set": {
+    "2.38": "000000000002"
+   },
+   "expect": [
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "SIAR-B-PARENT-EVENT"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_pic_diversa",
+   "trace": "B",
+   "set": {
+    "2.3": "050124"
+   },
+   "expect": [
+    "E_SIAR_PIC_MISMATCH"
+   ],
+   "rules": [
+    "SIAR-B-SAME-PIC"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_4_senza_scala",
+   "trace": "B",
+   "set": {
+    "2.29": "12"
+   },
+   "expect": [
+    "E_SIAR_EXIT_SCALE_MISSING"
+   ],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-4"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_4_con_scala",
+   "trace": "B",
+   "set": {
+    "2.29": "12"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-4"
+   ],
+   "full": {
+    "1.27": "02"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_5_senza_scala",
+   "trace": "B",
+   "set": {
+    "2.30": "12"
+   },
+   "expect": [
+    "E_SIAR_EXIT_SCALE_MISSING"
+   ],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-5"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_5_con_scala",
+   "trace": "B",
+   "set": {
+    "2.30": "12"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-5"
+   ],
+   "full": {
+    "1.29": "02"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_6_senza_scala",
+   "trace": "B",
+   "set": {
+    "2.31": "12"
+   },
+   "expect": [
+    "E_SIAR_EXIT_SCALE_MISSING"
+   ],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-6"
+   ],
+   "full": {},
+   "unknown": []
+  },
+  {
+   "id": "full_uscita_6_con_scala",
+   "trace": "B",
+   "set": {
+    "2.31": "12"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-B-EXIT-SCALE-6"
+   ],
+   "full": {
+    "1.31": "02"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_17_anni_senza_responsabilita",
+   "trace": "B",
+   "set": {},
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "rules": [
+    "SIAR-A-MINOR-GUARDIAN"
+   ],
+   "full": {
+    "1.37": "01012010"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_17_anni_con_responsabilita",
+   "trace": "B",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "SIAR-A-MINOR-GUARDIAN"
+   ],
+   "full": {
+    "1.37": "31122010",
+    "1.41": "3"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_18_anni",
+   "trace": "B",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "SIAR-A-MINOR-GUARDIAN"
+   ],
+   "full": {
+    "1.37": "31122009"
+   },
+   "unknown": []
+  },
+  {
+   "id": "full_data_di_nascita_errata",
+   "trace": "B",
+   "set": {},
+   "expect": [
+    "E_INVALID_DATE"
+   ],
+   "rules": [
+    "SIAR-A-MINOR-GUARDIAN"
+   ],
+   "full": {
+    "1.37": "31022010"
+   },
+   "unknown": [
+    "SIAR-A-MINOR-GUARDIAN"
+   ]
+  },
+  {
+   "id": "a_azienda_901",
+   "trace": "A",
+   "set": {
+    "1.5": "901"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_azienda_912",
+   "trace": "A",
+   "set": {
+    "1.5": "912"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_azienda_952",
+   "trace": "A",
+   "set": {
+    "1.5": "952"
+   },
+   "expect": []
+  },
+  {
+   "id": "a_azienda_902",
+   "trace": "A",
+   "set": {
+    "1.5": "902"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "b_azienda_901",
+   "trace": "B",
+   "set": {
+    "2.2": "901"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_azienda_912",
+   "trace": "B",
+   "set": {
+    "2.2": "912"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_azienda_952",
+   "trace": "B",
+   "set": {
+    "2.2": "952"
+   },
+   "expect": []
+  },
+  {
+   "id": "b_azienda_902",
+   "trace": "B",
+   "set": {
+    "2.2": "902"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "c_azienda_901",
+   "trace": "C",
+   "set": {
+    "3.3": "901"
+   },
+   "expect": []
+  },
+  {
+   "id": "c_azienda_912",
+   "trace": "C",
+   "set": {
+    "3.3": "912"
+   },
+   "expect": []
+  },
+  {
+   "id": "c_azienda_952",
+   "trace": "C",
+   "set": {
+    "3.3": "952"
+   },
+   "expect": []
+  },
+  {
+   "id": "c_azienda_902",
+   "trace": "C",
+   "set": {
+    "3.3": "902"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "icd10_con_punto",
+   "trace": "B",
+   "set": {
+    "2.45": "I69.351",
+    "2.46": "A06.4"
+   },
+   "expect": [],
+   "rules": [
+    "SIAR-A-ICD10-MAIN",
+    "SIAR-A-ICD10-SECONDARY"
+   ],
+   "full": {
+    "1.76": "I69.351",
+    "1.77": "I10"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_inesistente",
+   "trace": "B",
+   "set": {
+    "2.45": "I69.999",
+    "2.46": "Q99.X"
+   },
+   "expect": [
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA"
+   ],
+   "rules": [
+    "SIAR-A-ICD10-MAIN",
+    "SIAR-A-ICD10-SECONDARY"
+   ],
+   "full": {
+    "1.76": "I69.999",
+    "1.77": "Q99.X"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_categoria_non_ammessa",
+   "trace": "B",
+   "set": {
+    "2.45": "I69",
+    "2.46": "I69.3"
+   },
+   "expect": [
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA"
+   ],
+   "rules": [
+    "SIAR-A-ICD10-MAIN",
+    "SIAR-A-ICD10-SECONDARY"
+   ],
+   "full": {
+    "1.76": "I69",
+    "1.77": "I69.3"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_riapertura_categoria",
+   "trace": "B",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "SIAR-A-ICD10-MAIN-REOPENED",
+    "SIAR-A-ICD10-SECONDARY-REOPENED"
+   ],
+   "full": {
+    "1.44": "10",
+    "1.76": "I69",
+    "1.77": "I69.3"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_riapertura_massimo_dettaglio",
+   "trace": "B",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "SIAR-A-ICD10-MAIN-REOPENED",
+    "SIAR-A-ICD10-SECONDARY-REOPENED"
+   ],
+   "full": {
+    "1.44": "10",
+    "1.76": "I69.351",
+    "1.77": "I10"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_riapertura_inesistente",
+   "trace": "B",
+   "set": {},
+   "expect": [
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA"
+   ],
+   "rules": [
+    "SIAR-A-ICD10-MAIN-REOPENED",
+    "SIAR-A-ICD10-SECONDARY-REOPENED"
+   ],
+   "full": {
+    "1.44": "10",
+    "1.76": "I69.999",
+    "1.77": "Q99.X"
+   },
+   "unknown": []
+  },
+  {
+   "id": "icd10_senza_punto",
+   "trace": "B",
+   "set": {
+    "2.45": "I69351",
+    "2.46": "A064"
+   },
+   "expect": [
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA",
+    "E_REFERENCE_DATA"
+   ],
+   "rules": [
+    "SIAR-A-ICD10-MAIN",
+    "SIAR-A-ICD10-SECONDARY"
+   ],
+   "full": {
+    "1.76": "I69351",
+    "1.77": "A064"
+   },
+   "unknown": []
+  },
+  {
+   "id": "b_conferma_con_esiti_e_svama",
+   "trace": "B",
+   "set": {
+    "2.12": "1",
+    "2.15": "",
+    "2.16": "",
+    "2.17": "",
+    "2.18": "",
+    "2.19": "",
+    "2.20": "",
+    "2.21": "",
+    "2.22": "",
+    "2.24": "",
+    "2.26": "20",
+    "2.40": "10",
+    "2.41": "10",
+    "2.42": "10",
+    "2.43": "01"
+   },
+   "expect": []
+  }
+ ]
+}

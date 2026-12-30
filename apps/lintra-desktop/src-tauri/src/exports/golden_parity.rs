@@ -514,20 +514,20 @@ fn xlsx(
 
     let errors = cells(&entry(&mut archive, "xl/worksheets/sheet2.xml"), &shared);
     let header = [
-        "code",
-        "flow",
-        "schema_version",
-        "trace",
-        "line",
-        "record_id",
-        "fiscal_code",
-        "field_id",
-        "field_name",
-        "start",
-        "end",
-        "actual",
-        "expected",
-        "message",
+        "Codice",
+        "Flusso",
+        "Versione schema",
+        "Tracciato",
+        "Riga",
+        "ID record",
+        "Codice fiscale",
+        "ID campo",
+        "Nome campo",
+        "Inizio",
+        "Fine",
+        "Valore",
+        "Valore atteso",
+        "Messaggio",
     ];
     assert_eq!(errors[0], header, "{label} XLSX header");
     let text = |value: &Value| {
@@ -571,8 +571,10 @@ fn xlsx(
 
     let summary: Value =
         serde_json::from_slice(&write_run_summary(Vec::new(), report.summary()).unwrap()).unwrap();
-    let mut flattened = vec![vec!["property".to_owned(), "value".to_owned()]];
-    flatten("", &summary, &mut flattened);
+    let mut flattened = vec![vec!["Proprietà".to_owned(), "Valore".to_owned()]];
+    let terms: Value =
+        serde_json::from_str(include_str!("../../../../../src/report/summary_terms.json")).unwrap();
+    flatten(&terms, ("", ""), &summary, &mut flattened);
     assert_eq!(
         cells(&entry(&mut archive, "xl/worksheets/sheet1.xml"), &shared),
         flattened,
@@ -580,27 +582,44 @@ fn xlsx(
     );
 }
 
-/// JSON Pointer rows of a summary, as the Riepilogo sheet documents them:
+/// Rows of a summary, as the Riepilogo sheet documents them, in Italian:
 /// object keys in document order, arrays by index, scalars as text.
-fn flatten(path: &str, value: &Value, rows: &mut Vec<Vec<String>>) {
-    match value {
+fn flatten(terms: &Value, (path, key): (&str, &str), value: &Value, rows: &mut Vec<Vec<String>>) {
+    let text = match value {
         Value::Object(map) if !map.is_empty() => {
+            let data = ["parameters", "errors_by_code", "reference_data_versions"].contains(&key);
             for (key, value) in map {
-                flatten(
-                    &format!("{path}/{}", key.replace('~', "~0").replace('/', "~1")),
-                    value,
-                    rows,
-                );
+                let shown = terms["keys"][key].as_str().filter(|_| !data);
+                let shown = shown.unwrap_or(key).replace('~', "~0").replace('/', "~1");
+                flatten(terms, (&format!("{path}/{shown}"), key), value, rows);
             }
+            return;
         }
         Value::Array(items) if !items.is_empty() => {
             for (index, value) in items.iter().enumerate() {
-                flatten(&format!("{path}/{index}"), value, rows);
+                flatten(terms, (&format!("{path}/{index}"), key), value, rows);
             }
+            return;
         }
-        Value::String(text) => rows.push(vec![path.to_owned(), text.clone()]),
-        other => rows.push(vec![path.to_owned(), other.to_string()]),
-    }
+        Value::String(text) => {
+            let worded = terms["enumerated"]
+                .as_array()
+                .unwrap()
+                .contains(&key.into());
+            // A word without a translation fails here, not in front of a user.
+            if worded {
+                terms["values"][text].as_str().unwrap()
+            } else {
+                text
+            }
+            .to_owned()
+        }
+        Value::Bool(value) => if *value { "sì" } else { "no" }.to_owned(),
+        Value::Number(number) => number.to_string(),
+        Value::Null => "assente".to_owned(),
+        _ => "nessuno".to_owned(),
+    };
+    rows.push(vec![path.to_owned(), text]);
 }
 
 fn entry(archive: &mut zip::ZipArchive<std::io::Cursor<Vec<u8>>>, name: &str) -> String {

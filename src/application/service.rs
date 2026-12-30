@@ -26,16 +26,16 @@ pub enum InvalidRequestError {
 impl fmt::Display for InvalidRequestError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::SchemaKeyMismatch { .. } => "request and compiled schema keys differ",
-            Self::UnsupportedMode(_) => "Full validation requires Flow scope",
-            Self::UnsupportedFlowScope => "Flow scope is not available until P13",
+            Self::SchemaKeyMismatch { .. } => "la richiesta e lo schema caricato non coincidono",
+            Self::UnsupportedMode(_) => "la validazione completa richiede l’intero flusso",
+            Self::UnsupportedFlowScope => "l’analisi dell’intero flusso non è disponibile",
             Self::UnsupportedMaxErrors { .. } => {
-                "max_errors must be greater than zero when configured"
+                "il numero massimo di errori deve essere maggiore di zero"
             }
-            Self::MissingRequiredTrace(_) => "Full bundle lacks a required trace",
-            Self::EmptyFlow => "flow input must contain at least one trace",
-            Self::DuplicateTrace(_) => "trace input is duplicated",
-            Self::Input(_) => "input preflight failed",
+            Self::MissingRequiredTrace(_) => "manca un tracciato obbligatorio",
+            Self::EmptyFlow => "serve almeno un tracciato",
+            Self::DuplicateTrace(_) => "tracciato indicato più di una volta",
+            Self::Input(_) => "controllo preliminare dei file non riuscito",
         })
     }
 }
@@ -146,18 +146,18 @@ pub enum ValidationRunError {
 impl fmt::Display for ValidationRunError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::SchemaLoad(_) => "run schema loading failed",
-            Self::SchemaCompilation(_) => "run schema compilation failed",
-            Self::SchemaCanonical(_) => "run schema fingerprint failed",
-            Self::InvalidRequest(_) => "run request is invalid or unsupported",
-            Self::Input(_) => "run input failed",
-            Self::Record(_) => "run record processing failed",
-            Self::Trace(_) => "run trace processing failed",
-            Self::Summary(_) => "run summary construction failed",
-            Self::Report(_) => "run report failed",
-            Self::Flow(_) => "run Full execution failed",
-            Self::ReferenceData(_) => "run reference preparation failed",
-            Self::Context(_) => "run context storage failed",
+            Self::SchemaLoad(_) => "caricamento dello schema non riuscito",
+            Self::SchemaCompilation(_) => "compilazione dello schema non riuscita",
+            Self::SchemaCanonical(_) => "calcolo dell’impronta dello schema non riuscito",
+            Self::InvalidRequest(_) => "richiesta di analisi non valida o non supportata",
+            Self::Input(_) => "lettura dei file di input non riuscita",
+            Self::Record(_) => "elaborazione dei record non riuscita",
+            Self::Trace(_) => "elaborazione del tracciato non riuscita",
+            Self::Summary(_) => "preparazione del riepilogo non riuscita",
+            Self::Report(_) => "scrittura del report non riuscita",
+            Self::Flow(_) => "analisi completa non riuscita",
+            Self::ReferenceData(_) => "preparazione dei dati di riferimento non riuscita",
+            Self::Context(_) => "memorizzazione temporanea dei record collegati non riuscita",
         })
     }
 }

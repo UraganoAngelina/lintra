@@ -59,7 +59,7 @@ impl fmt::Display for SchemaCompilationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "schema compilation failed with {} issue(s)",
+            "compilazione dello schema non riuscita, problemi: {}",
             self.issues.len()
         )
     }
@@ -99,7 +99,7 @@ impl Checks<'_> {
                 Code::UnsupportedConstruct,
                 trace,
                 field,
-                format!("{name} is not supported by this compiler subset"),
+                format!("{name} non è supportato da questo compilatore"),
             );
         }
     }
@@ -110,7 +110,7 @@ impl Checks<'_> {
                 Code::InvalidSchemaValue,
                 trace,
                 None,
-                "trace name must be nonempty",
+                "il nome del tracciato non può essere vuoto",
             );
         }
         self.unsupported(
@@ -159,45 +159,82 @@ impl Checks<'_> {
                             Code::InvalidSchemaValue,
                             trace,
                             Some(&binding.field),
-                            "identity destination must be unique",
+                            "la destinazione dell’identità deve essere unica",
                         );
                     }
                 }
                 Err((code, message)) => self.error(code, trace, Some(&binding.field), message),
             }
         }
-        if record.record_key.fields.is_empty() {
+        if record.unique_keys.is_some() && self.raw.schema_format_version != 3 {
+            self.error(
+                Code::InvalidSchemaValue,
+                trace,
+                None,
+                "unique_keys richiede il formato 3",
+            );
+        }
+        if record.record_key.when.is_some() {
             self.error(
                 Code::InvalidRecordKey,
                 trace,
                 None,
-                "record_key must contain at least one field",
+                "record_key vale per ogni record e non ammette when",
             );
         }
-        let mut keys = HashSet::new();
-        for id in &record.record_key.fields {
-            if !keys.insert(id) {
+        let mut derived = record.derived_values.values();
+        if derived.any(|raw| matches!(raw, RawDerived::CalendarQuarter { .. }))
+            && self.raw.schema_format_version != 3
+        {
+            self.error(
+                Code::MissingCapability,
+                trace,
+                None,
+                "calendar_quarter richiede il formato 3",
+            );
+        }
+        for (label, key) in std::iter::once(("record_key", &record.record_key)).chain(
+            record
+                .unique_keys
+                .iter()
+                .flatten()
+                .map(|key| ("unique_keys", key)),
+        ) {
+            if key.fields.is_empty() {
                 self.error(
                     Code::InvalidRecordKey,
                     trace,
-                    Some(id),
-                    "duplicate record_key field",
+                    None,
+                    format!("{label} deve contenere almeno un campo"),
                 );
             }
-            self.reference(record, id);
-        }
-        if record
-            .record_key
-            .error_code
-            .parse::<ValidationCode>()
-            .is_err()
-        {
-            self.error(
-                Code::InvalidDiagnosticCode,
-                trace,
-                None,
-                "invalid record_key diagnostic symbol",
-            );
+            let mut fields = HashSet::new();
+            for id in &key.fields {
+                if !fields.insert(id) {
+                    self.error(
+                        Code::InvalidRecordKey,
+                        trace,
+                        Some(id),
+                        format!("campo duplicato in {label}"),
+                    );
+                }
+                self.reference(record, id);
+            }
+            if key.error_code.parse::<ValidationCode>().is_err() {
+                self.error(
+                    Code::InvalidDiagnosticCode,
+                    trace,
+                    None,
+                    format!("codice di errore non valido in {label}"),
+                );
+            }
+            if let Some(Err((code, message))) = key
+                .when
+                .as_ref()
+                .map(|when| crate::schema::expression::compile_local_expr(when, record))
+            {
+                self.error(code, trace, None, message);
+            }
         }
         let mut deferred_ids = HashSet::new();
         for rule in &record.documented_non_executable_rules {
@@ -207,7 +244,7 @@ impl Checks<'_> {
                 || rule.reason.is_empty()
                 || rule.decision_reference.is_empty()
             {
-                self.error(Code::InvalidSchemaValue, trace, None, "deferred rules require unique nonempty identifiers, reason and decision_reference");
+                self.error(Code::InvalidSchemaValue, trace, None, "le regole rinviate richiedono identificativi unici, reason e decision_reference");
             }
             let mut fields = HashSet::new();
             for id in &rule.fields {
@@ -216,7 +253,7 @@ impl Checks<'_> {
                         Code::InvalidSchemaValue,
                         trace,
                         Some(id),
-                        "duplicate deferred-rule field",
+                        "campo duplicato in una regola rinviata",
                     );
                 }
                 self.reference(record, id);
@@ -229,7 +266,7 @@ impl Checks<'_> {
                     Code::InvalidSchemaValue,
                     trace,
                     id,
-                    "field name must be nonempty",
+                    "il nome del campo non può essere vuoto",
                 );
             }
             for expression in field
@@ -269,7 +306,7 @@ impl Checks<'_> {
                             Code::InvalidTypeParameters,
                             trace,
                             id,
-                            "UTF-8 padding must be one complete encoded byte",
+                            "il riempimento UTF-8 deve essere un solo byte completo",
                         );
                     }
                     *length
@@ -285,7 +322,7 @@ impl Checks<'_> {
                             Code::InvalidSchemaValue,
                             trace,
                             id,
-                            "missing any_of requires nonempty unique raw values",
+                            "any_of per i valori mancanti richiede valori unici e non vuoti",
                         );
                     }
                     raw_values.iter().collect()
@@ -300,7 +337,7 @@ impl Checks<'_> {
                             Code::InvalidTypeParameters,
                             trace,
                             id,
-                            "encoded missing literal must exactly match field width in bytes",
+                            "il valore che indica l’assenza deve avere la stessa lunghezza in byte del campo",
                         );
                     }
                 }
@@ -347,9 +384,13 @@ impl Checks<'_> {
                     .entry(pattern.clone())
                     .or_insert_with(|| {
                         if pattern.is_empty() {
-                            Err("regex pattern must be nonempty".to_owned())
+                            Err("l’espressione regolare non può essere vuota".to_owned())
                         } else {
-                            regex::bytes::Regex::new(pattern).map_err(|error| error.to_string())
+                            regex::bytes::Regex::new(pattern).map_err(|_| {
+                                format!(
+                                    "espressione regolare non valida o non supportata: {pattern}"
+                                )
+                            })
                         }
                     })
                     .clone();
@@ -364,7 +405,7 @@ impl Checks<'_> {
                         Code::ConstraintTypeMismatch,
                         trace,
                         id,
-                        "date constraint requires a date field",
+                        "il vincolo sulla data richiede un campo data",
                     );
                 }
                 if !calendar_valid {
@@ -372,7 +413,7 @@ impl Checks<'_> {
                         Code::InvalidSchemaValue,
                         trace,
                         id,
-                        "date calendar validation cannot be disabled",
+                        "il controllo del calendario non può essere disattivato",
                     );
                 }
                 continue;
@@ -383,7 +424,7 @@ impl Checks<'_> {
                         Code::ConstraintTypeMismatch,
                         trace,
                         id,
-                        "numeric_range requires a numeric field",
+                        "numeric_range richiede un campo numerico",
                     );
                 }
                 let min = min.0.to_string().parse::<IntegerLiteral>();
@@ -394,13 +435,13 @@ impl Checks<'_> {
                         Code::InvalidSchemaValue,
                         trace,
                         id,
-                        "numeric_range requires integer min <= max",
+                        "numeric_range richiede interi con min <= max",
                     ),
                 }
                 continue;
             }
             let RawConstraint::AllowedValues { values, target } = constraint else {
-                self.unsupported(true, trace, id, "constraint kind");
+                self.unsupported(true, trace, id, "tipo di vincolo");
                 continue;
             };
             let unique: HashSet<_> = values.iter().collect();
@@ -409,7 +450,7 @@ impl Checks<'_> {
                     Code::InvalidSchemaValue,
                     trace,
                     id,
-                    "allowed_values requires nonempty unique values",
+                    "allowed_values richiede valori unici e non vuoti",
                 );
             }
             if !matches!(self.raw.encoding.resolved, Some(RawResolvedEncoding::Utf8)) {
@@ -420,7 +461,7 @@ impl Checks<'_> {
                     Code::RangeOverflow,
                     trace,
                     id,
-                    "domain field width is not representable",
+                    "lunghezza del campo troppo grande per il dominio",
                 );
                 continue;
             };
@@ -444,7 +485,7 @@ impl Checks<'_> {
                         Code::InvalidTypeParameters,
                         trace,
                         id,
-                        "domain literal byte width is incompatible with its target",
+                        "la lunghezza di un valore del dominio non è compatibile con il campo",
                     );
                 }
                 // A logical literal is never padded/stripped by the compiler.
@@ -463,7 +504,7 @@ impl Checks<'_> {
                         _ => false,
                     };
                     if noncanonical {
-                        self.error(Code::InvalidTypeParameters, trace, id, "logical domain literal must already have its declared logical representation");
+                        self.error(Code::InvalidTypeParameters, trace, id, "un valore logico del dominio deve essere già scritto nella forma dichiarata");
                     }
                 }
             }
@@ -476,7 +517,7 @@ impl Checks<'_> {
                 Code::MissingFieldReference,
                 Some(&record.id),
                 Some(id),
-                "local field reference does not exist",
+                "il campo indicato non esiste nel tracciato",
             );
         }
     }
@@ -551,7 +592,7 @@ impl SchemaCompiler {
                 Code::InvalidIdentifier,
                 None,
                 None,
-                "regulatory_version must be nonempty without surrounding whitespace",
+                "regulatory_version non può essere vuota o avere spazi ai bordi",
             );
         }
         match &raw.encoding.resolved {
@@ -559,14 +600,14 @@ impl SchemaCompiler {
                 Code::MissingEncodingBinding,
                 None,
                 None,
-                "explicit in-memory encoding binding is required",
+                "la codifica va indicata in modo esplicito",
             ),
             Some(RawResolvedEncoding::Utf8) => (),
             Some(_) => checks.error(
                 Code::UnsupportedEncoding,
                 None,
                 None,
-                "this compiler subset supports only explicit UTF-8",
+                "il compilatore supporta solo UTF-8 esplicito",
             ),
         }
         if !raw
@@ -577,7 +618,7 @@ impl SchemaCompiler {
                 Code::MissingCapability,
                 None,
                 None,
-                "local.v1 is required by the physical AST",
+                "la struttura fisica richiede local.v1",
             );
         }
         for record in &raw.traces {
@@ -587,11 +628,13 @@ impl SchemaCompiler {
                 || record.fields.iter().any(|field| {
                     !field.presence.required_if.is_empty()
                         || !field.presence.forbidden_if.is_empty()
-                });
+                })
+                || (record.unique_keys.iter().flatten()).any(|key| key.when.is_some());
             let derived = record.derived_values.values().map(|plan| match plan {
                 RawDerived::Substring { .. } => Need::DerivedSubstringV1,
                 RawDerived::AgeInCompletedYears { .. } => Need::DerivedAgeInCompletedYearsV1,
                 RawDerived::CalendarYearDelta { .. } => Need::DerivedCalendarYearDeltaV1,
+                RawDerived::CalendarQuarter { .. } => Need::DerivedCalendarQuarterV1,
             });
             let mut needs = expressions
                 .then_some(Need::ExpressionsV1)
@@ -605,7 +648,7 @@ impl SchemaCompiler {
                         Code::MissingCapability,
                         Some(&record.id),
                         None,
-                        format!("declared operations require capability {need:?}"),
+                        format!("le operazioni dichiarate richiedono la funzionalità {need:?}"),
                     );
                 }
             }
@@ -616,7 +659,7 @@ impl SchemaCompiler {
                     Code::InvalidSchemaValue,
                     None,
                     None,
-                    "duplicate required capability",
+                    "funzionalità richiesta duplicata",
                 );
             }
             if !matches!(
@@ -629,6 +672,8 @@ impl SchemaCompiler {
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedSubstringV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedAgeInCompletedYearsV1
                     | RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1
+                    | RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarQuarterV1
+                    | RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1
                     | RawFlowSchemaRequiredCapabilitiesItem::PersistenceNamespaceBindingV1
             ) && !(audit_policy.is_some()
                 && *capability == RawFlowSchemaRequiredCapabilitiesItem::PersistenceAuditV1)
@@ -653,7 +698,14 @@ impl SchemaCompiler {
                     Code::UnsupportedCapability,
                     None,
                     None,
-                    format!("capability {capability:?} is not supported by this compiler subset"),
+                    format!(
+                        "la funzionalità {} non è supportata da questo compilatore",
+                        serde_json::to_value(capability)
+                            .ok()
+                            .as_ref()
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or_default()
+                    ),
                 );
             }
         }
@@ -744,7 +796,7 @@ impl SchemaCompiler {
                     &derived_tables,
                 )
                 .map_err(|(code, message)| fail(Some(&record.id), None, code, message))?;
-                if dependencies.joins.is_empty() {
+                if dependencies.joins.is_empty() && !dependencies.parameters {
                     local_rules[trace_index].push(rule);
                 } else {
                     for &index in &dependencies.joins {
@@ -753,7 +805,7 @@ impl SchemaCompiler {
                                 Some(&record.id),
                                 None,
                                 Code::InternalCompilerInvariant,
-                                "cross join index is inconsistent".into(),
+                                "collegamento fra tracciati non coerente".into(),
                             )
                         })?;
                         joins::check_unbound_templates(join).map_err(|(code, message)| {
@@ -773,7 +825,7 @@ impl SchemaCompiler {
                             Some(&record.id),
                             None,
                             Code::UnsupportedConstruct,
-                            "reference assertions in cross rules require full audit integration"
+                            "i dati di riferimento nelle regole fra tracciati non sono supportati"
                                 .into(),
                         ));
                     }
@@ -785,7 +837,7 @@ impl SchemaCompiler {
                                     None,
                                     None,
                                     Code::InternalCompilerInvariant,
-                                    "cross projection trace is inconsistent".into(),
+                                    "tracciato non coerente nei controlli fra tracciati".into(),
                                 )
                             })?
                             .insert(field);
@@ -808,7 +860,7 @@ impl SchemaCompiler {
                         &plan.error_code,
                         CompiledAssertion::IntervalExclusion(plan.clone()),
                         "interval_exclusion",
-                        "Point falls strictly inside a declared exclusion interval.",
+                        "La data cade all’interno di un periodo escluso, estremi non compresi.",
                     ),
                     TemporalPlan::AfterDateRestriction(plan) => (
                         plan.owner_trace,
@@ -816,7 +868,7 @@ impl SchemaCompiler {
                         &plan.error_code,
                         CompiledAssertion::AfterDateRestriction(Box::new(plan.clone())),
                         "after_date_restriction",
-                        "Value is forbidden strictly after the qualified conclusion date.",
+                        "Valore non ammesso dopo la data di conclusione.",
                     ),
                     TemporalPlan::InactivityWithPauses(plan) => (
                         plan.owner_trace,
@@ -824,7 +876,7 @@ impl SchemaCompiler {
                         &plan.error_code,
                         CompiledAssertion::InactivityWithPauses(plan.clone()),
                         "inactivity_with_pauses",
-                        "Calendar inactivity threshold requires a declared administrative closure.",
+                        "Superata la soglia di inattività: manca la chiusura amministrativa prevista.",
                     ),
                 };
                 let rule = CompiledRule {
@@ -843,7 +895,7 @@ impl SchemaCompiler {
                         None,
                         None,
                         Code::InvalidSchemaValue,
-                        "temporal control ID conflicts with a declared rule".into(),
+                        "l’ID del controllo temporale coincide con quello di una regola".into(),
                     ));
                 }
                 let deps = crate::schema::rule_dependencies::RuleDependencies::collect(
@@ -910,7 +962,10 @@ impl SchemaCompiler {
                 // files. Ordinary execution and formats1/2 retain their gate.
                 required_traces: (0..raw.traces.len())
                     .filter(|index| {
-                        joins.iter().any(|join| {
+                        // A rule on a run parameter has no join, but reads its own trace.
+                        cross_rules.iter().any(|rule: &CompiledCrossRecordRule| {
+                            rule.source_trace == *index && history_existence.is_empty()
+                        }) || joins.iter().any(|join| {
                             (join.source_trace == *index && history_existence.is_empty())
                                 || (join.target_trace == *index
                                     && (raw.schema_format_version != 3
@@ -949,6 +1004,12 @@ impl SchemaCompiler {
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarYearDeltaV1 => {
                             Capability::DerivedCalendarYearDeltaV1
+                        }
+                        RawFlowSchemaRequiredCapabilitiesItem::DerivedCalendarQuarterV1 => {
+                            Capability::DerivedCalendarQuarterV1
+                        }
+                        RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1 => {
+                            Capability::ParametersCompareV1
                         }
                         RawFlowSchemaRequiredCapabilitiesItem::PersistenceNamespaceBindingV1 => {
                             Capability::PersistenceNamespaceBindingV1
@@ -999,7 +1060,7 @@ impl SchemaCompiler {
                                 None,
                                 None,
                                 Code::UnsupportedCapability,
-                                "unsupported capability reached lowering".into(),
+                                "funzionalità non supportata arrivata alla compilazione".into(),
                             ));
                         }
                     })
@@ -1014,7 +1075,7 @@ impl SchemaCompiler {
                 None,
                 None,
                 Code::InternalCompilerInvariant,
-                format!("compiled model invariant failed: {error:?}"),
+                error.to_string(),
             )
         })
     }
@@ -1273,7 +1334,7 @@ fn index(record: &RawRecordSchema, id: &str) -> Result<usize, (Code, String)> {
         .position(|field| field.id == id)
         .ok_or((
             Code::MissingFieldReference,
-            "local field reference does not exist".to_owned(),
+            "il campo indicato non esiste nel tracciato".to_owned(),
         ))
 }
 /// Match the approved raw target vocabulary without deriving identity from a
@@ -1288,10 +1349,30 @@ fn identity_target(raw: &RawIdentitySpec) -> Result<IdentityTarget, (Code, Strin
         }
         _ => Err((
             Code::InvalidSchemaValue,
-            "identity technical_name must be nonempty and present only for technical targets"
+            "technical_name dell’identità serve solo per le destinazioni tecniche e non può essere vuoto"
                 .into(),
         )),
     }
+}
+fn compile_key(raw: &RawRecordSchema, key: &RawRecordKey) -> Result<RecordKeyPlan, (Code, String)> {
+    Ok(RecordKeyPlan {
+        field_indexes: key
+            .fields
+            .iter()
+            .map(|id| index(raw, id))
+            .collect::<Result<_, _>>()?,
+        error_code: key.error_code.parse().map_err(|_| {
+            (
+                Code::InvalidDiagnosticCode,
+                "codice di errore della chiave non valido".to_owned(),
+            )
+        })?,
+        when: key
+            .when
+            .as_ref()
+            .map(|when| crate::schema::expression::compile_local_expr(when, raw))
+            .transpose()?,
+    })
 }
 struct RecordLowering<'a> {
     trace_index: usize,
@@ -1311,14 +1392,28 @@ fn compile_record(
         .iter()
         .map(|field| compile_field(field, regexes, raw, dependencies))
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|code| (code, "field construction failed after preflight".to_owned()))?;
-    let key = raw
-        .record_key
-        .fields
+        .map_err(|code| {
+            (
+                code,
+                "creazione del campo non riuscita dopo i controlli preliminari".to_owned(),
+            )
+        })?;
+    let key = compile_key(raw, &raw.record_key)?;
+    let unique_keys = raw
+        .unique_keys
         .iter()
-        .map(|id| index(raw, id))
+        .flatten()
+        .map(|key| compile_key(raw, key))
         .collect::<Result<Vec<_>, _>>()?;
     let derived_values = lowering.derived;
+    for expression in unique_keys.iter().filter_map(|key| key.when.as_ref()) {
+        if !crate::schema::derived::expression_is_local(expression, &derived_values)? {
+            return Err((
+                Code::UnsupportedConstruct,
+                "la condizione di unique_keys non può dipendere da un altro tracciato".into(),
+            ));
+        }
+    }
     for field in &fields {
         for expression in field
             .presence_policy()
@@ -1329,7 +1424,7 @@ fn compile_record(
             if !crate::schema::derived::expression_is_local(expression, &derived_values)? {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "cross-derived conditional presence requires an explicit pass-2 rule".into(),
+                    "l’obbligatorietà che dipende da un altro tracciato richiede una regola di secondo passaggio".into(),
                 ));
             }
         }
@@ -1339,19 +1434,9 @@ fn compile_record(
         lowering.trace_index,
         lowering.joins,
         &derived_values,
-        &key,
+        &key.field_indexes,
         &lowering.additional_fields,
     )?;
-    let error_code = raw
-        .record_key
-        .error_code
-        .parse::<ValidationCode>()
-        .map_err(|_| {
-            (
-                Code::InvalidDiagnosticCode,
-                "invalid record_key diagnostic symbol".to_owned(),
-            )
-        })?;
     let deferred = raw
         .documented_non_executable_rules
         .iter()
@@ -1374,7 +1459,7 @@ fn compile_record(
         record_length: usize::try_from(raw.record_length).map_err(|_| {
             (
                 Code::RangeOverflow,
-                "record_length exceeds usize".to_owned(),
+                "record_length supera il limite gestito".to_owned(),
             )
         })?,
         fields,
@@ -1395,19 +1480,12 @@ fn compile_record(
                 .collect::<Result<Vec<_>, (Code, String)>>()?,
         },
         projection_plan,
-        record_key: RecordKeyPlan {
-            field_indexes: key,
-            error_code,
-        },
+        record_key: key,
+        unique_keys,
         repeated_groups: vec![],
         documented_non_executable_rules: deferred,
     })
-    .map_err(|error| {
-        (
-            Code::InternalCompilerInvariant,
-            format!("compiled model invariant failed: {error:?}"),
-        )
-    })
+    .map_err(|error| (Code::InternalCompilerInvariant, error.to_string()))
 }
 
 #[cfg(test)]
@@ -1448,7 +1526,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(code, Code::InternalCompilerInvariant);
-        assert!(message.contains("FieldOutsideRecord"));
+        assert!(message.contains("fuori dal record"));
     }
 }
 

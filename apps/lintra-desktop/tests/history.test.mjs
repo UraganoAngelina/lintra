@@ -146,8 +146,9 @@ const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic
 const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "cad" } };
 const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
 const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
-// U-NORM-04: a SIOC cross-run profile binds a reporting month, never a quarter.
+// U-NORM-04: a cross-run profile binds a month (SIOC) or a quarter (HOSPICE), never both.
 const monthly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run", quarter: null, month: 2 }, rejection: null };
+const quarterly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run" }, rejection: null };
 const values = [{ parameter_id: "sending_ulss", kind: "text", text: "501" }, { parameter_id: "year", kind: "integer", text: "2026" }];
 
 test("preflight requests carry no path and replies keep their exact shape", async () => {
@@ -172,6 +173,7 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock(plain); assert.deepEqual(await historyNamespaceParameters("i_schema_0"), plain);
   const crossRun = { ...declared, kind: "cross_run" };
   mock(crossRun); assert.deepEqual(await historyNamespaceParameters("i_schema_0"), crossRun);
+  mock(quarterly); assert.deepEqual(await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), quarterly);
   mock(found, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0", archive_ref: archiveRef, submission_id: "T1",
     values: [{ schemaVersion: 1, parameter_id: "sending_ulss", value: { schemaVersion: 1, kind: "text", text: "501" } },
       { schemaVersion: 1, parameter_id: "year", value: { schemaVersion: 1, kind: "integer", text: "2026" } }] }));
@@ -221,7 +223,8 @@ test("preflight replies outside the contract are protocol errors", async () => {
   ]) { mock(bad); await rejects(historyNamespaceParameters("i_schema_0")); }
   for (const bad of [
     { ...found, rejection: "invalid_binding" },
-    // Exactly one of quarter (snapshot) and month (cross-run).
+    // Exactly one of quarter and month; a snapshot has only the quarter.
+    { ...monthly, preflight: { ...monthly.preflight, kind: "snapshot" } },
     { ...found, preflight: { ...found.preflight, month: 2 } },
     { ...found, preflight: { ...found.preflight, quarter: null } },
     { ...monthly, preflight: { ...monthly.preflight, quarter: 1 } },
@@ -607,11 +610,14 @@ test("a lost approval reply and a republished candidate resynchronize from Rust"
 // U-NORM-04: the cross-run counts of a SIOC run, exactly as Rust reports them.
 const crossTrace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "1", new_records: "0",
   historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
-const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "2", initial_baseline: false,
+const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "2", reporting_quarter: null, initial_baseline: false,
   unreported_errors: "0", traces: [crossTrace, { ...crossTrace, trace_id: "2" }] };
 test("a cross-run outcome carries the core's counts and nothing else", async () => {
   const sioc = { ...awaiting, outcome: { ...facts, cross_run: crossRun } };
   mock(sioc); assert.deepEqual(await historyRunState(), sioc);
+  const hospice = { ...crossRun, reporting_month: null, reporting_quarter: "1" };
+  mock({ ...awaiting, outcome: { ...facts, cross_run: hospice } });
+  assert.deepEqual((await historyRunState()).outcome.cross_run, hospice);
   const unknown = { ...crossRun, traces: [{ ...crossTrace, indeterminate: true, unknown_reason: "missing_initial_baseline", baseline_revision: null }] };
   mock({ ...awaiting, outcome: { ...facts, cross_run: unknown } });
   assert.equal((await historyRunState()).outcome.cross_run.traces[0].unknown_reason, "missing_initial_baseline");
@@ -621,6 +627,8 @@ test("a cross-run outcome carries the core's counts and nothing else", async () 
     { ...crossRun, traces: [{ ...crossTrace, record_key: "x" }] },          // never a key
     { ...crossRun, initial_baseline: "no" },
     { ...crossRun, reporting_month: 2 },
+    { ...crossRun, reporting_quarter: "1" },                                // one period only
+    { ...crossRun, reporting_month: null },
   ]) { mock({ ...awaiting, outcome: { ...facts, cross_run: bad } }); await rejects(historyRunState()); }
   const { cross_run: _, ...withoutCrossRun } = facts;
   mock({ ...awaiting, outcome: withoutCrossRun }); await rejects(historyRunState());

@@ -9,7 +9,16 @@ use lintra::*;
 use std::{fs, path::Path, sync::Arc};
 
 const CAD: &str = "2024-06.runtime-candidate.1";
+/// Candidate 1 plus the hospital companies: the layout of 2026 and earlier.
+const CAD_2: &str = "2024-06.runtime-candidate.2";
+/// ADI November 2026 (ICD-10), default by author decision of 2026-12-22.
+const CAD_DEFAULT: &str = "2026-11.runtime-candidate.1";
+const COT: &str = "2026-11.runtime-candidate.1";
+const HOSPICE: &str = "2026-11.runtime-candidate.1";
+const SIAR: &str = "2026-11-03.runtime-candidate.1";
 const SIOC: &str = "2026-04-20.cross-run-monthly.1";
+/// SIOC November 2026 (ICD-10, CIPI), default by author decision of 2026-12-23.
+const SIOC_DEFAULT: &str = "2026-11.runtime-candidate.1";
 
 fn key(flow: &str, version: &str) -> SchemaKey {
     SchemaKey {
@@ -78,24 +87,42 @@ fn lines(records: &[Vec<u8>]) -> Vec<u8> {
 }
 
 #[test]
-fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
+fn production_catalog_lists_every_flow_with_declared_trace_order() {
     let catalog = AnalysisBundle::builtin().unwrap();
     assert_eq!(
         catalog.traces(&key("CAD", CAD)),
         ["A", "B1", "B2", "C", "D"]
     );
     assert_eq!(catalog.traces(&key("SIOC", SIOC)), ["1", "2", "3"]);
-    for flow in ["CAD", "SIOC"] {
-        let source = catalog.source(&key(flow, if flow == "CAD" { CAD } else { SIOC }));
+    assert_eq!(catalog.traces(&key("SIAR", SIAR)), ["A", "B", "C"]);
+    assert_eq!(catalog.traces(&key("COT", COT)), ["A", "B", "C"]);
+    assert_eq!(catalog.traces(&key("HOSPICE", HOSPICE)), ["1", "2"]);
+    for (flow, version) in [
+        ("CAD", CAD),
+        ("CAD", CAD_2),
+        ("CAD", CAD_DEFAULT),
+        ("COT", COT),
+        ("HOSPICE", HOSPICE),
+        ("SIAR", SIAR),
+        ("SIOC", SIOC),
+        ("SIOC", SIOC_DEFAULT),
+    ] {
+        let source = catalog.source(&key(flow, version));
         let audit = source.unwrap().audit();
         assert_eq!(audit.source(), "embedded");
         assert_eq!(
             audit.bundle_version(),
-            Some("operational-embedded-2026-12-25.1")
+            Some("operational-embedded-2026-12-30.1")
         );
     }
-    assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD));
-    assert_eq!(catalog.default_version("SIOC").as_deref(), Some(SIOC));
+    assert_eq!(catalog.default_version("CAD").as_deref(), Some(CAD_DEFAULT));
+    assert_eq!(catalog.default_version("COT").as_deref(), Some(COT));
+    assert_eq!(catalog.default_version("HOSPICE").as_deref(), Some(HOSPICE));
+    assert_eq!(catalog.default_version("SIAR").as_deref(), Some(SIAR));
+    assert_eq!(
+        catalog.default_version("SIOC").as_deref(),
+        Some(SIOC_DEFAULT)
+    );
 }
 
 /// Release builds carry no development snapshot (M-FLUSSI-02 step 1).
@@ -103,14 +130,14 @@ fn production_catalog_lists_cad_and_sioc_with_declared_trace_order() {
 #[test]
 fn production_catalog_has_no_synthetic_flow() {
     let catalog = AnalysisBundle::builtin().unwrap();
-    assert_eq!(catalog.flows(), ["CAD", "SIOC"]);
+    assert_eq!(catalog.flows(), ["CAD", "COT", "HOSPICE", "SIAR", "SIOC"]);
 }
 
 /// Each conforming synthetic record is valid in LocalOnly; history is not
 /// read and the cross-record rules of the profile are counted as skipped, so
 /// the run is never reported complete.
 #[test]
-fn local_only_runs_every_trace_of_both_flows_from_the_embedded_bundle() {
+fn local_only_runs_every_trace_from_the_embedded_bundle() {
     let catalog = AnalysisBundle::builtin().unwrap();
     for (trace, records) in cad83::rows("501", 2) {
         if records.is_empty() {
@@ -122,6 +149,19 @@ fn local_only_runs_every_trace_of_both_flows_from_the_embedded_bundle() {
         assert_eq!(summary.validation_mode, ValidationMode::LocalOnly);
         assert!(summary.full_validation.is_none());
     }
+    for (flow, version, trace, records) in [
+        ("COT", COT, "A", 1),
+        ("COT", COT, "B", 1),
+        ("COT", COT, "C", 2),
+        ("HOSPICE", HOSPICE, "1", 1),
+        ("HOSPICE", HOSPICE, "2", 1),
+    ] {
+        let fixture = format!("tests/fixtures/{flow}/{trace}/valid.dat");
+        let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
+        let (summary, errors) = local_only(&catalog, key(flow, version), trace, &bytes);
+        assert_eq!(errors, [], "{flow} {trace}");
+        assert_eq!(summary.records_processed, records);
+    }
     let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden/cross-trace/sioc-referential/v1/valid");
     for trace in ["1", "2", "3"] {
@@ -129,6 +169,11 @@ fn local_only_runs_every_trace_of_both_flows_from_the_embedded_bundle() {
         let (summary, errors) = local_only(&catalog, key("SIOC", SIOC), trace, &bytes);
         assert_eq!(errors, [], "SIOC {trace}");
         assert!(summary.records_processed > 0);
+        let fixture = format!("tests/fixtures/SIOC/2026-11/{trace}/valid.dat");
+        let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture)).unwrap();
+        let (summary, errors) = local_only(&catalog, key("SIOC", SIOC_DEFAULT), trace, &bytes);
+        assert_eq!(errors, [], "SIOC {trace}, November 2026");
+        assert_eq!(summary.records_processed, 1);
     }
 }
 
@@ -183,7 +228,10 @@ fn ordinary_full_still_refuses_historical_profiles() {
             &CancellationToken::default(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("compilation"), "{error}");
+    assert!(
+        error.to_string().contains("compilazione dello schema"),
+        "{error}"
+    );
 }
 
 fn external_with(schemas: &[(&str, &str, serde_json::Value)]) -> tempfile::TempDir {
@@ -418,4 +466,18 @@ fn a_declared_but_missing_external_schema_never_falls_back() {
             .source(),
         "embedded"
     );
+}
+
+/// One ICD-10-IM edition for SIAR, CAD/ADI, SIOC, HOSPICE and COT: the revised text, which
+/// corrects Z58.3x into Z85.3x (SIOC D-10).
+#[test]
+fn icd10_is_the_revised_text_for_every_flow() {
+    let files = EmbeddedBundle::builtin().unwrap();
+    let table = files.file("reference-data/data/icd10-membership.json");
+    let table = std::str::from_utf8(table.unwrap()).unwrap();
+    let hex = |code: &str| code.bytes().map(|b| format!("{b:02x}")).collect::<String>();
+    for last in ["0", "1", "9"] {
+        assert!(table.contains(&hex(&format!("Z85.3{last}"))));
+        assert!(!table.contains(&hex(&format!("Z58.3{last}"))));
+    }
 }

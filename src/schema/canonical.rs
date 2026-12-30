@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, error::Error, fmt};
 pub struct CanonicalSchemaError(serde_json::Error);
 impl fmt::Display for CanonicalSchemaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("canonical schema serialization failed")
+        f.write_str("scrittura dello schema non riuscita")
     }
 }
 impl Error for CanonicalSchemaError {

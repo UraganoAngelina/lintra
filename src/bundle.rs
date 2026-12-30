@@ -17,12 +17,16 @@ pub enum BundleError {
 impl fmt::Display for BundleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io(_) => f.write_str("cannot acquire bundle metadata or payload"),
-            Self::Json(_) => f.write_str("invalid bundle manifest JSON"),
-            Self::InvalidManifest(reason) => write!(f, "invalid bundle manifest: {reason}"),
-            Self::UnsafePath(path) => write!(f, "unsafe bundle path: {path}"),
-            Self::MissingFile(path) => write!(f, "file absent from selected bundle: {path}"),
-            Self::Integrity(path) => write!(f, "bundle file SHA-256 mismatch: {path}"),
+            Self::Io(_) => {
+                f.write_str("impossibile leggere i metadati o il contenuto della cartella dati")
+            }
+            Self::Json(_) => f.write_str("JSON del manifest dei dati non valido"),
+            Self::InvalidManifest(reason) => write!(f, "manifest dei dati non valido: {reason}"),
+            Self::UnsafePath(path) => write!(f, "percorso non sicuro nella cartella dati: {path}"),
+            Self::MissingFile(path) => write!(f, "file assente dalla cartella dati scelta: {path}"),
+            Self::Integrity(path) => {
+                write!(f, "l’impronta SHA-256 del file non corrisponde: {path}")
+            }
         }
     }
 }
@@ -53,7 +57,7 @@ impl BundleManifest {
         let value: Self = serde_json::from_value(object.into()).map_err(BundleError::Json)?;
         if value.bundle_version.is_empty() || value.files.is_empty() {
             return Err(BundleError::InvalidManifest(
-                "version and payload inventory required",
+                "servono la versione e l’elenco dei file",
             ));
         }
         // Every schema of the bundle must declare this same format (checked by
@@ -62,7 +66,9 @@ impl BundleManifest {
             .supported_schema_formats
             .contains(&crate::SchemaFormatVersion(value.schema_format_version))
         {
-            return Err(BundleError::InvalidManifest("unsupported schema format"));
+            return Err(BundleError::InvalidManifest(
+                "formato dello schema non supportato",
+            ));
         }
         for (path, hash) in &value.files {
             if !crate::reference_data::filesystem::portable_relative(path)
@@ -75,7 +81,9 @@ impl BundleManifest {
                     .bytes()
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
             {
-                return Err(BundleError::InvalidManifest("expected lowercase SHA-256"));
+                return Err(BundleError::InvalidManifest(
+                    "è richiesta un’impronta SHA-256 in minuscolo",
+                ));
             }
         }
         Ok(value)
@@ -129,7 +137,9 @@ impl EmbeddedBundle {
         let mut inventory = BTreeMap::new();
         for file in files {
             if inventory.insert(file.path, file.bytes).is_some() {
-                return Err(BundleError::InvalidManifest("duplicate embedded path"));
+                return Err(BundleError::InvalidManifest(
+                    "percorso incorporato duplicato",
+                ));
             }
             manifest.verify_bytes(file.path, file.bytes)?;
         }
@@ -143,7 +153,7 @@ impl EmbeddedBundle {
             files: std::sync::Arc::new(inventory),
         })
     }
-    /// Production snapshot: the operational CAD and SIOC profiles with the CAD
+    /// Production snapshot: the operational CAD, COT, HOSPICE, SIAR and SIOC profiles with the CAD
     /// reference data (M-FLUSSI-02). Files listed in `bundles/embedded/MANIFEST.json`.
     pub fn builtin() -> Result<Self, BundleError> {
         static FILES: &[EmbeddedFile] = &[
@@ -154,15 +164,81 @@ impl EmbeddedBundle {
                 ),
             },
             EmbeddedFile {
+                path: "schemas/CAD/2024-06.runtime-candidate.2/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/CAD/2024-06.runtime-candidate.2/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/CAD/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/CAD/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/COT/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/COT/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/HOSPICE/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/HOSPICE/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/SIAR/2026-11-03.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
                 path: "schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json",
                 bytes: include_bytes!(
                     "../bundles/embedded/schemas/SIOC/2026-04-20.cross-run-monthly.1/flow.json"
                 ),
             },
             EmbeddedFile {
+                path: "schemas/SIOC/2026-11.runtime-candidate.1/flow.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/schemas/SIOC/2026-11.runtime-candidate.1/flow.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/cipi-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/cipi-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd10-categories-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd10-categories-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd10-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd10-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icd10-signs-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icd10-signs-membership.json"
+                ),
+            },
+            EmbeddedFile {
                 path: "reference-data/data/icd9-membership.json",
                 bytes: include_bytes!(
                     "../bundles/embedded/reference-data/data/icd9-membership.json"
+                ),
+            },
+            EmbeddedFile {
+                path: "reference-data/data/icpc-membership.json",
+                bytes: include_bytes!(
+                    "../bundles/embedded/reference-data/data/icpc-membership.json"
                 ),
             },
             EmbeddedFile {
@@ -300,7 +376,7 @@ impl crate::SchemaRepository for ManifestSchemaRepository {
         let raw = crate::schema::repository::parse_raw_schema(&bytes, &path)?;
         if raw.schema_format_version != self.manifest.schema_format_version() {
             return Err(SchemaLoadError::Bundle(BundleError::InvalidManifest(
-                "schema format differs from manifest",
+                "il formato dello schema è diverso da quello del manifest",
             )));
         }
         let found = crate::SchemaKey {
@@ -351,7 +427,7 @@ impl crate::ReferenceDataPreparer for ManifestReferenceDataPreparer {
             if self.manifest.files().get(&path) != Some(&digest) {
                 return Err(crate::ReferencePreparationError::Provider(Box::new(
                     BundleError::InvalidManifest(
-                        "reference declaration path/digest differs from manifest",
+                        "il percorso o l’impronta dei dati di riferimento è diverso da quello del manifest",
                     ),
                 )));
             }
@@ -424,7 +500,7 @@ pub fn external_bundle_manifest_path(
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "bundle manifest must be a regular file, not a symlink",
+            "il manifest dei dati deve essere un file regolare, non un collegamento",
         ));
     }
     Ok(Some(std::fs::canonicalize(path)?))

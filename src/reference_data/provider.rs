@@ -33,13 +33,11 @@ pub enum ReferenceDataError {
 impl fmt::Display for ReferenceDataError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidKey { .. } => "reference dataset identity is invalid",
-            Self::DuplicateKey { .. } => "reference dataset version is already registered",
-            Self::Unavailable { .. } => "required reference dataset is unavailable",
-            Self::KeyMismatch { .. } => {
-                "loaded reference dataset identity differs from the requested key"
-            }
-            Self::Provider { .. } => "reference dataset preparation failed",
+            Self::InvalidKey { .. } => "identificativo della tabella di riferimento non valido",
+            Self::DuplicateKey { .. } => "versione della tabella di riferimento già registrata",
+            Self::Unavailable { .. } => "tabella di riferimento obbligatoria non disponibile",
+            Self::KeyMismatch { .. } => "la tabella di riferimento caricata non è quella richiesta",
+            Self::Provider { .. } => "preparazione della tabella di riferimento non riuscita",
         })
     }
 }

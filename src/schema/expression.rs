@@ -34,7 +34,7 @@ pub enum FieldReferenceError {
 }
 impl std::fmt::Display for FieldReferenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("field reference cannot be resolved against the compiled flow")
+        f.write_str("il campo indicato non esiste nel flusso")
     }
 }
 impl std::error::Error for FieldReferenceError {}
@@ -178,7 +178,7 @@ pub(crate) fn compile_expr(
                     if children.is_empty() {
                         return Err((
                             Code::InvalidSchemaValue,
-                            "and/or require nonempty operands; use const for a truth literal"
+                            "and/or richiedono almeno un operando; usa const per un valore fisso"
                                 .into(),
                         ));
                     }
@@ -196,13 +196,13 @@ pub(crate) fn compile_expr(
                     let definition = record.named_conditions.get(name).ok_or_else(|| {
                         (
                             Code::InvalidSchemaValue,
-                            "named condition does not exist".into(),
+                            "la condizione con nome non esiste".into(),
                         )
                     })?;
                     if !active_names.insert(name.as_str()) {
                         return Err((
                             Code::SelfReferentialRule,
-                            "named condition cycle is not executable".into(),
+                            "le condizioni con nome si richiamano a vicenda".into(),
                         ));
                     }
                     work.push(Step::LeaveName(name));
@@ -220,7 +220,7 @@ pub(crate) fn compile_expr(
                     {
                         return Err((
                             Code::ConstraintTypeMismatch,
-                            "integer derived_eq requires a numeric field".into(),
+                            "derived_eq fra interi richiede un campo numerico".into(),
                         ));
                     }
                     values.push(CompiledExpr::DerivedEq {
@@ -269,7 +269,7 @@ fn literals(values: &[String]) -> Result<Vec<Vec<u8>>, Issue> {
     if values.is_empty() || unique.len() != values.len() {
         return Err((
             Code::InvalidSchemaValue,
-            "in/not_in require nonempty unique literals".into(),
+            "in/not_in richiedono valori unici e non vuoti".into(),
         ));
     }
     Ok(values
@@ -284,7 +284,7 @@ pub(crate) fn resolve_local_ref(
     let RawRef::Local(reference) = reference else {
         return Err((
             Code::UnsupportedConstruct,
-            "external expression references require resolved joins".into(),
+            "i campi di altri tracciati richiedono un collegamento".into(),
         ));
     };
     let field_index = record
@@ -294,7 +294,7 @@ pub(crate) fn resolve_local_ref(
         .ok_or_else(|| {
             (
                 Code::MissingFieldReference,
-                "local expression field does not exist".into(),
+                "il campo della condizione non esiste nel tracciato".into(),
             )
         })?;
     Ok(ResolvedFieldRef::Local {
@@ -305,7 +305,7 @@ pub(crate) fn resolve_local_ref(
 fn invariant() -> Issue {
     (
         Code::InternalCompilerInvariant,
-        "expression lowering stack is inconsistent".into(),
+        "condizione non coerente durante la compilazione".into(),
     )
 }
 

@@ -168,8 +168,9 @@ fn invalid() -> Box<dyn Error + Send + Sync> {
 }
 fn increment(value: &mut u64) -> Result<(), Box<dyn Error + Send + Sync>> {
     *value = value.checked_add(1).ok_or_else(|| {
-        Box::new(io::Error::other("reference audit counter overflow"))
-            as Box<dyn Error + Send + Sync>
+        Box::new(io::Error::other(
+            "i conteggi sui dati di riferimento superano il limite",
+        )) as Box<dyn Error + Send + Sync>
     })?;
     Ok(())
 }

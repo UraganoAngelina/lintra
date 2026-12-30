@@ -299,3 +299,65 @@ Audit interno e test richiesti dalla ratifica A qualificati. CI42530063288 succe
 sullo SHA a644145b52200df33c104573559a6c044fd6d5d7, sette job richiesti positivi
 ricontrollati via API. [Chiusura ed evidenze](../verification/CNF-DIAGNOSTIC-ORDER-01.md).
 Ordine/runtime invariati; nessuna chiusura implicita CAD12/P18-04/M9.
+
+
+## Aziende ospedaliere in CAD e SIAR, 2026-12-22
+
+L'autore aggiunge alle ULSS 501-509 i codici 901 (Azienda Ospedaliera di Padova,
+AOPD), 912 (Azienda Ospedaliera di Verona, AOUIVR) e 952 (Istituto Oncologico
+Veneto, IOV). CAD: nuovo profilo `2024-06.runtime-candidate.2`, campo A 1.1 e
+parametro `sending_ulss`; il candidato 1 conserva le sue regole. Il 23 dicembre 2026
+l'autore ne ha fatto tradurre i messaggi, quindi l'hash è cambiato: nessun invio era
+stato approvato. SIAR: decisione D-17 in
+[siar/decisions.md](siar/decisions.md). Le fonti e i componenti CAD ricevuti non
+sono modificati. Entrambi i profili CAD sono nel bundle; il candidato 2 è predefinito, perché
+nessun invio è stato ancora approvato. Anche SIAR è nel bundle, con lo stesso
+ciclo storico e di approvazione di CAD (decisione SIAR D-15).
+
+Sempre nel candidato 2, il progressivo record di C (4.11) e D (5.7) è univoco nel
+file, con `unique_keys`. Prima la ripetizione nello stesso evento, con un'altra data
+di accesso, bloccava l'invio con un errore tecnico senza riga. Più accessi dello
+stesso evento restano validi, ognuno con il proprio progressivo. In B1 e B2 basta
+la chiave, composta da evento e progressivo.
+
+
+## ADI novembre 2026, 2026-12-23
+
+Nuovo profilo `CAD/2026-11.runtime-candidate.1`, predefinito, con ICD-10 dal primo
+trimestre 2027. Il candidato 2 del 2024-06 resta per il 2026 e cambia senza una nuova
+versione, perché nessun archivio contiene invii approvati: ammette il motivo di
+conclusione 96 e non si ferma più per un campo di controllo vuoto. I due formati usano
+archivi storici separati. Decisioni ADI-01…ADI-09 in
+[cad/adi-2026-11.md](cad/adi-2026-11.md).
+
+
+## SIOC novembre 2026, 2026-12-23
+
+Nuovo profilo `SIOC/2026-11.runtime-candidate.1`, predefinito, con ICD-10-IM e CIPI per le
+dimissioni dal 2027. Contiene i tracciati 1-3 (DEC-SIOC-SCOPE-01); lo schema completo
+`schemas/sioc/2026-11.complete.1` formalizza anche 4.1 e 4.2 e non è distribuito. La
+versione di aprile non cambia e resta per il 2026. I due formati usano archivi storici
+separati. Decisioni e gap della DSL in
+[sioc/2026-11/decisions.md](sioc/2026-11/decisions.md).
+
+Con l'approvazione dell'autore, la DSL di formato 3 confronta un valore derivato con un
+parametro dell'invio (`parameters.compare.v1`): SIOC controlla così che la dimissione cada
+nel periodo inviato. SIAR, ADI e SIOC usano la stessa tabella ICD-10-IM, il Testo Revisionato.
+
+
+## HOSPICE novembre 2026, 2026-12-23
+
+Nuovo flusso `HOSPICE/2026-11.runtime-candidate.1`, due tracciati, nel bundle. L'invio è
+trimestrale, di una sola azienda e non cumulativo. Dello storico si controlla solo che le
+chiavi primarie non si ripetano fra trimestri; lo stesso trimestre si può inviare di nuovo.
+L'operatore indica azienda, anno e trimestre. L'autore ha approvato due estensioni della
+DSL: il valore derivato `calendar_quarter` (`derived.calendar_quarter.v1`) e
+`quarter_parameter` in `cross_run_validation`. Decisioni in [hospice/decisions.md](hospice/decisions.md).
+
+## COT novembre 2026, 2026-12-23
+
+Nuovo flusso `COT/2026-11.runtime-candidate.1`, tre tracciati, nel bundle. L'invio è
+trimestrale, di una sola azienda e cumulativo nell'anno: usa lo storico di CAD e SIAR.
+Relazioni e periodicità vengono dal Decreto 58/2025. L'autore ha approvato un'estensione
+della DSL: la condizione `when` in `unique_keys`, usata per ammettere un solo setting
+definitivo per transizione. Decisioni in [cot/decisions.md](cot/decisions.md).

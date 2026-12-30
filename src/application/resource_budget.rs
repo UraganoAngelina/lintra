@@ -92,23 +92,29 @@ impl fmt::Display for ResourcePreflightError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InvalidConfiguration => {
-                "resource budget requires version 1 and an explicit measurement source"
+                "il budget delle risorse richiede la versione 1 e l’origine della misura"
             }
-            Self::InvalidRequest(_) => "resource preflight request is invalid",
-            Self::Schema(_) => "resource preflight schema resolution failed",
-            Self::Io(_) => "resource preflight file operation failed",
-            Self::NotRegularFile => "resource preflight requires regular files",
+            Self::InvalidRequest(_) => {
+                "richiesta non valida nel controllo preliminare delle risorse"
+            }
+            Self::Schema(_) => {
+                "caricamento dello schema non riuscito nel controllo preliminare delle risorse"
+            }
+            Self::Io(_) => {
+                "operazione sui file non riuscita nel controllo preliminare delle risorse"
+            }
+            Self::NotRegularFile => "il controllo preliminare delle risorse richiede file regolari",
             Self::ReferenceBoundary => {
-                "resource preflight reference path violates the selected bundle boundary"
+                "un percorso dei dati di riferimento esce dalla cartella dati scelta"
             }
-            Self::SizeOverflow => "resource byte count exceeds the supported integer range",
-            Self::ChangedRequest => "resource confirmation belongs to a different request",
+            Self::SizeOverflow => "il numero di byte supera il limite gestito",
+            Self::ChangedRequest => "la conferma delle risorse appartiene a un’altra richiesta",
             Self::ChangedFile => {
-                "resource preflight files changed; repeat preflight and confirmation"
+                "i file sono cambiati: ripeti il controllo preliminare e la conferma"
             }
-            Self::Cancelled => "resource preflight cancelled",
+            Self::Cancelled => "controllo preliminare delle risorse annullato",
             Self::ConfirmationRequired => {
-                "soft resource budget exceeded; explicitly choose Proceed anyway or cancel"
+                "budget delle risorse superato: scegli Procedi comunque oppure annulla"
             }
         })
     }
@@ -322,7 +328,10 @@ impl ValidationService {
             let value = fingerprint(&path, false, cancellation)?;
             add_bytes(
                 &mut audit.input_bytes,
-                value.as_ref().expect("input cannot be missing").bytes,
+                value
+                    .as_ref()
+                    .expect("il file di input non può mancare")
+                    .bytes,
             )?;
             files.push(CapturedFile {
                 path,

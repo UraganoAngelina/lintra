@@ -46,6 +46,23 @@ pub enum DirectoryKind {
     Schemas,
     ReferenceData,
 }
+impl fmt::Display for BundleLevel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::CommandLine => "indicata sulla riga di comando",
+            Self::Environment => "indicata nelle variabili d’ambiente",
+            Self::Executable => "accanto al programma",
+        })
+    }
+}
+impl fmt::Display for DirectoryKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Schemas => "cartella degli schemi",
+            Self::ReferenceData => "cartella dei dati di riferimento",
+        })
+    }
+}
 /// Typed filesystem/configuration errors; none is a normative ValidationError.
 #[derive(Debug)]
 pub enum BundleResolveError {
@@ -75,21 +92,21 @@ impl fmt::Display for BundleResolveError {
         match self {
             Self::Incomplete { level, missing } => write!(
                 f,
-                "incomplete external bundle at {level:?}: missing {missing:?}"
+                "cartella dati esterna incompleta ({level}): manca {missing}"
             ),
-            Self::EmptyPath { kind } => write!(f, "empty {kind:?} directory"),
+            Self::EmptyPath { kind } => write!(f, "percorso vuoto per {kind}"),
             Self::NotDirectory { kind, path } => {
-                write!(f, "{kind:?} is not a directory: {}", path.display())
+                write!(f, "{kind}: il percorso non è una cartella: {}", path.display())
             }
             Self::Inspect { kind, path, .. } => {
-                write!(f, "cannot inspect {kind:?} directory: {}", path.display())
+                write!(f, "{kind}: impossibile controllare la cartella: {}", path.display())
             }
             Self::InvalidExecutablePath => {
-                f.write_str("executable path needs an explicit parent directory")
+                f.write_str("il percorso del programma non indica la cartella che lo contiene")
             }
             #[cfg(not(feature = "embedded-bundle"))]
             Self::NoExternalBundle => f.write_str(
-                "no external bundle found; embedded bundle is not available in this build",
+                "nessuna cartella dati esterna trovata; questa versione non contiene dati incorporati",
             ),
         }
     }

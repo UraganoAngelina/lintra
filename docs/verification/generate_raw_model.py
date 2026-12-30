@@ -18,6 +18,7 @@ GRAMMAR = json.loads(SOURCE)
 NAMES = {key: 'Raw' + ''.join(s.title() for s in key.split('_')) for key in GRAMMAR['$defs']}
 NAMES.update(trace='RawRecordSchema', field='RawFieldSpec', rule='RawRule',
              identity_binding='RawIdentitySpec', join='RawJoinSpec', encoding='RawEncodingSpec',
+             unique_key='RawRecordKey',  # one key type: the compiler refuses `when` on `record_key`
              reference='RawReferenceDataDependency', expr='RawExpr', ref='RawRef')
 # Shorter names for the inline objects of format 3.
 POLICY = 'RawPersistence'
@@ -25,7 +26,10 @@ INLINE = {POLICY + 'NamespaceBindingsItem': 'RawNamespaceBinding',
           'RawNamespaceBindingComparison': 'RawNamespaceComparison',
           POLICY + 'CrossRunValidation': 'RawCrossRunValidation',
           'RawCrossRunValidationTracesItem': 'RawCrossRunTrace', 'RawCrossRunTraceMode': 'RawCrossRunMode',
-          'RawCrossRunValidationContentIdentity': 'RawCrossRunContentIdentity'}
+          'RawCrossRunValidationContentIdentity': 'RawCrossRunContentIdentity',
+          'RawAssertionDerivedCompareValue': 'RawDerivedOperand', 'RawDerivedOperandParameter': 'RawParameterRef'}
+# Variant names of the untagged unions, in grammar order.
+VARIANTS = {'RawRef': ('Local', 'External'), 'RawValue': ('Text', 'Integer'), 'RawDerivedOperand': ('Literal', 'Parameter')}
 DEFINITIONS = []
 ENUMS = {}
 DERIVE = '#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]\n'
@@ -78,8 +82,13 @@ def variant_fields(node, name, tag):
     return fields(node, name, (tag,)).replace('    pub ', '    ')
 
 
+def alternatives(node):
+    """Beside `properties`, `oneOf` only says which of them are required together: a linter duty."""
+    return None if 'properties' in node else node.get('oneOf')
+
+
 def emit(node, name):
-    choices = node.get('oneOf')
+    choices = alternatives(node)
     if choices:
         # Tagged kinds/types remain typed enums with strict per-variant fields.
         tag = next((key for key in ('kind', 'type') if all(
@@ -102,7 +111,7 @@ def emit(node, name):
             for index, choice in enumerate(choices):
                 if choice.get('type') == 'null':
                     continue
-                label = ('Local', 'External')[index] if name == 'RawRef' else ('Text', 'Integer')[index] if name == 'RawValue' else f'Variant{index + 1}'
+                label = VARIANTS[name][index] if name in VARIANTS else f'Variant{index + 1}'
                 ty = rust_type(choice, name + label)
                 body.append(f'    {label}({ty}),')
             DEFINITIONS.append(DERIVE + '#[serde(untagged)]\n' + f'pub enum {name} {{\n' + '\n'.join(body) + '\n}\n')
@@ -123,7 +132,7 @@ def rust_type(node, name, inline=False, in_array=False):
     if '$ref' in node:
         target = NAMES[node['$ref'].split('/')[-1]]
         return f'Box<{target}>' if target == 'RawExpr' and not in_array else target
-    choices = node.get('oneOf')
+    choices = alternatives(node)
     if choices:
         non_null = [v for v in choices if v.get('type') != 'null']
         if len(non_null) != len(choices):
@@ -186,7 +195,7 @@ impl TryFrom<Number> for RawInteger {
         if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
             Ok(Self(number))
         } else {
-            Err("expected a JSON integer without fraction or exponent")
+            Err("è richiesto un intero JSON senza decimali né esponente")
         }
     }
 }
@@ -204,11 +213,11 @@ fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<BT
     struct Unique<T>(PhantomData<T>);
     impl<'de, T: Deserialize<'de>> Visitor<'de> for Unique<T> {
         type Value = BTreeMap<String, T>;
-        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str("an object with unique keys") }
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str("un oggetto con chiavi uniche") }
         fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
             let mut values = BTreeMap::new();
             while let Some((key, value)) = map.next_entry::<String, T>()? {
-                if values.insert(key, value).is_some() { return Err(A::Error::custom("duplicate map key")); }
+                if values.insert(key, value).is_some() { return Err(A::Error::custom("chiave duplicata")); }
             }
             Ok(values)
         }
@@ -242,7 +251,7 @@ macro_rules! object {
         const _: () = {
             type Target = $name;
             #[derive(Deserialize)]
-            #[serde(remote = "Target", expecting = "a JSON object")]
+            #[serde(remote = "Target", expecting = "un oggetto JSON")]
             $(#[$attribute])*
             #[allow(dead_code)]
             $kind Object { $($body)* }
@@ -268,7 +277,7 @@ def objects(text):
 def main():
     referenced = set(re.findall(r'"\$ref": "#/\$defs/([^"]+)"', SOURCE))
     for key, node in GRAMMAR['$defs'].items():
-        if key in referenced:
+        if key in referenced and key != 'record_key':  # contained in unique_key
             emit(node, NAMES[key])
     emit(GRAMMAR, 'RawFlowSchema')
     text = HEADER + '\n// Grammar SHA-256: ' + hashlib.sha256(SOURCE.encode()).hexdigest() + '\n\n' + '\n'.join(DEFINITIONS)

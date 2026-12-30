@@ -85,7 +85,7 @@
       "id": "semantic/v1/invalid",
       "sha256": {
         "tests/golden/semantic/v1/schema.json": "dc6d5bef91d2d05c7c125133fd225170356e57b83634d23dc3399660faea63a0",
-        "tests/golden/semantic/v1/invalid/expected.errors.jsonl": "8de494759b8ea8b4f6ccc2e7e5546c682752a6cf33dc271c59a3cf319f0c03f1",
+        "tests/golden/semantic/v1/invalid/expected.errors.jsonl": "558045c669cb120f64b59d5cf0445b1b5e9be79ba0431292d5d26a7026bf70c1",
         "tests/golden/semantic/v1/invalid/expected.summary.json": "918b30496ea5e64bb0ce34268ef534135d2d0802121d6244bc5b560d8a6c8ab2",
         "tests/golden/semantic/v1/invalid/input.txt": "4ee5ee758b4dd8c0f5142c3a38071008929a239e3b40e3aabdc66a92549f8201"
       },
@@ -107,7 +107,7 @@
       "id": "dsl/v1/invalid",
       "sha256": {
         "tests/golden/dsl/v1/schema.json": "4a8b2f28cd75f6a01ff56e4caa14744ef1a8539849c614ac85b237d479b1bfd4",
-        "tests/golden/dsl/v1/invalid/expected.errors.jsonl": "82af92fcec93aa40513751115a322b1fa1b896a662bf1e613181bd5f88e438d0",
+        "tests/golden/dsl/v1/invalid/expected.errors.jsonl": "bfafe5ee49833d13cb7f903fdc8854dc3b785763e1771dbdd04c6cf43c983e5a",
         "tests/golden/dsl/v1/invalid/expected.summary.json": "60a41bb989f4992790a32a7c4e2f1ddd49836f5b69fe2fe48ec386f14997d370",
         "tests/golden/dsl/v1/invalid/input.txt": "8d2ecf5964f023929c176ed24e3017005dd6b7119d725787b4949d276e7fffe0"
       },
@@ -129,7 +129,7 @@
       "id": "derived/v1/invalid",
       "sha256": {
         "tests/golden/derived/v1/schema.json": "9619a2daa8d71e5ba03f36a7966c55ba28dc1bd13003da8c93bfcd88fcd663d4",
-        "tests/golden/derived/v1/invalid/expected.errors.jsonl": "dc4fad771c96cb86c6812d2f4b80b26708a75689e87d7aac7313dad04f05cfeb",
+        "tests/golden/derived/v1/invalid/expected.errors.jsonl": "e0d3135a55d496904961bdf71eda75713d1e2b903879ef44ec091edbd072db4d",
         "tests/golden/derived/v1/invalid/expected.summary.json": "1f5b39112634a23895e906aa8a5beb5acda1687652dd0d4cfe79163cf702c7f6",
         "tests/golden/derived/v1/invalid/input.txt": "8088b40272299b521df84b8f6a3c33901e002276dc849b5baa9ceac64ae10abd"
       },
@@ -155,7 +155,7 @@
       "id": "cross-trace/sioc-referential/v1/missing",
       "sha256": {
         "tests/golden/cross-trace/sioc-referential/v1/schema.json": "b7a5a8d91ffe6aecff39065ea4cfd634551b7cc83d4ceff219bdc6bca9b96ec7",
-        "tests/golden/cross-trace/sioc-referential/v1/missing/expected.errors.jsonl": "5d640574a0de21a141dc3f340b6eca4fadaad9642646c2de4cdb205dd7490c53",
+        "tests/golden/cross-trace/sioc-referential/v1/missing/expected.errors.jsonl": "5125da11c8a761f948b1dcb0681dff11e8c58907bca26192cf92f241d7e27409",
         "tests/golden/cross-trace/sioc-referential/v1/missing/expected.summary.json": "ad6a3d6e1b82d53d77c19c07f8b4fb6c61416600a81885b376bec4d70e2297eb",
         "tests/golden/cross-trace/sioc-referential/v1/missing/trace-1.dat": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "tests/golden/cross-trace/sioc-referential/v1/missing/trace-2.dat": "c8fae92efba6fbb5302b6bbff139405c506e4b90f2bff2439600f1c56e81e6e9",
@@ -169,10 +169,10 @@
   ],
   "expected_provenance": {
     "tests/golden/README.md": "323af1f9d642c8e7f574f7b4d09db56b2f86a3fab3d44a25a6d7e7caeef479ee",
-    "docs/verification/generate_semantic_goldens.py": "6550a668b52fe0f1030fc87d9f789b1123c1c99be98640e45d85b03e4eb5a58d",
-    "docs/verification/generate_dsl_goldens.py": "709feec14b868e4e398d4727deab710026fe81524f48944642d7344864335970",
-    "docs/verification/generate_derived_goldens.py": "8e82a29ffea1d68aedb9862cd3d90ef5b0177bbabe7a4dd16bb0630b6421aee7",
-    "docs/verification/generate_sioc_referential_goldens.py": "4b6906290d59224076dc0b205f5391d71cac6103b105b99b836aca5d0578f028"
+    "docs/verification/generate_semantic_goldens.py": "69d552d3e61666c133d5aef8de2d72e9b8475605227553b8be8bea879ce15ed8",
+    "docs/verification/generate_dsl_goldens.py": "a48605dd0cd765bb520f2bf891284393c3a019625559b010ee0e6643d6238719",
+    "docs/verification/generate_derived_goldens.py": "65f8344e1ade11a58d9431a5a334d6a97cdde5552eb374c029068f01493afb40",
+    "docs/verification/generate_sioc_referential_goldens.py": "bd87e930e5cd3aef65b9bc50f9f4c854d357c88f2d8f04945251a7fd6dddc530"
   },
   "native_parity": "NOT_RUN; adapter does not yet exist"
 }

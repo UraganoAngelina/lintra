@@ -171,7 +171,7 @@ impl fmt::Display for ExportError {
             Self::Destination(ReportDestinationError::SelectionChanged) =>"La destinazione è cambiata. Verifica il percorso e ripeti il salvataggio con una nuova conferma se richiesta.",
             Self::Destination(ReportDestinationError::Io(_)) =>"Impossibile verificare la cartella di destinazione. Controlla che sia accessibile.",
             Self::Cancelled=>"Salvataggio annullato prima della pubblicazione dei file.",
-            Self::IncompleteRun=>"Il run è annullato o troncato: non è disponibile un report completo da esportare.",
+            Self::IncompleteRun=>"L’analisi è annullata o troncata: non è disponibile un report completo da esportare.",
             Self::Io(e) if e.kind()==io::ErrorKind::NotFound=>"La cartella di destinazione non esiste. Scegli una cartella esistente.",
             Self::Io(e) if e.kind()==io::ErrorKind::PermissionDenied=>"Non hai i permessi per scrivere nella cartella scelta. Scegli una cartella scrivibile.",
             Self::Io(_)=>"Impossibile accedere ai file del report. Verifica la destinazione e lo spazio disponibile.",
@@ -370,7 +370,7 @@ impl<R: Read> Read for CancelReader<R> {
         if self.token.is_cancelled() {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionAborted,
-                "export cancelled",
+                "esportazione annullata",
             ));
         }
         self.inner.read(bytes)
@@ -381,7 +381,7 @@ impl<R: BufRead> BufRead for CancelReader<R> {
         if self.token.is_cancelled() {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionAborted,
-                "export cancelled",
+                "esportazione annullata",
             ));
         }
         self.inner.fill_buf()
@@ -399,7 +399,7 @@ impl Write for CancelWriter<'_> {
         if self.token.is_cancelled() {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionAborted,
-                "export cancelled",
+                "esportazione annullata",
             ));
         }
         self.inner.write(bytes)
@@ -408,7 +408,7 @@ impl Write for CancelWriter<'_> {
         if self.token.is_cancelled() {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionAborted,
-                "export cancelled",
+                "esportazione annullata",
             ));
         }
         self.inner.flush()

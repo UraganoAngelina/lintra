@@ -65,6 +65,11 @@ def context(schema,trace_id,values,field_ids):
         output.append(dict(trace=trace_id,field_id=field_id,value=dict(display=record[start:start+length].decode('ascii'),raw_hex=None)))
     return output
 
+def named(schema,trace_id,field_ids,message):
+    # Every rule message ends with the ID and name of the fields it checked.
+    fields={f['id']:f['name'] for t in schema['traces'] if t['id']==trace_id for f in t['fields']}
+    return message+' Campi controllati: '+', '.join(f'{i} ({fields[i]})' for i in field_ids)+'.'
+
 def controls(scenario,records):
     output=[]
     for trace,rule in RULES:
@@ -94,11 +99,11 @@ def main():
         errors=[]
         if scenario=='missing':
             for trace,fields,episode in [('2',['2.1','2.49','2.50'],'E001'),('3',['3.1','3.35','3.36'],'E002'),('3',['3.1','3.35','3.36'],'E002')]:
-                errors.append(error('E_MISSING_PARENT_RECORD',trace,1,context(schema,trace,records[trace][0],fields),'Record correlato richiesto assente',episode))
-            errors.append(error('E_RELATED_RECORD_MISSING','4.2',1,context(schema,'4.2',records['4.2'][0],['4.30']),'Atto revocante indicato non presente tra gli atti disponibili'))
-            errors.append(error('E_MISSING_PARENT_RECORD','4.2',1,context(schema,'4.2',records['4.2'][0],['4.20','4.21']),'Record correlato richiesto assente'))
+                errors.append(error('E_MISSING_PARENT_RECORD',trace,1,context(schema,trace,records[trace][0],fields),named(schema,trace,fields,'Record correlato richiesto assente.'),episode))
+            errors.append(error('E_RELATED_RECORD_MISSING','4.2',1,context(schema,'4.2',records['4.2'][0],['4.30']),named(schema,'4.2',['4.30'],'Atto revocante indicato non presente tra gli atti disponibili.')))
+            errors.append(error('E_MISSING_PARENT_RECORD','4.2',1,context(schema,'4.2',records['4.2'][0],['4.20','4.21']),named(schema,'4.2',['4.20','4.21'],'Record correlato richiesto assente.')))
         if scenario=='cardinality':
-            errors=[error('E_DUPLICATE_RECORD_KEY','1',2,[],'Chiave record duplicata; prima occorrenza alla riga 1.','E001',"chiave univoca nel tracciato dell’invio corrente")]
+            errors=[error('E_DUPLICATE_RECORD_KEY','1',2,[],named(schema,'1',['1.1','1.17','1.18'],'Chiave record duplicata; prima occorrenza alla riga 1.'),'E001',"chiave univoca nel tracciato dell’invio corrente")]
         total=sum(len(values) for values in records.values());invalid=3 if scenario=='missing' else 1 if scenario=='cardinality' else 0
         partial=scenario=='cardinality';cross=controls(scenario,records)
         trace_evidence=[dict(trace_id=trace,coverage='complete',records_processed=len(records[trace]),unprojectable_records=0,

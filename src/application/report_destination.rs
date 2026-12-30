@@ -53,12 +53,12 @@ pub enum ReportDestinationError {
 impl fmt::Display for ReportDestinationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Io(_) => "cannot inspect report destination",
+            Self::Io(_) => "impossibile controllare la destinazione del report",
             Self::ConfirmationRequired(_) => {
-                "remote or undetermined report destination requires explicit operator confirmation"
+                "la destinazione del report è remota o non determinabile: serve la conferma esplicita dell’operatore"
             }
             Self::SelectionChanged => {
-                "report destination changed; inspect it and confirm again before exporting"
+                "la destinazione del report è cambiata: controllala e conferma di nuovo prima di esportare"
             }
         })
     }
@@ -109,7 +109,7 @@ impl ReportDestinationAssessment {
                 let parent = resolved.parent().ok_or_else(|| {
                     io::Error::new(
                         io::ErrorKind::InvalidInput,
-                        "report destination needs a filename",
+                        "manca il nome del file nella destinazione del report",
                     )
                 })?;
                 let location = classify(parent);
@@ -205,7 +205,7 @@ fn resolved_destination(path: &Path) -> io::Result<PathBuf> {
     let name = path.file_name().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "report destination needs a filename",
+            "manca il nome del file nella destinazione del report",
         )
     })?;
     let parent = path

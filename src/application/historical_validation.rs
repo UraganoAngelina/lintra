@@ -21,7 +21,9 @@ pub use snapshot::{
 pub struct HistoricalCrossRunPreflight {
     pub base_generation: Option<SnapshotRevision>,
     pub year: u16,
-    pub month: u8,
+    /// Exactly one of month and quarter, as the profile declares.
+    pub month: Option<u8>,
+    pub quarter: Option<u8>,
 }
 
 /// The organization parameters are typed and explicit; there is no inferred
@@ -74,16 +76,16 @@ impl fmt::Display for HistoricalValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InvalidRequest => {
-                "historical audit requires Full flow scope, a valid submission ID and compatible parameters"
+                "la verifica storica richiede l’analisi completa del flusso, un identificativo di invio valido e parametri compatibili"
             }
-            Self::Cancelled => "historical validation was cancelled before preview completed",
-            Self::Validation(_) => "historical input validation failed technically",
-            Self::Resolution(_) => "historical schema resolution failed",
-            Self::Persistence(_) => "historical repository preflight failed",
-            Self::Protection(_) => "historical protection context is incompatible",
-            Self::Approval(_) => "historical archive preparation failed",
-            Self::Audit(_) => "historical comparison failed",
-            Self::Report(_) => "historical report failed; no approval is available",
+            Self::Cancelled => "validazione storica annullata prima del termine dell’anteprima",
+            Self::Validation(_) => "errore tecnico nella validazione storica dei file",
+            Self::Resolution(_) => "caricamento dello schema per lo storico non riuscito",
+            Self::Persistence(_) => "controllo preliminare dell’archivio storico non riuscito",
+            Self::Protection(_) => "la protezione dell’archivio storico non è compatibile",
+            Self::Approval(_) => "preparazione dell’archivio storico non riuscita",
+            Self::Audit(_) => "confronto con lo storico non riuscito",
+            Self::Report(_) => "scrittura del report storico non riuscita; l’approvazione non è disponibile",
         })
     }
 }
@@ -138,7 +140,7 @@ impl HistoricalReview {
         let mut value = format!("APPROVE {} ", self.candidate_revision.value());
         for byte in self.candidate_fingerprint.as_bytes() {
             // Writing to a String cannot fail.
-            write!(&mut value, "{byte:02x}").expect("String formatting is infallible");
+            write!(&mut value, "{byte:02x}").expect("la formattazione del testo non può fallire");
         }
         value
     }
@@ -319,7 +321,7 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
     /// cross-run validation (U-NORM-04, desktop SIOC run). It runs the checks
     /// `validate` runs before reading any input, through the same binding
     /// functions: submission ID shape, normative resolution, audit namespace,
-    /// the archive's protection audit against the key, the monthly period.
+    /// the archive's protection audit against the key, the monthly or quarterly period.
     /// A profile without cross-run validation is `InvalidRequest`. No input,
     /// baseline page, session or write.
     pub fn preflight_cross_run(
@@ -346,13 +348,20 @@ impl<'service, 'repo> HistoricalValidationService<'service, 'repo> {
         let binding = super::session::bind_cross_run_period(profile, parameters, submission_id)
             .map_err(approval_error)?
             .ok_or(E::InvalidRequest)?;
+        let small = |period: Option<(String, i64)>| {
+            period
+                .map(|(_, value)| u8::try_from(value))
+                .transpose()
+                .map_err(|_| E::InvalidRequest)
+        };
         Ok(HistoricalCrossRunPreflight {
             base_generation: self
                 .repository
                 .current_generation(&namespace)
                 .map_err(E::Persistence)?,
             year: u16::try_from(binding.year.1).map_err(|_| E::InvalidRequest)?,
-            month: u8::try_from(binding.month.1).map_err(|_| E::InvalidRequest)?,
+            month: small(binding.month)?,
+            quarter: small(binding.quarter)?,
         })
     }
     /// The callbacks of the caller can cancel, or commit on the same archive.

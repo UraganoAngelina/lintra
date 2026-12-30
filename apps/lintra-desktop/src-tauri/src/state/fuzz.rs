@@ -905,7 +905,7 @@ fn dispatched() -> Vec<&'static str> {
     let (_, answer) = include_str!("../state.rs")
         .split_once("    fn answer(")
         .unwrap();
-    let (answer, _) = answer.split_once("\n    }\n").unwrap();
+    let (answer, _) = answer.split_once("\n    }").unwrap(); // A Windows checkout has CRLF.
     let mut names: Vec<&str> = answer
         .split("matches!(")
         .skip(1)

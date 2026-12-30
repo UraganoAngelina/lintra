@@ -2,10 +2,12 @@
 // src-tauri/src/state/cad_e2e/flussi_gui.rs (bridge to AppState::handle).
 // Every trace of CAD and SIOC in LocalOnly, then the key in Storico and the
 // flow's archive, Full of SIOC and CAD with the automatic commit, a missing
-// trace named before the start (R1.6), and ZZTEST added to and removed from
+// trace named before the start (R1.6), Full of HOSPICE and COT with their
+// company and quarter, and ZZTEST added to and removed from
 // the account's external folder with «Aggiorna elenco» (R1.2, D-11).
 // Native dialogs are answered in Rust, in the order of that test's `dialogs()`.
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { START_FAILED_FULL } from "../../src/run";
 
 type Shown = { outcome: string; scope: string; records: string; diagnostics: string };
 type Scenario = { key_id: string; cad: string[]; sioc: string[] };
@@ -132,6 +134,10 @@ async function results(id: string, trace: string): Promise<Shown> {
   }, `Risultati of ${id} ${trace}`);
 }
 
+/** The default archive folder: the November 2026 versions, the defaults, have
+ * their own where an older layout exists. */
+const folder = (id: string) => `storico-${id.toLowerCase()}${id === "HOSPICE" || id === "COT" ? "" : "-2026-11"}`;
+
 /** Storico: the key once, then the flow's archive created if missing. */
 async function archive(id: string, firstKey: boolean) {
   await view("Storico");
@@ -144,7 +150,7 @@ async function archive(id: string, firstKey: boolean) {
   await choose("history-schema", option.value);
   await until(() => text().includes("non ha ancora un archivio storico"), `${id} archive missing`);
   await press("Crea l’archivio del flusso");
-  await until(() => text().includes(`Archivio storico attivo: storico-${id.toLowerCase()} (predefinito del flusso)`), `${id} archive active`);
+  await until(() => text().includes(`Archivio storico attivo: ${folder(id)} (predefinito del flusso)`), `${id} archive active`);
 }
 
 /** Types a Full parameter by its ID and commits it with Invio. */
@@ -161,7 +167,7 @@ async function parameter(id: string, value: string) {
 async function full(id: string, traces: string[], parameters: [string, string][]): Promise<string> {
   await flow(id);
   await mode("full");
-  await until(() => text().includes(`Archivio storico attivo: storico-${id.toLowerCase()}`), `${id} archive in Analisi`);
+  await until(() => text().includes(`Archivio storico attivo: ${folder(id)}`), `${id} archive in Analisi`);
   for (const [name, value] of parameters) await parameter(name, value);
   for (const [index, trace] of traces.entries()) {
     if (index === traces.length - 1) {
@@ -177,6 +183,35 @@ async function full(id: string, traces: string[], parameters: [string, string][]
   await press("Avvia analisi");
   await until(() => count("validation_acknowledge") > acknowledged && count("history_run_state") > 0, `${id} Full ended`);
   return until(() => text(document.querySelectorAll("section.run .run-state h3")[1] ?? null).trim(), `${id} history outcome`);
+}
+
+/** Full of HOSPICE, with «trimestre» among its parameters. Rust refuses to start
+ * without it; 5 holds the start. */
+async function hospice(): Promise<string> {
+  await flow("HOSPICE");
+  await mode("full");
+  await until(() => text().includes(`Archivio storico attivo: ${folder("HOSPICE")}`), "HOSPICE archive in Analisi");
+  for (const trace of ["1", "2"]) {
+    const before = count("plan_input_choose");
+    await press(new RegExp(`per il tracciato ${trace}$`));
+    await until(() => count("plan_input_choose") > before, `input HOSPICE ${trace}`);
+  }
+  await parameter("azienda", "050503");
+  await parameter("anno", "2027");
+  const label = [...document.querySelectorAll("label")].find(l => text(l).startsWith("trimestre ("))!;
+  await press("Avvia analisi");
+  await until(() => runPanel().includes(START_FAILED_FULL), "HOSPICE refused without the quarter");
+  await type(label.htmlFor, "5");
+  document.getElementById(label.htmlFor)!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await until(() => document.getElementById(`${label.htmlFor}-status`)?.getAttribute("role") === "alert", "quarter 5 refused");
+  check(findButton("Avvia analisi")!.getAttribute("aria-disabled") === "true", "HOSPICE start held with quarter 5");
+  await shot("hospice-trimestre");
+  await parameter("trimestre", "1");
+  await until(() => !text(document.getElementById(`${label.htmlFor}-status`)).includes("5"), "quarter 1 applied");
+  const acknowledged = count("validation_acknowledge");
+  await press("Avvia analisi");
+  await until(() => count("validation_acknowledge") > acknowledged, "HOSPICE Full ended");
+  return until(() => text(document.querySelectorAll("section.run .run-state h3")[1] ?? null).trim(), "HOSPICE history outcome");
 }
 
 const scenario: Scenario = await (await fetch("/scenario.json")).json();
@@ -206,9 +241,18 @@ try {
   const sioc = await full("SIOC", scenario.sioc, [["organisation_namespace", "1"], ["reporting_year", "2026"], ["reporting_month", "1"]]);
   check(sioc === "Storico aggiornato: revisione 1", `SIOC Full: ${sioc}`);
   await shot("full-sioc");
+  await archive("HOSPICE", false);
+  const stay = await hospice();
+  check(stay === "Storico aggiornato: revisione 1", `HOSPICE Full: ${stay}`);
+  await shot("full-hospice");
+  await archive("COT", false);
+  const cot = await full("COT", ["A", "B", "C"], [["azienda", "503"], ["anno", "2027"], ["trimestre", "1"]]);
+  check(cot === "Storico aggiornato: revisione 1", `COT Full: ${cot}`);
+  await shot("full-cot");
   await archive("CAD", false);
   const cad = await full("CAD", scenario.cad, [["sending_ulss", "501"], ["year", "2026"], ["quarter", "1"]]);
   check(cad === "Storico aggiornato: revisione 1", `CAD Full: ${cad}`);
+  check(![...document.querySelectorAll("label")].some(l => text(l).startsWith("trimestre (")), "trimestre is not a CAD field");
   await shot("full-cad");
   // R1.2, D-11: ZZTEST appears after «Aggiorna elenco», validates, disappears.
   await view("Analisi");
@@ -222,10 +266,10 @@ try {
   // again on entry, finds its CAD schema by key and resolves its archive.
   await view("Storico");
   await until(() => [...((document.getElementById("history-schema") as HTMLSelectElement | null)?.options ?? [])].some(o => text(o).startsWith("ZZTEST")), "Storico list read again");
-  await until(() => text().includes("Archivio storico attivo: storico-cad (predefinito del flusso)"), "Storico CAD chosen again");
+  await until(() => text().includes("Archivio storico attivo: storico-cad-2026-11 (predefinito del flusso)"), "Storico CAD chosen again");
   const siocSchema = await optionByText("history-schema", "SIOC ·");
   await choose("history-schema", siocSchema.value);
-  await until(() => text().includes("Archivio storico attivo: storico-sioc (predefinito del flusso)"), "Storico SIOC after the rescan");
+  await until(() => text().includes("Archivio storico attivo: storico-sioc-2026-11 (predefinito del flusso)"), "Storico SIOC after the rescan");
   await view("Analisi");
   await post("/zztest/remove");
   await press("Aggiorna elenco");

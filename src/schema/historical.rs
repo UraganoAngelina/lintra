@@ -88,7 +88,7 @@ impl SchemaCompiler {
             .ok_or_else(|| {
                 unsupported(
                     &raw,
-                    "snapshot validation requires an actual snapshot policy",
+                    "la validazione con revisioni richiede una regola sulle revisioni",
                 )
             })?;
         if !matches!(
@@ -97,13 +97,13 @@ impl SchemaCompiler {
         ) {
             return Err(unsupported(
                 &raw,
-                "historical existence requires exact schema compatibility",
+                "la ricerca nello storico richiede la stessa versione dello schema",
             ));
         }
         if profile.identity_projections().len() != profile.trace_ids().len() {
             return Err(unsupported(
                 &raw,
-                "snapshot execution requires a physical identity projection for each declared trace",
+                "ogni tracciato deve dichiarare la propria identità per le revisioni",
             ));
         }
         let schema = self.compile_scoped(raw, Some(policy))?;
@@ -128,7 +128,7 @@ impl SchemaCompiler {
         {
             return Err(unsupported(
                 &raw,
-                "normative cross-run profiles require the explicit cross-run producer",
+                "i flussi con confronto normativo fra invii richiedono l’analisi storica dedicata",
             ));
         }
         self.compile_history_bytes(raw, other_versions)
@@ -146,7 +146,7 @@ impl SchemaCompiler {
         {
             return Err(unsupported(
                 &raw,
-                "cross-run validation requires a declared normative policy",
+                "il confronto fra invii richiede una regola normativa dichiarata",
             ));
         }
         self.compile_history_bytes(raw, other_versions)
@@ -160,7 +160,7 @@ impl SchemaCompiler {
         let policy = profile.policy().cloned().ok_or_else(|| {
             unsupported(
                 &raw,
-                "historical audit requires an explicit persistence policy",
+                "la verifica storica richiede una regola di archiviazione esplicita",
             )
         })?;
         if policy.cross_run_audit.is_empty()
@@ -170,7 +170,7 @@ impl SchemaCompiler {
         {
             return Err(unsupported(
                 &raw,
-                "this historical service supports audit-only profiles without snapshot or temporal policies",
+                "questa verifica storica non supporta revisioni o regole temporali",
             ));
         }
         let schema = self.compile_scoped(raw.clone(), Some(policy.clone()))?;
@@ -181,16 +181,15 @@ impl SchemaCompiler {
             crate::EncodingSpec::Other(_) => {
                 return Err(unsupported(
                     &raw,
-                    "record-byte projection requires a supported explicit encoding",
+                    "il confronto dei record richiede una codifica esplicita supportata",
                 ));
             }
         };
         let mut definitions = Vec::with_capacity(policy.cross_run_audit.len());
         for key in &policy.cross_run_audit {
-            let trace = raw
-                .traces
-                .get(key.trace_index)
-                .ok_or_else(|| unsupported(&raw, "audit trace binding is inconsistent"))?;
+            let trace = raw.traces.get(key.trace_index).ok_or_else(|| {
+                unsupported(&raw, "tracciato non coerente nella verifica storica")
+            })?;
             // Authoring vector order is not a record-byte meaning. Sort the
             // layout descriptors by field ID, retaining exact physical/missing
             // declarations. Offsets/encoding changes produce different contexts.
@@ -203,8 +202,13 @@ impl SchemaCompiler {
             let descriptor = serde_json::json!({"kind":"lintra.record-bytes-projection.v1",
                 "schema_format_version":raw.schema_format_version,"encoding":encoding,
                 "trace_id":trace.id,"record_length":trace.record_length,"fields":fields});
-            let bytes = super::canonical::canonical_value_bytes(descriptor.clone())
-                .map_err(|_| unsupported(&raw, "cannot encode record projection definition"))?;
+            let bytes =
+                super::canonical::canonical_value_bytes(descriptor.clone()).map_err(|_| {
+                    unsupported(
+                        &raw,
+                        "impossibile registrare la definizione del confronto dei record",
+                    )
+                })?;
             definitions.push(RecordByteProjectionDefinition {
                 trace_id: TraceId(trace.id.clone()),
                 definition_hash: Sha256Digest(Sha256::digest(bytes).into()),

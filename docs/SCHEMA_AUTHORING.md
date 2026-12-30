@@ -264,6 +264,7 @@ NOT UNKNOWN=UNKNOWN; le altre combinazioni sono quelle Boolean ordinarie.
 | substring | source_ref, target raw/logical, start one-based e length in byte; risultato byte string, range controllato, niente slice fuori limite |
 | age_in_completed_years | birth_date_ref, reference_date_ref, DDMMYYYY, leap_day_anniversary esplicita feb28 oppure mar01; intero di anni compiuti |
 | calendar_year_delta | Stessi riferimenti data e formato; year(reference)−year(birth), senza confronto del compleanno |
+| calendar_quarter | Formato 3: source_ref data dello stesso tracciato, DDMMYYYY; trimestre solare, intero da 1 a 4 |
 
 Nessun piano muta i campi sorgente. Input mancante/invalido o join ambiguo
 produce Unknown con motivo; mai data fittizia. La scelta per il compleanno
@@ -412,6 +413,8 @@ Le capability sono identificatori di operazioni chiuse, non plugin di codice:
 | derived.substring.v1 | Sottostringa byte |
 | derived.age_in_completed_years.v1 | Età compiuta |
 | derived.calendar_year_delta.v1 | Differenza anni |
+| derived.calendar_quarter.v1 | Trimestre solare di una data, formato 3 |
+| parameters.compare.v1 | Confronto di un valore derivato con un parametro dell’invio |
 | reference_metadata.v1 | Lookup con binding metadata |
 | persistence.audit.v1 / persistence.snapshot.v1 | Audit / snapshot e invarianti storici |
 | history.existence.v1 | Esistenza nell’insieme storico incluso invio corrente |
@@ -603,6 +606,93 @@ registration usano un layout sintetico esplicito; non sono il profilo CAD
 normativo di83campi, né una nuova revisione approvata del candidato ricevuto.
 La definizione di PK/ULSS/sessioni e il lowering del candidato sono verificati
 nelle task del profilo, separatamente dalla disponibilità di questo accesso.
+
+## Formato 3 — chiavi univoche aggiuntive, 22 dicembre 2026
+
+Un tracciato può dichiarare `unique_keys`, facoltativo, accanto a `record_key`.
+Ogni voce ha la stessa forma della chiave:
+
+```json
+"unique_keys": [{
+  "fields": ["2.39"], "uniqueness_scope": "trace",
+  "error_code": "E_SIAR_DUPLICATE_PROGRESSIVE"
+}]
+```
+
+- Vale dentro un solo file, in LocalOnly e in Full. L'errore è sulla riga
+  successiva alla prima e ne indica il numero.
+- Un record senza uno dei valori della chiave non viene confrontato. Se il valore
+  è necessario, il campo va dichiarato obbligatorio.
+- Un record con lunghezza errata o di un'altra azienda non viene confrontato. Se lo
+  schema lega un campo all'azienda dell'invio, LocalOnly senza quel parametro non
+  confronta nessun record.
+- Non cambia identità, join e storico, che usano ancora `record_key`.
+- La memoria cresce con il numero di record solo se la proprietà è dichiarata.
+- I formati 1 e 2 la rifiutano. Gli schemi che non la usano restano identici.
+
+Una voce può avere una condizione facoltativa `when`: sono confrontati solo i record che la
+soddisfano. Così COT ammette un solo setting definitivo e più proposte per transizione:
+
+```json
+"unique_keys": [{
+  "fields": ["3.1", "3.2"], "uniqueness_scope": "trace",
+  "error_code": "E_COT_DUPLICATE_DEFINITIVE",
+  "when": {"eq": {"ref": {"field": "3.4"}, "value": "D"}}
+}]
+```
+
+- La condizione legge solo campi e valori derivati dello stesso record. Un riferimento a un
+  altro tracciato è un errore di schema.
+- Un record su cui la condizione non è valutabile non viene confrontato.
+- Il messaggio di errore riporta la condizione.
+- `record_key` non la ammette, perché identifica ogni record.
+
+## Formato 3 — confronto con un parametro dell’invio, 23 dicembre 2026
+
+L’asserzione `derived_compare` accetta, al posto del valore scritto nello schema, un
+parametro intero dichiarato in `parameters`. Serve la capability `parameters.compare.v1`:
+
+```json
+{"kind": "derived_compare", "derived_value": "discharge_month",
+ "operator": "<=", "value": {"parameter": "reporting_month"}}
+```
+
+- Il confronto è fra numeri interi. Una `substring` vale come numero solo se è fatta di
+  sole cifre (`03` è 3); altrimenti l’esito è indeterminato.
+- La regola passa alla seconda passata anche senza join. LocalOnly non riceve i
+  parametri dell’invio e la conta fra le regole non eseguite.
+- Un parametro mancante ferma l’esecuzione prima di leggere i file.
+- Nelle condizioni (`when`, obbligatorietà, condizioni con nome) l’operando non è
+  ammesso: sono valutate anche nella prima passata.
+- I formati 1 e 2 lo rifiutano. Gli schemi che non lo usano restano identici.
+
+Il trimestre dell’invio si controlla con il valore derivato `calendar_quarter`, che richiede
+anche `derived.calendar_quarter.v1`:
+
+```json
+"discharge_quarter": {"kind": "calendar_quarter", "source_ref": {"field": "43"},
+                      "date_format": "DDMMYYYY"}
+```
+
+Da gennaio a marzo vale 1, da ottobre a dicembre 4. Una data mancante o non valida rende il
+confronto indeterminato. L’anno non fa parte del valore: va confrontato a parte.
+
+## Formato 3 — confronto fra invii trimestrali, 23 dicembre 2026
+
+`persistence_policy.cross_run_validation` dichiara il periodo con `month_parameter` oppure,
+in alternativa, con `quarter_parameter`, un parametro intero da 1 a 4. Lo schema ne deve
+indicare uno solo. Con il trimestre:
+
+- ogni tracciato usa `reject_previously_seen`. `cumulative_identical` è rifiutato, perché
+  parte da un gennaio vuoto;
+- una chiave presente nell’ultimo invio approvato di un altro trimestre, di qualsiasi anno,
+  produce `reuse_error`;
+- lo stesso trimestre si può inviare di nuovo, in qualsiasi ordine, e sostituisce il
+  precedente;
+- il primo invio non richiede una baseline vuota;
+- il riepilogo riporta `reporting_quarter` al posto di `reporting_month`.
+
+Gli schemi mensili conservano impronta, periodo salvato in archivio e risultati.
 
 ## Formato 3 — namespace binding, ratifica 5 novembre 2026
 

@@ -64,12 +64,14 @@ impl fmt::Display for SchemaAuthoringError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidAlias(_) => {
-                f.write_str("type alias is empty, duplicated or redefines a canonical type")
+                f.write_str("sinonimo di tipo vuoto, duplicato o uguale a un tipo ufficiale")
             }
             Self::UnmappedAlias { .. } => {
-                f.write_str("type alias requires an explicit reviewed mapping")
+                f.write_str("il sinonimo di tipo richiede una corrispondenza revisionata")
             }
-            Self::InvalidNoteReview(reason) => write!(f, "imported note review: {reason}"),
+            Self::InvalidNoteReview(reason) => {
+                write!(f, "revisione della nota importata: {reason}")
+            }
         }
     }
 }
@@ -165,38 +167,38 @@ pub fn review_imported_note(
 ) -> Result<(), SchemaAuthoringError> {
     let fail = SchemaAuthoringError::InvalidNoteReview;
     if raw.traces.iter().filter(|t| t.id == trace_id).count() != 1 {
-        return Err(fail("trace is missing or ambiguous"));
+        return Err(fail("tracciato mancante o ambiguo"));
     }
     let trace = raw
         .traces
         .iter_mut()
         .find(|t| t.id == trace_id)
-        .expect("unique trace checked");
+        .expect("tracciato unico già verificato");
     if !valid_disposition(&disposition, &trace.rules) {
         return Err(fail(
-            "classification needs a reason or existing unique rule references",
+            "la classificazione richiede una motivazione o riferimenti a regole esistenti",
         ));
     }
     if trace.fields.iter().filter(|f| f.id == field_id).count() != 1 {
-        return Err(fail("field is missing or ambiguous"));
+        return Err(fail("campo mancante o ambiguo"));
     }
     let field = trace
         .fields
         .iter_mut()
         .find(|f| f.id == field_id)
-        .expect("unique field checked");
+        .expect("campo unico già verificato");
     let metadata = field
         .regulatory_metadata
         .as_mut()
-        .ok_or_else(|| fail("no imported note"))?;
+        .ok_or_else(|| fail("nessuna nota importata"))?;
     let note = metadata
         .get("xlsx_source")
         .and_then(|v| v.get("notes_original"))
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| fail("no imported note"))?;
+        .ok_or_else(|| fail("nessuna nota importata"))?;
     if metadata.get("source_note").and_then(|v| v.as_str()) != Some(note) {
-        return Err(fail("source note disagrees with the imported original"));
+        return Err(fail("la nota non corrisponde all’originale importato"));
     }
     let review = ImportedNoteReview {
         note_sha256: note_hash(note),
@@ -205,7 +207,7 @@ pub fn review_imported_note(
     // This DTO contains only strings/vectors, so serialization is infallible.
     metadata.insert(
         "xlsx_note_review".into(),
-        serde_json::to_value(review).expect("string-only review DTO"),
+        serde_json::to_value(review).expect("la revisione contiene solo testo"),
     );
     Ok(())
 }

@@ -56,6 +56,10 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::with_data_of(VERSION)
+    }
+    fn with_data_of(version: &str) -> Self {
+        let data = profile_root().with_file_name(version);
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/operational");
         let registry = Arc::new(SchemaRegistry::new(
             Arc::new(FileSystemSchemaRepository::new(root).unwrap()),
@@ -64,7 +68,7 @@ impl Fixture {
         ));
         let service = ValidationService::with_clock(registry, Arc::new(FixedClock))
             .with_reference_data(
-                Arc::new(FileSystemReferenceDataPreparer::new(profile_root()).unwrap()),
+                Arc::new(FileSystemReferenceDataPreparer::new(data).unwrap()),
                 DatasetPreparationPolicy::Strict,
             );
         Self {
@@ -317,7 +321,7 @@ fn cad83_historical_violation_jsonl_has_a_fixed_normative_oracle_and_stable_byte
     assert_eq!(lines[0]["line"], 1);
     assert_eq!(
         lines[0]["message"],
-        "A reevaluation requires a valid initial evaluation in approved history or current input."
+        "Una rivalutazione richiede una valutazione iniziale valida nello storico approvato o nell’invio corrente. Campi controllati: 2.1 (Identificativo evento assistenziale di CD), 2.8 (Tipo valutazione)."
     );
     assert_eq!(repo.current_generation(&namespace("501")).unwrap(), None);
 }
@@ -670,6 +674,11 @@ fn all_suspension_reasons_apply_to_interior_home_access_and_boundaries_remain_al
             "{:?}",
             sink.errors()
         );
+        // The fields of the other trace are named too.
+        let names = "La data cade all’interno di un periodo escluso, estremi non compresi. Campi controllati: 4.2 (Data accesso), 3.2 (Data inizio sospensione, tracciato B2), 3.3 (Data fine sospensione, tracciato B2)";
+        for error in sink.errors() {
+            assert!(error.message.contains(names), "{}", error.message);
+        }
         assert_eq!(
             summary(&result).run_status,
             if violation {
@@ -1198,4 +1207,422 @@ fn a_typed_record_key_finds_its_last_occurrence_only_in_its_line() {
         historical_record_key_fields(&line.profile, &TraceId("Z".into())),
         Err(HistoricalProjectionError::NotDeclared)
     ));
+}
+
+/// Drops the `is_present` that ADI-06 puts before a test of the same field.
+fn without_guards(node: &mut Value) {
+    match node {
+        Value::Array(items) => items.iter_mut().for_each(without_guards),
+        Value::Object(map) => {
+            map.values_mut().for_each(without_guards);
+            let Some(Value::Array(all)) = map.get_mut("and") else {
+                return;
+            };
+            let guarded = |test: &Value, field: &Value| {
+                let mut tests = ["eq", "ne", "in", "not_in"].iter();
+                !field.is_null() && tests.any(|op| test[op]["ref"] == *field)
+            };
+            if all.len() > 1 && guarded(&all[1], &all[0]["is_present"]["ref"]) {
+                all.remove(0);
+            }
+            if all.len() == 1 {
+                *node = all.remove(0);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Author decisions of 2026-12-22 and 2026-12-23. Candidate 1 stays byte-identical:
+/// every change lives in candidate 2.
+#[test]
+fn candidate_2_changes_only_what_its_readme_lists() {
+    const NEXT: &str = "2024-06.runtime-candidate.2";
+    let codes = |v: &Value| v.as_array().unwrap().clone();
+    let mut expected = declaration();
+    expected["schema_version"] = NEXT.into();
+    let field = expected["traces"][0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|f| f["id"] == "1.1")
+        .unwrap();
+    let mut all = codes(&expected["parameters"][0]["allowed_values"]);
+    all.extend(["901", "912", "952"].map(Value::from));
+    expected["parameters"][0]["allowed_values"] = all.clone().into();
+    expected["traces"][0]["fields"][field]["constraints"][0]["values"] = all.into();
+    for (trace, progressive) in [("C", "4.11"), ("D", "5.7")] {
+        let traces = expected["traces"].as_array_mut().unwrap();
+        let trace = traces.iter_mut().find(|t| t["id"] == trace).unwrap();
+        trace["unique_keys"] = serde_json::json!([{"fields": [progressive],
+            "uniqueness_scope": "trace", "error_code": "E_CAD_DUPLICATE_PROGRESSIVE"}]);
+    }
+    // Conclusion 96 (ADI-07), and 2.28 forbidden for either of its two reasons.
+    let mut b1 = expected["traces"][1]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut();
+    let conclusion = b1.find(|f| f["id"] == "2.7").unwrap();
+    let mut all = codes(&conclusion["constraints"][0]["values"]);
+    all.insert(all.iter().position(|v| v == "97").unwrap(), "96".into());
+    conclusion["constraints"][0]["values"] = all.into();
+    let network = b1.find(|f| f["id"] == "2.28").unwrap();
+    network["presence"]["forbidden_if"] = serde_json::json!([
+        {"ne": {"ref": {"field": "2.3"}, "value": "2"}},
+        {"ne": {"ref": {"field": "2.27"}, "value": "1"}},
+    ]);
+    let path = profile_root().with_file_name(NEXT).join("flow.json");
+    let mut actual: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let mut b1 = actual["traces"][1]["fields"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut();
+    let conclusion = b1.find(|f| f["id"] == "2.7").unwrap();
+    let metadata = conclusion["regulatory_metadata"].as_object_mut().unwrap();
+    assert!(metadata.remove("source_change").is_some());
+    without_guards(&mut actual);
+    assert_eq!(actual, expected);
+
+    let f = Fixture::new();
+    for unit in ["501", "901", "912", "952", "999"] {
+        let (_dir, repo) = archive();
+        let old = execute(&f, &repo, f.request("T1", unit, 1, &rows(unit, 1)));
+        assert_eq!(old.is_ok(), unit == "501", "candidate 1, {unit}");
+        let mut request = f.request("T1", unit, 1, &rows(unit, 1));
+        request.validation.validation.schema_key.version = SchemaVersion(NEXT.into());
+        let new = execute(&f, &repo, request);
+        assert_eq!(new.is_ok(), unit != "999", "candidate 2, {unit}");
+        if let Ok((_, sink)) = new {
+            assert_eq!(sink.errors(), [], "candidate 2, {unit}");
+        }
+    }
+
+    // Several accesses of one event are ordinary work: each has its own
+    // progressive. Only a repeated progressive is wrong, on its own line.
+    let second = |trace: &str, progressive: &str| {
+        let (mut record, field) = match trace {
+            "C" => (access("02032026"), "4.11"),
+            _ => (provision("02032026"), "5.7"),
+        };
+        set(trace, &mut record, field, progressive);
+        record
+    };
+    for (c, d, repeated) in [
+        ("000000000002", "000000000098", None),
+        ("000000000001", "000000000098", Some("C")),
+        ("000000000002", "000000000099", Some("D")),
+    ] {
+        let mut files = rows("501", 1);
+        files.get_mut("C").unwrap().push(second("C", c));
+        files.get_mut("D").unwrap().push(second("D", d));
+        let (_dir, repo) = archive();
+        let mut request = f.request("T1", "501", 1, &files);
+        request.validation.validation.schema_key.version = SchemaVersion(NEXT.into());
+        let (outcome, sink) = execute(&f, &repo, request).unwrap();
+        let found: Vec<_> = sink
+            .errors()
+            .iter()
+            .map(|e| {
+                (
+                    e.code.as_symbol().unwrap(),
+                    e.trace_id.0.as_str(),
+                    e.line_number,
+                )
+            })
+            .collect();
+        let expected: Vec<_> = repeated
+            .map(|trace| ("E_CAD_DUPLICATE_PROGRESSIVE", trace, 2))
+            .into_iter()
+            .collect();
+        assert_eq!(found, expected);
+        let approvable = matches!(outcome, HistoricalValidationOutcome::Preview(_));
+        assert_eq!(approvable, repeated.is_none());
+    }
+}
+
+/// Codes and fields found by a Full run of one ADI quarter, with the B1, C and D changes.
+/// 2.22 of a UCPDOM evaluation, and of an ordinary one: position 60 (T-UR-077).
+const T70_UCPDOM: &str = "2222222222222222222222222222222222222222222222222222222222222222222222";
+const T70_ORDINARY: &str = "22222222222222222222222222222222222222222222222222222222222 2222222222";
+
+fn adi_run(changes: [&[(&str, &str)]; 3]) -> (bool, Vec<(String, String, String)>) {
+    let schema = adi();
+    let mut files = rows("501", 1);
+    // Ordinary ADI evaluation: heart failure, no concomitant pathology.
+    let mut b1 = vec![("2.11", "K77"), ("2.37", "I50.9")];
+    b1.extend(changes[0]);
+    for (trace, changes) in [("B1", &b1[..]), ("C", changes[1]), ("D", changes[2])] {
+        for record in files.get_mut(trace).unwrap() {
+            *record = adi_record(&schema, trace, record, changes);
+        }
+    }
+    let f = Fixture::with_data_of(ADI);
+    let (_dir, repo) = archive();
+    let mut request = f.request("T1", "501", 1, &files);
+    request.validation.validation.schema_key.version = SchemaVersion(ADI.into());
+    let (outcome, sink) = execute(&f, &repo, request).unwrap();
+    let errors = sink.errors().iter().map(|e| {
+        let field = e.field.as_ref().map(|f| f.id.0.clone());
+        (
+            e.code.as_symbol().unwrap().to_owned(),
+            e.trace_id.0.clone(),
+            field.unwrap_or_default(),
+        )
+    });
+    let errors = errors.collect();
+    let approvable = matches!(outcome, HistoricalValidationOutcome::Preview(_));
+    (approvable, errors)
+}
+
+/// Positions, lengths and obligations of the ADI PDF of November 2026, B1 from
+/// 2.29 on: everything before keeps the CAD layout, as do A, B2, C and D.
+#[test]
+fn adi_layout_follows_the_november_2026_source() {
+    let schema = adi();
+    let expected = [
+        ("2.29", 160, 7),
+        ("2.30", 167, 7),
+        ("2.31", 174, 7),
+        ("2.32", 181, 7),
+        ("2.33", 188, 7),
+        ("2.34", 195, 1),
+        ("2.35", 196, 1),
+        ("2.36", 197, 12),
+        ("2.37", 209, 7),
+        ("2.38", 216, 7),
+    ];
+    for (id, start, length) in expected {
+        let physical = &adi_field(&schema, "B1", id)["physical"];
+        assert_eq!(physical["start"], start, "{id}");
+        assert_eq!(physical["length"], length, "{id}");
+    }
+    let traces = schema["traces"].as_array().unwrap().iter();
+    let lengths: Vec<_> = traces.map(|t| t["record_length"].clone()).collect();
+    assert_eq!(lengths, [218, 222, 41, 45, 39]);
+    let old = declaration();
+    for trace in old["traces"].as_array().unwrap() {
+        let id = trace["id"].as_str().unwrap();
+        for field in trace["fields"].as_array().unwrap() {
+            let name = field["id"].as_str().unwrap();
+            if !expected.iter().any(|(moved, ..)| *moved == name) {
+                let now = adi_field(&schema, id, name);
+                assert_eq!(now["physical"], field["physical"], "{name}");
+            }
+        }
+    }
+}
+
+/// Expected outcomes come from the ADI source and the author's answers of 2026-12-22.
+#[test]
+fn adi_accepts_and_rejects_what_the_source_and_the_decisions_say() {
+    type Change<'a> = &'a [(&'a str, &'a str)];
+    type Refused<'a> = (Vec<(&'a str, &'a str)>, &'a str, &'a str);
+    let ucpdom: Vec<(&str, &str)> = vec![
+        ("2.22", T70_UCPDOM),
+        ("2.5", "1"),
+        ("2.27", "1"),
+        ("2.28", "1"),
+        ("2.29", "R52.200"),
+        ("2.34", "1"),
+        ("2.35", "1"),
+    ];
+    let with = |kind, extra: Change<'static>| {
+        let mut all = ucpdom.clone();
+        all.push(("2.3", kind));
+        all.extend(extra);
+        all
+    };
+    let closed = |reason| vec![("2.6", "31032026"), ("2.7", reason)];
+    let valid: Vec<Vec<(&str, &str)>> = vec![
+        vec![],
+        vec![("2.2", "15")],
+        closed("96"),
+        // Concomitant pathology present in both codings.
+        vec![("2.12", "K86"), ("2.38", "I10")],
+        // Types 2 and 3 are both UCPDOM (ADI-01).
+        with("2", &[]),
+        with("3", &[]),
+        // Stage I ulcer: workbook and PDF spelling (ADI-04).
+        with("3", &[("2.29", "L89.09"), ("2.30", "L89.0")]),
+    ];
+    for b1 in valid {
+        assert_eq!(adi_run([&b1, &[], &[]]), (true, vec![]), "{b1:?}");
+    }
+    // Health assistant access with its provision (ADI-03), in a service centre.
+    let c: Change = &[("4.5", "72"), ("4.7", "7")];
+    assert_eq!(adi_run([&[], c, &[("5.4", "72")]]), (true, vec![]));
+
+    let reference = "E_REFERENCE_DATA";
+    let forbidden = "E_FORBIDDEN_FIELD";
+    let invalid: Vec<Refused> = vec![
+        (vec![("2.37", "I509")], reference, "2.37"),
+        (vec![("2.37", "I50.X")], reference, "2.37"),
+        (vec![("2.37", "")], "E_REQUIRED_FIELD", "2.37"),
+        (vec![("2.12", "K86"), ("2.38", "I10.X")], reference, "2.38"),
+        (vec![("2.12", "K86")], "E_CONDITIONAL_REQUIRED", "2.38"),
+        (vec![("2.38", "I10")], forbidden, "2.38"),
+        (vec![("2.11", "K01")], reference, "2.11"),
+        // 000 means "no concomitant pathology", so it is not a main one.
+        (vec![("2.11", "000")], reference, "2.11"),
+        (vec![("2.12", "K01"), ("2.38", "I10")], reference, "2.12"),
+        (vec![("2.29", "R52.200")], forbidden, "2.29"),
+        (with("3", &[("2.29", "")]), "E_CONDITIONAL_REQUIRED", "2.29"),
+        // A pathology is not a sign, an ICD-9 code is not ICD-10.
+        (with("3", &[("2.29", "I50.9")]), reference, "2.29"),
+        (with("2", &[("2.30", "78079")]), reference, "2.30"),
+        // Both UCPDOM types need position 60 of 2.22, an ordinary one a space.
+        (
+            with("2", &[("2.22", T70_ORDINARY)]),
+            "E_CROSS_FIELD",
+            "2.22",
+        ),
+        (
+            with("3", &[("2.22", T70_ORDINARY)]),
+            "E_CROSS_FIELD",
+            "2.22",
+        ),
+        (vec![("2.22", T70_UCPDOM)], "E_CROSS_FIELD", "2.22"),
+    ];
+    for (b1, code, field) in invalid {
+        let expected = vec![(code.into(), "B1".into(), field.into())];
+        assert_eq!(adi_run([&b1, &[], &[]]), (false, expected), "{b1:?}");
+    }
+    // Conclusion 10 is not for UCPDOM, 13 not for ordinary home care.
+    for (kind, reason, refused) in [
+        ("2", "10", true),
+        ("3", "10", true),
+        ("3", "13", false),
+        ("1", "13", true),
+        ("1", "10", false),
+    ] {
+        let mut b1 = if kind == "1" { vec![] } else { with(kind, &[]) };
+        b1.extend(closed(reason));
+        let (_, errors) = adi_run([&b1, &[], &[]]);
+        let found: Vec<_> = errors.iter().map(|e| e.0.as_str()).collect();
+        let expected: &[&str] = if refused {
+            &["E_CAD_CONCLUSION_CODE"]
+        } else {
+            &[]
+        };
+        assert_eq!(found, expected, "{kind} {reason}");
+    }
+}
+
+/// A blank field that other fields depend on is one ordinary error on its
+/// record: candidate 1 of 2024-06 stops the whole run instead (ADI-06).
+#[test]
+fn adi_reports_a_blank_controlling_field_without_stopping_the_run() {
+    let required = |trace: &str, field: &str| {
+        (
+            "E_REQUIRED_FIELD".to_owned(),
+            trace.to_owned(),
+            field.to_owned(),
+        )
+    };
+    let blank_kind = adi_run([&[("2.3", "0")], &[], &[]]);
+    assert_eq!(blank_kind, (false, vec![required("B1", "2.3")]));
+    let network = [
+        ("2.3", "3"),
+        ("2.22", T70_UCPDOM),
+        ("2.5", "1"),
+        ("2.27", "0"),
+        ("2.29", "R05"),
+        ("2.34", "1"),
+        ("2.35", "1"),
+    ];
+    let (_, errors) = adi_run([&network, &[], &[]]);
+    let missing = ("E_CONDITIONAL_REQUIRED".into(), "B1".into(), "2.27".into());
+    assert_eq!(errors, [missing]);
+    let (approvable, errors) = adi_run([&[], &[("4.5", "00")], &[]]);
+    assert!(!approvable);
+    assert!(errors.contains(&required("C", "4.5")), "{errors:?}");
+}
+
+/// Writes one field of a record in the layout of `schema`.
+fn put(schema: &Value, trace: &str, record: &mut [u8], id: &str, value: &[u8]) {
+    let physical = &adi_field(schema, trace, id)["physical"];
+    let start = physical["start"].as_u64().unwrap() as usize - 1;
+    let length = physical["length"].as_u64().unwrap() as usize;
+    record[start..start + length].fill(b' ');
+    record[start..start + value.len()].copy_from_slice(value);
+}
+/// Whatever field is blank, the run ends with an error on that field and never
+/// stops: fields that other conditions read included (ADI-06).
+#[test]
+fn every_blank_field_is_reported_and_never_stops_the_run() {
+    let ordinary: &[(&str, &str)] = &[];
+    let closed: &[(&str, &str)] = &[("2.6", "31032026"), ("2.7", "96")];
+    let ucpdom: &[(&str, &str)] = &[
+        ("2.3", "2"),
+        ("2.22", T70_UCPDOM),
+        ("2.5", "1"),
+        ("2.27", "1"),
+        ("2.28", "1"),
+        ("2.34", "1"),
+        ("2.35", "1"),
+    ];
+    let mut wrong = Vec::new();
+    for version in ["2024-06.runtime-candidate.2", ADI] {
+        let path = profile_root().with_file_name(version).join("flow.json");
+        let schema: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let f = Fixture::with_data_of(version);
+        for (case, changes) in [
+            ("ordinary", ordinary),
+            ("closed", closed),
+            ("ucpdom", ucpdom),
+        ] {
+            let mut files = rows("501", 1);
+            let suspension = [
+                ("3.1", EVENT),
+                ("3.2", "15012026"),
+                ("3.3", "20012026"),
+                ("3.4", "1"),
+                ("3.5", "000000000001"),
+            ];
+            files.insert("B2".into(), vec![row("B2", &suspension)]);
+            let mut b1 = changes.to_vec();
+            if version == ADI {
+                files = adi_rows(&files);
+            }
+            if case == "ucpdom" {
+                b1.push(("2.29", if version == ADI { "R05" } else { "7862" }));
+            }
+            let record = &mut files.get_mut("B1").unwrap()[0];
+            for (id, value) in b1 {
+                put(&schema, "B1", record, id, value.as_bytes());
+            }
+            for trace in schema["traces"].as_array().unwrap() {
+                let name = trace["id"].as_str().unwrap();
+                if case != "ordinary" && name != "B1" {
+                    continue; // the case changes B1 only
+                }
+                for field in trace["fields"].as_array().unwrap() {
+                    let id = field["id"].as_str().unwrap();
+                    let mut files = files.clone();
+                    let Some(record) = files.get_mut(name).unwrap().first_mut() else {
+                        continue;
+                    };
+                    let blank = field["missing_value"]["raw"].as_str().unwrap_or("");
+                    put(&schema, name, record, id, blank.as_bytes());
+                    let (_dir, repo) = archive();
+                    let mut request = f.request("T1", "501", 1, &files);
+                    request.validation.validation.schema_key.version =
+                        SchemaVersion(version.into());
+                    match execute(&f, &repo, request) {
+                        Err(error) => wrong.push(format!("{version} {case} {id}: {error:?}")),
+                        Ok((_, sink)) => {
+                            let named = sink
+                                .errors()
+                                .iter()
+                                .any(|e| e.field.as_ref().is_some_and(|f| f.id.0 == id));
+                            if field["presence"]["base"] == "required" && !named {
+                                wrong.push(format!("{version} {case} {id}: not reported"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

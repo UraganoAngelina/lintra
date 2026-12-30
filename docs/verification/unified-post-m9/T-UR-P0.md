@@ -541,10 +541,8 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 
 ## Limiti e punti da confermare
 
-- **Fusione con `work/SIAR-01`**: la prova dà conflitti in 33 file (erano 7 con le sole P0), fra cui
-  `src/cli/mod.rs`, `src/schema/compiler.rs`, `src/schema/raw.rs`, `src/persistence/mod.rs` e i due
-  profili CAD 2024-06. Va decisa a parte.
-- I tre profili CAD di `work/SIAR-01` hanno ancora in B1 il difetto di T-UR-077 (mancano le due regole T70).
+- **Fusione con `work/SIAR-01`**: fatta in `work/INTEGRAZIONE-01`, 38 file in conflitto. Vedi
+  [INTEGRAZIONE-01](INTEGRAZIONE-01.md), che corregge anche i tre profili CAD di quel branch.
 - T-UR-077 e il commit di T-UR-078…081 cambiano l'hash di `CAD/2024-06.runtime-candidate.1` senza cambiarne la
   versione. Un archivio approvato con l'hash precedente non è più compatibile.
 - T-UR-017 introduce un limite tecnico nuovo, 65 536 nodi espansi per schema (`MAX_INLINED_NODES`).

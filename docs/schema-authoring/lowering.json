@@ -153,7 +153,7 @@
   "compiled_contracts": {
     "constraint": "CompiledConstraint: AllowedValues/Range/Regex/ReferenceData plus closed typed payloads for length, substring, case, date, segments, bitset and nonempty; not an untyped builtin string",
     "expr": "CompiledExpr DET17 plus Const, typed DerivedEq and DerivedCompare; condition names inlined, references resolved; Unknown semantics DET19 retained",
-    "derived": "DerivedValuePlan: Substring, AgeInCompletedYears, CalendarYearDelta; read-only DAG with checked byte ranges and typed values",
+    "derived": "DerivedValuePlan: Substring, AgeInCompletedYears, CalendarYearDelta, CalendarQuarter (format 3); read-only DAG with checked byte ranges and typed values",
     "assertion": "CompiledRule: closed typed assertion plans, fixed order; no eval or dynamically registered executable code",
     "join": "CompiledJoinSpec with explicit cardinality/policies; ZeroOrMany required for set relations; consensus reduces tuples without first()",
     "identity": "IdentityExtractionPlan/IdentityBinding DET36",

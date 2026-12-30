@@ -86,7 +86,11 @@ fn missing_version_is_a_load_failure_without_latest_or_fallback() {
             .downcast_ref::<SchemaLoadError>()
             .is_some()
     );
-    assert!(error.to_string().starts_with("schema loading failed:"));
+    assert!(
+        error
+            .to_string()
+            .starts_with("caricamento dello schema non riuscito:")
+    );
 }
 
 #[test]

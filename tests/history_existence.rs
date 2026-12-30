@@ -1262,7 +1262,7 @@ fn history_needs_the_approval_scope_on_the_namespace_parameters() {
             .unwrap()
             .issues
             .iter()
-            .any(|issue| issue.message.contains("scope and namespace"))
+            .any(|issue| issue.message.contains("ambito e organizzazione"))
     };
     assert!(refused(&split, &[]));
     assert!(refused(&model(), &[raw(split.clone())]));

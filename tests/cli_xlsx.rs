@@ -228,7 +228,9 @@ fn export_failure_preserves_all_old_reports_and_removes_temporary_jsonl() {
         fs::write(path, serde_json::to_vec(&schema).unwrap()).unwrap();
         let out = f.run(persistent);
         assert_eq!(out.status.code(), Some(1));
-        assert!(String::from_utf8_lossy(&out.stderr).contains("XLSX workbook generation failed"));
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("generazione del file XLSX non riuscita")
+        );
         f.assert_old();
         f.clean();
     }
@@ -274,11 +276,11 @@ fn completed_partial_reference_run_exports_its_explicit_completeness() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert!(String::from_utf8_lossy(&out.stdout).contains("Completeness: Partial"));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Completezza: parziale"));
     let summary = xml(&f, "xl/worksheets/sheet1.xml");
-    assert!(summary.contains("<t>/reference_validation/completeness</t>"));
-    assert!(summary.contains("<t>partial</t>"));
-    assert!(summary.contains("<t>unavailable</t>"));
+    assert!(summary.contains("<t>/controlli_dati_di_riferimento/completezza</t>"));
+    assert!(summary.contains("<t>parziale</t>"));
+    assert!(summary.contains("<t>non disponibile</t>"));
     f.clean();
 }
 #[test]

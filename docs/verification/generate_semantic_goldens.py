@@ -18,10 +18,25 @@ FIELDS = {
 }
 # Code, expected and prose are reviewed constants of existing validators/factory.
 VIOLATIONS = {
-    "range": ("E_OUT_OF_RANGE", "un intero nell'intervallo dichiarato, estremi inclusi", "valore fuori intervallo"),
-    "date": ("E_INVALID_DATE", "data DDMMYYYY valida, anno da 0001 a 9999", "data non valida"),
+    "range": ("E_OUT_OF_RANGE", "un intero da 1 a 4, estremi inclusi", "valore fuori intervallo"),
+    "date": ("E_INVALID_DATE", "data GGMMAAAA valida, anno da 0001 a 9999", "data non valida"),
     "domain": ("E_INVALID_DOMAIN", "uno dei valori del dominio dichiarato", "valore fuori dominio"),
     "type": ("E_INVALID_TYPE", "almeno una cifra ASCII da 0 a 9", "tipo di dato non valido"),
+}
+# Reviewed constants too: how each field is read, and its declared domain.
+EXACT = "Larghezza esatta: nessuna rimozione di riempimento. Codifica: UTF-8."
+GUIDES = {
+    "NUMBER": f"Numerico: cifre ASCII da 0 a 9, senza segno né separatori. Posizione: byte 1–3 inclusi (3 byte). {EXACT}",
+    "DATE": f"Data: GGMMAAAA, con giorno, mese e anno validi. Posizione: byte 4–11 inclusi (8 byte). {EXACT}",
+    "CODE": "Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. "
+            "Restano applicabili i vincoli lessicali e di dominio dichiarati. Posizione: byte 12–14 inclusi (3 byte). "
+            "Contenuto a sinistra; posizioni residue a destra riempite con \"␠\" (0x20); il valore logico esclude il "
+            "riempimento finale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.",
+}
+DOMAINS = {
+    "NUMBER": ". Confronto sul valore intero logico; gli zeri iniziali non ne cambiano il valore. Dominio dichiarato: 1, 2, 3, 4",
+    "DATE": "",
+    "CODE": ". Confronto sul valore logico dopo l’estrazione del riempimento dichiarata. Dominio dichiarato: \"A\"",
 }
 # Explicit expected cases: field order within each line is physically declared.
 CASES = [
@@ -43,7 +58,7 @@ def error(line, field_id, actual, violation):
     field = FIELDS[field_id]
     return dict(code=code, flow=FLOW, schema_version="v1", trace="T1", line=line,
                 record_identity=IDENTITY, field=field, actual=dict(display=actual, raw_hex=None),
-                expected=expected, context=[], message=f"Campo {field_id} ({field['name']}): {description}.")
+                expected=expected + DOMAINS[field_id], context=[], message=f"Campo {field_id} ({field['name']}): {description}. {GUIDES[field_id]}")
 
 
 def main():

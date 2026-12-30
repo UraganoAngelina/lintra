@@ -16,7 +16,7 @@ pub(crate) enum Part<'a> {
 /// implicit interpolation is accepted; all other UTF-8 text is retained exactly.
 pub(crate) fn parse(template: &str) -> Result<Vec<Part<'_>>, &'static str> {
     if template.is_empty() {
-        return Err("rule message template must be nonempty");
+        return Err("il messaggio della regola non può essere vuoto");
     }
     let mut rest = template;
     let mut parts = Vec::new();
@@ -26,15 +26,17 @@ pub(crate) fn parse(template: &str) -> Result<Vec<Part<'_>>, &'static str> {
         }
         rest = &rest[index..];
         if rest.starts_with('}') {
-            return Err("unmatched closing template brace");
+            return Err("parentesi graffa chiusa senza apertura nel messaggio");
         }
-        let end = rest.find('}').ok_or("unclosed template placeholder")?;
+        let end = rest
+            .find('}')
+            .ok_or("segnaposto non chiuso nel messaggio")?;
         let token = match &rest[1..end] {
             "rule_id" => Token::RuleId,
             "field_id" => Token::FieldId,
             "field_name" => Token::FieldName,
             "condition" => Token::Condition,
-            _ => return Err("unsupported template placeholder"),
+            _ => return Err("segnaposto non supportato nel messaggio"),
         };
         parts.push(Part::Token(token));
         rest = &rest[end + 1..];

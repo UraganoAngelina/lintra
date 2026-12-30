@@ -25,7 +25,8 @@ pub(crate) fn compile_scoped(
             if id.is_empty() || id.trim() != id {
                 return Err((
                     Code::InvalidSchemaValue,
-                    "derived IDs must be nonempty and unpadded".into(),
+                    "gli ID dei valori calcolati non possono essere vuoti o avere spazi ai bordi"
+                        .into(),
                 ));
             }
             compile_plan(raw, bindings)
@@ -77,10 +78,11 @@ pub(crate) fn expression_is_local(
         };
         let plan = plans.get(index).ok_or((
             Code::InternalCompilerInvariant,
-            "derived expression index is inconsistent".into(),
+            "riferimento non coerente a un valore calcolato".into(),
         ))?;
         let valid = match plan {
-            DerivedValuePlan::Substring { source, .. } => local(source),
+            DerivedValuePlan::Substring { source, .. }
+            | DerivedValuePlan::CalendarQuarter { source, .. } => local(source),
             DerivedValuePlan::AgeInCompletedYears {
                 birth, reference, ..
             }
@@ -107,7 +109,7 @@ fn compile_plan(
         ) {
             return Err((
                 Code::ConstraintTypeMismatch,
-                "derived calendar operations require date fields".into(),
+                "i calcoli sulle date richiedono campi data".into(),
             ));
         }
         Ok(resolved)
@@ -120,12 +122,16 @@ fn compile_plan(
             length,
         } => {
             let source = resolve_local_ref(source_ref, record)?;
-            let range = source_range(*start, *length)
-                .map_err(|code| (code, "invalid derived substring range".into()))?;
+            let range = source_range(*start, *length).map_err(|code| {
+                (
+                    code,
+                    "intervallo non valido nella sottostringa calcolata".into(),
+                )
+            })?;
             let ResolvedFieldRef::Local { field_index, .. } = &source else {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "derived source requires a local field".into(),
+                    "il valore calcolato richiede un campo dello stesso tracciato".into(),
                 ));
             };
             let width = match record.fields[*field_index].physical {
@@ -138,13 +144,13 @@ fn compile_plan(
                 > usize::try_from(width).map_err(|_| {
                     (
                         Code::RangeOverflow,
-                        "derived source width is not representable".into(),
+                        "lunghezza del campo di origine troppo grande".into(),
                     )
                 })?
             {
                 return Err((
                     Code::InvalidTypeParameters,
-                    "derived substring exceeds source field width".into(),
+                    "la sottostringa calcolata supera la lunghezza del campo".into(),
                 ));
             }
             DerivedValuePlan::Substring {
@@ -179,6 +185,13 @@ fn compile_plan(
             reference: scoped_date(reference_date_ref)?,
             format: date_format_plan(date_format),
         },
+        RawDerived::CalendarQuarter {
+            source_ref,
+            date_format,
+        } => DerivedValuePlan::CalendarQuarter {
+            source: date_ref(source_ref, record)?,
+            format: date_format_plan(date_format),
+        },
     })
 }
 pub(crate) fn date_ref(raw: &RawRef, record: &RawRecordSchema) -> Result<ResolvedFieldRef, Issue> {
@@ -186,7 +199,7 @@ pub(crate) fn date_ref(raw: &RawRef, record: &RawRecordSchema) -> Result<Resolve
     let ResolvedFieldRef::Local { field_index, .. } = &field else {
         return Err((
             Code::UnsupportedConstruct,
-            "derived date source requires a local field".into(),
+            "la data calcolata richiede un campo dello stesso tracciato".into(),
         ));
     };
     if !matches!(
@@ -195,7 +208,7 @@ pub(crate) fn date_ref(raw: &RawRef, record: &RawRecordSchema) -> Result<Resolve
     ) {
         return Err((
             Code::ConstraintTypeMismatch,
-            "derived calendar operations require date fields".into(),
+            "i calcoli sulle date richiedono campi data".into(),
         ));
     }
     Ok(field)
@@ -224,7 +237,7 @@ pub(crate) fn binding(record: &RawRecordSchema, id: &str) -> Result<(usize, Valu
         })
         .ok_or((
             Code::MissingDerivedValueReference,
-            "derived value does not exist".into(),
+            "il valore calcolato non esiste".into(),
         ))
 }
 pub(crate) fn literal(raw: &RawValue, kind: ValueType) -> Result<CompiledValue, Issue> {
@@ -236,13 +249,13 @@ pub(crate) fn literal(raw: &RawValue, kind: ValueType) -> Result<CompiledValue, 
             value.0.to_string().parse().map_err(|_| {
                 (
                     Code::InvalidSchemaValue,
-                    "invalid derived integer literal".into(),
+                    "numero intero non valido nel confronto con un valore calcolato".into(),
                 )
             })?,
         )),
         _ => Err((
             Code::ConstraintTypeMismatch,
-            "derived literal is incompatible with its result type".into(),
+            "il valore di confronto non è compatibile con il tipo calcolato".into(),
         )),
     }
 }

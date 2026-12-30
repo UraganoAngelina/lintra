@@ -155,12 +155,12 @@ fn real_jsonl_export_preserves_order_text_zeros_formulas_and_explicit_layout() {
     assert!(
         summary_values
             .windows(2)
-            .any(|v| v == ["/total_errors", "3"])
+            .any(|v| v == ["/errori_totali", "3"])
     );
     assert!(
         summary_values
             .windows(2)
-            .any(|v| v == ["/validation_mode", "local_only"])
+            .any(|v| v == ["/modalità", "solo controlli locali"])
     );
     let props = xml(&bytes, "docProps/core.xml");
     let json: serde_json::Value =
@@ -184,7 +184,7 @@ fn rollover_and_empty_report_keep_exact_headers_and_never_add_empty_continuation
             assert_eq!(
                 values(&errors)
                     .iter()
-                    .filter(|v| v.as_str() == "code")
+                    .filter(|v| v.as_str() == "Codice")
                     .count(),
                 1
             );
@@ -448,13 +448,13 @@ fn summary_sheet_preserves_real_partial_reference_evidence() {
         .unwrap();
     let entries = values(&sheet(&bytes, 1));
     for pair in [
-        ["/reference_validation/completeness", "partial"],
+        ["/controlli_dati_di_riferimento/completezza", "parziale"],
         [
-            "/reference_validation/datasets/0/availability",
-            "unavailable",
+            "/controlli_dati_di_riferimento/tabelle/0/disponibilità",
+            "non disponibile",
         ],
         [
-            "/reference_validation/controls/0/evaluations/inconclusive",
+            "/controlli_dati_di_riferimento/controlli/0/valutazioni/non_concluse",
             "1",
         ],
     ] {

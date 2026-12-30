@@ -22,12 +22,15 @@ struct FailedRun {
 }
 impl fmt::Display for FailedRun {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.primary)?;
+        f.write_str(&super::italian::failure(self.primary.as_ref()))?;
         if let Some(count) = self.published {
             write!(f, "; report già pubblicati: {count}")?;
         }
         for error in &self.cleanup {
-            write!(f, "; output cleanup failed: {error}")?;
+            write!(
+                f,
+                "; eliminazione dei file temporanei non riuscita: {error}"
+            )?;
         }
         Ok(())
     }
@@ -106,7 +109,8 @@ pub(super) fn discard(errors: ErrorSpool, outputs: Vec<AtomicReportFile>) -> Res
         Ok(())
     } else {
         Err(Box::new(FailedRun {
-            primary: io::Error::other("cancelled report cleanup failed").into(),
+            primary: io::Error::other("eliminazione dei file del report annullato non riuscita")
+                .into(),
             cleanup,
             published: None,
         }))
@@ -119,7 +123,10 @@ pub(super) fn resolved(path: &Path) -> io::Result<PathBuf> {
         Ok(path) => Ok(path),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             let name = path.file_name().ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "output needs a filename")
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "manca il nome del file di output",
+                )
             })?;
             let parent = path
                 .parent()
@@ -178,7 +185,7 @@ pub(super) fn check_outputs(
                 || seen.contains(&path)
             {
                 return Err(invalid(
-                    "output paths must be distinct and outside the input and data bundle",
+                    "i file di output devono essere distinti fra loro e fuori dall’input e dalla cartella dati",
                 ));
             }
             seen.push(path);
@@ -207,13 +214,13 @@ pub(super) fn authorize_report_outputs(
     let permission = if assessment.requires_confirmation() {
         if !args.allow_shared_export {
             return Err(invalid(
-                "report destination is remote/shared or cannot be determined; check who can access the folder and explicitly confirm this command with --allow-shared-export",
+                "la destinazione del report è remota, condivisa o non determinabile: controlla chi può accedere alla cartella e conferma questo comando con --allow-shared-export",
             ));
         }
         let permission = assessment.acknowledge_warning();
         let receipt = permission.receipt();
         let stderr = io::stderr();
-        let mut log = stderr.lock();
+        let mut log = super::italian::screen(stderr.lock());
         writeln!(
             log,
             "{}",
@@ -317,7 +324,7 @@ fn validate_with_token(
         // desktop on the same bytes (U-PERF-02); finish() flushes and reports errors.
         let mut sink = JsonlSink::new(io::BufWriter::new(errors.writer()));
         let stderr = io::stderr();
-        let mut log = stderr.lock();
+        let mut log = super::italian::screen(stderr.lock());
         let mut log_result = Ok(());
         // These fixed structured events contain no record, path or identifier.
         // Observer I/O cannot return through its trait: latch it and check before
@@ -434,7 +441,7 @@ pub fn schema_lint(args: super::args::LintArgs) -> Result<u8, Failure> {
         args.encoding,
     );
     let stdout = io::stdout();
-    let mut output = stdout.lock();
+    let mut output = super::italian::screen(stdout.lock());
     let code = match registry.resolve_with_hash(&args.key) {
         Ok(resolved) => {
             for issue in resolved.warnings() {

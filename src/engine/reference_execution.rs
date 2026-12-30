@@ -38,10 +38,10 @@ pub enum ReferenceExecutionError {
 impl fmt::Display for ReferenceExecutionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Evaluation(_) => "reference evaluation failed",
-            Self::Observer(_) => "reference evidence observer failed",
+            Self::Evaluation(_) => "controllo sui dati di riferimento non riuscito",
+            Self::Observer(_) => "registrazione del controllo sui dati di riferimento non riuscita",
             Self::InconsistentPreparation => {
-                "reference preparation differs from compiled dependencies"
+                "i dati di riferimento preparati non corrispondono a quelli richiesti dallo schema"
             }
         })
     }

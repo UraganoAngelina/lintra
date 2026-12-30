@@ -30,12 +30,12 @@ fn date(trace: &RawRecordSchema, id: &str) -> Result<usize, Issue> {
         .find(|(_, f)| f.id == id)
         .ok_or((
             Code::MissingFieldReference,
-            "temporal date field is not declared".into(),
+            "il campo data del controllo temporale non è dichiarato".into(),
         ))?;
     if !matches!(field.physical, RawPhysical::Date { .. }) {
         return Err((
             Code::ConstraintTypeMismatch,
-            "temporal fields require physical dates".into(),
+            "i controlli temporali richiedono campi data".into(),
         ));
     }
     Ok(index)
@@ -71,7 +71,7 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
         if raw.required_capabilities.contains(&capability) != declared {
             return Err((
                 Code::MissingCapability,
-                "temporal declarations and capabilities must agree".into(),
+                "i controlli temporali devono corrispondere alle funzionalità dichiarate".into(),
             ));
         }
     }
@@ -103,21 +103,21 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
             else {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "temporal executor is not implemented".into(),
+                    "controllo temporale non disponibile".into(),
                 ));
             };
             let owner = raw
                 .traces
                 .iter()
                 .position(|t| t.id == *owner_trace)
-                .ok_or_else(|| invalid("temporal owner trace is not declared"))?;
+                .ok_or_else(|| invalid("il tracciato del controllo temporale non è dichiarato"))?;
             let bindings = ReferenceBindings::cross(raw, owner, &joins)?;
             let (join_index, join) = bindings.join(interval_join)?;
             // A set-valued interval search must inspect every target. Consensus
             // cannot replace intervals with a single representative record.
             if join.cardinality != JoinCardinality::ZeroOrMany || join.consensus.is_some() {
                 return Err(invalid(
-                    "interval exclusion requires a zero_or_many join without consensus",
+                    "l’esclusione di un periodo richiede un collegamento zero_or_many senza consenso",
                 ));
             }
             let source = &raw.traces[owner];
@@ -126,10 +126,10 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
                 .joins
                 .iter()
                 .find(|j| j.id == *interval_join)
-                .ok_or_else(|| invalid("temporal join is not declared"))?;
+                .ok_or_else(|| invalid("il collegamento del controllo temporale non è dichiarato"))?;
             if raw_join.on_missing_trace != *on_missing_trace {
                 return Err(invalid(
-                    "temporal and join missing-trace policies must agree",
+                    "controllo temporale e collegamento devono trattare allo stesso modo un tracciato mancante",
                 ));
             }
             // No related record is a proven empty set, unlike a missing target file.
@@ -139,7 +139,7 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
             if !matches!(on_missing_trace, RelatedPolicy::Unknown { .. }) {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "interval missing input requires explicit Unknown".into(),
+                    "per i periodi esclusi, un tracciato mancante deve dare esito unknown".into(),
                 ));
             }
             let when = compile_local_expr(when, source)?;
@@ -149,7 +149,7 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
             if !crate::schema::derived::expression_is_local(&when, &derived)? {
                 return Err((
                     Code::UnsupportedConstruct,
-                    "temporal when must remain local through derived dependencies".into(),
+                    "la condizione del controllo temporale deve usare solo campi dello stesso tracciato".into(),
                 ));
             }
             Ok(TemporalPlan::IntervalExclusion(IntervalExclusionPlan {
@@ -163,7 +163,7 @@ pub(super) fn compile(raw: &RawFlowSchema) -> Result<Vec<TemporalPlan>, Issue> {
                 error_code: error_code.parse().map_err(|_| {
                     (
                         Code::InvalidDiagnosticCode,
-                        "invalid interval diagnostic code".into(),
+                        "codice di errore del periodo escluso non valido".into(),
                     )
                 })?,
             }))
@@ -192,13 +192,13 @@ fn after_date(
         ..
     } = plan
     else {
-        return Err(invalid("after-date plan expected"));
+        return Err(invalid("è richiesto un controllo dopo una data"));
     };
     let owner = raw
         .traces
         .iter()
         .position(|t| t.id == *owner_trace)
-        .ok_or_else(|| invalid("temporal owner trace is not declared"))?;
+        .ok_or_else(|| invalid("il tracciato del controllo temporale non è dichiarato"))?;
     let source = &raw.traces[owner];
     let bindings = ReferenceBindings::cross(raw, owner, joins)?;
     let (join_index, join) = bindings.join(conclusion_join)?;
@@ -207,24 +207,26 @@ fn after_date(
         JoinCardinality::ZeroOrOne | JoinCardinality::ExactlyOne
     ) && join.consensus.is_none()
     {
-        return Err(invalid("after-date set join requires explicit consensus"));
+        return Err(invalid(
+            "il controllo dopo una data richiede un consenso esplicito",
+        ));
     }
     let target = &raw.traces[join.target_trace];
     let raw_join = source
         .joins
         .iter()
         .find(|j| j.id == *conclusion_join)
-        .ok_or_else(|| invalid("temporal join is not declared"))?;
+        .ok_or_else(|| invalid("il collegamento del controllo temporale non è dichiarato"))?;
     if raw_join.on_missing_trace != *on_missing_trace {
         return Err(invalid(
-            "temporal and join missing-trace policies must agree",
+            "controllo temporale e collegamento devono trattare allo stesso modo un tracciato mancante",
         ));
     }
     let policy = joins::policy(on_missing_trace)?;
     if !matches!(policy, RelatedPolicy::Unknown { .. }) {
         return Err((
             Code::UnsupportedConstruct,
-            "after-date missing input requires explicit Unknown".into(),
+            "per il controllo dopo una data, un tracciato mancante deve dare esito unknown".into(),
         ));
     }
     let when = compile_local_expr(when, source)?;
@@ -236,7 +238,7 @@ fn after_date(
         if !crate::schema::derived::expression_is_local(condition, derived)? {
             return Err((
                 Code::UnsupportedConstruct,
-                "temporal predicate must remain local through derived dependencies".into(),
+                "la condizione temporale deve usare solo campi dello stesso tracciato".into(),
             ));
         }
     }
@@ -245,7 +247,7 @@ fn after_date(
         if !crate::schema::derived::expression_is_local(&consensus.include_if, &target_derived)? {
             return Err((
                 Code::UnsupportedConstruct,
-                "consensus predicate must remain local".into(),
+                "la condizione del consenso deve usare solo campi dello stesso tracciato".into(),
             ));
         }
         let mut required = crate::schema::rule_dependencies::RuleDependencies::local_fields(
@@ -258,14 +260,16 @@ fn after_date(
             .all(|field| consensus.fields.contains(field))
         {
             return Err(invalid(
-                "conclusion consensus must contain every target predicate/date dependency",
+                "il consenso sulla conclusione deve comprendere tutti i campi della condizione e della data",
             ));
         }
     }
     if forbidden_values.is_empty()
         || forbidden_values.iter().collect::<HashSet<_>>().len() != forbidden_values.len()
     {
-        return Err(invalid("forbidden values must be a nonempty unique list"));
+        return Err(invalid(
+            "i valori vietati devono essere un elenco unico e non vuoto",
+        ));
     }
     Ok(TemporalPlan::AfterDateRestriction(
         AfterDateRestrictionPlan {
@@ -284,7 +288,7 @@ fn after_date(
             error_code: error_code.parse().map_err(|_| {
                 (
                     Code::InvalidDiagnosticCode,
-                    "invalid after-date diagnostic code".into(),
+                    "codice di errore del controllo dopo una data non valido".into(),
                 )
             })?,
         },

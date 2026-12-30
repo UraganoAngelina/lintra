@@ -226,7 +226,11 @@ fn lint_errors_and_unsupported_constructs_are_aggregated_with_context() {
         assert_eq!(SchemaCompiler.compile(raw.clone()).unwrap_err(), result);
     }
     let cause: &dyn std::error::Error = &result;
-    assert!(cause.to_string().contains("issue(s)"));
+    assert!(
+        cause
+            .to_string()
+            .contains(&format!("problemi: {}", result.issues.len()))
+    );
     assert!(cause.source().is_none());
 }
 
@@ -262,7 +266,16 @@ fn every_excluded_ast_collection_is_a_blocking_boundary() {
             "{name}"
         );
     }
-    for name in ["reference_data", "persistence_policy"] {
+    for (name, message) in [
+        (
+            "reference_data",
+            "gli attributi dei metadati di reference_data non sono supportati",
+        ),
+        (
+            "persistence_policy",
+            "persistence_policy non è supportato da questo compilatore",
+        ),
+    ] {
         let mut value = sample();
         value[name] = history[name].clone();
         assert!(!value[name].is_null());
@@ -270,7 +283,7 @@ fn every_excluded_ast_collection_is_a_blocking_boundary() {
             error(value)
                 .issues
                 .iter()
-                .any(|i| i.code == Code::UnsupportedConstruct && i.message.starts_with(name)),
+                .any(|i| i.code == Code::UnsupportedConstruct && i.message == message),
             "{name}"
         );
     }
@@ -459,14 +472,15 @@ fn format_range_is_enforced_by_the_compiler_without_a_fallback() {
         assert_eq!(failure.issues[0].code, Code::UnsupportedSchemaFormat);
         let message = &failure.issues[0].message;
         assert!(message.contains(&format!("schema_format_version {version}")));
-        assert!(message.contains(&format!("engine version {}", env!("CARGO_PKG_VERSION"))));
-        assert!(message.contains("supported schema formats 1..=3"));
-        assert!(message.contains("no compatible executable is declared"));
-        assert!(message.contains(
-            "minimum required executable version: not applicable to an undefined format"
-        ));
-        assert!(message.contains("defined format 1 minimum engine version: 0.1.0"));
-        assert!(message.contains("development baseline; verified compiler b658e05"));
+        assert!(message.contains(&format!(
+            "versione del motore {}",
+            env!("CARGO_PKG_VERSION")
+        )));
+        assert!(message.contains("formati supportati da 1 a 3"));
+        assert!(message.contains("nessuna versione del programma lo supporta"));
+        assert!(message.contains("formato non definito"));
+        assert!(message.contains("per il formato 1 la versione minima del motore è 0.1.0"));
+        assert!(message.contains("versione di sviluppo; compilatore verificato b658e05"));
     }
 }
 
@@ -599,4 +613,126 @@ fn a_named_condition_needs_a_well_formed_identifier() {
         json!({"A b": {"const": true}, "a b": {"const": false}});
     value["traces"][0]["fields"][1]["presence"]["required_if"] = json!([{"condition": "A b"}]);
     SchemaCompiler.compile(bound(value)).unwrap();
+}
+
+#[test]
+fn unique_keys_are_format_three_only_and_checked_like_the_record_key() {
+    let with = |format: u32, keys: Value| {
+        let mut value = sample();
+        value["schema_format_version"] = json!(format);
+        value["traces"][0]["unique_keys"] = keys;
+        value
+    };
+    let key = |fields: Value, code: &str| json!([{"fields":fields,"uniqueness_scope":"trace","error_code":code}]);
+    for format in [1, 2] {
+        let error = error(with(format, key(json!(["A"]), "E_REPEATED")));
+        assert!(has(&error, Code::InvalidSchemaValue));
+    }
+    for (keys, code) in [
+        (key(json!([]), "E_REPEATED"), Code::InvalidRecordKey),
+        (key(json!(["A", "A"]), "E_REPEATED"), Code::InvalidRecordKey),
+        (key(json!(["X"]), "E_REPEATED"), Code::MissingFieldReference),
+        (key(json!(["A"]), "repeated"), Code::InvalidDiagnosticCode),
+    ] {
+        assert!(has(&error(with(3, keys)), code));
+    }
+
+    // Rows 1 and 2 repeat A under different record keys. Rows 3 and 4 have no A.
+    let schema = SchemaCompiler
+        .compile(bound(with(3, key(json!(["A"]), "E_REPEATED"))))
+        .unwrap();
+    let trace = TraceId("T".into());
+    let scope = lintra::ScopeSummary::Trace {
+        trace_id: trace.clone(),
+    };
+    let mut summary = lintra::ValidationSummaryBuilder::new(schema.key().clone(), scope);
+    let mut sink = lintra::VecSink::default();
+    lintra::validate_reader(
+        &b"AAA12XYZ\nBBB12XYZ\nCCC00XYZ\nDDD00XYZ"[..],
+        &schema,
+        &trace,
+        lintra::NewlinePolicy::AutoLfOrCrlf,
+        &mut sink,
+        &mut summary,
+        &mut lintra::TraceControl {
+            is_cancelled: &|| false,
+            on_event: &mut |_| {},
+        },
+    )
+    .unwrap();
+    let found: Vec<_> = sink
+        .errors()
+        .iter()
+        .map(|e| (e.code.as_symbol().unwrap(), e.line_number))
+        .collect();
+    assert_eq!(found, [("E_REPEATED", 2)]);
+}
+
+/// Author, 23/12/2026: at most one definitive setting per COT transition.
+#[test]
+fn unique_keys_can_compare_only_the_records_that_meet_a_condition() {
+    let with = |when: Value| {
+        let mut value = sample();
+        value["schema_format_version"] = json!(3);
+        value["required_capabilities"] = json!(["local.v1", "expressions.v1"]);
+        value["traces"][0]["unique_keys"] = json!([{"fields":["A"],"uniqueness_scope":"trace",
+            "error_code":"E_REPEATED","when":when}]);
+        value
+    };
+    let far = json!({"eq":{"ref":{"trace":"T","field":"PAD","join":"ABSENT"},"value":"XYZ"}});
+    for invalid in [
+        far,
+        json!({"eq":{"ref":{"field":"X"},"value":"XYZ"}}),
+        json!({"condition":"absent"}),
+    ] {
+        SchemaCompiler.compile(bound(with(invalid))).unwrap_err();
+    }
+    let mut on_record_key = sample();
+    on_record_key["traces"][0]["record_key"]["when"] = json!({"const":true});
+    assert!(has(&error(on_record_key), Code::InvalidRecordKey));
+
+    // All four rows repeat A. Only rows 2 and 4 meet the condition.
+    let last = sample()["traces"][0]["fields"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()["id"]
+        .clone();
+    let schema = SchemaCompiler
+        .compile(bound(with(
+            json!({"eq":{"ref":{"field":last},"value":"DEF"}}),
+        )))
+        .unwrap();
+    let trace = TraceId("T".into());
+    let scope = lintra::ScopeSummary::Trace {
+        trace_id: trace.clone(),
+    };
+    let mut summary = lintra::ValidationSummaryBuilder::new(schema.key().clone(), scope);
+    let mut sink = lintra::VecSink::default();
+    lintra::validate_reader(
+        &b"AAA12XYZ\nBBB12DEF\nCCC12XYZ\nDDD12DEF"[..],
+        &schema,
+        &trace,
+        lintra::NewlinePolicy::AutoLfOrCrlf,
+        &mut sink,
+        &mut summary,
+        &mut lintra::TraceControl {
+            is_cancelled: &|| false,
+            on_event: &mut |_| {},
+        },
+    )
+    .unwrap();
+    let [found] = sink.errors() else {
+        panic!("{:#?}", sink.errors())
+    };
+    assert_eq!(
+        (found.code.as_symbol().unwrap(), found.line_number),
+        ("E_REPEATED", 4)
+    );
+    assert!(
+        found.message.contains("alla riga 2, fra i record con "),
+        "{}",
+        found.message
+    );
+    assert!(found.message.ends_with("= \"DEF\"."), "{}", found.message);
 }

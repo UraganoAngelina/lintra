@@ -39,16 +39,16 @@ impl fmt::Display for ReportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::PublishedDurabilityUnconfirmed { .. } => {
-                "report published, but directory durability could not be confirmed"
+                "report pubblicato, ma il sistema non ha confermato la scrittura su disco"
             }
-            Self::Output { .. } => "cannot prepare or publish validation report",
-            Self::OutputCleanup { .. } => "cannot remove incomplete validation report",
-            Self::InvalidSummary(_) => "cannot write inconsistent validation summary",
-            Self::InvalidTimestamp => "summary timestamp cannot be represented as UTC RFC3339",
-            Self::Write(_) => "cannot write validation report",
-            Self::Serialize(_) => "cannot serialize validation report",
-            Self::InvalidDiagnostic(_) => "cannot emit malformed validation diagnostic",
-            Self::PreviousFailure => "report sink cannot resume after a previous failure",
+            Self::Output { .. } => "impossibile preparare o pubblicare il report",
+            Self::OutputCleanup { .. } => "impossibile eliminare il report incompleto",
+            Self::InvalidSummary(_) => "il riepilogo non è coerente e non può essere scritto",
+            Self::InvalidTimestamp => "data e ora del riepilogo non rappresentabili",
+            Self::Write(_) => "impossibile scrivere il report",
+            Self::Serialize(_) => "impossibile generare il report",
+            Self::InvalidDiagnostic(_) => "errore di validazione malformato: impossibile scriverlo",
+            Self::PreviousFailure => "la scrittura del report non può riprendere dopo un errore",
         })
     }
 }

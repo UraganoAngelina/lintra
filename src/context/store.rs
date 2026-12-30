@@ -13,10 +13,12 @@ pub enum ContextError {
 impl fmt::Display for ContextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidTraceId => "context trace ID must not be empty",
-            Self::InvalidJoinId => "context join ID must not be empty",
-            Self::InvalidLineNumber => "context record needs a one-based line number",
-            Self::DuplicatePosition { .. } => "context already contains this trace and line",
+            Self::InvalidTraceId => "l’ID del tracciato collegato non può essere vuoto",
+            Self::InvalidJoinId => "l’ID del collegamento non può essere vuoto",
+            Self::InvalidLineNumber => "il numero di riga del record collegato deve partire da 1",
+            Self::DuplicatePosition { .. } => {
+                "tracciato e riga già presenti fra i record collegati"
+            }
         })
     }
 }

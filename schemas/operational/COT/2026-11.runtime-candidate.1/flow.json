@@ -1,0 +1,4400 @@
+{
+ "schema_format_version": 3,
+ "flow_id": "COT",
+ "schema_version": "2026-11.runtime-candidate.1",
+ "regulatory_version": "2026-11",
+ "source": {
+  "title": "COT_Tracciato_regionale_ICD10_202611.pdf",
+  "sha256": "c50433675424769e8511e843295dc6696e380d1279e8571145bbf5d97b16c90c",
+  "authority": "Regione del Veneto",
+  "last_update": "2026-11",
+  "status": "RUNTIME_CANDIDATE",
+  "full_normative_compliance": false,
+  "decisions": "docs/normative/cot/decisions.md"
+ },
+ "encoding": {
+  "mode": "runtime_required",
+  "position_unit": "byte"
+ },
+ "required_capabilities": [
+  "local.v1",
+  "expressions.v1",
+  "joins.v1",
+  "joins.sets.v1",
+  "derived.substring.v1",
+  "derived.calendar_quarter.v1",
+  "parameters.compare.v1",
+  "persistence.namespace_binding.v1",
+  "persistence.snapshot.v1",
+  "persistence.audit.v1"
+ ],
+ "parameters": [
+  {
+   "id": "azienda",
+   "type": "string",
+   "allowed_values": [
+    "501",
+    "502",
+    "503",
+    "504",
+    "505",
+    "506",
+    "507",
+    "508",
+    "509",
+    "901",
+    "912",
+    "952"
+   ]
+  },
+  {
+   "id": "anno",
+   "type": "integer",
+   "min": 2027,
+   "max": 9999
+  },
+  {
+   "id": "trimestre",
+   "type": "integer",
+   "min": 1,
+   "max": 4
+  }
+ ],
+ "reference_data": [
+  {
+   "id": "ICD10",
+   "dataset_id": "icd-10-im",
+   "version": "2025-delta1.0-tr.1",
+   "path": "data/icd10-membership.json",
+   "sha256": "883c116d4bb1337bc9e83ce32cbf8516c892a6a36431457f36c1af947f79e055",
+   "metadata_attributes": []
+  }
+ ],
+ "traces": [
+  {
+   "id": "A",
+   "name": "Dati anagrafici",
+   "record_length": 163,
+   "fields": [
+    {
+     "id": "1.1",
+     "name": "Azienda ULSS erogatrice",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 1,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "501",
+        "502",
+        "503",
+        "504",
+        "505",
+        "506",
+        "507",
+        "508",
+        "509",
+        "901",
+        "912",
+        "952"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Codice dell'azienda ULSS erogatrice es. 501 ,….,509"
+     }
+    },
+    {
+     "id": "1.2",
+     "name": "Identificativo transizione",
+     "physical": {
+      "type": "numeric",
+      "start": 4,
+      "length": 12,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Numero che identifica univocamente la transizione (pazienti diversi non\npossono avere lo stesso identificativo dell'evento assistenziale). Tale campo è\nnecessario per riunire il file Anagrafico agli altri file del flusso, separati per il\ntrasferimento dei dati in ottemperanza alla normativa sulla privacy. E'\nobbligatorio associare ad ogni trasizione lo stesso codice, per correlare\nefficacemente i record relativi alla stesso episodio di presa in carico.\nProgressivo univoco all'interno dell'Azienda: i primi 4 caratteri identificano\nl'anno di apertura della transizione e i successivi 8 un progressivo univoco per\nl'Azienda"
+     }
+    },
+    {
+     "id": "1.3",
+     "name": "Codice fiscale o altro Identificativo Utente",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 16,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato con il Codice Fiscale per tutte le schede riferite a\ncittadini italiani. Per i cittadini stranieri, qualora non in possesso del Codice\nFiscale, vanno indicati in alternativa tra loro il codice TEAM (Tessera europea\nassicurazione malattia), o il codice ENI (Europei non iscritti), o il codice STP\n(Straniero temporaneamente presente) per cittadino straniero non in regola\ncon le norme relative all’ingresso e al soggiorno.\nPer i soggetti che hanno richiesto l'anonimato nei casi previsti dalla legge il\ncampo deve essere compilato con il carattere \"A\" ripetuto 20 volte"
+     }
+    },
+    {
+     "id": "1.4",
+     "name": "Tipo identificativo utente",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 36,
+      "length": 1,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Indica il tipo dell’identificativo del beneficiario della prestazione. I valori da\nindicare sono:\n1. Codice fiscale\n2. Codice ENI\n3. Codice STP\n4. Codice ID utente della Tessera Europea d’Assicurazione Malattia (TEAM)\n5. Altro identificativo\n6. Soggetto che ha richiesto l'anonimato nei casi previsti dalla legge"
+     }
+    },
+    {
+     "id": "1.5",
+     "name": "Codice sanitario",
+     "physical": {
+      "type": "numeric",
+      "start": 37,
+      "length": 9,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "N",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato, in combinazione con il codice fiscale, per i soli residenti\nin Veneto."
+     }
+    },
+    {
+     "id": "1.6",
+     "name": "Cognome",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 46,
+      "length": 30,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "1.4"
+           }
+          }
+         },
+         {
+          "not": {
+           "eq": {
+            "ref": {
+             "field": "1.4"
+            },
+            "value": "1"
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 1,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato, in combinazione con il codice fiscale, obbligatorio\nquando non disponibile il codice fiscale"
+     }
+    },
+    {
+     "id": "1.7",
+     "name": "Nome",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 76,
+      "length": 20,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "1.4"
+           }
+          }
+         },
+         {
+          "not": {
+           "eq": {
+            "ref": {
+             "field": "1.4"
+            },
+            "value": "1"
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Il campo va valorizzato, in combinazione con il codice fiscale, obbligatorio\nquando non disponibile il codice fiscale"
+     }
+    },
+    {
+     "id": "1.8",
+     "name": "Genere",
+     "physical": {
+      "type": "numeric",
+      "start": 96,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "3"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare i codici seguenti: 1 - maschio, 2 - femmina, 3-non noto"
+     }
+    },
+    {
+     "id": "1.9",
+     "name": "Data di nascita",
+     "physical": {
+      "type": "date",
+      "start": 97,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato GGMMAAAA."
+     }
+    },
+    {
+     "id": "1.10",
+     "name": "Comune o Stato Estero di nascita",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 105,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6}|999[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Codici ISTAT (primi 3 caratteri per la provincia e i rimanenti 3 caratteri per il\nprogressivo comune). Si raccomanda di non omettere la rilevazione dello “0”\ncostituente il primo carattere del codice provincia. Per i nati all’estero\ncodificare 999 i primi 3 caratteri ed il codice stato estero nei successivi 3,\nutilizzando il codice stato estero definito dal Ministero dell’Interno per\nl’anagrafe della popolazione."
+     }
+    },
+    {
+     "id": "1.11",
+     "name": "Cittadinanza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 111,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Identifica la cittadinanza dell’assistito alla fine del periodo di riferimento della\nrilevazione. Per i cittadini italiani codificare con 100. Per gli apolidi codificare\n999."
+     }
+    },
+    {
+     "id": "1.12",
+     "name": "Comune o Stato Estero di residenza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 114,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6}|999[0-9A-Za-z]{3})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Codici ISTAT (primi 3 caratteri per la provincia e i rimanenti 3 caratteri per il\nprogressivo comune). Si raccomanda di non omettere la rilevazione dello “0”\ncostituente il primo carattere del codice provincia. Per i residenti all’estero\ncodificare 999 i primi 3 caratteri ed il codice stato estero nei successivi 3,\nutilizzando il codice stato estero definito dal Ministero dell’Interno per\nl’anagrafe della popolazione."
+     }
+    },
+    {
+     "id": "1.13",
+     "name": "Azienda ULSS di residenza",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 120,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato RRRUUU; RRR = codici ISTAT delle regioni UUU = codice\nazienda sanitaria. Se residente all'estero indicare 999999"
+     }
+    },
+    {
+     "id": "1.14",
+     "name": "Comune di domicilio",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 126,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Codici ISTAT (primi 3 caratteri per la provincia e i rimanenti 3 caratteri per il\nprogressivo comune). Si raccomanda di non omettere la rilevazione dello “0”\ncostituente il primo carattere del codice provincia."
+     }
+    },
+    {
+     "id": "1.15",
+     "name": "DSS di domicilio",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 132,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9]{6})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Codice del distretto relativo al comune di domicilio\nUtilizzare il formato UUUDDD (UUU=codice azienda, DDD=progressivo\ndistretto)\nVEDI TABELLA APPENDICE A"
+     }
+    },
+    {
+     "id": "1.16",
+     "name": "Codice MMG/PLS",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 138,
+      "length": 16,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 2,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Codice fiscale del MMG o PLS."
+     }
+    },
+    {
+     "id": "1.17",
+     "name": "Persone conviventi",
+     "physical": {
+      "type": "numeric",
+      "start": 154,
+      "length": 10,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[01]{7}000)\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 3,
+      "source_type": "N",
+      "source_obligation": "Sì",
+      "source_key_marker": false,
+      "source_note": "Posizione 1: 0 = no; 1 = coniuge\nPosizione 2: 0 = no; 1 = figli\nPosizione 3: 0 = no; 1 = parenti\nPosizione 4: 0 = no; 1 = assistente non familiare\nPosizione 5: 0 = no; 1 = convivente\nPosizione 6: 0 = no; 1 = struttura protetta\nPosizione 7: 0 = no; 1 = altro\nPosizione 8: 0 = no; *eventuale uso futuro*\nPosizione 9: 0 = no; *eventuale uso futuro*\nPosizione 10: 0 = no; *eventuale uso futuro*\nNOTA: se campo contiene tutti zeri, non convive"
+     }
+    }
+   ],
+   "record_key": {
+    "fields": [
+     "1.1",
+     "1.2"
+    ],
+    "uniqueness_scope": "trace",
+    "error_code": "E_DUPLICATE_RECORD_KEY"
+   },
+   "joins": [
+    {
+     "id": "TO_REPORT",
+     "target_trace": "B",
+     "source_fields": [
+      "1.1",
+      "1.2"
+     ],
+     "target_fields": [
+      "2.1",
+      "2.2"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Segnalazione assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "TO_PROPOSALS",
+     "target_trace": "C",
+     "source_fields": [
+      "1.1",
+      "1.2"
+     ],
+     "target_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "cardinality": "one_or_many",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Proposta di setting assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "TO_DEFINITIVE",
+     "target_trace": "C",
+     "source_fields": [
+      "1.1",
+      "1.2"
+     ],
+     "target_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "cardinality": "zero_or_many",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "not_applicable",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Nessuna proposta: setting definitivo non cercato."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    }
+   ],
+   "identity": [
+    {
+     "target": "episode_id",
+     "field": "1.2"
+    }
+   ],
+   "named_conditions": {},
+   "derived_values": {
+    "town_prefix": {
+     "kind": "substring",
+     "source_ref": {
+      "field": "1.12"
+     },
+     "target": "raw",
+     "start": 1,
+     "length": 3
+    }
+   },
+   "repeated_groups": [],
+   "rules": [
+    {
+     "id": "COT-A-ANONYMOUS-ID",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.4"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.3"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "1.4"
+         },
+         "value": "6"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "1.3"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "AAAAAAAAAAAAAAAAAAAA"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_COT_ANONYMOUS",
+     "message_template": "Con tipo identificativo 6 l’identificativo è la lettera A ripetuta 20 volte.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "1.3, p. 1",
+      "decision": "D-06"
+     }
+    },
+    {
+     "id": "COT-A-ABROAD-UNIT",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.12"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.13"
+         }
+        }
+       },
+       {
+        "derived_compare": {
+         "derived_value": "town_prefix",
+         "operator": "==",
+         "value": "999"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "1.13"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "999999"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_COT_ABROAD_RESIDENCE",
+     "message_template": "Residenza all’estero (1.12 inizia con 999): l’azienda di residenza deve essere 999999.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "1.13, 1.12, p. 2",
+      "decision": "D-07"
+     }
+    },
+    {
+     "id": "COT-A-ABROAD-TOWN",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.13"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "1.12"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "1.13"
+         },
+         "value": "999999"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "1.12"
+       },
+       "constraint": {
+        "kind": "regex",
+        "match": "required",
+        "target": "logical",
+        "pattern": "\\A(?:999[0-9A-Za-z]{3})\\z"
+       }
+      }
+     ],
+     "error_code": "E_COT_ABROAD_RESIDENCE",
+     "message_template": "Azienda di residenza 999999 (estero): il comune deve essere 999 più il codice dello Stato.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "1.13, 1.12, p. 2",
+      "decision": "D-07"
+     }
+    },
+    {
+     "id": "COT-A-REPORT",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "TO_REPORT"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna segnalazione per questa transizione.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "Decreto 58/2025, allegato B, p. 1",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "COT-A-PROPOSALS",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "TO_PROPOSALS"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna proposta di setting per questa transizione.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "Decreto 58/2025, allegato B, p. 1",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "COT-A-DEFINITIVE",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "set_exists",
+       "join": "TO_DEFINITIVE",
+       "predicate": {
+        "eq": {
+         "ref": {
+          "field": "3.4"
+         },
+         "value": "D"
+        }
+       }
+      }
+     ],
+     "error_code": "E_COT_DEFINITIVE_MISSING",
+     "message_template": "La transizione non ha un setting definitivo (3.4 = D): si inviano solo le transizioni chiuse.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "Decreto 58/2025, allegato B, p. 5",
+      "decision": "D-03"
+     }
+    }
+   ],
+   "documented_non_executable_rules": [
+    {
+     "id": "COT-A-CODE-TABLES",
+     "fields": [
+      "1.10",
+      "1.11",
+      "1.12",
+      "1.13",
+      "1.14",
+      "1.15"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Tabella non fornita: solo controllo della forma.",
+     "decision_reference": "D-09"
+    },
+    {
+     "id": "COT-A-IDENTIFIER",
+     "fields": [
+      "1.3",
+      "1.5",
+      "1.11",
+      "1.16"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "La fonte non descrive la forma dei codici; cittadini italiani e codice fiscale, codice sanitario e residenza in Veneto non sono confrontati.",
+     "decision_reference": "D-06"
+    },
+    {
+     "id": "COT-A-SAME-PATIENT",
+     "fields": [
+      "1.2",
+      "1.3"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Un identificativo già inviato può passare a un altro assistito in un invio successivo: serve per le correzioni.",
+     "decision_reference": "D-01"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Segnalazione",
+   "record_length": 85,
+   "fields": [
+    {
+     "id": "2.1",
+     "name": "Azienda ULSS erogatrice",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 1,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "501",
+        "502",
+        "503",
+        "504",
+        "505",
+        "506",
+        "507",
+        "508",
+        "509",
+        "901",
+        "912",
+        "952"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Codice dell'azienda ULSS erogatrice es. 501 ,….,509"
+     }
+    },
+    {
+     "id": "2.2",
+     "name": "Identificativo transizione",
+     "physical": {
+      "type": "numeric",
+      "start": 4,
+      "length": 12,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Ricollega il setting proposto alla transizione (vedi TRACCIATO DATI\nANAGRAFICI)"
+     }
+    },
+    {
+     "id": "2.3",
+     "name": "COT che gestisce la richiesta",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 16,
+      "length": 6,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{6})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Centrale Opertiva Territoriale che riceve e gestisce la richiesta. CODICE STS11"
+     }
+    },
+    {
+     "id": "2.4",
+     "name": "Tipologia segnalazione",
+     "physical": {
+      "type": "numeric",
+      "start": 22,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "1=DIMISSIONE DA OSPEDALE\n2=AMMISSIONE DA TERRITORIO"
+     }
+    },
+    {
+     "id": "2.5",
+     "name": "Soggetto richiedente",
+     "physical": {
+      "type": "numeric",
+      "start": 23,
+      "length": 2,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 4,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE TIPOLOGIA SEGNALAZIONE=1\n01=REPARTO OSPEDALIERO\n02=PRONTO SOCCORSO\n03=AMBULATORIO\n04=ALTRA COT (da ospedale altra ULSS Veneto)\n05=ALTRO SERVIZIO EXTRA REGIONE (da ospedale FUORI REGIONE)\nSE TIPOLIGIA SEGNALAZIONE=2\n11=DOMICILIO ADI\n12=DOMICILIO CURE PALLIATIVE\n13=DOMICILIO ALTRI SERVIZI ESCLUSO ADI:\nAMBULATORIALI/DSM/DIPENDENZE/IAF/DISABILITA', PROTESICA, ASSISTENZA\nFARMACEUTICA, SAD, SERVIZI SOCIALI\n14=ODC\n15=URT\n16=HOSPICE\n17=STRUTTURA RESIDENZIALE E SEMIRESIDENZIALE\n18=ALTRA COT (da territorio altra ULSS Veneto)\n19=ALTRO SERVIZIO EXTRA REGIONE (da territorio FUORI REGIONE)\n20=PUA\n21=116117\n22=MMG/PLS/CA\n23=SIFOC\n24=118"
+     }
+    },
+    {
+     "id": "2.6",
+     "name": "Struttura inviante (Codice istituto di cura di dimissione)",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 25,
+      "length": 8,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "2.5"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "2.5"
+           },
+           "value": "01"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{8})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE=01\nUtilizzare i codici previsti nei modelli ministeriali HSP11, HSP11bis. Il codice è\ncomposto di 8 caratteri, dei quali i primi 6 identificano la struttura secondo il\nmodello HSP11, i rimanenti 2 costituiscono un progressivo che identifica il\nsingolo stabilimento nel complesso ospedaliero, secondo quanto previsto dal\nmodello HSP11bis. Se la struttura si compone di un solo stabilimento, utilizzare\nil codice \"00\" come progressico di sabilimento."
+     }
+    },
+    {
+     "id": "2.7",
+     "name": "Reparto inviante",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 33,
+      "length": 2,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "2.5"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "2.5"
+           },
+           "value": "01"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:[0-9A-Za-z]{2})\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE=01\nCODICE DELLE SPECIALITA' CLINICHE E DELLE DISCIPLINE OSPEDALIERE"
+     }
+    },
+    {
+     "id": "2.8",
+     "name": "Data segnalazione",
+     "physical": {
+      "type": "date",
+      "start": 35,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato GGMMAAAA."
+     }
+    },
+    {
+     "id": "2.9",
+     "name": "Ora segnalazione",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 43,
+      "length": 4,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:(?:[01][0-9]|2[0-3])[0-5][0-9])\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato HHMM"
+     }
+    },
+    {
+     "id": "2.10",
+     "name": "Prima data dimissione prevista",
+     "physical": {
+      "type": "date",
+      "start": 47,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "2.5"
+           }
+          }
+         },
+         {
+          "in": {
+           "ref": {
+            "field": "2.5"
+           },
+           "values": [
+            "01",
+            "14",
+            "15",
+            "16",
+            "17"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE =01-14-15-16-17 Utilizzare il formato\nGGMMAAAA."
+     }
+    },
+    {
+     "id": "2.11",
+     "name": "Numero scheda Nosologica (SDO)",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 55,
+      "length": 8,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "2.5"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "2.5"
+           },
+           "value": "01"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE =01 specificare numero SDO"
+     }
+    },
+    {
+     "id": "2.12",
+     "name": "Diagnosi di accettazione",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 63,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE =01 Diagnosi principale Utilizzare codici ICD10-IM"
+     }
+    },
+    {
+     "id": "2.13",
+     "name": "Patologia Concomitante Rilevante",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 70,
+      "length": 7,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "reference_data",
+       "datasets": [
+        "ICD10"
+       ],
+       "fallback_values": [],
+       "metadata_bindings": []
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "SE SOGGETTO RICHIEDENTE =01 Diagnosi secondaria rilevante Utilizzare codici\nICD10-IM"
+     }
+    },
+    {
+     "id": "2.14",
+     "name": "Data ultima UVMD",
+     "physical": {
+      "type": "date",
+      "start": 77,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "D",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Indicare l'ultima data dell'UVMD relativa alla segnalazione.\nUtilizzare il formato GGMMAAA"
+     }
+    },
+    {
+     "id": "2.15",
+     "name": "Numero UVMD",
+     "physical": {
+      "type": "numeric",
+      "start": 85,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 5,
+      "source_type": "N",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Indicare il numero di UVMD relative alla segnalazione."
+     }
+    }
+   ],
+   "record_key": {
+    "fields": [
+     "2.1",
+     "2.2"
+    ],
+    "uniqueness_scope": "trace",
+    "error_code": "E_DUPLICATE_RECORD_KEY"
+   },
+   "joins": [
+    {
+     "id": "REPORT_TO_PATIENT",
+     "target_trace": "A",
+     "source_fields": [
+      "2.1",
+      "2.2"
+     ],
+     "target_fields": [
+      "1.1",
+      "1.2"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Anagrafica assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "SELF_B",
+     "target_trace": "B",
+     "source_fields": [
+      "2.1",
+      "2.2"
+     ],
+     "target_fields": [
+      "2.1",
+      "2.2"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     }
+    }
+   ],
+   "identity": [
+    {
+     "target": "episode_id",
+     "field": "2.2"
+    }
+   ],
+   "named_conditions": {},
+   "derived_values": {},
+   "repeated_groups": [],
+   "rules": [
+    {
+     "id": "COT-B-PATIENT",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "REPORT_TO_PATIENT"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna anagrafica per questa segnalazione.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "Decreto 58/2025, allegato B, p. 1",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "COT-B-REQUESTER-HOSPITAL",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.4"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.5"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "2.4"
+         },
+         "value": "1"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "2.5"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "01",
+         "02",
+         "03",
+         "04",
+         "05"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_COT_REQUESTER_MISMATCH",
+     "message_template": "Dimissione da ospedale (2.4 = 1): il soggetto richiedente va da 01 a 05.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "2.5, 2.4, p. 4",
+      "decision": ""
+     }
+    },
+    {
+     "id": "COT-B-REQUESTER-TERRITORY",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.4"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.5"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "2.4"
+         },
+         "value": "2"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "2.5"
+       },
+       "constraint": {
+        "kind": "allowed_values",
+        "target": "raw",
+        "values": [
+         "11",
+         "12",
+         "13",
+         "14",
+         "15",
+         "16",
+         "17",
+         "18",
+         "19",
+         "20",
+         "21",
+         "22",
+         "23",
+         "24"
+        ]
+       }
+      }
+     ],
+     "error_code": "E_COT_REQUESTER_MISMATCH",
+     "message_template": "Ammissione da territorio (2.4 = 2): il soggetto richiedente va da 11 a 24.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "2.5, 2.4, p. 4",
+      "decision": ""
+     }
+    },
+    {
+     "id": "COT-B-TRANSITION-YEAR",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.2"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "2.8"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "substring_equals_derived_year",
+       "field": {
+        "field": "2.2"
+       },
+       "start": 1,
+       "length": 4,
+       "source_ref": {
+        "trace": "B",
+        "field": "2.8",
+        "join": "SELF_B"
+       },
+       "source_format": "DDMMYYYY",
+       "year_digits": 4
+      }
+     ],
+     "error_code": "E_COT_TRANSITION_YEAR",
+     "message_template": "Le prime 4 cifre dell’identificativo devono essere l’anno della data di segnalazione.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "1.2, p. 1",
+      "decision": "D-12"
+     }
+    }
+   ],
+   "documented_non_executable_rules": [
+    {
+     "id": "COT-B-CODE-TABLES",
+     "fields": [
+      "2.3",
+      "2.6",
+      "2.7"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Tabella non fornita: solo controllo della forma.",
+     "decision_reference": "D-09"
+    },
+    {
+     "id": "COT-B-CONDITIONED",
+     "fields": [
+      "2.6",
+      "2.7",
+      "2.10",
+      "2.11",
+      "2.12",
+      "2.13"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Con un altro soggetto richiedente i campi sono facoltativi: se compilati si controlla solo il valore.",
+     "decision_reference": "D-08"
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Proposte di setting assistenziali",
+   "record_length": 83,
+   "fields": [
+    {
+     "id": "3.1",
+     "name": "Azienda ULSS erogatrice",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 1,
+      "length": 3,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "501",
+        "502",
+        "503",
+        "504",
+        "505",
+        "506",
+        "507",
+        "508",
+        "509",
+        "901",
+        "912",
+        "952"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Codice dell'azienda ULSS erogatrice es. 501 ,….,509"
+     }
+    },
+    {
+     "id": "3.2",
+     "name": "Identificativo transizione",
+     "physical": {
+      "type": "numeric",
+      "start": 4,
+      "length": 12,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": true,
+      "source_note": "Ricollega il setting proposto alla transizione (vedi TRACCIATO DATI\nANAGRAFICI)"
+     }
+    },
+    {
+     "id": "3.3",
+     "name": "ID proposta",
+     "physical": {
+      "type": "numeric",
+      "start": 16,
+      "length": 6,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "N",
+      "source_obligation": "Sì",
+      "source_key_marker": true,
+      "source_note": "Identificativo del record relativo alla proposta"
+     }
+    },
+    {
+     "id": "3.4",
+     "name": "Tipologia di setting",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 22,
+      "length": 1,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "P",
+        "D"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 6,
+      "source_type": "AN",
+      "source_obligation": "Sì",
+      "source_key_marker": false,
+      "source_note": "P = Proposto; D = Definitivo"
+     }
+    },
+    {
+     "id": "3.5",
+     "name": "Setting proposto o definitivo PRINCIPALE",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 23,
+      "length": 2,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "01",
+        "02",
+        "04",
+        "05",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "23",
+        "31"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "01=REPARTO - RICOVERO PROGRAMMATO\n02=PRONTO SOCCORSO\n04=ALTRA COT (COT di altra ULSS del Veneto)\n05=ALTRO SERVIZIO EXTRA REGIONE (servizio di altra Regione)\n10=DOMICILIO NON ASSISTITO (SOLO SE Tipologia di setting=D)\n11=DOMICILIO ADI\n12=DOMICILIO CURE PALLIATIVE\n13=DOMICILIO ALTRI SERVIZI ESCLUSO ADI:\nAMBULATORIALI/DSM/DIPENDENZE/IAF/DISABILITA', PROTESICA, ASSISTENZA\nFARMACEUTICA, SAD, SERVIZI SOCIALI\n14=ODC\n15=URT\n16=HOSPICE\n17=STRUTTURA RESIDENZIALE E SEMIRESIDENZIALE\n23= SIFOC\n31=DECESSO (SOLO SE Tipologia di setting=D)\nIn caso di setting multipli si stabiliscono le seguenti priorità:\n• In caso proposta o attivazione setting domiciliare:\n- Se il setting multiplo comprende ADI/CP selezionare 11 o 12\n- Se attivati contemporaneamente ADI e CP-UCPDOM selezionare 12 (come\nindicazioni flusso SIAD)\n- Se il setting multiplo comprende “domicilio altri servizi” e SIFOC selezionare\n23\n- Se il setting multiplo domiciliare non comprende ADI/CP e SIFOC indicare 13\n• In caso di ricovero in struttura ospedaliera o territoriale residenziale o\nsemiresidenziale con attivazione di altri servizi territoriali selezionare i setting\nche prevedono l’ammissione in struttura (es. ricovero ospedaliero, PS, ODC,\nURT, Hospice, Struttura residenziale e semiresidenziale)"
+     }
+    },
+    {
+     "id": "3.6",
+     "name": "ADI INF (sola attivazione dell’infermiere)",
+     "physical": {
+      "type": "numeric",
+      "start": 25,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.7",
+     "name": "ADIMED",
+     "physical": {
+      "type": "numeric",
+      "start": 26,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.8",
+     "name": "ADP (Assistenza domiciliare programmata ex ACN MMG)",
+     "physical": {
+      "type": "numeric",
+      "start": 27,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.9",
+     "name": "Domicilio con FKT",
+     "physical": {
+      "type": "numeric",
+      "start": 28,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 7,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.10",
+     "name": "Assistenza Farmaceutica Territoriale",
+     "physical": {
+      "type": "numeric",
+      "start": 29,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.11",
+     "name": "Servizio Protesi/Ausili",
+     "physical": {
+      "type": "numeric",
+      "start": 30,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.12",
+     "name": "Nutrizione Artificiale Domiciliare (prescrizione e fornitura)",
+     "physical": {
+      "type": "numeric",
+      "start": 31,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.13",
+     "name": "SAD (Servizio Assistenza Domiciliare)",
+     "physical": {
+      "type": "numeric",
+      "start": 32,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.14",
+     "name": "Servizi Sociali",
+     "physical": {
+      "type": "numeric",
+      "start": 33,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.15",
+     "name": "Servizi Salute Mentale",
+     "physical": {
+      "type": "numeric",
+      "start": 34,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.16",
+     "name": "Servizi Dipendenze",
+     "physical": {
+      "type": "numeric",
+      "start": 35,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.17",
+     "name": "Servizi Disabilità",
+     "physical": {
+      "type": "numeric",
+      "start": 36,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.18",
+     "name": "IAF e Consultori",
+     "physical": {
+      "type": "numeric",
+      "start": 37,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "0",
+        "1"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "0=no 1=sì"
+     }
+    },
+    {
+     "id": "3.19",
+     "name": "Riattivazione ADI",
+     "physical": {
+      "type": "numeric",
+      "start": 38,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.5"
+           }
+          }
+         },
+         {
+          "in": {
+           "ref": {
+            "field": "3.5"
+           },
+           "values": [
+            "11",
+            "12"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2",
+        "9"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE SETTING PROPOSTO =11-12\n1=SI già in carico in ADI nell'ultimo anno\n2=NO\n9=non pertinente"
+     }
+    },
+    {
+     "id": "3.20",
+     "name": "Esito valutazione",
+     "physical": {
+      "type": "numeric",
+      "start": 39,
+      "length": 1,
+      "alignment": {
+       "kind": "left_pad",
+       "fill_byte": 48,
+       "content_policy": "preserve_width"
+      },
+      "lexical": {
+       "kind": "byte_set",
+       "allowed_bytes": [
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+       ],
+       "lowercase_bytes": []
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "allowed_values",
+       "target": "raw",
+       "values": [
+        "1",
+        "2"
+       ]
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "N",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "1=IDONEO 2=NON IDONEO/DA RIVALUTARE"
+     }
+    },
+    {
+     "id": "3.21",
+     "name": "Data chiusura/approvazione",
+     "physical": {
+      "type": "date",
+      "start": 40,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato GGMMAAAA.\nData in cui si chiude la valutazione (della scheda di segnalazione)"
+     }
+    },
+    {
+     "id": "3.22",
+     "name": "Ora chiusura/approvazione",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 48,
+      "length": 4,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "required",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:(?:[01][0-9]|2[0-3])[0-5][0-9])\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "Utilizzare il formato HHMM"
+     }
+    },
+    {
+     "id": "3.23",
+     "name": "Data chiusura asset/servizio (data effettiva dimissione dal servizio proponente)",
+     "physical": {
+      "type": "date",
+      "start": 52,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE TIPOLOGIA DI SETTING=D\nUtilizzare il formato GGMMAAAA.\nData in cui si chiude la segnalazione, concide con la data di dimissione"
+     }
+    },
+    {
+     "id": "3.24",
+     "name": "Ora chiusura asset/servizio (ora effettiva dimissione dal servizio proponente)",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 60,
+      "length": 4,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:(?:[01][0-9]|2[0-3])[0-5][0-9])\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE TIPOLOGIA DI SETTING=D\nUtilizzare il formato HHMM"
+     }
+    },
+    {
+     "id": "3.25",
+     "name": "Data ingresso in asset definitivo",
+     "physical": {
+      "type": "date",
+      "start": 64,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       }
+      ],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "D",
+      "source_obligation": "SI",
+      "source_key_marker": false,
+      "source_note": "SE TIPOLOGIA DI SETTING=D\nData presa in carico nel setting definitivo"
+     }
+    },
+    {
+     "id": "3.26",
+     "name": "Ora ingresso in asset definitivo",
+     "physical": {
+      "type": "alphanumeric",
+      "start": 72,
+      "length": 4,
+      "alignment": {
+       "kind": "right_pad",
+       "fill_byte": 32,
+       "content_policy": "strip_trailing_fill"
+      },
+      "lexical": {
+       "kind": "encoded_text"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "regex",
+       "match": "required",
+       "target": "logical",
+       "pattern": "\\A(?:(?:[01][0-9]|2[0-3])[0-5][0-9])\\z"
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "AN",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "SE TIPOLOGIA DI SETTING=D\nUtilizzare il formato HHMM"
+     }
+    },
+    {
+     "id": "3.27",
+     "name": "Data primo accesso ADI / CP",
+     "physical": {
+      "type": "date",
+      "start": 76,
+      "length": 8,
+      "format": "DDMMYYYY",
+      "alignment": {
+       "kind": "exact"
+      }
+     },
+     "missing_value": {
+      "kind": "spaces"
+     },
+     "presence": {
+      "base": "optional",
+      "required_if": [],
+      "forbidden_if": []
+     },
+     "constraints": [
+      {
+       "kind": "date",
+       "format": "DDMMYYYY",
+       "calendar_valid": true
+      }
+     ],
+     "regulatory_metadata": {
+      "source_page": 8,
+      "source_type": "D",
+      "source_obligation": "NO",
+      "source_key_marker": false,
+      "source_note": "Se SETTING DEFINITIVO =11-12\nUtilizzare il formato GGMMAAAA."
+     }
+    }
+   ],
+   "record_key": {
+    "fields": [
+     "3.1",
+     "3.2",
+     "3.3"
+    ],
+    "uniqueness_scope": "trace",
+    "error_code": "E_DUPLICATE_RECORD_KEY"
+   },
+   "unique_keys": [
+    {
+     "fields": [
+      "3.1",
+      "3.2"
+     ],
+     "uniqueness_scope": "trace",
+     "error_code": "E_COT_DUPLICATE_DEFINITIVE",
+     "when": {
+      "eq": {
+       "ref": {
+        "field": "3.4"
+       },
+       "value": "D"
+      }
+     }
+    }
+   ],
+   "joins": [
+    {
+     "id": "PROPOSAL_TO_PATIENT",
+     "target_trace": "A",
+     "source_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "target_fields": [
+      "1.1",
+      "1.2"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "violation",
+      "error_code": "E_RELATED_RECORD_MISSING",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Anagrafica assente."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "PROPOSAL_TO_REPORT",
+     "target_trace": "B",
+     "source_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "target_fields": [
+      "2.1",
+      "2.2"
+     ],
+     "cardinality": "zero_or_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "not_applicable",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Segnalazione assente: date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "SAME_TRANSITION",
+     "target_trace": "C",
+     "source_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "target_fields": [
+      "3.1",
+      "3.2"
+     ],
+     "cardinality": "zero_or_many",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "not_applicable",
+      "diagnostic": {
+       "code": "RELATED_RECORD_ABSENT",
+       "message_template": "Nessuna proposta nella transizione."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_TRACE_UNAVAILABLE",
+       "message_template": "Tracciato collegato non disponibile."
+      }
+     }
+    },
+    {
+     "id": "SELF_C",
+     "target_trace": "C",
+     "source_fields": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ],
+     "target_fields": [
+      "3.1",
+      "3.2",
+      "3.3"
+     ],
+     "cardinality": "exactly_one",
+     "scope": "current_submission",
+     "namespace_parameters": [],
+     "on_missing_record": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     },
+     "on_missing_trace": {
+      "policy": "unknown",
+      "diagnostic": {
+       "code": "W_COT_DATE_NOT_EVALUABLE",
+       "message_template": "Date non confrontabili."
+      }
+     }
+    }
+   ],
+   "identity": [
+    {
+     "target": "episode_id",
+     "field": "3.2"
+    }
+   ],
+   "named_conditions": {},
+   "derived_values": {
+    "closing_year": {
+     "kind": "substring",
+     "source_ref": {
+      "field": "3.23"
+     },
+     "target": "raw",
+     "start": 5,
+     "length": 4
+    },
+    "closing_quarter": {
+     "kind": "calendar_quarter",
+     "source_ref": {
+      "field": "3.23"
+     },
+     "date_format": "DDMMYYYY"
+    }
+   },
+   "repeated_groups": [],
+   "rules": [
+    {
+     "id": "COT-C-PATIENT",
+     "when": {
+      "const": true
+     },
+     "assertions": [
+      {
+       "kind": "record_exists",
+       "join": "PROPOSAL_TO_PATIENT"
+      }
+     ],
+     "error_code": "E_RELATED_RECORD_MISSING",
+     "message_template": "Nessuna anagrafica per questa proposta.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "Decreto 58/2025, allegato B, p. 1",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "COT-C-ONLY-DEFINITIVE",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.4"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.5"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "3.4"
+         },
+         "value": "P"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "constraint",
+       "field": {
+        "field": "3.5"
+       },
+       "constraint": {
+        "kind": "regex",
+        "match": "forbidden",
+        "target": "logical",
+        "pattern": "^(?:10|31)$"
+       }
+      }
+     ],
+     "error_code": "E_COT_SETTING_ONLY_DEFINITIVE",
+     "message_template": "I setting 10 (domicilio non assistito) e 31 (decesso) sono ammessi solo con tipologia D.",
+     "regulatory_metadata": {
+      "status": "CONFERMATA",
+      "source": "3.5, p. 7",
+      "decision": ""
+     }
+    },
+    {
+     "id": "COT-C-SUITABLE-PROPOSAL",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.4"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "3.4"
+         },
+         "value": "D"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "set_exists",
+       "join": "SAME_TRANSITION",
+       "predicate": {
+        "and": [
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "P"
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.20"
+           },
+           "value": "1"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "error_code": "E_COT_PROPOSAL_MISSING",
+     "message_template": "Il setting definitivo segue una proposta idonea: manca un record P con esito 1 nella stessa transizione.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "Decreto 58/2025, allegato B, p. 4",
+      "decision": "D-03"
+     }
+    },
+    {
+     "id": "COT-C-EVALUATION-DATE",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.21"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "B",
+          "field": "2.8",
+          "join": "PROPOSAL_TO_REPORT"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "3.21"
+        }
+       },
+       "operator": ">=",
+       "right": {
+        "ref": {
+         "trace": "B",
+         "field": "2.8",
+         "join": "PROPOSAL_TO_REPORT"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "La chiusura della valutazione precede la data di segnalazione.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "2.8, p. 5; 3.21, p. 8",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "COT-C-CLOSING-DATE",
+     "when": {
+      "and": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.23"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "C",
+          "field": "3.21",
+          "join": "SELF_C"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "3.23"
+        }
+       },
+       "operator": ">=",
+       "right": {
+        "ref": {
+         "trace": "C",
+         "field": "3.21",
+         "join": "SELF_C"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "La chiusura del servizio precede la chiusura della valutazione.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "3.21, p. 8; 3.23, p. 8",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "COT-C-ENTRY-DATE",
+     "when": {
+      "and": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.25"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "C",
+          "field": "3.23",
+          "join": "SELF_C"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "3.25"
+        }
+       },
+       "operator": ">=",
+       "right": {
+        "ref": {
+         "trace": "C",
+         "field": "3.23",
+         "join": "SELF_C"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "L’ingresso nel setting definitivo precede la chiusura del servizio.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "3.23, p. 8; 3.25, p. 8",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "COT-C-FIRST-ACCESS-DATE",
+     "when": {
+      "and": [
+       {
+        "and": [
+         {
+          "is_present": {
+           "ref": {
+            "field": "3.4"
+           }
+          }
+         },
+         {
+          "eq": {
+           "ref": {
+            "field": "3.4"
+           },
+           "value": "D"
+          }
+         }
+        ]
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.5"
+         }
+        }
+       },
+       {
+        "in": {
+         "ref": {
+          "field": "3.5"
+         },
+         "values": [
+          "11",
+          "12"
+         ]
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.27"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "trace": "C",
+          "field": "3.25",
+          "join": "SELF_C"
+         }
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "field_compare",
+       "left": {
+        "ref": {
+         "field": "3.27"
+        }
+       },
+       "operator": ">=",
+       "right": {
+        "ref": {
+         "trace": "C",
+         "field": "3.25",
+         "join": "SELF_C"
+        }
+       },
+       "value_type": "date"
+      }
+     ],
+     "error_code": "E_TEMPORAL_ORDER",
+     "message_template": "Il primo accesso ADI/CP precede l’ingresso nel setting definitivo.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "3.25, p. 8; 3.27, p. 8",
+      "decision": "D-12"
+     }
+    },
+    {
+     "id": "COT-C-PERIOD",
+     "when": {
+      "and": [
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.4"
+         }
+        }
+       },
+       {
+        "is_present": {
+         "ref": {
+          "field": "3.23"
+         }
+        }
+       },
+       {
+        "eq": {
+         "ref": {
+          "field": "3.4"
+         },
+         "value": "D"
+        }
+       }
+      ]
+     },
+     "assertions": [
+      {
+       "kind": "derived_compare",
+       "derived_value": "closing_year",
+       "operator": "==",
+       "value": {
+        "parameter": "anno"
+       }
+      },
+      {
+       "kind": "derived_compare",
+       "derived_value": "closing_quarter",
+       "operator": "<=",
+       "value": {
+        "parameter": "trimestre"
+       }
+      }
+     ],
+     "error_code": "E_COT_REPORTING_PERIOD",
+     "message_template": "La chiusura della segnalazione deve cadere fra il 1° gennaio e la fine del trimestre dell’invio.",
+     "regulatory_metadata": {
+      "status": "DERIVATA",
+      "source": "3.23, p. 8; Decreto 58/2025, allegato B, p. 5",
+      "decision": "D-01, D-02"
+     }
+    }
+   ],
+   "documented_non_executable_rules": [
+    {
+     "id": "COT-C-CONDITIONED",
+     "fields": [
+      "3.19",
+      "3.23",
+      "3.24",
+      "3.25",
+      "3.26",
+      "3.27"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Fuori dalla loro condizione i campi sono facoltativi: se compilati si controlla solo il valore.",
+     "decision_reference": "D-08, D-10"
+    },
+    {
+     "id": "COT-C-PRIORITY",
+     "fields": [
+      "3.5"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "Priorità fra setting multipli: il tracciato riporta solo il setting principale.",
+     "decision_reference": "D-14"
+    },
+    {
+     "id": "COT-C-OUTCOME",
+     "fields": [
+      "3.20"
+     ],
+     "policy": "not_enforced_in_this_version",
+     "reason": "La fonte non dice quale esito deve avere un setting definitivo né quante proposte idonee sono ammesse.",
+     "decision_reference": "D-14"
+    }
+   ]
+  }
+ ],
+ "persistence_policy": {
+  "namespace_parameters": [
+   "azienda"
+  ],
+  "namespace_bindings": [
+   {
+    "trace": "A",
+    "field": "1.1",
+    "parameter": "azienda",
+    "comparison": "logical_text_exact",
+    "error_code": "E_NAMESPACE_VALUE_MISMATCH",
+    "message_template": "L’azienda erogatrice non coincide con quella dell’invio."
+   },
+   {
+    "trace": "B",
+    "field": "2.1",
+    "parameter": "azienda",
+    "comparison": "logical_text_exact",
+    "error_code": "E_NAMESPACE_VALUE_MISMATCH",
+    "message_template": "L’azienda erogatrice non coincide con quella dell’invio."
+   },
+   {
+    "trace": "C",
+    "field": "3.1",
+    "parameter": "azienda",
+    "comparison": "logical_text_exact",
+    "error_code": "E_NAMESPACE_VALUE_MISMATCH",
+    "message_template": "L’azienda erogatrice non coincide con quella dell’invio."
+   }
+  ],
+  "version_compatibility": {
+   "kind": "same_schema_version"
+  },
+  "run_uniqueness": [
+   {
+    "trace": "A",
+    "key": "record_key"
+   },
+   {
+    "trace": "B",
+    "key": "record_key"
+   },
+   {
+    "trace": "C",
+    "key": "record_key"
+   }
+  ],
+  "cross_run_audit": [
+   {
+    "trace": "A",
+    "key": "record_key"
+   },
+   {
+    "trace": "B",
+    "key": "record_key"
+   },
+   {
+    "trace": "C",
+    "key": "record_key"
+   }
+  ],
+  "history_identity_invariants": [],
+  "snapshot": {
+   "scope_parameters": [
+    "azienda"
+   ],
+   "period": {
+    "year_parameter": "anno",
+    "quarter_parameter": "trimestre"
+   },
+   "approved_immutable": true,
+   "require_explicit_approval": true,
+   "commit": "atomic_idempotent",
+   "missing_trace_policy": {
+    "consent": "proceed_or_abort",
+    "warning_code": "W_COT_MISSING_TRACE",
+    "on_absent_trace": "preserve",
+    "present_trace_is_complete": true
+   }
+  },
+  "temporal_rules": [],
+  "storage_protection": "external_secure_configuration_required"
+ }
+}

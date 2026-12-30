@@ -21,7 +21,7 @@ pub(super) fn compile(
     if declared != (historical != 0) {
         return Err((
             Code::MissingCapability,
-            "history capability and actual historical joins must agree".into(),
+            "la funzionalità storica deve corrispondere ai collegamenti storici presenti".into(),
         ));
     }
     if historical == 0 {
@@ -29,16 +29,18 @@ pub(super) fn compile(
     }
     if raw.schema_format_version != 3 {
         return Err(unsupported(
-            "historical existence requires explicit schema format3",
+            "la ricerca nello storico richiede il formato 3 dello schema",
         ));
     }
     let policy = raw
         .persistence_policy
         .as_ref()
         .filter(|p| p.snapshot.is_some())
-        .ok_or_else(|| unsupported("historical existence requires a checked snapshot policy"))?;
+        .ok_or_else(|| {
+            unsupported("la ricerca nello storico richiede una regola sulle revisioni")
+        })?;
     let hash = crate::schema::canonical::schema_fingerprint(raw)
-        .map_err(|_| unsupported("historical schema identity could not be encoded"))?;
+        .map_err(|_| unsupported("impossibile registrare l’identità dello schema storico"))?;
     let tables = traces
         .iter()
         .map(|t| t.derived_values().to_vec())
@@ -61,41 +63,41 @@ pub(super) fn compile(
             } = assertion
             else {
                 return Err(unsupported(
-                    "historical joins support only set_exists, without scalar or temporal reduction",
+                    "i collegamenti storici supportano solo set_exists, senza sintesi",
                 ));
             };
             let join = &joins[*join_index];
             if !join.scope.is_historical() {
                 return Err(unsupported(
-                    "historical dependencies cannot be hidden in a current predicate",
+                    "una condizione sull’invio corrente non può dipendere dallo storico",
                 ));
             }
             let CompiledExpr::Eq(ResolvedFieldRef::Local { field_index, .. }, equality) = predicate
             else {
                 return Err(unsupported(
-                    "historical set_exists supports exactly one local field Eq literal",
+                    "set_exists sullo storico supporta un solo confronto eq con un campo",
                 ));
             };
             let raw_join = raw.traces[join.source_trace]
                 .joins
                 .iter()
                 .find(|j| j.id == join.id.0)
-                .ok_or_else(|| unsupported("historical join declaration is missing"))?;
+                .ok_or_else(|| unsupported("manca la dichiarazione del collegamento storico"))?;
             if join.cardinality != JoinCardinality::ZeroOrMany
                 || join.consensus.is_some()
                 || raw_join.namespace_parameters != policy.namespace_parameters
             {
                 return Err(unsupported(
-                    "historical existence requires a namespace-bound zero_or_many set without consensus",
+                    "la ricerca nello storico richiede un insieme zero_or_many per organizzazione, senza consenso",
                 ));
             }
             let target = traces
                 .get(join.target_trace)
-                .ok_or_else(|| unsupported("historical target is missing"))?;
+                .ok_or_else(|| unsupported("manca il tracciato storico di destinazione"))?;
             let operand = target
                 .fields()
                 .get(*field_index)
-                .ok_or_else(|| unsupported("historical operand is missing"))?;
+                .ok_or_else(|| unsupported("manca il campo del confronto storico"))?;
             // Local fields and their entire derived closure are resolved now;
             // a related/derived operand may not masquerade as local evidence.
             let mut source_dependencies = RuleDependencies::local_fields(
@@ -112,7 +114,7 @@ pub(super) fn compile(
             {
                 if !same_predicate(existing) {
                     return Err(unsupported(
-                        "one historical join must name one predicate definition; use distinct joins for distinct predicates",
+                        "ogni collegamento storico ammette una sola condizione: usa collegamenti distinti per condizioni distinte",
                     ));
                 }
                 if existing.join_index == *join_index {
@@ -141,7 +143,7 @@ pub(super) fn compile(
                 "target_record_key":raw.traces[join.target_trace].record_key,
             });
             let canonical = crate::schema::canonical::canonical_value_bytes(descriptor)
-                .map_err(|_| unsupported("historical predicate identity could not be encoded"))?;
+                .map_err(|_| unsupported("impossibile registrare la condizione storica"))?;
             let definition = crate::Sha256Digest(Sha256::digest(canonical).into());
             plans.insert(
                 *join_index,
@@ -163,7 +165,7 @@ pub(super) fn compile(
         != historical
     {
         return Err(unsupported(
-            "each historical join requires an executed supported set predicate",
+            "ogni collegamento storico richiede una condizione supportata e usata",
         ));
     }
     Ok(plans.into_values().collect())

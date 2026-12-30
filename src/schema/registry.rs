@@ -19,9 +19,11 @@ pub enum SchemaResolutionError {
 impl fmt::Display for SchemaResolutionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Load(error) => write!(f, "schema loading failed: {error}"),
-            Self::Compilation(error) => write!(f, "schema compilation failed: {error}"),
-            Self::Canonical(_) => f.write_str("schema fingerprint failed"),
+            Self::Load(error) => write!(f, "caricamento dello schema non riuscito: {error}"),
+            Self::Compilation(error) => {
+                write!(f, "compilazione dello schema non riuscita: {error}")
+            }
+            Self::Canonical(_) => f.write_str("calcolo dell’impronta dello schema non riuscito"),
         }
     }
 }
@@ -158,7 +160,7 @@ impl SchemaRegistry {
                     flow_id: Some(key.flow_id.clone()),
                     trace_id: None,
                     field_id: None,
-                    message: "historical compiler products do not match their source snapshot"
+                    message: "gli schemi compilati per lo storico non corrispondono all’origine"
                         .into(),
                     source_note: None,
                 }],

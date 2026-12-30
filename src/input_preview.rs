@@ -61,7 +61,7 @@ impl InputPreview {
         if !initial.is_file() {
             return Err(ConfigurationError::Input(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "input must be a regular file",
+                "l’input deve essere un file regolare",
             )));
         }
         let file = fs::File::open(path).map_err(ConfigurationError::Input)?;
@@ -69,7 +69,7 @@ impl InputPreview {
         if !metadata.is_file() {
             return Err(ConfigurationError::Input(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "input must be a regular file",
+                "l’input deve essere un file regolare",
             )));
         }
         let mut reader = preflight_bom(file, BomPolicy::Reject).map_err(ConfigurationError::Bom)?;

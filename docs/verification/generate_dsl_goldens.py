@@ -17,12 +17,12 @@ def error(code,line,field,actual,expected,items,message):
 def main():
     # These are the two specified violations, in source row/rule order.
     errors=[error("E_CONDITIONAL_REQUIRED",1,dict(id="DETAIL",name="Synthetic detail",start=1,end=3),
-                  dict(display="   ",raw_hex=None),"valore presente",
+                  dict(display="   ",raw_hex=None),'valore presente. Alfanumerico: testo nella codifica dello schema; le cifre non sono vietate dal solo tipo AN. Restano applicabili i vincoli lessicali e di dominio dichiarati. Posizione: byte 1–3 inclusi (3 byte). Contenuto a sinistra; posizioni residue a destra riempite con "␠" (0x20); il valore logico esclude il riempimento finale; un campo composto soltanto dal riempimento produce un valore logico vuoto. Codifica: UTF-8.',
                   [context("ORIGIN","05"),context("DETAIL","   ")],
-                  'Regola REQUIRED-DETAIL: DETAIL; ORIGIN NOT IN ["01", "02"].'),
+                  'Regola REQUIRED-DETAIL: DETAIL; ORIGIN NON IN ["01", "02"]. Campi controllati: DETAIL (Synthetic detail), ORIGIN (Synthetic origin).'),
             error("E_CROSS_FIELD",2,None,None,"condizione della regola soddisfatta",
                   [context("DETAIL","X  "),context("ORIGIN","05")],
-                  'Regola FORBID-X: (DETAIL presente AND DETAIL = "X").')]
+                  'Regola FORBID-X: (DETAIL presente E DETAIL = "X"). Campi controllati: ORIGIN (Synthetic origin), DETAIL (Synthetic detail).')]
     schema_hash=hashlib.sha256((ROOT/"schema.json").read_bytes()).hexdigest()
     for scenario,processed,valid,items in [("valid",3,3,[]),("invalid",4,2,errors)]:
         directory=ROOT/scenario;source=(directory/"input.txt").read_bytes()

@@ -1,4 +1,4 @@
-//! Only the three ratified, read-only operations. No host date or function names.
+//! Only the four ratified, read-only operations. No host date or function names.
 use super::expression_evaluator::{
     EvaluationContext, FieldValueResolver, ResolvedFieldValue, TruthValue, UnknownReason,
 };
@@ -28,6 +28,10 @@ impl DerivedValueEvaluator {
             } => source_bytes(fields, source, *target)
                 .and_then(|value| range.slice(value).ok_or(UnknownReason::FieldUnavailable))
                 .map(DerivedValue::Bytes),
+            DerivedValuePlan::CalendarQuarter { source, format } => {
+                dates(fields, source, source, *format)
+                    .and_then(|(date, _)| integer((i32::from(date.month) + 2) / 3))
+            }
             DerivedValuePlan::CalendarYearDelta {
                 birth,
                 reference,
@@ -132,6 +136,9 @@ pub(crate) fn local_derived_type(
         DerivedValuePlan::Substring { source, range, .. } => {
             (range.end_exclusive() <= field(source)?.range().len()).then_some(ValueType::Bytes)
         }
+        DerivedValuePlan::CalendarQuarter { source, format } => {
+            (field(source)?.field_type() == FieldType::Date(*format)).then_some(ValueType::Integer)
+        }
         DerivedValuePlan::AgeInCompletedYears {
             birth,
             reference,
@@ -226,6 +233,7 @@ pub(crate) fn failure_join(
         DerivedValuePlan::Substring { source, target, .. } => {
             (source, None, *target == ValueTarget::Raw)
         }
+        DerivedValuePlan::CalendarQuarter { source, .. } => (source, None, false),
         DerivedValuePlan::AgeInCompletedYears {
             birth, reference, ..
         }

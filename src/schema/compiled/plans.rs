@@ -17,7 +17,7 @@ pub struct InvalidIntegerLiteral;
 
 impl fmt::Display for InvalidIntegerLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("expected a decimal integer literal")
+        f.write_str("è richiesto un numero intero decimale")
     }
 }
 impl Error for InvalidIntegerLiteral {}
@@ -363,6 +363,10 @@ pub enum DerivedValuePlan {
         reference: ResolvedFieldRef,
         format: DateFormat,
     },
+    CalendarQuarter {
+        source: ResolvedFieldRef,
+        format: DateFormat,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -495,6 +499,14 @@ pub enum CompiledAssertion {
         operator: ComparisonOperator,
         value: CompiledValue,
     },
+    /// Second pass only: a run parameter is not known to a LocalOnly run.
+    DerivedCompareParameter {
+        derived_index: usize,
+        operator: ComparisonOperator,
+        parameter_index: usize,
+        /// The field a substring comes from, to anchor the diagnostic.
+        field: Option<ResolvedFieldRef>,
+    },
     RecordExists {
         join_index: usize,
     },
@@ -528,6 +540,7 @@ impl CompiledAssertion {
                 right: CompiledOperand::Field(field),
                 ..
             } => Some(field),
+            Self::DerivedCompareParameter { field, .. } => field.as_ref(),
             _ => None,
         }
     }
@@ -678,6 +691,8 @@ pub struct JoinProjectionPlan {
 pub struct RecordKeyPlan {
     pub field_indexes: Vec<usize>,
     pub error_code: ValidationCode,
+    /// Always `None` on the record key.
+    pub when: Option<CompiledExpr>,
 }
 
 #[derive(Debug, Clone)]
@@ -864,6 +879,8 @@ pub enum Capability {
     DerivedSubstringV1,
     DerivedAgeInCompletedYearsV1,
     DerivedCalendarYearDeltaV1,
+    DerivedCalendarQuarterV1,
+    ParametersCompareV1,
     ReferenceMetadataV1,
     PersistenceAuditV1,
     PersistenceCrossRunV1,
@@ -891,7 +908,9 @@ pub struct NamespaceBindingPlan {
 #[derive(Debug, Clone)]
 pub struct CrossRunValidationPlan {
     pub year_parameter: usize,
-    pub month_parameter: usize,
+    pub period_parameter: usize,
+    /// The period is a quarter, 1 to 4, and not a month.
+    pub quarterly: bool,
     pub traces: Vec<CrossRunTracePlan>,
 }
 #[derive(Debug, Clone)]

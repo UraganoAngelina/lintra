@@ -11,8 +11,8 @@ impl fmt::Display for InputPlanError {
     /// Technical text contains no file path or record data.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::TraceNotFound(_) => "requested trace does not exist",
-            Self::EmptyPath { .. } => "input path must be nonempty",
+            Self::TraceNotFound(_) => "il tracciato richiesto non esiste",
+            Self::EmptyPath { .. } => "il percorso del file di input non può essere vuoto",
         })
     }
 }

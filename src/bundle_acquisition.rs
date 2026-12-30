@@ -169,7 +169,7 @@ impl AnalysisBundle {
         } else if manifest.is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "--bundle-manifest requires an external bundle",
+                "--bundle-manifest richiede una cartella dati esterna",
             )
             .into());
         }
@@ -180,7 +180,7 @@ impl AnalysisBundle {
         if acquired.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "selected data source is unavailable in this UI build",
+                "l’origine dati scelta non è disponibile in questa versione dell’app",
             )
             .into());
         }

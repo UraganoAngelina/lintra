@@ -157,3 +157,63 @@ pub fn rows(unit: &str, quarter: u8) -> BTreeMap<String, Vec<Vec<u8>>> {
         ("D".into(), vec![provision(date)]),
     ])
 }
+
+/// ADI November 2026 (ICD-10): the same records in the layout of the default version.
+#[allow(dead_code)] // not every test binary that includes this file uses ADI
+pub const ADI: &str = "2026-11.runtime-candidate.1";
+#[allow(dead_code)]
+pub fn adi() -> Value {
+    serde_json::from_str(include_str!(
+        "../../schemas/operational/CAD/2026-11.runtime-candidate.1/flow.json"
+    ))
+    .unwrap()
+}
+#[allow(dead_code)]
+pub fn adi_field<'a>(schema: &'a Value, trace: &str, id: &str) -> &'a Value {
+    let mut traces = schema["traces"].as_array().unwrap().iter();
+    let trace = traces.find(|t| t["id"] == trace).unwrap();
+    let mut fields = trace["fields"].as_array().unwrap().iter();
+    fields.find(|f| f["id"] == id).unwrap()
+}
+#[allow(dead_code)]
+/// The CAD fixture record moved to the ADI layout, then changed field by field.
+pub fn adi_record(schema: &Value, trace: &str, old: &[u8], changes: &[(&str, &str)]) -> Vec<u8> {
+    let span = |f: &Value| {
+        let at = |k: &str| f["physical"][k].as_u64().unwrap() as usize;
+        at("start") - 1..at("start") - 1 + at("length")
+    };
+    let before = declaration();
+    let mut traces = schema["traces"].as_array().unwrap().iter();
+    let layout = traces.find(|t| t["id"] == trace).unwrap();
+    let mut row = vec![b' '; layout["record_length"].as_u64().unwrap() as usize];
+    let mut traces = before["traces"].as_array().unwrap().iter();
+    let fields = traces.find(|t| t["id"] == trace).unwrap()["fields"].clone();
+    for f in fields.as_array().unwrap() {
+        let to = span(adi_field(schema, trace, f["id"].as_str().unwrap()));
+        let value = &old[span(f)];
+        row[to.start..to.start + value.len()].copy_from_slice(value);
+    }
+    for (id, value) in changes {
+        let to = span(adi_field(schema, trace, id));
+        row[to.clone()].fill(b' ');
+        row[to.start..to.start + value.len()].copy_from_slice(value.as_bytes());
+    }
+    row
+}
+/// A quarter of `rows` as an ordinary ADI submission: heart failure in both
+/// codings, no concomitant pathology.
+#[allow(dead_code)]
+pub fn adi_rows(files: &BTreeMap<String, Vec<Vec<u8>>>) -> BTreeMap<String, Vec<Vec<u8>>> {
+    let schema = adi();
+    let mut files = files.clone();
+    for (trace, records) in &mut files {
+        let changes: &[_] = match trace.as_str() {
+            "B1" => &[("2.11", "K77"), ("2.37", "I50.9")],
+            _ => &[],
+        };
+        for record in records {
+            *record = adi_record(&schema, trace, record, changes);
+        }
+    }
+    files
+}

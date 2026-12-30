@@ -82,8 +82,8 @@ $stops = @{ collegamento = 1; risultati = 3; storico = 4; informazioni = 5; tema
 $back = @{ risultati = 14; informazioni = 12 }
 $fullExtra = 2
 # {DOWN} from «Scegli» to SYNTHETIC, the flow of every fixture: a release embeds
-# CAD and SIOC and lists them before it (T-UR-163), as FLOW_STEPS on Linux.
-$flowSteps = 3
+# five flows and lists them before it (T-UR-163), as FLOW_STEPS on Linux.
+$flowSteps = 6
 $scenarios = @(
     @('analisi-640x480', @(640, 480), @(), 'light'),
     @('analisi-workarea', $null, @(), 'light'),

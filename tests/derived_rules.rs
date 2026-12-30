@@ -153,7 +153,7 @@ fn derived_guard_reports_actual_primary_and_all_source_bytes_once_in_order() {
     );
     assert_eq!(
         error.message,
-        "DETAIL (Synthetic DETAIL) richiesto: (AGE = anni compiuti(BIRTH, REF; anniversario 29/02: 01/03) AND sottostringa logical di CODE [start 1, length 2] = \"AB\" AND differenza anni(BIRTH, REF) >= 21). R-DERIVED"
+        "DETAIL (Synthetic DETAIL) richiesto: (AGE = anni compiuti(BIRTH, REF; anniversario 29/02: 01/03) E sottostringa logica di CODE [inizio 1, lunghezza 2] = \"AB\" E differenza anni(BIRTH, REF) >= 21). R-DERIVED. Campi controllati: AGE (Synthetic AGE), BIRTH (Synthetic BIRTH), REF (Synthetic REF), CODE (Synthetic CODE)."
     );
     assert!(!error.message.contains("derived_index"));
     let mut sink = JsonlSink::new(Vec::new());

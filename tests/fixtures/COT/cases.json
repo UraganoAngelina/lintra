@@ -1,0 +1,1113 @@
+{
+ "_comment": "Record sintetici COT novembre 2026. «set» cambia A, B e il record C definitivo; «proposta» il record C proposto; «senza» toglie record; «invio» è azienda, anno e trimestre; «unknown» le regole non valutabili perché manca una data obbligatoria. I codici attesi vengono dalle fonti e dalle decisioni, non dal motore.",
+ "base": {
+  "1.1": "503",
+  "1.2": "202700000001",
+  "1.3": "RSSMRA40A01H501U",
+  "1.4": "1",
+  "1.8": "1",
+  "1.9": "01011940",
+  "1.10": "027042",
+  "1.11": "100",
+  "1.12": "027042",
+  "1.13": "050503",
+  "1.17": "1100000000",
+  "2.1": "503",
+  "2.2": "202700000001",
+  "2.3": "COT001",
+  "2.4": "1",
+  "2.5": "01",
+  "2.6": "05050300",
+  "2.7": "26",
+  "2.8": "10012027",
+  "2.9": "0930",
+  "2.10": "15012027",
+  "2.11": "27000123",
+  "2.12": "I69.351",
+  "2.13": "Z51.5",
+  "2.14": "12012027",
+  "2.15": "1",
+  "3.1": "503",
+  "3.2": "202700000001",
+  "3.3": "000001",
+  "3.4": "P",
+  "3.5": "11",
+  "3.6": "1",
+  "3.7": "0",
+  "3.8": "0",
+  "3.9": "0",
+  "3.10": "0",
+  "3.11": "0",
+  "3.12": "0",
+  "3.13": "0",
+  "3.14": "0",
+  "3.15": "0",
+  "3.16": "0",
+  "3.17": "0",
+  "3.18": "0",
+  "3.19": "2",
+  "3.20": "1",
+  "3.21": "12012027",
+  "3.22": "1200",
+  "definitivo": {
+   "3.3": "000002",
+   "3.4": "D",
+   "3.21": "13012027",
+   "3.22": "0000",
+   "3.23": "15012027",
+   "3.24": "2359",
+   "3.25": "15012027",
+   "3.26": "1130",
+   "3.27": "18012027"
+  }
+ },
+ "cases": [
+  {
+   "id": "valido",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "COT-A-REPORT",
+    "COT-A-PROPOSALS",
+    "COT-A-DEFINITIVE",
+    "COT-B-PATIENT",
+    "COT-C-PATIENT",
+    "COT-C-SUITABLE-PROPOSAL"
+   ]
+  },
+  {
+   "id": "anonimo",
+   "set": {
+    "1.4": "6",
+    "1.3": "AAAAAAAAAAAAAAAAAAAA",
+    "1.6": "ANONIMO",
+    "1.7": "ANONIMO"
+   },
+   "expect": [],
+   "rules": [
+    "COT-A-ANONYMOUS-ID"
+   ]
+  },
+  {
+   "id": "anonimo_con_identificativo",
+   "set": {
+    "1.4": "6",
+    "1.6": "ROSSI",
+    "1.7": "MARIA"
+   },
+   "expect": [
+    "E_COT_ANONYMOUS"
+   ],
+   "rules": [
+    "COT-A-ANONYMOUS-ID"
+   ]
+  },
+  {
+   "id": "anonimo_diciannove_lettere",
+   "set": {
+    "1.4": "6",
+    "1.3": "AAAAAAAAAAAAAAAAAAA",
+    "1.6": "ROSSI",
+    "1.7": "MARIA"
+   },
+   "expect": [
+    "E_COT_ANONYMOUS"
+   ],
+   "rules": [
+    "COT-A-ANONYMOUS-ID"
+   ]
+  },
+  {
+   "id": "tipo_9_non_previsto",
+   "set": {
+    "1.4": "9",
+    "1.6": "ROSSI",
+    "1.7": "MARIA"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "eni_senza_cognome",
+   "set": {
+    "1.4": "2",
+    "1.7": "MARIA"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "stp_senza_nome",
+   "set": {
+    "1.4": "3",
+    "1.6": "ROSSI"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "team_con_cognome_e_nome",
+   "set": {
+    "1.4": "4",
+    "1.6": "ROSSI",
+    "1.7": "MARIA"
+   },
+   "expect": []
+  },
+  {
+   "id": "codice_sanitario",
+   "set": {
+    "1.5": "000123456"
+   },
+   "expect": []
+  },
+  {
+   "id": "genere_non_noto",
+   "set": {
+    "1.8": "3"
+   },
+   "expect": []
+  },
+  {
+   "id": "nascita_estera",
+   "set": {
+    "1.10": "999ZFR"
+   },
+   "expect": []
+  },
+  {
+   "id": "nascita_comune_non_numerico",
+   "set": {
+    "1.10": "27042A"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "cittadinanza_due_caratteri",
+   "set": {
+    "1.11": "10"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "apolide",
+   "set": {
+    "1.11": "999"
+   },
+   "expect": []
+  },
+  {
+   "id": "residenza_estera",
+   "set": {
+    "1.12": "999Z10",
+    "1.13": "999999"
+   },
+   "expect": [],
+   "rules": [
+    "COT-A-ABROAD-UNIT",
+    "COT-A-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "residenza_estera_azienda_veneta",
+   "set": {
+    "1.12": "999Z10"
+   },
+   "expect": [
+    "E_COT_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "COT-A-ABROAD-UNIT"
+   ]
+  },
+  {
+   "id": "azienda_estera_comune_italiano",
+   "set": {
+    "1.13": "999999"
+   },
+   "expect": [
+    "E_COT_ABROAD_RESIDENCE"
+   ],
+   "rules": [
+    "COT-A-ABROAD-TOWN"
+   ]
+  },
+  {
+   "id": "azienda_residenza_tre_cifre",
+   "set": {
+    "1.13": "503"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "domicilio_e_distretto",
+   "set": {
+    "1.14": "027042",
+    "1.15": "503001",
+    "1.16": "VRDLGI60A01L736X"
+   },
+   "expect": []
+  },
+  {
+   "id": "domicilio_senza_zero",
+   "set": {
+    "1.14": "27042"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "distretto_incompleto",
+   "set": {
+    "1.15": "5031"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "vive_solo",
+   "set": {
+    "1.17": "0000000000"
+   },
+   "expect": []
+  },
+  {
+   "id": "convivente_valore_2",
+   "set": {
+    "1.17": "0200000000"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "convivente_posizione_riservata",
+   "set": {
+    "1.17": "0000000100"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "cot_cinque_caratteri",
+   "set": {
+    "2.3": "COT01"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "dal_territorio",
+   "set": {
+    "2.5": "11",
+    "2.4": "2",
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": ""
+   },
+   "expect": [],
+   "rules": [
+    "COT-B-REQUESTER-TERRITORY"
+   ]
+  },
+  {
+   "id": "dimissione_richiesta_da_territorio",
+   "set": {
+    "2.5": "11"
+   },
+   "expect": [
+    "E_COT_REQUESTER_MISMATCH"
+   ],
+   "rules": [
+    "COT-B-REQUESTER-HOSPITAL"
+   ]
+  },
+  {
+   "id": "ammissione_richiesta_da_reparto",
+   "set": {
+    "2.4": "2"
+   },
+   "expect": [
+    "E_COT_REQUESTER_MISMATCH"
+   ],
+   "rules": [
+    "COT-B-REQUESTER-TERRITORY"
+   ]
+  },
+  {
+   "id": "dimissione_da_pronto_soccorso",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.5": "02"
+   },
+   "expect": [],
+   "rules": [
+    "COT-B-REQUESTER-HOSPITAL"
+   ]
+  },
+  {
+   "id": "reparto_senza_struttura",
+   "set": {
+    "2.6": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "reparto_senza_specialita",
+   "set": {
+    "2.7": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "reparto_senza_sdo",
+   "set": {
+    "2.11": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "reparto_senza_data_prevista",
+   "set": {
+    "2.10": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "struttura_senza_progressivo",
+   "set": {
+    "2.6": "050503"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "specialita_un_carattere",
+   "set": {
+    "2.7": "2"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "richiedente_14_senza_data_prevista",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.4": "2",
+    "2.5": "14"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "richiedente_15_senza_data_prevista",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.4": "2",
+    "2.5": "15"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "richiedente_16_senza_data_prevista",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.4": "2",
+    "2.5": "16"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "richiedente_17_senza_data_prevista",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.4": "2",
+    "2.5": "17"
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "hospice_con_data_prevista",
+   "set": {
+    "2.6": "",
+    "2.7": "",
+    "2.10": "15012027",
+    "2.11": "",
+    "2.12": "",
+    "2.13": "",
+    "2.4": "2",
+    "2.5": "16"
+   },
+   "expect": []
+  },
+  {
+   "id": "ora_24",
+   "set": {
+    "2.9": "2400"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "ora_con_60_minuti",
+   "set": {
+    "2.9": "0960"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "ora_con_due_punti",
+   "set": {
+    "2.9": "9:30"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "diagnosi_assenti",
+   "set": {
+    "2.12": "",
+    "2.13": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "diagnosi_icd9",
+   "set": {
+    "2.12": "436"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "diagnosi_senza_punto",
+   "set": {
+    "2.13": "Z515"
+   },
+   "expect": [
+    "E_REFERENCE_DATA"
+   ]
+  },
+  {
+   "id": "diagnosi_dal_territorio",
+   "set": {
+    "2.5": "11",
+    "2.4": "2",
+    "2.6": "",
+    "2.7": "",
+    "2.10": "",
+    "2.11": "",
+    "2.12": "I69.351",
+    "2.13": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "pronto_soccorso_con_campi_del_reparto",
+   "set": {
+    "2.5": "02"
+   },
+   "expect": [],
+   "rules": [
+    "COT-B-REQUESTER-HOSPITAL"
+   ]
+  },
+  {
+   "id": "territorio_con_campi_del_reparto",
+   "set": {
+    "2.5": "11",
+    "2.4": "2"
+   },
+   "expect": [],
+   "rules": [
+    "COT-B-REQUESTER-TERRITORY"
+   ]
+  },
+  {
+   "id": "uvmd_assente",
+   "set": {
+    "2.14": "",
+    "2.15": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "segnalazione_del_2026",
+   "set": {
+    "1.2": "202600000001",
+    "2.2": "202600000001",
+    "3.2": "202600000001",
+    "2.8": "30122026"
+   },
+   "expect": [],
+   "rules": [
+    "COT-B-TRANSITION-YEAR"
+   ],
+   "proposta": {
+    "3.2": "202600000001"
+   }
+  },
+  {
+   "id": "anno_della_transizione_diverso",
+   "set": {
+    "1.2": "202600000001",
+    "2.2": "202600000001",
+    "3.2": "202600000001"
+   },
+   "expect": [
+    "E_COT_TRANSITION_YEAR"
+   ],
+   "rules": [
+    "COT-B-TRANSITION-YEAR"
+   ],
+   "proposta": {
+    "3.2": "202600000001"
+   }
+  },
+  {
+   "id": "proposta_domicilio_non_assistito",
+   "set": {},
+   "expect": [
+    "E_COT_SETTING_ONLY_DEFINITIVE"
+   ],
+   "rules": [
+    "COT-C-ONLY-DEFINITIVE"
+   ],
+   "proposta": {
+    "3.5": "10",
+    "3.19": ""
+   }
+  },
+  {
+   "id": "proposta_decesso",
+   "set": {},
+   "expect": [
+    "E_COT_SETTING_ONLY_DEFINITIVE"
+   ],
+   "rules": [
+    "COT-C-ONLY-DEFINITIVE"
+   ],
+   "proposta": {
+    "3.5": "31",
+    "3.19": ""
+   }
+  },
+  {
+   "id": "definitivo_domicilio_non_assistito",
+   "set": {
+    "3.5": "10",
+    "3.19": "",
+    "3.27": ""
+   },
+   "expect": [],
+   "rules": [
+    "COT-C-ONLY-DEFINITIVE"
+   ]
+  },
+  {
+   "id": "definitivo_decesso",
+   "set": {
+    "3.5": "31",
+    "3.19": "9",
+    "3.27": ""
+   },
+   "expect": [],
+   "rules": [
+    "COT-C-ONLY-DEFINITIVE"
+   ]
+  },
+  {
+   "id": "decesso_senza_data_di_ingresso",
+   "set": {
+    "3.5": "31",
+    "3.19": "9",
+    "3.25": "",
+    "3.27": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "unknown": [
+    "COT-C-ENTRY-DATE"
+   ]
+  },
+  {
+   "id": "adi_senza_riattivazione",
+   "set": {
+    "3.19": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "cure_palliative_senza_riattivazione",
+   "set": {
+    "3.5": "12",
+    "3.19": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "riattivazione_vuota_in_struttura",
+   "set": {
+    "3.5": "17",
+    "3.19": "",
+    "3.27": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "riattivazione_compilata_in_struttura",
+   "set": {
+    "3.5": "17",
+    "3.19": "1",
+    "3.27": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "riattivazione_non_pertinente_con_adi",
+   "set": {
+    "3.19": "9"
+   },
+   "expect": []
+  },
+  {
+   "id": "definitivo_senza_data_chiusura",
+   "set": {
+    "3.23": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "unknown": [
+    "COT-C-CLOSING-DATE",
+    "COT-C-ENTRY-DATE",
+    "COT-C-PERIOD"
+   ]
+  },
+  {
+   "id": "definitivo_senza_ora_chiusura",
+   "set": {
+    "3.24": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ]
+  },
+  {
+   "id": "definitivo_senza_data_ingresso",
+   "set": {
+    "3.25": ""
+   },
+   "expect": [
+    "E_CONDITIONAL_REQUIRED"
+   ],
+   "unknown": [
+    "COT-C-ENTRY-DATE",
+    "COT-C-FIRST-ACCESS-DATE"
+   ]
+  },
+  {
+   "id": "definitivo_senza_ora_ingresso_e_primo_accesso",
+   "set": {
+    "3.26": "",
+    "3.27": ""
+   },
+   "expect": []
+  },
+  {
+   "id": "proposta_con_data_chiusura",
+   "set": {},
+   "expect": [],
+   "proposta": {
+    "3.23": "14012027"
+   }
+  },
+  {
+   "id": "proposta_con_tutti_i_dati_di_chiusura",
+   "set": {},
+   "expect": [],
+   "proposta": {
+    "3.23": "15012027",
+    "3.24": "1000",
+    "3.25": "15012027",
+    "3.26": "1100",
+    "3.27": "18012027"
+   }
+  },
+  {
+   "id": "proposta_con_date_di_chiusura_non_in_ordine",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "COT-C-CLOSING-DATE",
+    "COT-C-ENTRY-DATE",
+    "COT-C-FIRST-ACCESS-DATE"
+   ],
+   "proposta": {
+    "3.23": "11012027",
+    "3.24": "1000",
+    "3.25": "10012027",
+    "3.26": "1100",
+    "3.27": "09012027"
+   }
+  },
+  {
+   "id": "proposta_con_data_di_ingresso_inesistente",
+   "set": {},
+   "expect": [
+    "E_INVALID_DATE"
+   ],
+   "proposta": {
+    "3.25": "30022027"
+   }
+  },
+  {
+   "id": "definitivo_in_struttura_con_primo_accesso_precedente",
+   "set": {
+    "3.5": "17",
+    "3.19": "",
+    "3.27": "14012027"
+   },
+   "expect": [],
+   "rules": [
+    "COT-C-FIRST-ACCESS-DATE"
+   ]
+  },
+  {
+   "id": "proposta_ora_errata",
+   "set": {},
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ],
+   "proposta": {
+    "3.22": "2560"
+   }
+  },
+  {
+   "id": "ora_chiusura_errata",
+   "set": {
+    "3.24": "2360"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "ora_ingresso_errata",
+   "set": {
+    "3.26": "1A30"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN"
+   ]
+  },
+  {
+   "id": "valutazione_prima_della_segnalazione",
+   "set": {},
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "COT-C-EVALUATION-DATE"
+   ],
+   "proposta": {
+    "3.21": "09012027"
+   }
+  },
+  {
+   "id": "chiusura_prima_della_valutazione",
+   "set": {
+    "3.21": "16012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "COT-C-CLOSING-DATE"
+   ]
+  },
+  {
+   "id": "ingresso_prima_della_chiusura",
+   "set": {
+    "3.25": "14012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "COT-C-ENTRY-DATE"
+   ]
+  },
+  {
+   "id": "primo_accesso_prima_dell_ingresso",
+   "set": {
+    "3.27": "14012027"
+   },
+   "expect": [
+    "E_TEMPORAL_ORDER"
+   ],
+   "rules": [
+    "COT-C-FIRST-ACCESS-DATE"
+   ]
+  },
+  {
+   "id": "date_tutte_uguali",
+   "set": {
+    "3.21": "10012027",
+    "3.23": "10012027",
+    "3.25": "10012027",
+    "3.27": "10012027"
+   },
+   "expect": [],
+   "rules": [
+    "COT-C-EVALUATION-DATE",
+    "COT-C-CLOSING-DATE",
+    "COT-C-ENTRY-DATE",
+    "COT-C-FIRST-ACCESS-DATE"
+   ],
+   "proposta": {
+    "3.21": "10012027"
+   }
+  },
+  {
+   "id": "chiusura_ultimo_giorno_del_trimestre",
+   "set": {
+    "3.23": "31032027",
+    "3.25": "31032027",
+    "3.27": ""
+   },
+   "expect": [],
+   "rules": [
+    "COT-C-PERIOD"
+   ]
+  },
+  {
+   "id": "chiusura_nel_trimestre_successivo",
+   "set": {
+    "3.23": "01042027",
+    "3.25": "01042027",
+    "3.27": ""
+   },
+   "expect": [
+    "E_COT_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "COT-C-PERIOD"
+   ]
+  },
+  {
+   "id": "chiusura_nel_trimestre_precedente",
+   "set": {},
+   "expect": [],
+   "rules": [
+    "COT-C-PERIOD"
+   ],
+   "invio": [
+    "503",
+    2027,
+    3
+   ]
+  },
+  {
+   "id": "chiusura_nell_anno_precedente",
+   "set": {},
+   "expect": [
+    "E_COT_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "COT-C-PERIOD"
+   ],
+   "invio": [
+    "503",
+    2028,
+    1
+   ]
+  },
+  {
+   "id": "chiusura_nell_anno_successivo",
+   "set": {
+    "3.23": "01012028",
+    "3.25": "01012028",
+    "3.27": ""
+   },
+   "expect": [
+    "E_COT_REPORTING_PERIOD"
+   ],
+   "rules": [
+    "COT-C-PERIOD"
+   ],
+   "invio": [
+    "503",
+    2027,
+    4
+   ]
+  },
+  {
+   "id": "senza_segnalazione",
+   "set": {},
+   "expect": [
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "COT-A-REPORT"
+   ],
+   "senza": [
+    "B"
+   ]
+  },
+  {
+   "id": "senza_proposte",
+   "set": {},
+   "expect": [
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "COT-A-PROPOSALS"
+   ],
+   "senza": [
+    "P",
+    "D"
+   ]
+  },
+  {
+   "id": "senza_anagrafica",
+   "set": {},
+   "expect": [
+    "E_RELATED_RECORD_MISSING",
+    "E_RELATED_RECORD_MISSING",
+    "E_RELATED_RECORD_MISSING"
+   ],
+   "rules": [
+    "COT-B-PATIENT",
+    "COT-C-PATIENT"
+   ],
+   "senza": [
+    "A"
+   ]
+  },
+  {
+   "id": "senza_definitivo",
+   "set": {},
+   "expect": [
+    "E_COT_DEFINITIVE_MISSING"
+   ],
+   "rules": [
+    "COT-A-DEFINITIVE"
+   ],
+   "senza": [
+    "D"
+   ]
+  },
+  {
+   "id": "definitivo_senza_proposta",
+   "set": {},
+   "expect": [
+    "E_COT_PROPOSAL_MISSING"
+   ],
+   "rules": [
+    "COT-C-SUITABLE-PROPOSAL"
+   ],
+   "senza": [
+    "P"
+   ]
+  },
+  {
+   "id": "definitivo_dopo_proposta_non_idonea",
+   "set": {},
+   "expect": [
+    "E_COT_PROPOSAL_MISSING"
+   ],
+   "rules": [
+    "COT-C-SUITABLE-PROPOSAL"
+   ],
+   "proposta": {
+    "3.20": "2"
+   }
+  },
+  {
+   "id": "azienda_fuori_elenco",
+   "set": {
+    "1.1": "510",
+    "2.1": "510",
+    "3.1": "510"
+   },
+   "expect": [
+    "E_INVALID_DOMAIN",
+    "E_INVALID_DOMAIN",
+    "E_INVALID_DOMAIN",
+    "E_INVALID_DOMAIN"
+   ],
+   "proposta": {
+    "3.1": "510"
+   }
+  }
+ ]
+}

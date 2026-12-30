@@ -18,20 +18,20 @@ use std::{
 };
 
 const COLUMNS: [&str; 14] = [
-    "code",
-    "flow",
-    "schema_version",
-    "trace",
-    "line",
-    "record_id",
-    "fiscal_code",
-    "field_id",
-    "field_name",
-    "start",
-    "end",
-    "actual",
-    "expected",
-    "message",
+    "Codice",
+    "Flusso",
+    "Versione schema",
+    "Tracciato",
+    "Riga",
+    "ID record",
+    "Codice fiscale",
+    "ID campo",
+    "Nome campo",
+    "Inizio",
+    "Fine",
+    "Valore",
+    "Valore atteso",
+    "Messaggio",
 ];
 
 struct Run {
@@ -229,10 +229,10 @@ fn conforms_to_schema_keys(line: &Value) {
     }
 }
 
-/// The total and the counts by code the CLI prints, as whole lines: `Errors: N`
+/// The total and the counts by code the CLI prints, as whole lines: `Errori: N`
 /// once, then one `E_CODE: n` each. `None` if one is missing or malformed.
 fn printed_counts(stdout: &str) -> Option<(u64, Vec<(String, u64)>)> {
-    let mut totals = stdout.lines().filter_map(|l| l.strip_prefix("Errors: "));
+    let mut totals = stdout.lines().filter_map(|l| l.strip_prefix("Errori: "));
     let (total, None) = (totals.next()?.parse().ok()?, totals.next()) else {
         return None;
     };
@@ -251,19 +251,19 @@ fn printed_counts(stdout: &str) -> Option<(u64, Vec<(String, u64)>)> {
 /// digits are not the printed counts.
 #[test]
 fn printed_counts_are_exact() {
-    let text = "Invalid records: 9\nErrors: 12\nSkipped rules: 4\n\nE_A: 10\nE_B: 2\n";
+    let text = "Record non validi: 9\nErrori: 12\nRegole saltate: 4\n\nE_A: 10\nE_B: 2\n";
     let wanted = Some((12, vec![("E_A".to_owned(), 10), ("E_B".to_owned(), 2)]));
     assert_eq!(printed_counts(text), wanted);
     for (from, to) in [
-        ("Errors: 12\n", ""),
-        ("Errors: 12", "Errors: 1"),
-        ("Errors: 12", "Errors: 12\nErrors: 12"),
+        ("Errori: 12\n", ""),
+        ("Errori: 12", "Errori: 1"),
+        ("Errori: 12", "Errori: 12\nErrori: 12"),
         ("E_A: 10", "E_A: 100"),
         ("E_B: 2\n", ""),
     ] {
         assert_ne!(printed_counts(&text.replace(from, to)), wanted, "{to:?}");
     }
-    let empty = "Errors: 0\n\nNo validation errors found in the selected mode.\n";
+    let empty = "Errori: 0\n\nNessun errore trovato nella modalità scelta.\n";
     assert_eq!(printed_counts(empty), Some((0, vec![])));
 }
 
@@ -496,15 +496,18 @@ fn an_unwritable_destination_leaves_no_report() {
     let refused = |output: &Output, reasons: &[&str]| {
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let reason = stderr.trim_end().strip_prefix("command failed: ");
+        let reason = stderr.trim_end().strip_prefix("comando non riuscito: ");
         assert!(reasons.contains(&reason.unwrap()), "{stderr}");
     };
-    const STAGING: &str = "cannot prepare or publish validation report";
+    const STAGING: &str = "impossibile preparare o pubblicare il report";
     // The destination folder is a regular file. Unix refuses to resolve the
     // path; Windows calls it not found and stops when the file is created.
     let file = dir.path().join("not-a-folder");
     fs::write(&file, b"keep").unwrap();
-    refused(&run(&file), &["Not a directory (os error 20)", STAGING]);
+    refused(
+        &run(&file),
+        &["è richiesta una cartella (codice di sistema 20)", STAGING],
+    );
     assert_eq!(fs::read(&file).unwrap(), b"keep");
     // An existing folder where this account may not create files, on each OS.
     let locked = dir.path().join("sola lettura");

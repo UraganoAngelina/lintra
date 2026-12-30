@@ -38,10 +38,10 @@ pub enum ImportError {
 impl fmt::Display for ImportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Io(_) => f.write_str("schema import input could not be read"),
-            Self::Workbook(_) => f.write_str("schema import workbook could not be decoded"),
-            Self::Canonical(_) => f.write_str("schema import blueprint fingerprint failed"),
-            Self::InvalidProfile { reason } => write!(f, "schema import profile: {reason}"),
+            Self::Io(_) => f.write_str("impossibile leggere il file da importare"),
+            Self::Workbook(_) => f.write_str("file XLSX illeggibile o danneggiato"),
+            Self::Canonical(_) => f.write_str("calcolo dell’impronta del modello non riuscito"),
+            Self::InvalidProfile { reason } => write!(f, "profilo di importazione: {reason}"),
             Self::Cell {
                 sheet,
                 row,
@@ -49,12 +49,15 @@ impl fmt::Display for ImportError {
                 reason,
             } => write!(
                 f,
-                "schema import {sheet} row {row} column {column}: {reason}"
+                "importazione, foglio {sheet}, riga {row}, colonna {column}: {reason}"
             ),
             Self::UnexpectedRow { sheet, row } => {
-                write!(f, "schema import {sheet} row {row}: unbound source ID")
+                write!(
+                    f,
+                    "importazione, foglio {sheet}, riga {row}: ID senza corrispondenza"
+                )
             }
-            Self::MacroWorkbook => f.write_str("schema import does not accept VBA workbooks"),
+            Self::MacroWorkbook => f.write_str("l’importazione non accetta file XLSX con macro"),
         }
     }
 }
@@ -169,16 +172,18 @@ impl XlsxSchemaImporter {
         if blueprint.flow_id != profile.flow_id
             || blueprint.schema_version != profile.blueprint_version
         {
-            return Err(invalid("blueprint key does not match the profile"));
+            return Err(invalid("il modello non corrisponde al profilo"));
         }
         if profile.sheet.is_empty() || !valid_row(profile.header_row) || profile.traces.is_empty() {
-            return Err(invalid("sheet, header and trace bindings are required"));
+            return Err(invalid(
+                "servono le corrispondenze di foglio, intestazione e tracciati",
+            ));
         }
         if blueprint.source.contains_key("xlsx_import")
             || blueprint.traces.len() != profile.traces.len()
         {
             return Err(invalid(
-                "blueprint provenance collision or incomplete trace coverage",
+                "provenienza del modello in conflitto o tracciati incompleti",
             ));
         }
         let mut columns = BTreeSet::new();
@@ -188,7 +193,7 @@ impl XlsxSchemaImporter {
                 || !columns.insert(column.number)
             {
                 return Err(invalid(
-                    "columns must have distinct valid positions and exact headers",
+                    "le colonne devono avere posizioni distinte e intestazioni esatte",
                 ));
             }
         }
@@ -207,7 +212,7 @@ impl XlsxSchemaImporter {
                 || !rows.insert(block.heading_row)
             {
                 return Err(invalid(
-                    "trace bindings must cover the blueprint in worksheet order",
+                    "le corrispondenze dei tracciati devono seguire l’ordine del foglio",
                 ));
             }
             previous = block.heading_row;
@@ -229,7 +234,7 @@ impl XlsxSchemaImporter {
                     || binding.key_marker.as_ref().is_some_and(String::is_empty)
                 {
                     return Err(invalid(
-                        "field bindings must be complete, unambiguous and explicitly typed",
+                        "le corrispondenze dei campi devono essere complete, univoche e con il tipo indicato",
                     ));
                 }
                 previous = binding.row;
@@ -238,7 +243,9 @@ impl XlsxSchemaImporter {
         let mut sheets = BTreeSet::new();
         for sheet in &profile.annotation_sheets {
             if sheet.is_empty() || !sheets.insert(sheet) {
-                return Err(invalid("annotation sheets must be explicit and unique"));
+                return Err(invalid(
+                    "i fogli delle note devono essere indicati una sola volta",
+                ));
             }
         }
         Ok(Self { blueprint, profile })
@@ -266,25 +273,25 @@ impl Sheet<'_> {
     }
     fn text(&self, row: u32, column: u32) -> Result<Option<&str>, ImportError> {
         if self.formula(row, column).is_some() {
-            return Err(self.error(row, column, "formula in a text cell"));
+            return Err(self.error(row, column, "formula non ammessa in una cella di testo"));
         }
         match self.values.get_value((row - 1, column - 1)) {
             Some(Data::String(value)) if !value.is_empty() => Ok(Some(value)),
             Some(Data::String(_) | Data::Empty) | None => Ok(None),
-            _ => Err(self.error(
-                row,
-                column,
-                "expected original text, not a numeric or converted value",
-            )),
+            _ => Err(self.error(row, column, "è richiesto un valore testuale")),
         }
     }
     fn required_text(&self, row: u32, column: u32) -> Result<&str, ImportError> {
         self.text(row, column)?
-            .ok_or_else(|| self.error(row, column, "required text is missing"))
+            .ok_or_else(|| self.error(row, column, "testo obbligatorio mancante"))
     }
     fn expect(&self, row: u32, column: u32, expected: Option<&str>) -> Result<(), ImportError> {
         if self.text(row, column)? != expected {
-            return Err(self.error(row, column, "source does not match the reviewed binding"));
+            return Err(self.error(
+                row,
+                column,
+                "il valore non corrisponde a quello revisionato",
+            ));
         }
         Ok(())
     }
@@ -295,22 +302,18 @@ impl Sheet<'_> {
         policy: CoordinateFormulaPolicy,
     ) -> Result<u32, ImportError> {
         if self.formula(row, column).is_some() && policy == CoordinateFormulaPolicy::Reject {
-            return Err(self.error(row, column, "coordinate formula rejected by policy"));
+            return Err(self.error(row, column, "formula non ammessa in una posizione"));
         }
         match self.values.get_value((row - 1, column - 1)) {
             Some(Data::Int(n)) => {
-                u32::try_from(*n).map_err(|_| self.error(row, column, "coordinate outside u32"))
+                u32::try_from(*n).map_err(|_| self.error(row, column, "posizione troppo grande"))
             }
             Some(Data::Float(n))
                 if n.is_finite() && n.fract() == 0.0 && *n >= 0.0 && *n <= u32::MAX as f64 =>
             {
                 Ok(*n as u32)
             }
-            _ => Err(self.error(
-                row,
-                column,
-                "coordinate requires an integer value or numeric formula cache",
-            )),
+            _ => Err(self.error(row, column, "la posizione richiede un numero intero")),
         }
     }
 }
@@ -323,7 +326,7 @@ fn absolute(start: (u32, u32), row: usize, column: usize) -> Result<(u32, u32), 
     };
     match (add(start.0, row), add(start.1, column)) {
         (Some(row), Some(column)) if valid_row(row) && column <= 16_384 => Ok((row, column)),
-        _ => Err(invalid("worksheet coordinates exceed Excel bounds")),
+        _ => Err(invalid("le posizioni superano i limiti di Excel")),
     }
 }
 impl SchemaImporter for XlsxSchemaImporter {
@@ -470,7 +473,7 @@ impl SchemaImporter for XlsxSchemaImporter {
                 .worksheet_formula(name)
                 .map_err(ImportError::Workbook)?;
             if expressions.used_cells().next().is_some() {
-                return Err(invalid("annotation formulas are not supported"));
+                return Err(invalid("formule non ammesse nelle note"));
             }
             for (r, c, cell) in text.used_cells() {
                 if let Data::String(value) = cell {

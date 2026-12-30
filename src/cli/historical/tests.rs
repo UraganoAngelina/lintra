@@ -222,11 +222,10 @@ fn preview_publishes_real_audit_without_approval_and_explicit_review_commits() {
     assert_eq!(snapshot.revision(), SnapshotRevision::new(1));
     assert_eq!(snapshot.source().submission_id(), "approved");
     assert_eq!(snapshot.source().namespace(), &fixture.namespace());
-    assert!(
-        String::from_utf8(output)
-            .unwrap()
-            .contains("historical_commit")
-    );
+    let output = String::from_utf8(output).unwrap();
+    assert!(output.contains("historical_commit"));
+    // The real preview, review and commit, as an operator reads them.
+    assert_eq!(super::super::italian::untranslated(&output), [""; 0]);
     fixture.no_parts("approved");
 }
 

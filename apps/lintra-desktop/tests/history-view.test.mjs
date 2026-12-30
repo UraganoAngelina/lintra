@@ -342,13 +342,16 @@ test("a cross-run run shows the month, every trace required and the core's count
   assert.match(render({}), /consenso PROCEED/);
   const trace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "4", new_records: "1",
     historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
-  const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "3", initial_baseline: false,
+  const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "3", reporting_quarter: null, initial_baseline: false,
     unreported_errors: "0", traces: [trace, { ...trace, trace_id: "2", historical_key_content_mismatch: "2" },
       { ...trace, trace_id: "3", indeterminate: true, unknown_reason: "missing_initial_baseline", baseline_revision: null }] };
   const outcome = { ...admissible, approvable: false, status: "completed_invalid", candidate: null, cross_run: crossRun };
   const html = render({ ...sioc, run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, outcome,
     decision: null, approval: null, terminal: valid } });
   assert.match(html, /<caption>Confronto con lo storico approvato, 2026 · mese 3<\/caption>/);
+  const quarterly = render({ ...sioc, run: { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null,
+    outcome: { ...outcome, cross_run: { ...crossRun, reporting_month: null, reporting_quarter: "4" } }, decision: null, approval: null, terminal: valid } });
+  assert.match(quarterly, /<caption>Confronto con lo storico approvato, 2026 · trimestre 4<\/caption>/);
   assert.match(html, /<th scope="col">Contenuto diverso<\/th>/);
   assert.match(html, /<td>2<\/td><td>1<\/td><td>4<\/td><td><span[^>]*>2<\/span><\/td>/);
   assert.match(html, /Indeterminato<\/span> manca la baseline iniziale approvata/);

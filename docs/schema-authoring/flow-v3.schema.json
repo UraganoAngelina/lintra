@@ -51,6 +51,8 @@
           "derived.substring.v1",
           "derived.age_in_completed_years.v1",
           "derived.calendar_year_delta.v1",
+          "derived.calendar_quarter.v1",
+          "parameters.compare.v1",
           "reference_metadata.v1",
           "persistence.audit.v1",
           "persistence.snapshot.v1",
@@ -1393,6 +1395,26 @@
             "date_format"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "calendar_quarter"
+            },
+            "source_ref": {
+              "$ref": "#/$defs/ref"
+            },
+            "date_format": {
+              "const": "DDMMYYYY"
+            }
+          },
+          "required": [
+            "kind",
+            "source_ref",
+            "date_format"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1714,7 +1736,24 @@
               "$ref": "#/$defs/operator"
             },
             "value": {
-              "$ref": "#/$defs/value"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/value"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "parameter": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "parameter"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "required": [
@@ -1862,6 +1901,35 @@
         },
         "error_code": {
           "$ref": "#/$defs/symbolic_error"
+        }
+      },
+      "required": [
+        "fields",
+        "uniqueness_scope",
+        "error_code"
+      ],
+      "additionalProperties": false
+    },
+    "unique_key": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "uniqueness_scope": {
+          "const": "trace"
+        },
+        "error_code": {
+          "$ref": "#/$defs/symbolic_error"
+        },
+        "when": {
+          "$ref": "#/$defs/expr"
         }
       },
       "required": [
@@ -2036,6 +2104,13 @@
         },
         "record_key": {
           "$ref": "#/$defs/record_key"
+        },
+        "unique_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unique_key"
+          },
+          "minItems": 1
         },
         "joins": {
           "type": "array",
@@ -2748,6 +2823,10 @@
               "type": "string",
               "minLength": 1
             },
+            "quarter_parameter": {
+              "type": "string",
+              "minLength": 1
+            },
             "traces": {
               "type": "array",
               "minItems": 1,
@@ -2790,8 +2869,19 @@
           "required": [
             "content_identity",
             "year_parameter",
-            "month_parameter",
             "traces"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "month_parameter"
+              ]
+            },
+            {
+              "required": [
+                "quarter_parameter"
+              ]
+            }
           ],
           "additionalProperties": false
         }

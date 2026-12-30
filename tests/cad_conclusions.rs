@@ -572,7 +572,7 @@ fn after_date_join_diagnostics_cannot_name_a_field() {
             assert!(
                 error.issues.iter().any(|issue| {
                     issue.code == SchemaIssueCode::UnsupportedConstruct
-                        && issue.message.contains("placeholder")
+                        && issue.message.contains("segnaposto")
                 }),
                 "{diagnostic}: {error:?}"
             );

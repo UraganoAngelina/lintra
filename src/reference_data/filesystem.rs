@@ -56,22 +56,23 @@ pub enum FilesystemReferenceError {
 impl fmt::Display for FilesystemReferenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::EmptyRoot => "an explicit nonempty reference root is required",
-            Self::RootIo(_) => "cannot resolve the reference root configuration",
-            Self::InvalidBinding { .. } => "reference dependency binding is invalid or unsupported",
-            Self::Boundary { .. } => "reference filesystem boundary check failed",
+            Self::EmptyRoot => {
+                "serve la cartella dei dati di riferimento, indicata in modo esplicito"
+            }
+            Self::RootIo(_) => "impossibile accedere alla cartella dei dati di riferimento",
+            Self::InvalidBinding { .. } => {
+                "dato di riferimento richiesto dallo schema non valido o non supportato"
+            }
+            Self::Boundary { .. } => {
+                "un file dei dati di riferimento è un collegamento o è fuori dalla cartella"
+            }
             Self::StrictPreparation { .. } => {
-                "reference dataset does not meet strict preparation requirements"
+                "la tabella di riferimento non rispetta i requisiti della modalità rigorosa"
             }
             Self::InvalidPreparedState => {
-                "reference preparation produced inconsistent internal state"
+                "la preparazione dei dati di riferimento ha prodotto uno stato non coerente"
             }
-            Self::UntrustedTree { violation, .. } => match violation {
-                super::tree_security::ReferenceTreeViolation::UntrustedOwner => "reference tree is owned by an untrusted OS account",
-                super::tree_security::ReferenceTreeViolation::SharedMutation => "reference tree allows modification by other OS accounts; select a controlled local tree",
-                super::tree_security::ReferenceTreeViolation::SecurityInspection => "cannot verify reference tree ownership and OS permissions",
-                super::tree_security::ReferenceTreeViolation::UnsupportedAcl => "reference tree ACL cannot be verified by the supported permission model",
-            },
+            Self::UntrustedTree { violation, .. } => return violation.fmt(f),
         })
     }
 }

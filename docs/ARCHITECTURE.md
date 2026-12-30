@@ -1078,11 +1078,11 @@ result
 Esempio:
 
 ```text
-Result: INVALID
+Esito: NON VALIDO
 
-Records processed: 125430
-Invalid records: 318
-Errors: 411
+Record elaborati: 125430
+Record non validi: 318
+Errori: 411
 
 E003 CONDITIONAL_REQUIRED: 180
 E007 INVALID_DOMAIN:       122
@@ -1093,8 +1093,8 @@ E009 INVALID_DATE:          36
 Se non ci sono errori:
 
 ```text
-Result: VALID
-No validation errors found.
+Esito: VALIDO
+Nessun errore trovato nella modalità scelta.
 ```
 
 ---

@@ -60,7 +60,7 @@ const REJECTIONS: Record<string, string> = {
   key_reload_failed: "La chiave ricordata per il tuo account non si è potuta caricare: sceglila di nuovo.",
   settings_unsaved: "La scelta vale per questa sessione: Lintra non è riuscito a ricordarla per il tuo account.",
   account_unavailable: "La cartella dati del tuo account non è disponibile.",
-  archive_other_flow: "L’archivio scelto contiene revisioni di un altro flusso: non è stato importato.",
+  archive_other_flow: "L’archivio scelto contiene revisioni di un altro flusso o di un altro formato del tracciato: non è stato importato.",
   import_declined: "Import annullato: l’archivio del flusso non è cambiato.",
   import_interrupted: "Un import si è interrotto e l’archivio precedente del flusso non si è potuto rimettere al suo posto. È conservato nella cartella «storico» "
     + "come «sostituito»: chiudi gli altri programmi che lo usano e riprova. Finché non torna, Lintra non usa né crea un altro archivio per il flusso.",

@@ -213,7 +213,7 @@ fn io_failure_at_each_row_keeps_context_cause_and_terminal_state() {
                 }
                 let error = reader.read_next(&mut buffer).unwrap_err();
                 assert_eq!(error.line_number(), Some(line));
-                assert!(error.to_string().contains(&format!("line {line}")));
+                assert!(error.to_string().contains(&format!("riga {line}")));
                 assert_eq!(
                     error
                         .source()

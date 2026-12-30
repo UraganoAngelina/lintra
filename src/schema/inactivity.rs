@@ -28,31 +28,29 @@ pub(super) fn compile(
         ..
     } = plan
     else {
-        return Err(invalid("inactivity plan expected"));
+        return Err(invalid("è richiesto un controllo di inattività"));
     };
     let owner = raw
         .traces
         .iter()
         .position(|t| t.id == *owner_trace)
-        .ok_or_else(|| invalid("inactivity owner is not declared"))?;
+        .ok_or_else(|| invalid("il tracciato del controllo di inattività non è dichiarato"))?;
     let source = &raw.traces[owner];
     let bindings = ReferenceBindings::cross(raw, owner, joins)?;
     let policy = joins::policy(on_missing_trace)?;
     if !matches!(policy, RelatedPolicy::Unknown { .. }) {
         return Err(invalid(
-            "inactivity missing input requires explicit Unknown",
+            "per l’inattività, un tracciato mancante deve dare esito unknown",
         ));
     }
     let resolve = |name: &str| -> Result<(usize, &CompiledJoinSpec), Issue> {
         let (index, join) = bindings.join(name)?;
-        let declaration = source
-            .joins
-            .iter()
-            .find(|j| j.id == name)
-            .ok_or_else(|| invalid("inactivity join is not declared"))?;
+        let declaration = source.joins.iter().find(|j| j.id == name).ok_or_else(|| {
+            invalid("il collegamento del controllo di inattività non è dichiarato")
+        })?;
         if declaration.on_missing_trace != *on_missing_trace {
             return Err(invalid(
-                "inactivity and join missing-trace policies must agree",
+                "inattività e collegamento devono trattare allo stesso modo un tracciato mancante",
             ));
         }
         Ok((index, join))
@@ -72,19 +70,21 @@ pub(super) fn compile(
     .len()
         != 4
     {
-        return Err(invalid("inactivity requires four distinct joins"));
+        return Err(invalid(
+            "il controllo di inattività richiede quattro collegamenti distinti",
+        ));
     }
     for join in [suspension, access, provision] {
         if join.cardinality != JoinCardinality::ZeroOrMany || join.consensus.is_some() {
             return Err(invalid(
-                "inactivity activity/pause joins require unreduced zero_or_many sets",
+                "i collegamenti ad accessi e sospensioni richiedono insiemi zero_or_many senza sintesi",
             ));
         }
     }
     let eval = &raw.traces[evaluation.target_trace];
     if evaluation.cardinality != JoinCardinality::ZeroOrMany {
         return Err(invalid(
-            "inactivity evaluations require a zero_or_many set with consensus",
+            "le valutazioni per l’inattività richiedono un insieme zero_or_many con consenso",
         ));
     }
     // A complete but empty evaluation set leaves the start unknown: any other
@@ -97,10 +97,9 @@ pub(super) fn compile(
     let start_field = date(eval, start_field)?;
     let conclusion_date_field = date(eval, conclusion_date_field)?;
     let conclusion_code_field = index(eval, conclusion_code_field)?;
-    let consensus = evaluation
-        .consensus
-        .as_ref()
-        .ok_or_else(|| invalid("inactivity evaluations require explicit tuple consensus"))?;
+    let consensus = evaluation.consensus.as_ref().ok_or_else(|| {
+        invalid("le valutazioni per l’inattività richiedono un consenso esplicito")
+    })?;
     // Open evaluations participate too: a conclusion-only filter could hide a
     // conflicting start date. Closed AST const-true is deliberately required.
     if !matches!(consensus.include_if, CompiledExpr::Const(true))
@@ -109,7 +108,7 @@ pub(super) fn compile(
             .all(|f| consensus.fields.contains(f))
     {
         return Err(invalid(
-            "inactivity consensus must include every evaluation and its start/date/code tuple",
+            "il consenso per l’inattività deve comprendere ogni valutazione con inizio, data e codice",
         ));
     }
     if access_fields.is_empty()
@@ -118,7 +117,7 @@ pub(super) fn compile(
         || provision_fields.iter().collect::<HashSet<_>>().len() != provision_fields.len()
     {
         return Err(invalid(
-            "inactivity correlation requires equally sized nonempty unique field lists",
+            "la correlazione per l’inattività richiede elenchi di campi unici e di pari lunghezza",
         ));
     }
     let a = &raw.traces[access.target_trace];
@@ -135,7 +134,9 @@ pub(super) fn compile(
         if std::mem::discriminant(&a.fields[left].physical)
             != std::mem::discriminant(&p.fields[right].physical)
         {
-            return Err(invalid("inactivity correlation field types must agree"));
+            return Err(invalid(
+                "i campi correlati per l’inattività devono avere lo stesso tipo",
+            ));
         }
     }
     if threshold.calendar_months == 0
@@ -143,25 +144,27 @@ pub(super) fn compile(
         || required_conclusion_code.is_empty()
     {
         return Err(invalid(
-            "inactivity requires a positive bounded month count and a conclusion code",
+            "l’inattività richiede un numero di mesi positivo e un codice di conclusione",
         ));
     }
     let period = &raw
         .persistence_policy
         .as_ref()
         .and_then(|p| p.snapshot.as_ref())
-        .ok_or_else(|| invalid("session quarter horizon requires snapshot.period"))?
+        .ok_or_else(|| invalid("il trimestre dell’invio richiede snapshot.period"))?
         .period;
     let parameter = |id: &str| {
         raw.parameters
             .iter()
             .position(|p| matches!(p, RawParameter::Integer { id: name, .. } if name == id))
-            .ok_or_else(|| invalid("inactivity period requires declared integer parameters"))
+            .ok_or_else(|| invalid("il periodo di inattività richiede parametri interi dichiarati"))
     };
     let year_parameter = parameter(&period.year_parameter)?;
     let quarter_parameter = parameter(&period.quarter_parameter)?;
     if year_parameter == quarter_parameter {
-        return Err(invalid("inactivity period parameters must be distinct"));
+        return Err(invalid(
+            "i parametri del periodo di inattività devono essere distinti",
+        ));
     }
     let s = &raw.traces[suspension.target_trace];
     Ok(TemporalPlan::InactivityWithPauses(Box::new(
@@ -187,7 +190,7 @@ pub(super) fn compile(
             error_code: error_code.parse().map_err(|_| {
                 (
                     Code::InvalidDiagnosticCode,
-                    "invalid inactivity error code".into(),
+                    "codice di errore dell’inattività non valido".into(),
                 )
             })?,
         },

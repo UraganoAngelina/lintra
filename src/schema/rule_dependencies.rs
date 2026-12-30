@@ -7,6 +7,8 @@ type Issue = (Code, String);
 pub(crate) struct RuleDependencies {
     pub fields: BTreeSet<(usize, usize)>,
     pub joins: BTreeSet<usize>,
+    /// A run parameter is read: like a join, it needs the second pass.
+    pub parameters: bool,
 }
 impl RuleDependencies {
     /// Dependency indexes for a proven-local target predicate. The synthetic
@@ -20,7 +22,7 @@ impl RuleDependencies {
         if !deps.joins.is_empty() || deps.fields.iter().any(|(scope, _)| *scope != 0) {
             return Err((
                 Code::UnsupportedConstruct,
-                "predicate must remain local".into(),
+                "la condizione deve usare solo campi dello stesso tracciato".into(),
             ));
         }
         Ok(deps.fields.into_iter().map(|(_, index)| index).collect())
@@ -52,10 +54,11 @@ impl RuleDependencies {
             .and_then(|plans| plans.get(index))
             .ok_or((
                 Code::InternalCompilerInvariant,
-                "derived projection dependency is inconsistent".into(),
+                "dipendenza non coerente di un valore calcolato".into(),
             ))?;
         match plan {
-            DerivedValuePlan::Substring { source, .. } => self.field(source, scope),
+            DerivedValuePlan::Substring { source, .. }
+            | DerivedValuePlan::CalendarQuarter { source, .. } => self.field(source, scope),
             DerivedValuePlan::AgeInCompletedYears {
                 birth, reference, ..
             }
@@ -174,7 +177,7 @@ impl RuleDependencies {
                     ] {
                         let join = joins.get(index).ok_or((
                             Code::InternalCompilerInvariant,
-                            "inactivity dependency join is inconsistent".into(),
+                            "collegamento non coerente nel controllo di inattività".into(),
                         ))?;
                         dependencies.joins.insert(index);
                         dependencies
@@ -186,7 +189,7 @@ impl RuleDependencies {
                     dependencies.joins.insert(plan.conclusion_join);
                     let join = joins.get(plan.conclusion_join).ok_or((
                         Code::InternalCompilerInvariant,
-                        "temporal join is inconsistent".into(),
+                        "collegamento non coerente nel controllo temporale".into(),
                     ))?;
                     dependencies.fields.insert((source, plan.date_field));
                     dependencies.fields.insert((source, plan.restricted_field));
@@ -199,7 +202,7 @@ impl RuleDependencies {
                     dependencies.joins.insert(plan.interval_join);
                     let join = joins.get(plan.interval_join).ok_or((
                         Code::InternalCompilerInvariant,
-                        "temporal join is inconsistent".into(),
+                        "collegamento non coerente nel controllo temporale".into(),
                     ))?;
                     dependencies.fields.insert((source, plan.point_field));
                     dependencies
@@ -230,12 +233,16 @@ impl RuleDependencies {
                 CompiledAssertion::DerivedCompare { derived_index, .. } => {
                     dependencies.derived(*derived_index, source, tables)?
                 }
+                CompiledAssertion::DerivedCompareParameter { derived_index, .. } => {
+                    dependencies.parameters = true;
+                    dependencies.derived(*derived_index, source, tables)?
+                }
                 CompiledAssertion::RecordExists { join_index }
                 | CompiledAssertion::SetExists { join_index, .. } => {
                     dependencies.joins.insert(*join_index);
                     let join = joins.get(*join_index).ok_or((
                         Code::InternalCompilerInvariant,
-                        "assertion join dependency is inconsistent".into(),
+                        "collegamento non coerente in un controllo".into(),
                     ))?;
                     if let CompiledAssertion::SetExists { predicate, .. } = assertion {
                         dependencies.expression(predicate, join.target_trace, tables)?;

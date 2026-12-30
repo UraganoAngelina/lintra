@@ -251,7 +251,7 @@ fn main() {
                 .windows
                 .iter()
                 .find(|window| window.label == "main")
-                .ok_or("missing main window configuration")?;
+                .ok_or("manca la configurazione della finestra principale")?;
             let window = WebviewWindowBuilder::from_config(app, config)?
                 .on_navigation(local_asset_origin)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
@@ -308,7 +308,7 @@ fn main() {
         })
         .invoke_handler(lintra_ipc)
         .build(tauri::generate_context!())
-        .expect("cannot build the desktop adapter")
+        .expect("impossibile avviare l’app desktop")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<AppState>().shutdown();

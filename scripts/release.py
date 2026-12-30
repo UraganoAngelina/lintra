@@ -222,7 +222,7 @@ def embedded_data():
     """The bundle the release recipe embeds, as its own manifest declares it (T-UR-189)."""
     manifest = json.loads((ROOT / "bundles/embedded/MANIFEST.json").read_text(encoding="utf-8"))
     profiles = sorted(" ".join(name.split("/")[1:3]) for name in manifest["files"] if name.startswith("schemas/"))
-    return f"operational bundle {manifest['bundle_version']}: {', '.join(profiles)}, with the CAD reference data"
+    return f"operational bundle {manifest['bundle_version']}: {', '.join(profiles)}, with their reference data"
 
 
 def publish(api, source_api, version, sha, directory):

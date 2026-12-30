@@ -202,7 +202,7 @@ fn manifest_duplicates_unsafe_paths_missing_and_modified_assets_fail() {
             panic!("a repeated key was accepted or refused for something else")
         };
         assert!(
-            error.to_string().starts_with("duplicate JSON key"),
+            error.to_string().starts_with("chiave JSON duplicata"),
             "{error}"
         );
     }

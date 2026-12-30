@@ -367,7 +367,7 @@
           "policy": "unknown",
           "diagnostic": {
             "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-            "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+            "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
           }
         },
         "error_code": "E_CAD_HOME_ACCESS_DURING_SUSPENSION"
@@ -1772,14 +1772,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         }
@@ -1842,7 +1842,7 @@
             }
           ],
           "error_code": "E_CAD_INITIAL_EVALUATION_REQUIRED",
-          "message_template": "An event requires a valid initial evaluation in approved history or current input."
+          "message_template": "L\u2019evento richiede una valutazione iniziale valida nello storico approvato o nell\u2019invio corrente."
         }
       ],
       "documented_non_executable_rules": [
@@ -3781,14 +3781,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -3811,14 +3811,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         }
@@ -4085,7 +4085,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-INITIAL-HISTORY",
@@ -4112,7 +4112,7 @@
             }
           ],
           "error_code": "E_CAD_INITIAL_EVALUATION_REQUIRED",
-          "message_template": "A reevaluation requires a valid initial evaluation in approved history or current input."
+          "message_template": "Una rivalutazione richiede una valutazione iniziale valida nello storico approvato o nell\u2019invio corrente."
         }
       ],
       "documented_non_executable_rules": [
@@ -4382,14 +4382,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         }
@@ -4411,7 +4411,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         }
       ],
       "documented_non_executable_rules": []
@@ -5010,14 +5010,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           }
         },
@@ -5088,14 +5088,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -5117,14 +5117,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_CARE_START_UNAVAILABLE",
-              "message_template": "Care start is unavailable."
+              "message_template": "Data di inizio dell\u2019assistenza non disponibile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           },
           "reduction": {
@@ -5138,7 +5138,7 @@
             },
             "diagnostic": {
               "code": "W_CAD_CARE_START_AMBIGUOUS",
-              "message_template": "Care start dates disagree."
+              "message_template": "Date di inizio dell\u2019assistenza discordanti per lo stesso evento."
             }
           }
         }
@@ -5160,7 +5160,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-4.5-15",
@@ -5189,7 +5189,7 @@
             }
           ],
           "error_code": "E_CAD_PROFESSIONAL_15_AFTER_2024",
-          "message_template": "Professional code 15 is forbidden for care episodes starting in 2025 or later."
+          "message_template": "La figura professionale 15 non \u00e8 ammessa per le assistenze iniziate dal 2025 in poi."
         }
       ],
       "documented_non_executable_rules": []
@@ -5567,14 +5567,14 @@
             "error_code": "E_CAD_RELATED_RECORD_MISSING",
             "diagnostic": {
               "code": "E_CAD_RELATED_RECORD_MISSING",
-              "message_template": "Required related record is absent."
+              "message_template": "Record collegato obbligatorio assente."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -5603,14 +5603,14 @@
             "error_code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
             "diagnostic": {
               "code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
-              "message_template": "Provision has no related access."
+              "message_template": "Prestazione senza un accesso corrispondente nel tracciato C."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           }
         },
@@ -5632,14 +5632,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_CARE_START_UNAVAILABLE",
-              "message_template": "Care start is unavailable."
+              "message_template": "Data di inizio dell\u2019assistenza non disponibile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_CAD_RELATED_TRACE_UNAVAILABLE",
-              "message_template": "Required input is unavailable."
+              "message_template": "Tracciato necessario non disponibile."
             }
           },
           "reduction": {
@@ -5653,7 +5653,7 @@
             },
             "diagnostic": {
               "code": "W_CAD_CARE_START_AMBIGUOUS",
-              "message_template": "Care start dates disagree."
+              "message_template": "Date di inizio dell\u2019assistenza discordanti per lo stesso evento."
             }
           }
         }
@@ -5675,7 +5675,7 @@
             }
           ],
           "error_code": "E_CAD_EVENT_PARENT_MISSING",
-          "message_template": "Record has no parent event in its namespace."
+          "message_template": "Evento assistenziale assente nel tracciato A dell\u2019invio."
         },
         {
           "id": "CAD-PROVISION-ACCESS",
@@ -5692,7 +5692,7 @@
             }
           ],
           "error_code": "E_CAD_MISSING_ACCESS_FOR_PROVISION",
-          "message_template": "Provision has no related access."
+          "message_template": "Prestazione senza un accesso corrispondente nel tracciato C."
         },
         {
           "id": "CAD-5.4-15",
@@ -5721,7 +5721,7 @@
             }
           ],
           "error_code": "E_CAD_PROFESSIONAL_15_AFTER_2024",
-          "message_template": "Professional code 15 is forbidden for care episodes starting in 2025 or later."
+          "message_template": "La figura professionale 15 non \u00e8 ammessa per le assistenze iniziate dal 2025 in poi."
         }
       ],
       "documented_non_executable_rules": []

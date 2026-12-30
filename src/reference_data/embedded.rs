@@ -58,7 +58,7 @@ impl EmbeddedReferenceDataProvider {
                             evidence.anomalies.push(DatasetAnomaly::Io {
                             operation: DatasetIoOperation::ReadFile,
                             source: Arc::new(io::Error::new(io::ErrorKind::NotFound,
-                                "requested reference payload is absent from the embedded bundle")),
+                                "i dati di riferimento richiesti non sono fra quelli incorporati")),
                         });
                             (evidence, None)
                         }

@@ -54,12 +54,12 @@ pub enum ProjectionError {
 impl fmt::Display for ProjectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidLineNumber => "projection requires a one-based line number",
-            Self::RecordLengthMismatch { .. } => "projection requires the declared record length",
-            Self::InvalidFieldIndex(_) => "projection field index is invalid",
-            Self::FieldUnavailable(_) => "projection field bytes are unavailable",
-            Self::JoinKey { .. } => "projection join key construction failed",
-            Self::Allocation(_) => "projection allocation failed",
+            Self::InvalidLineNumber => "il numero di riga deve partire da 1",
+            Self::RecordLengthMismatch { .. } => "il record deve avere la lunghezza dichiarata",
+            Self::InvalidFieldIndex(_) => "campo richiesto non valido",
+            Self::FieldUnavailable(_) => "byte del campo non disponibili",
+            Self::JoinKey { .. } => "costruzione della chiave di collegamento non riuscita",
+            Self::Allocation(_) => "memoria insufficiente per il record",
         })
     }
 }

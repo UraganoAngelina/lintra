@@ -59,7 +59,7 @@ fn validate_flow_real_process_reports_valid_and_invalid_cross_records() {
         assert_eq!(document["invalid_records"], errors);
         assert_eq!(document["completeness"], "complete");
         assert_eq!(document["full_validation"]["controls"][0]["evaluations"], 1);
-        assert!(String::from_utf8_lossy(&output.stdout).contains("Mode: Full"));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("Modalità: flusso completo"));
         let lines = fs::read_to_string(fixture._root.path().join("errors.jsonl")).unwrap();
         assert_eq!(lines.lines().count(), errors as usize);
         if errors == 1 {
@@ -136,8 +136,8 @@ fn full_unknown_publishes_partial_summary_and_xlsx_without_normative_errors() {
             .is_empty()
     );
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(text.contains("Completeness: Partial"));
-    assert!(text.contains("does not establish full conformance"));
+    assert!(text.contains("Completezza: parziale"));
+    assert!(text.contains("non dimostra la piena conformità"));
     let mut workbook = open_workbook_auto(&xlsx).unwrap();
     let cells = workbook.worksheet_range("Riepilogo").unwrap();
     let text = cells
@@ -150,8 +150,8 @@ fn full_unknown_publishes_partial_summary_and_xlsx_without_normative_errors() {
         })
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(text.contains("/full_validation/controls/0/unknown"));
-    assert!(text.contains("partial"));
+    assert!(text.contains("/analisi_completa/controlli/0/sconosciute"));
+    assert!(text.contains("parziale"));
     no_parts(&fixture);
 }
 #[test]
@@ -327,7 +327,7 @@ fn a_budgeted_full_request_is_checked_before_its_inputs_are_measured() {
     let (valid, mut command) = fixture(&["year=2025"], &both, true);
     let output = outputs(&mut command, &valid);
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("budget operativo soft superato"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("budget delle risorse superato"));
     let (valid, mut command) = fixture(&["year=2025"], &both, true);
     let output = outputs(command.arg("--proceed-over-budget"), &valid);
     assert_eq!(output.status.code(), Some(0));

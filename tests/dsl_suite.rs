@@ -230,8 +230,8 @@ fn rule_condition_guide_matches_the_golden_condition_text() {
     };
     let golden = include_str!("golden/dsl/v1/invalid/expected.errors.jsonl");
     for (id, expected) in [
-        ("REQUIRED-DETAIL", "ORIGIN NOT IN [\"01\", \"02\"]"),
-        ("FORBID-X", "(DETAIL presente AND DETAIL = \"X\")"),
+        ("REQUIRED-DETAIL", "ORIGIN NON IN [\"01\", \"02\"]"),
+        ("FORBID-X", "(DETAIL presente E DETAIL = \"X\")"),
     ] {
         assert_eq!(guide(id), expected);
         let message = golden
@@ -249,6 +249,6 @@ fn rule_condition_guide_matches_the_golden_condition_text() {
     let rule = &record.local_rules()[0];
     assert_eq!(
         lintra::rule_condition_guide(rule, record).unwrap(),
-        "ORIGIN NOT IN [\"03\"]"
+        "ORIGIN NON IN [\"03\"]"
     );
 }

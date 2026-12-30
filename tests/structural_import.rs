@@ -214,7 +214,7 @@ fn rejects_bad_layout_at_the_source_cell() {
         let stderr = String::from_utf8_lossy(&cli.stderr);
         assert_eq!(
             stderr.trim_end(),
-            format!("command failed: {message}"),
+            format!("comando non riuscito: {message}"),
             "{change}"
         );
         assert!(!stderr.contains("panicked"), "{change}");

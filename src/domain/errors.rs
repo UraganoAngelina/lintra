@@ -87,18 +87,18 @@ pub enum InvalidDiagnostic {
 impl fmt::Display for InvalidDiagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidCode(_) => "invalid diagnostic validation code",
-            Self::EmptyFlowId => "diagnostic flow ID is empty",
-            Self::EmptySchemaVersion => "diagnostic schema version is empty",
-            Self::EmptyTraceId => "diagnostic trace ID is empty",
-            Self::ZeroLineNumber => "diagnostic line number must be one-based",
-            Self::EmptyFieldId => "diagnostic field ID is empty",
-            Self::EmptyFieldName => "diagnostic field name is empty",
+            Self::InvalidCode(_) => "codice di errore non valido",
+            Self::EmptyFlowId => "manca l’ID del flusso nell’errore",
+            Self::EmptySchemaVersion => "manca la versione dello schema nell’errore",
+            Self::EmptyTraceId => "manca l’ID del tracciato nell’errore",
+            Self::ZeroLineNumber => "il numero di riga dell’errore deve partire da 1",
+            Self::EmptyFieldId => "manca l’ID del campo nell’errore",
+            Self::EmptyFieldName => "manca il nome del campo nell’errore",
             Self::InvalidFieldPositions => {
-                "diagnostic field positions must be one-based and inclusive"
+                "le posizioni del campo devono partire da 1, estremi inclusi"
             }
-            Self::EmptyContextTraceId => "diagnostic context trace ID is empty",
-            Self::EmptyContextFieldId => "diagnostic context field ID is empty",
+            Self::EmptyContextTraceId => "manca l’ID del tracciato in un valore di contesto",
+            Self::EmptyContextFieldId => "manca l’ID del campo in un valore di contesto",
         })
     }
 }
@@ -150,7 +150,7 @@ pub struct InvalidValidationCode;
 
 impl fmt::Display for InvalidValidationCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("invalid or reserved validation code symbol")
+        f.write_str("codice di errore non valido o riservato")
     }
 }
 

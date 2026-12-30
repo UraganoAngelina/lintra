@@ -55,22 +55,22 @@ impl EngineCapabilities {
         let requirement = match requested.minimum_engine_version() {
             Some(minimum) => {
                 let delivery = if requested.0 == 1 {
-                    format!("verified compiler {FORMAT_ONE_BASELINE_COMPILER}")
+                    format!("compilatore verificato {FORMAT_ONE_BASELINE_COMPILER}")
                 } else if requested.0 == 2 {
-                    "compiler delivery T-P9-03; see format compatibility ledger".to_owned()
+                    "compilatore T-P9-03; vedi il registro di compatibilità dei formati".to_owned()
                 } else {
-                    "compiler delivery T-CAD-02; see format compatibility ledger".to_owned()
+                    "compilatore T-CAD-02; vedi il registro di compatibilità dei formati".to_owned()
                 };
                 format!(
-                    "minimum required executable version: {minimum} (development baseline; {delivery})"
+                    "versione minima del programma: {minimum} (versione di sviluppo; {delivery})"
                 )
             }
             None => format!(
-                "format is undefined; no compatible executable is declared; minimum required executable version: not applicable to an undefined format; defined format 1 minimum engine version: {FORMAT_ONE_MINIMUM_ENGINE_VERSION} (development baseline; verified compiler {FORMAT_ONE_BASELINE_COMPILER})"
+                "formato non definito: nessuna versione del programma lo supporta; per il formato 1 la versione minima del motore è {FORMAT_ONE_MINIMUM_ENGINE_VERSION} (versione di sviluppo; compilatore verificato {FORMAT_ONE_BASELINE_COMPILER})"
             ),
         };
         Some(format!(
-            "unsupported schema_format_version {requested}; engine version {}; supported schema formats {}..={}; {requirement}",
+            "schema_format_version {requested} non supportata; versione del motore {}; formati supportati da {} a {}; {requirement}",
             self.engine_version,
             self.supported_schema_formats.start(),
             self.supported_schema_formats.end(),

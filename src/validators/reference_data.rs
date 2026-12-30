@@ -34,9 +34,9 @@ pub enum ReferenceEvaluationError {
 impl fmt::Display for ReferenceEvaluationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::InvalidPlan => "reference constraint plan is invalid",
-            Self::UnsupportedMetadata => "reference metadata is not supported",
-            Self::Membership(_) => "reference membership plan failed",
+            Self::InvalidPlan => "vincolo sui dati di riferimento non valido",
+            Self::UnsupportedMetadata => "metadati di riferimento non supportati",
+            Self::Membership(_) => "controllo di appartenenza ai dati di riferimento non riuscito",
         })
     }
 }

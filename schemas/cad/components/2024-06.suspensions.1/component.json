@@ -74,7 +74,7 @@
           "policy": "unknown",
           "diagnostic": {
             "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-            "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+            "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
           }
         },
         "error_code": "E_CAD_HOME_ACCESS_DURING_SUSPENSION"
@@ -792,14 +792,14 @@
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           },
           "on_missing_trace": {
             "policy": "unknown",
             "diagnostic": {
               "code": "W_SUSPENSION_INPUT_UNAVAILABLE",
-              "message_template": "Suspension input is unavailable; temporal check cannot be completed."
+              "message_template": "Sospensioni non disponibili: controllo temporale non valutabile."
             }
           }
         }

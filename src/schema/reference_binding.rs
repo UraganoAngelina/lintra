@@ -12,7 +12,7 @@ impl<'a> ReferenceBindings<'a> {
         let Some((flow, _, _)) = self.flow else {
             return Err((
                 Code::UnsupportedConstruct,
-                "set assertions require cross-record bindings".into(),
+                "i controlli su più record richiedono un collegamento fra tracciati".into(),
             ));
         };
         if !flow
@@ -21,10 +21,35 @@ impl<'a> ReferenceBindings<'a> {
         {
             return Err((
                 Code::MissingCapability,
-                "set_exists requires joins.sets.v1".into(),
+                "set_exists richiede joins.sets.v1".into(),
             ));
         }
         Ok(())
+    }
+    /// Index of a declared integer parameter for a comparison in a rule.
+    pub(crate) fn compared_parameter(&self, id: &str) -> Result<usize, Issue> {
+        let Some((flow, _, _)) = self.flow.filter(|(f, _, _)| f.schema_format_version == 3) else {
+            return Err((
+                Code::UnsupportedConstruct,
+                "il confronto con un parametro dell’invio richiede il formato 3".into(),
+            ));
+        };
+        if !flow
+            .required_capabilities
+            .contains(&RawFlowSchemaRequiredCapabilitiesItem::ParametersCompareV1)
+        {
+            return Err((
+                Code::MissingCapability,
+                "il confronto con un parametro dell’invio richiede parameters.compare.v1".into(),
+            ));
+        }
+        flow.parameters
+            .iter()
+            .position(|p| matches!(p, RawParameter::Integer { id: declared, .. } if declared == id))
+            .ok_or((
+                Code::InvalidSchemaValue,
+                "il confronto richiede un parametro intero dichiarato".into(),
+            ))
     }
     pub(crate) fn local(record: &'a RawRecordSchema) -> Self {
         Self { record, flow: None }
@@ -36,7 +61,7 @@ impl<'a> ReferenceBindings<'a> {
     ) -> Result<Self, Issue> {
         let record = flow.traces.get(source).ok_or((
             Code::InternalCompilerInvariant,
-            "source trace binding is inconsistent".into(),
+            "tracciato di origine non coerente".into(),
         ))?;
         Ok(Self {
             record,
@@ -46,7 +71,7 @@ impl<'a> ReferenceBindings<'a> {
     pub(crate) fn join(&self, id: &str) -> Result<(usize, &'a CompiledJoinSpec), Issue> {
         let (_, joins, source) = self.flow.ok_or((
             Code::UnsupportedConstruct,
-            "join requires cross-record bindings".into(),
+            "il collegamento richiede una regola fra tracciati".into(),
         ))?;
         let (index, join) = joins
             .iter()
@@ -54,12 +79,12 @@ impl<'a> ReferenceBindings<'a> {
             .find(|(_, join)| join.id.0 == id)
             .ok_or((
                 Code::InvalidSchemaValue,
-                "referenced join is not declared".into(),
+                "il collegamento indicato non è dichiarato".into(),
             ))?;
         if join.source_trace != source {
             return Err((
                 Code::InvalidSchemaValue,
-                "referenced join belongs to another source trace".into(),
+                "il collegamento indicato appartiene a un altro tracciato".into(),
             ));
         }
         Ok((index, join))
@@ -67,7 +92,7 @@ impl<'a> ReferenceBindings<'a> {
     pub(crate) fn target(&self, trace: usize) -> Result<Self, Issue> {
         let (flow, joins, _) = self.flow.ok_or((
             Code::UnsupportedConstruct,
-            "target predicate requires cross-record bindings".into(),
+            "la condizione sul tracciato collegato richiede una regola fra tracciati".into(),
         ))?;
         Self::cross(flow, trace, joins)
     }
@@ -81,7 +106,7 @@ impl<'a> ReferenceBindings<'a> {
                     .position(|field| field.id == reference.field)
                     .ok_or((
                         Code::MissingFieldReference,
-                        "local expression field does not exist".into(),
+                        "il campo della condizione non esiste nel tracciato".into(),
                     ))?;
                 Ok(ResolvedFieldRef::Local {
                     field_index,
@@ -92,16 +117,16 @@ impl<'a> ReferenceBindings<'a> {
                 let (join_index, join) = self.join(&reference.join)?;
                 let (flow, _, _) = self.flow.ok_or((
                     Code::InternalCompilerInvariant,
-                    "external binding has no flow".into(),
+                    "manca il flusso per il campo di un altro tracciato".into(),
                 ))?;
                 let trace = flow.traces.get(join.target_trace).ok_or((
                     Code::MissingTraceReference,
-                    "external target trace does not exist".into(),
+                    "il tracciato collegato non esiste".into(),
                 ))?;
                 if trace.id != reference.trace {
                     return Err((
                         Code::InvalidSchemaValue,
-                        "external reference target does not match its join".into(),
+                        "il campo esterno non corrisponde al suo collegamento".into(),
                     ));
                 }
                 let field_index = trace
@@ -110,13 +135,13 @@ impl<'a> ReferenceBindings<'a> {
                     .position(|field| field.id == reference.field)
                     .ok_or((
                         Code::MissingFieldReference,
-                        "external expression field does not exist".into(),
+                        "il campo esterno della condizione non esiste".into(),
                     ))?;
                 if let Some(consensus) = &join.consensus {
                     if !consensus.fields.contains(&field_index) {
                         return Err((
                             Code::UnsupportedConstruct,
-                            "scalar reference is outside the consensus tuple".into(),
+                            "il campo esterno non fa parte del consenso".into(),
                         ));
                     }
                 } else if matches!(
@@ -125,7 +150,7 @@ impl<'a> ReferenceBindings<'a> {
                 ) {
                     return Err((
                         Code::UnsupportedConstruct,
-                        "scalar reference on a set requires consensus".into(),
+                        "un campo preso da più record richiede il consenso".into(),
                     ));
                 }
                 Ok(ResolvedFieldRef::External {
@@ -152,12 +177,12 @@ impl<'a> ReferenceBindings<'a> {
             } => {
                 let (flow, _, _) = self.flow.ok_or((
                     Code::UnsupportedConstruct,
-                    "external field requires flow context".into(),
+                    "il campo esterno richiede l’intero flusso".into(),
                 ))?;
                 (
                     flow.traces.get(*trace_index).ok_or((
                         Code::MissingTraceReference,
-                        "external trace does not exist".into(),
+                        "il tracciato esterno non esiste".into(),
                     ))?,
                     *field_index,
                     field_id,
@@ -170,7 +195,7 @@ impl<'a> ReferenceBindings<'a> {
             .filter(|field| field.id == id.0)
             .ok_or((
                 Code::InternalCompilerInvariant,
-                "resolved field metadata is inconsistent".into(),
+                "dati del campo non coerenti".into(),
             ))
     }
 }
