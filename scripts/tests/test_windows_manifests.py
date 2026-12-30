@@ -9,6 +9,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBES = ("spikes/tauri-runtime/qualification/windows-desktop-probe.ps1", "apps/lintra-desktop/tests/windows_installer_probe.ps1")
+# Started from PowerShell 7, as in CI, Windows PowerShell 5.1 inherits its module path and cannot load its own Get-FileHash.
+ENV = {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
 
 
 @unittest.skipUnless(shutil.which("powershell"), "the probes are written for Windows PowerShell 5.1")
@@ -24,8 +26,10 @@ class ManifestTests(unittest.TestCase):
 
                 def manifest():
                     script = f"$installRoot = '{temporary}'\n{function}\nGet-InstallManifest"
-                    return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                                          capture_output=True, text=True, check=True, timeout=120).stdout.splitlines()
+                    done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                                          capture_output=True, text=True, timeout=120, env=ENV)
+                    self.assertTrue(done.returncode == 0 and done.stdout, done.stderr)
+                    return done.stdout.splitlines()
 
                 def hide(content):
                     hidden = folder / ".hidden"
