@@ -18,7 +18,8 @@ esistente o un file chiave non sicuro sono errori; non viene generato materiale.
 
 `lintra history check --archive PATH --key-id ID --key-file PATH` verifica la
 compatibilità dell'archivio esistente e della chiave. Non inizializza, migra,
-riconcilia o approva sessioni. La verifica vale anche prima del primo namespace.
+riconcilia o approva sessioni. Se una scrittura si è interrotta, riporta l'archivio
+all'ultimo stato confermato. La verifica vale anche prima del primo namespace.
 
 `lintra history preview` accetta gli argomenti Full di `validate-flow` e inoltre:
 
@@ -45,8 +46,11 @@ esistente; l'adapter non forza overwrite o retry di una scrittura ambigua.
 
 ## Preview e approvazione
 
-Senza `--review` il comando pubblica report completi di preview e termina senza
-commit. Lo stdout JSON dichiara `historical_preview`, copertura soltanto locale,
+Senza `--review` il comando apre l'archivio in sola lettura, pubblica report
+completi di preview e termina senza commit. Se una scrittura interrotta ha
+lasciato un ripristino in sospeso, l'anteprima esce con 1 prima di leggere gli
+input, non modifica alcun file dell'archivio e chiede di ripristinarlo con `lintra history check` o
+aprendolo nell'app (decisione dell'autore, 30 dicembre 2026). Lo stdout JSON dichiara `historical_preview`, copertura soltanto locale,
 generazione di base, revisione candidata, fingerprint protetto e conteggi audit;
 `new_commit=false` rende esplicita la distinzione. Un secondo evento conferma
 la pubblicazione dei report. Lo stderr rimane il canale diagnostico del comando.

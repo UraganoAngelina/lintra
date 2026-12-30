@@ -2,8 +2,8 @@
 
 Stato al 30 dicembre 2026: branch `work/INTEGRAZIONE-01`, creato da `work/T-UR-P0` (`67ec84d`) con la fusione di
 `work/SIAR-01` (`117c2ab`). `integration` è ancora `450d931`, base comune dei due branch. Prima review di Codex su
-`e957b47`: CHANGES_REQUESTED. Le correzioni sono nella sezione «Rework dopo la prima review»; IR-01 attende una
-decisione dell'autore.
+`e957b47`: CHANGES_REQUESTED. Le correzioni sono nella sezione «Rework dopo la prima review» e «Decisioni
+dell'autore»; la seconda review è da chiedere.
 
 I dossier delle singole task restano la fonte per il loro contenuto: [T-UR-P0](T-UR-P0.md), [ADI-01](ADI-01.md),
 [SIOC-01](SIOC-01.md), [HOSPICE-01](HOSPICE-01.md), [COT-01](COT-01.md). Qui c'è solo ciò che nasce dalla fusione.
@@ -84,7 +84,7 @@ I due test falliti nel desktop Windows sono corretti qui e passano su Windows ne
 
 | Rilievo | Esito | Che cosa cambia |
 |---|---|---|
-| IR-01, forme IPC v1 | aperto | Allineati i punti di `HISTORY.md` sul trimestre. La regola di versione è una decisione dell'autore: vedi sotto. |
+| IR-01, forme IPC v1 | corretto | Allineati i punti di `HISTORY.md` sul trimestre. Le forme cambiate passano alla versione 2: vedi «Decisioni dell'autore». |
 | IR-02, CRLF | corretto | `.gitattributes` protegge tutto `schemas/operational/`. `test_checkout_bytes.py` confronta le tabelle con il loro digest con `core.autocrlf` false e true. |
 | IR-03, regola su A | corretto | Con righe B1 dell'evento nell'invio la regola su A è «non applicabile» (`I_HISTORY_ASKED_ON_TARGET`), non più soddisfatta. Risponde B1. |
 | IR-04, dossier | corretto | Run, SHA e distinzione fra runner e VM sono sopra. |
@@ -120,13 +120,40 @@ Il FAIL della prova nel browser sembra un clic perso: `plan_input_choose` non è
 prova può cliccare dopo l'invio di un parametro e prima che la pagina mostri il pulsante disattivato, e l'app ignora il
 clic. Non è stato riprodotto né corretto.
 
-### Decisione aperta: versione delle forme IPC
+## Decisioni dell'autore, 30 dicembre 2026
 
-La ratifica del 14 novembre chiede una nuova versione per ogni modifica incompatibile. Rispetto a `450d931` cambiano
-forma il backup dell'archivio (`archive_ref`), lo stato dell'importazione XLSX, l'esito del confronto fra invii
-(`reporting_quarter`), l'importazione dell'archivio (`line_count`) e l'esito di export sconosciuto (`published_roles`
-nullo). Interfaccia e servizio stanno nello stesso eseguibile, quindi le due metà non possono avere versioni diverse
-e nessun client precedente è supportato. Resta però la lettera della ratifica: serve la parola dell'autore.
+**IR-01.** Le forme IPC cambiate in modo incompatibile passano a `schemaVersion` 2; envelope, errori e tutte le altre
+restano a 1. L'inventario, rifatto su tutto il diff del client da `450d931`, ha più voci di quelle segnalate dalla
+review: si aggiungono il preflight, che ora può legare un trimestre, e le risposte con un nuovo codice di rifiuto
+(`backup_left`, `restore_left`, `import_interrupted`, `import_undone`), perché i lettori precedenti hanno elenchi
+chiusi. L'elenco completo è in [CONTRACT.md](../../migration/ipc-v1/CONTRACT.md#versione-dei-dto). La forma nella
+versione sbagliata, in un senso o nell'altro, è `IPC_UNSUPPORTED_VERSION`.
+
+**Anteprima dello storico.** `history preview` senza `--review` apre l'archivio in sola lettura. Se una scrittura
+interrotta ha lasciato un ripristino in sospeso, esce con 1, lascia identici database e journal e dice come
+ripristinare; dopo `lintra history check` funziona. Chiude il punto lasciato aperto da T-UR-180. Vale per tutti i
+profili, non solo per CAD, perché senza `--review` il comando non registra mai nulla. Lo Storico dell'app non cambia:
+ripristina quando apre l'archivio.
+
+| Prova | Dove |
+|---|---|
+| Ogni operazione rifiuta l'altra versione della richiesta | `ipc::a_payload_has_exactly_the_version_of_its_operation` e il fuzz di tutte le operazioni |
+| Ogni risposta ha la versione della sua operazione | oracolo del fuzz (`reply_version`) e transcript CAD e SIOC, rigenerati e riletti dal client |
+| Il client rifiuta la forma precedente di dieci risposte | `the previous version of a changed form is refused as unsupported` |
+| L'anteprima con un journal in sospeso non scrive, poi funziona | `history_preview_runs_the_full_of_cad_and_never_writes_the_archive`; con l'apertura precedente fallisce (exit 0) |
+
+| Comando o ambito, con le due decisioni | Esito |
+|---|---|
+| `cargo test --all-features --locked` | PASS, 1323 test |
+| `cargo test --workspace --locked` e `-p lintra --no-default-features` | PASS, 1272 test predefiniti |
+| Desktop: `cargo test --locked`, clippy | PASS, 203 test |
+| Node: test, lint, build | PASS, 314 test |
+| `scripts/tests` con PowerShell 7 | PASS, 109 test |
+| Clippy di core con tutte le feature, fmt, workspace, piano unificato | PASS |
+| `xtask` con i test ignorati, `raw.rs` | PASS |
+| Verifiche del contratto: contract, export, parity, lifecycle, paging, progress, detail | PASS |
+| Interfaccia vera in Chromium headless | PASS |
+| CI remota, Windows, VM | NOT_RUN |
 
 ## Limiti e punti da confermare
 

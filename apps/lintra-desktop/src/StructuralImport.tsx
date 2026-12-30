@@ -40,7 +40,7 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const result = await xlsx("xlsx_state", { schemaVersion: 1, import_ref: working, missing_offset: "0" });
+        const result = await xlsx("xlsx_state", { schemaVersion: 2, import_ref: working, missing_offset: "0" });
         if (!live) return;
         if (result.phase === "working") timer = setTimeout(poll, POLL_MS);
         else if (result.phase === "saved") {
@@ -71,7 +71,7 @@ export function StructuralImport({ held, refresh }: { held: boolean; refresh: ()
   // that says which fields are shown.
   const turn = async (offset: bigint) => {
     if (state?.phase !== "preview") return;
-    await request(xlsx("xlsx_state", { schemaVersion: 1, import_ref: state.token, missing_offset: offset.toString() }));
+    await request(xlsx("xlsx_state", { schemaVersion: 2, import_ref: state.token, missing_offset: offset.toString() }));
     progress.current?.focus();
   };
   return <>

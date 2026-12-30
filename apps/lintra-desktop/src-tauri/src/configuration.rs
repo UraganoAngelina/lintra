@@ -1172,7 +1172,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             found,
-            json!({"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":archive_ref,
+            json!({"schemaVersion":1,"preflight":{"schemaVersion":2,"archive_ref":archive_ref,
                 "kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},
                 "rejection":null})
         );
@@ -2367,7 +2367,7 @@ impl Configuration {
         let rejected = |reason: &str| {
             ipc::response(
                 request_id,
-                json!({"schemaVersion":1,"run":null,"rejection":reason}),
+                json!({"schemaVersion":2,"run":null,"rejection":reason}),
             )
         };
         let intent = self
@@ -2482,7 +2482,7 @@ impl Configuration {
         let rejected = |reason: &str| {
             ipc::response(
                 request_id,
-                json!({"schemaVersion":1,"run":null,"rejection":reason}),
+                json!({"schemaVersion":2,"run":null,"rejection":reason}),
             )
         };
         if inputs.is_empty() {
@@ -2590,7 +2590,7 @@ impl Configuration {
                 started = Some(run.clone());
                 ipc::response(
                     request_id,
-                    json!({"schemaVersion":1,"run":run.dto(),"rejection":null}),
+                    json!({"schemaVersion":2,"run":run.dto(),"rejection":null}),
                 )
             },
         )?;

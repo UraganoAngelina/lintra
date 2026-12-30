@@ -21,7 +21,8 @@ const EXPORT = "exp_" + "2".repeat(32);
 const counts = (extra = {}) => ({ schemaVersion: 1, local_files: "2", remote_files: "0", undetermined_files: "0", warning_acknowledged: false, ...extra });
 const ready = { schemaVersion: 1, state: "ready", export_ref: EXPORT, report_ref: REPORT, run: RUN, format: "jsonl", destination: counts() };
 const writing = { schemaVersion: 1, export_ref: EXPORT, state: "writing" };
-const terminal = (state, extra = {}) => ({ schemaVersion: 1, export_ref: EXPORT, report_ref: REPORT, run: RUN, format: "jsonl", state,
+const polled = { ...writing, schemaVersion: 2 }; // export_state is in its second form
+const terminal = (state, extra = {}) => ({ schemaVersion: 2, export_ref: EXPORT, report_ref: REPORT, run: RUN, format: "jsonl", state,
   published_roles: state === "succeeded" ? ["report", "summary"] : [], cleanup_failed: false, durability_confirmed: state === "succeeded",
   destination: counts(), error: state === "failed" ? { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" } : null, ...extra });
 const api = { exportPrepare: ipc.exportPrepare, exportExecute: ipc.exportExecute, exportState: ipc.exportState, exportCancel: ipc.exportCancel };
@@ -47,7 +48,7 @@ const views = () => { const list = []; return [list, view => list.push(view)]; }
 
 test("save: native prepare, owned job, polled to the receipt; only handles and a format leave the renderer", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
-  const seen = bridge({ export_prepare: [ready], export_execute: [writing], export_state: [writing, terminal("succeeded")] });
+  const seen = bridge({ export_prepare: [ready], export_execute: [writing], export_state: [polled, terminal("succeeded")] });
   const [shown, set] = views();
   startExport(api, REPORT, "jsonl", () => true, set);
   for (let i = 0; i < 3; i++) { await drain(); mock.timers.tick(EXPORT_POLL_MS); }
@@ -93,7 +94,7 @@ test("a lost reply leaves the outcome unknown, checked again on request; a stale
   clearMocks();
   // A new report published meanwhile: no further read, no view update.
   mock.timers.enable({ apis: ["setTimeout"] });
-  const seen = bridge({ export_state: [writing, terminal("succeeded")] });
+  const seen = bridge({ export_state: [polled, terminal("succeeded")] });
   let live = true;
   [shown, set] = views();
   followExport(api, EXPORT, () => live, set);
@@ -203,7 +204,7 @@ test("the card: whole report, proposed format, states with accessible roles", ()
 const OTHER = "rep_" + "3".repeat(32);
 test("P608-01: a new report keeps the running export, its controls and its receipt", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
-  const seen = bridge({ export_prepare: [ready], export_execute: [writing], export_state: [writing, writing, terminal("succeeded")], export_cancel: [{ schemaVersion: 1, export_ref: EXPORT, disposition: "requested" }] });
+  const seen = bridge({ export_prepare: [ready], export_execute: [writing], export_state: [polled, polled, terminal("succeeded")], export_cancel: [{ schemaVersion: 1, export_ref: EXPORT, disposition: "requested" }] });
   const store = exportStore(api);
   store.report("A");
   store.save("A", REPORT, "jsonl");
@@ -279,7 +280,7 @@ test("T-UR-113: an export Rust never started frees the next save; a lost reply n
   assert.deepEqual(seen.map(r => r.operation), ["export_prepare", "export_execute", "export_state", "export_prepare", "export_execute", "export_state"]);
   clearMocks();
   // The start reply was lost but the job exists: it is followed, not repeated.
-  seen = bridge({ export_prepare: [ready], export_execute: ["fail"], export_state: [writing, terminal("succeeded")] });
+  seen = bridge({ export_prepare: [ready], export_execute: ["fail"], export_state: [polled, terminal("succeeded")] });
   store = exportStore(api);
   store.save("A", REPORT, "jsonl");
   await drain();

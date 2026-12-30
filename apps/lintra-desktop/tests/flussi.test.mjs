@@ -32,27 +32,27 @@ async function rejects(promise, code = "IPC_INVALID_MESSAGE") {
 
 test("the flow's archive: the request names only the schema, the reply only the folder name", async () => {
   for (const operation of ["default", "create_default", "select"]) {
-    const reply = { schemaVersion: 1, state: held, active };
+    const reply = { schemaVersion: 2, state: held, active };
     mock(reply, r => { assert.equal(r.operation, `history_archive_${operation}`); assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0" }); });
     assert.deepEqual(await historyArchiveFlow(operation, "i_schema_0"), { ...reply, imported: null });
   }
-  const missing = { schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_missing" }, active: null };
+  const missing = { schemaVersion: 2, state: { ...held, archive: null, rejection: "archive_missing" }, active: null };
   mock(missing); assert.equal((await historyArchiveFlow("default", "i_schema_0")).state.rejection, "archive_missing");
-  const imported = { schemaVersion: 1, lines: [{ schemaVersion: 1, organization: "organisation_namespace=1", revisions: "3", records: "6",
+  const imported = { schemaVersion: 2, lines: [{ schemaVersion: 1, organization: "organisation_namespace=1", revisions: "3", records: "6",
     periods: ["2026-01", "2026-01", "2026-02"] }], line_count: "1", organizations_differ: true, replaced: "storico-sioc-sostituito-20261216-101500" };
-  mock({ schemaVersion: 1, state: held, active, imported }, r => assert.equal(r.operation, "history_archive_import"));
+  mock({ schemaVersion: 2, state: held, active, imported }, r => assert.equal(r.operation, "history_archive_import"));
   assert.deepEqual((await historyArchiveFlow("import", "i_schema_0")).imported, imported);
-  mock({ schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_other_flow" }, active: null, imported: null });
+  mock({ schemaVersion: 2, state: { ...held, archive: null, rejection: "archive_other_flow" }, active: null, imported: null });
   assert.equal((await historyArchiveFlow("import", "i_schema_0")).state.rejection, "archive_other_flow");
 });
 
 test("flow-archive replies outside the contract are protocol errors", async () => {
   for (const [operation, bad] of [
-    ["default", { schemaVersion: 1, state: held, active, path: "/home" }], // no path, ever
-    ["default", { schemaVersion: 1, state: { ...held, archive: null }, active }], // active only while held
-    ["default", { schemaVersion: 1, state: { ...held, rejection: "key_length" }, active: null }], // not a flow refusal
-    ["import", { schemaVersion: 1, state: held, active }], // an import always says what it imported
-    ["select", { schemaVersion: 1, state: held, active: { ...active, default: "yes" } }],
+    ["default", { schemaVersion: 2, state: held, active, path: "/home" }], // no path, ever
+    ["default", { schemaVersion: 2, state: { ...held, archive: null }, active }], // active only while held
+    ["default", { schemaVersion: 2, state: { ...held, rejection: "key_length" }, active: null }], // not a flow refusal
+    ["import", { schemaVersion: 2, state: held, active }], // an import always says what it imported
+    ["select", { schemaVersion: 2, state: held, active: { ...active, default: "yes" } }],
   ]) {
     mock(bad);
     await rejects(historyArchiveFlow(operation, "i_schema_0"));
@@ -70,9 +70,9 @@ test("the remembered key: a failed reload is shown once, an unsaved choice keeps
 });
 
 test("Full from Analisi starts on the historical engine and falls back only when Rust says not_historical", async () => {
-  mock({ schemaVersion: 1, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, plan_ref: "i_plan_3" }));
-  assert.deepEqual(await analysisHistoryStart("i_plan_3"), { schemaVersion: 1, run, rejection: null });
-  mock({ schemaVersion: 1, run: null, rejection: "key_missing" });
+  mock({ schemaVersion: 2, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, plan_ref: "i_plan_3" }));
+  assert.deepEqual(await analysisHistoryStart("i_plan_3"), { schemaVersion: 2, run, rejection: null });
+  mock({ schemaVersion: 2, run: null, rejection: "key_missing" });
   assert.equal((await analysisHistoryStart("i_plan_3")).rejection, "key_missing");
   const events = [];
   const calls = [];
@@ -101,10 +101,10 @@ test("Full from Analisi starts on the historical engine and falls back only when
 });
 
 test("Analisi says which archive is active, and what the run did to it", async () => {
-  assert.match(activeArchiveText({ schemaVersion: 1, state: held, active, imported: null }), /storico-sioc \(predefinito del flusso\), chiave «synthetic-key»/);
-  assert.match(activeArchiveText({ schemaVersion: 1, state: { ...held, archive: null, rejection: "archive_missing" }, active: null, imported: null }),
+  assert.match(activeArchiveText({ schemaVersion: 2, state: held, active, imported: null }), /storico-sioc \(predefinito del flusso\), chiave «synthetic-key»/);
+  assert.match(activeArchiveText({ schemaVersion: 2, state: { ...held, archive: null, rejection: "archive_missing" }, active: null, imported: null }),
     /non ha ancora un archivio storico: crealo o importalo in Storico/);
-  assert.match(activeArchiveText({ schemaVersion: 1, state: { ...held, archive: null, rejection: "key_missing" }, active: null, imported: null }), /Nessuna chiave/);
+  assert.match(activeArchiveText({ schemaVersion: 2, state: { ...held, archive: null, rejection: "key_missing" }, active: null, imported: null }), /Nessuna chiave/);
   const finished = { schemaVersion: 1, run, archive_ref: archiveRef, phase: "finished", rejection: null, decision: "approved",
     outcome: { approvable: true, status: "completed_valid", completeness: "complete", truncated: false, non_definitive: false, unknown_evaluations: "0",
       skipped_evaluations: "0", reference_completeness: "complete", missing_origins: "0", cross_run: null, traces: [], candidate: null },
@@ -147,7 +147,7 @@ test("Storico offers the flow's archive actions only for a historical schema, wi
   assert.equal(keyless.match(flowButtons).length, 3);
   assert.match(keyless, /Carica la chiave per usare l’archivio storico del flusso/);
   assert.equal([...keyless.matchAll(/aria-disabled="true"[^>]*>(Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico)</g)].length, 3);
-  const ready = render({ kind: "cross_run", schemaRef: "i_schema_0", archive: held, flowArchive: { schemaVersion: 1, state: held, active, imported: null } });
+  const ready = render({ kind: "cross_run", schemaRef: "i_schema_0", archive: held, flowArchive: { schemaVersion: 2, state: held, active, imported: null } });
   assert.match(ready, /Archivio storico attivo: storico-sioc/);
   assert.equal([...ready.matchAll(/aria-disabled="false"[^>]*>(Crea l’archivio del flusso|Seleziona archivio storico|Importa archivio storico)</g)].length, 3);
 });
@@ -263,17 +263,17 @@ test("Storico reads the list again when its historical run ends (Codex R2-01)", 
 
 test("structural preview accepts only the current reference and versioned summaries, never a native path", async () => {
   const { xlsx } = await import("../src/ipc.ts");
-  const input = { schemaVersion: 1, import_ref: "one", missing_offset: "0" };
+  const input = { schemaVersion: 2, import_ref: "one", missing_offset: "0" };
   const short = text => ({ schemaVersion: 1, text, complete: true });
-  const trace = { schemaVersion: 1, id: short("1"), fields: "3", bytes: "13", keys: short("1") };
-  const missing = { schemaVersion: 1, row: "4", name: short("Numero") };
+  const trace = { schemaVersion: 2, id: short("1"), fields: "3", bytes: "13", keys: short("1") };
+  const missing = { schemaVersion: 2, row: "4", name: short("Numero") };
   const preview = { ...input, phase: "preview", sheet: short("Tracciati"), cached: "0", traces: [trace], trace_count: "1",
     missing: [missing], missing_count: "1" };
   mock(preview);
   assert.deepEqual((await xlsx("xlsx_state", input)).missing, [{ row: "4", name: short("Numero") }]);
-  // IPC v1 CONTRACT § grammar, lines 74–75. An integer 2 is well
+  // IPC v1 CONTRACT § grammar, lines 74–75. An integer 1 is well
   // formed but unsupported, unlike the missing nested version below.
-  mock({ ...preview, traces: [{ ...trace, schemaVersion: 2 }] });
+  mock({ ...preview, traces: [{ ...trace, schemaVersion: 1 }] });
   await rejects(xlsx("xlsx_state", input), "IPC_UNSUPPORTED_VERSION");
   for (const bad of [{ ...preview, import_ref: "old" }, { ...preview, path: "not-an-ipc-field" },
     { ...preview, traces: [{ ...trace, bytes: 13 }] },
@@ -298,7 +298,7 @@ test("after a restore Storico names and reads the same archive, and so after eve
   const unnamedRef = "a".repeat(32);
   const chosen = [holding(chosenRef, "cad-dal-dialogo"), holding(unnamedRef, null)];
   const replies = {
-    history_archive_restore: { schemaVersion: 1, state: holding(restoredRef, restoredName), restored: { schemaVersion: 1, name: restoredName,
+    history_archive_restore: { schemaVersion: 2, state: holding(restoredRef, restoredName), restored: { schemaVersion: 1, name: restoredName,
       namespaces: "1", revisions: "2", records: "10", facts: "3" } },
     history_read_snapshots: { schemaVersion: 1, generation: null, snapshots: [], next: null, rejection: null },
     get history_archive_choose() { return chosen.shift(); },
@@ -314,7 +314,7 @@ test("after a restore Storico names and reads the same archive, and so after eve
     return new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, request_id: request.request_id, kind: "result", payload })).buffer;
   });
   const render = mount(() => useHistory(false, () => {}, false), { ...INITIAL_HISTORY, archive: holding(flowRef, "storico-cad"),
-    flowArchive: { schemaVersion: 1, state: holding(flowRef, "storico-cad"), active: { ...active, flow_id: "CAD", name: "storico-cad" }, imported: null },
+    flowArchive: { schemaVersion: 2, state: holding(flowRef, "storico-cad"), active: { ...active, flow_id: "CAD", name: "storico-cad" }, imported: null },
     schemaRef: "i_schema_0", kind: "snapshot", parameters: [{ schemaVersion: 1, parameter_id: "sending_ulss", value_kind: "text", namespace: true }],
     values: { sending_ulss: "501" } });
   const settle = async () => {
@@ -400,9 +400,9 @@ test("T-UR-107: entering Analisi during a run rescans the schemas when the run e
 });
 
 const importedLine = { schemaVersion: 1, organization: "organisation_namespace=1", revisions: "3", records: "6", periods: ["2026-01"] };
-const importedNow = { schemaVersion: 1, lines: [importedLine], line_count: "1", organizations_differ: false, replaced: null };
+const importedNow = { schemaVersion: 2, lines: [importedLine], line_count: "1", organizations_differ: false, replaced: null };
 test("T-UR-127: a long imported archive is a counted list, never an unreadable reply", async () => {
-  const reply = imported => ({ schemaVersion: 1, state: held, active, imported });
+  const reply = imported => ({ schemaVersion: 2, state: held, active, imported });
   const full = { ...importedNow, lines: Array(32).fill(importedLine), line_count: "5000" };
   mock(reply(full));
   const flow = await historyArchiveFlow("import", "i_schema_0");
@@ -414,7 +414,7 @@ test("T-UR-127: a long imported archive is a counted list, never an unreadable r
 });
 
 test("T-UR-121, T-UR-122: the outcome of an operation is said next to the archive in use", () => {
-  const flow = (rejection, imported = null, current = active) => ({ schemaVersion: 1, state: { ...held, archive: current && held.archive, rejection }, active: current, imported });
+  const flow = (rejection, imported = null, current = active) => ({ schemaVersion: 2, state: { ...held, archive: current && held.archive, rejection }, active: current, imported });
   assert.equal(flowArchiveText(flow(null)), null);
   // Refused, or declined, while another archive stays active.
   for (const [code, text] of [["archive_other_flow", /un altro flusso/], ["import_declined", /Import annullato/], ["archive_busy", /in uso da un altro processo/]]) {
@@ -488,13 +488,13 @@ function storicoReplies() {
     history_archive_state: held, history_run_state: idleRun, catalog_page: catalogReply,
     history_namespace_parameters: { schemaVersion: 1, schema_ref: "i_schema_0", kind: "cross_run", parameters: [], rejection: null },
     history_run_traces: { schemaVersion: 1, schema_ref: "i_schema_0", traces: [{ schemaVersion: 1, trace_id: "1", input: null }], rejection: null },
-    history_archive_default: { schemaVersion: 1, state: held, active },
+    history_archive_default: { schemaVersion: 2, state: held, active },
   };
 }
 
 test("T-UR-119: back from Analisi, Storico names and copies the archive Rust holds now", async t => {
   const cad = "d".repeat(32);
-  const replies = { ...storicoReplies(), history_archive_backup: { schemaVersion: 1, rejection: null,
+  const replies = { ...storicoReplies(), history_archive_backup: { schemaVersion: 2, rejection: null,
     backup: { schemaVersion: 1, name: "storico-sioc-20261226-100000", storage_format: "3" } } };
   const view = await storico(replies);
   t.after(view.end);
@@ -506,7 +506,7 @@ test("T-UR-119: back from Analisi, Storico names and copies the archive Rust hol
   // Analisi resolved the CAD archive; resolving SIOC again gives a new reference.
   const again = "e".repeat(32);
   replies.history_archive_state = { ...held, archive: { ...held.archive, archive_ref: cad, name: "storico-cad" } };
-  replies.history_archive_default = { schemaVersion: 1, state: { ...held, archive: { ...held.archive, archive_ref: again } }, active };
+  replies.history_archive_default = { schemaVersion: 2, state: { ...held, archive: { ...held.archive, archive_ref: again } }, active };
   view.enter(true);
   [model, actions] = await view.settle(m => m.archive.archive.archive_ref === again);
   assert.match(view.html(model), /Archivio storico attivo: storico-sioc/);
@@ -525,7 +525,7 @@ test("T-UR-124: a lost reply to the first start attaches to the accepted run and
     let accepted = false, reads = failures.reads;
     const view = await storico({ ...storicoReplies(),
       history_run_state: () => { if (!accepted) return idleRun; if (reads-- > 0) lost(); return running; },
-      history_run_start: () => { accepted = true; if (failures.start) lost(); return { schemaVersion: 1, run, rejection: null }; },
+      history_run_start: () => { accepted = true; if (failures.start) lost(); return { schemaVersion: 2, run, rejection: null }; },
       validation_budget: gate });
     let [model, actions] = await view.settle();
     actions.chooseSchema("i_schema_0");

@@ -332,7 +332,7 @@ test("a record is looked up by trace; key values are typed in the native dialog"
 // a badge with its number, never a color alone.
 test("a cross-run run shows the month, every trace required and the core's counts", () => {
   const sioc = { kind: "cross_run", traces: [{ schemaVersion: 1, trace_id: "1", input: preview }, { schemaVersion: 1, trace_id: "2", input: preview }],
-    preflight: { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "cross_run", base_generation: "2", year: 2026, quarter: null, month: 3 }, rejection: null } };
+    preflight: { schemaVersion: 1, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "cross_run", base_generation: "2", year: 2026, quarter: null, month: 3 }, rejection: null } };
   const form = render(sioc);
   assert.match(form, /<dt>Periodo<\/dt><dd>2026 · mese 3<\/dd>/);
   assert.match(form, /Questo profilo richiede un file per ogni tracciato\./);
@@ -342,7 +342,7 @@ test("a cross-run run shows the month, every trace required and the core's count
   assert.match(render({}), /consenso PROCEED/);
   const trace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "4", new_records: "1",
     historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
-  const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "3", reporting_quarter: null, initial_baseline: false,
+  const crossRun = { schemaVersion: 2, base_generation: "2", reporting_year: "2026", reporting_month: "3", reporting_quarter: null, initial_baseline: false,
     unreported_errors: "0", traces: [trace, { ...trace, trace_id: "2", historical_key_content_mismatch: "2" },
       { ...trace, trace_id: "3", indeterminate: true, unknown_reason: "missing_initial_baseline", baseline_revision: null }] };
   const outcome = { ...admissible, approvable: false, status: "completed_invalid", candidate: null, cross_run: crossRun };

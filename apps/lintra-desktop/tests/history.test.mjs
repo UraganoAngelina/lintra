@@ -6,6 +6,7 @@ import { historyCandidateState, historyCandidateDecide, historyCandidateApprove,
   historyArchiveState, historyKeyChoose, historyArchiveChoose, historyArchiveCreate, historyArchiveBackup, historyArchiveRestore, archiveNameValid, historyNamespaceParameters, historyNamespaceCheck,
   historyOriginsPage, historyOriginAttest, historyOriginWithdraw, historyOmissionsState, historyOmissionsConsent,
   historyRunTraces, historyInputChoose, historyRunStart, historyRunState } from "../src/ipc.ts";
+import * as ipc from "../src/ipc.ts";
 
 // U-CAD-02: historical candidate DTOs (docs/migration/ipc-v1/HISTORY.md).
 globalThis.window = { crypto: globalThis.crypto };
@@ -145,7 +146,7 @@ const archiveRef = "c".repeat(32);
 const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: null, rejection: null };
 const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "cad" } };
 const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
-const found = { schemaVersion: 1, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
+const found = { schemaVersion: 1, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
 // U-NORM-04: a cross-run profile binds a month (SIOC) or a quarter (HOSPICE), never both.
 const monthly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run", quarter: null, month: 2 }, rejection: null };
 const quarterly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run" }, rejection: null };
@@ -278,20 +279,20 @@ test("archive creation sends only the name and keeps the archive state shape", a
 // U-OPS-06 BACKUP-B: Rust makes and verifies the backup; the renderer gets
 // the folder name, never a path, and only a backup or a known reason.
 test("a backup returns a plain dated name or a backup reason, never a path", async () => {
-  const made = { schemaVersion: 1, backup: { schemaVersion: 1, name: "cad-20261211-142101", storage_format: "3" }, rejection: null };
-  mock(made, r => assert.deepEqual(r.payload, { schemaVersion: 1, archive_ref: archiveRef }));
+  const made = { schemaVersion: 2, backup: { schemaVersion: 1, name: "cad-20261211-142101", storage_format: "3" }, rejection: null };
+  mock(made, r => assert.deepEqual(r.payload, { schemaVersion: 2, archive_ref: archiveRef }));
   assert.deepEqual(await historyArchiveBackup(archiveRef), made);
   await rejects(historyArchiveBackup("/x"));
   mock({ ...made, backup: { ...made.backup, name: "archivio-19700101-000000" } });
   assert.equal((await historyArchiveBackup(archiveRef)).backup.name, "archivio-19700101-000000");
   for (const rejection of ["backup_exists", "backup_unverified", "archive_unsafe", "archive_filesystem", "archive_unavailable"]) {
-    mock({ schemaVersion: 1, backup: null, rejection }); assert.equal((await historyArchiveBackup(archiveRef)).rejection, rejection);
+    mock({ schemaVersion: 2, backup: null, rejection }); assert.equal((await historyArchiveBackup(archiveRef)).rejection, rejection);
   }
   for (const bad of [
-    { schemaVersion: 1, backup: null, rejection: null },
+    { schemaVersion: 2, backup: null, rejection: null },
     { ...made, rejection: "backup_exists" },
-    { schemaVersion: 1, backup: null, rejection: "archive_exists" },
-    { schemaVersion: 1, backup: null, rejection: "key_length" },
+    { schemaVersion: 2, backup: null, rejection: "archive_exists" },
+    { schemaVersion: 2, backup: null, rejection: "key_length" },
     ...["/x/cad-20261211-142101", "../cad-20261211-142101", "cad", "cad-2026-1211", "Dati Rossi-20261211-142101", "cad-20261211-142101\nx"]
       .map(name => ({ ...made, backup: { ...made.backup, name } })),
     { ...made, backup: { ...made.backup, path: "/x" } },
@@ -303,23 +304,23 @@ test("a backup returns a plain dated name or a backup reason, never a path", asy
 // the renderer gets the archive state, the folder name and counts only.
 test("a restore returns the new current archive and its inventory, never a path", async () => {
   const inventory = { schemaVersion: 1, name: "cad-20261211-142101-ripristino-20261211-150000", namespaces: "2", revisions: "3", records: "3", facts: "2" };
-  const done = { schemaVersion: 1, state: verified, restored: inventory };
+  const done = { schemaVersion: 2, state: verified, restored: inventory };
   mock(done, r => assert.deepEqual(r.payload, { schemaVersion: 1 }));
   assert.deepEqual(await historyArchiveRestore(), done);
   // A cancelled dialog: the state as it was, nothing restored.
   for (const state of [verified, keyState]) {
-    mock({ schemaVersion: 1, state, restored: null }); assert.deepEqual((await historyArchiveRestore()).state, state);
+    mock({ schemaVersion: 2, state, restored: null }); assert.deepEqual((await historyArchiveRestore()).state, state);
   }
   for (const rejection of ["restore_exists", "restore_unverified", "key_mismatch", "key_inside_archive", "archive_corrupt", "archive_unsafe"]) {
-    mock({ schemaVersion: 1, state: { ...keyState, rejection }, restored: null });
+    mock({ schemaVersion: 2, state: { ...keyState, rejection }, restored: null });
     assert.equal((await historyArchiveRestore()).state.rejection, rejection);
   }
   for (const bad of [
-    { schemaVersion: 1, state: nothing, restored: null },
-    { schemaVersion: 1, state: keyState, restored: inventory },
-    { schemaVersion: 1, state: { ...verified, rejection: "restore_exists" }, restored: null },
-    { schemaVersion: 1, state: { ...keyState, rejection: "backup_unverified" }, restored: null },
-    { schemaVersion: 1, state: { ...keyState, rejection: "archive_exists" }, restored: null },
+    { schemaVersion: 2, state: nothing, restored: null },
+    { schemaVersion: 2, state: keyState, restored: inventory },
+    { schemaVersion: 2, state: { ...verified, rejection: "restore_exists" }, restored: null },
+    { schemaVersion: 2, state: { ...keyState, rejection: "backup_unverified" }, restored: null },
+    { schemaVersion: 2, state: { ...keyState, rejection: "archive_exists" }, restored: null },
     ...["/x/cad-ripristino-20261211-150000", "cad-20261211-150000", "../cad-ripristino-20261211-150000", "cad-ripristino-2026121-150000"]
       .map(name => ({ ...done, restored: { ...inventory, name } })),
     { ...done, restored: { ...inventory, facts: 2 } },
@@ -435,13 +436,13 @@ test("run requests name traces and values, never paths", async () => {
   mock({ ...chosen, disposition: "cancelled", input: null });
   assert.equal((await historyInputChoose("i_schema_0", "B1")).input, null);
   for (const policy of ["strict", "continue_with_available_evidence"]) {
-    mock({ schemaVersion: 1, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0",
+    mock({ schemaVersion: 2, run, rejection: null }, r => assert.deepEqual(r.payload, { schemaVersion: 1, schema_ref: "i_schema_0",
       archive_ref: archiveRef, submission_id: "T1", reference_policy: policy,
       values: values.map(v => ({ schemaVersion: 1, parameter_id: v.parameter_id, value: { schemaVersion: 1, kind: v.kind, text: v.text } })) }));
     assert.deepEqual((await historyRunStart("i_schema_0", archiveRef, "T1", values, policy)).run, run);
   }
   for (const rejection of ["consent_required", "traces_required", "invalid_binding", "archive_busy"]) {
-    mock({ schemaVersion: 1, run: null, rejection });
+    mock({ schemaVersion: 2, run: null, rejection });
     assert.equal((await historyRunStart("i_schema_0", archiveRef, "T1", values, "strict")).rejection, rejection);
   }
 });
@@ -506,8 +507,8 @@ test("run replies outside the contract are protocol errors", async () => {
   for (const bad of [{ ...chosen, input: null }, { ...chosen, disposition: "cancelled" }, { ...chosen, trace_id: "A" }, { ...chosen, disposition: "chosen" }]) {
     mock(bad); await rejects(historyInputChoose("i_schema_0", "B1"));
   }
-  for (const bad of [{ schemaVersion: 1, run, rejection: "consent_required" }, { schemaVersion: 1, run: null, rejection: null },
-    { schemaVersion: 1, run: null, rejection: "approved" }, { schemaVersion: 1, run: { ...run, run_id: "0" }, rejection: null }]) {
+  for (const bad of [{ schemaVersion: 2, run, rejection: "consent_required" }, { schemaVersion: 2, run: null, rejection: null },
+    { schemaVersion: 2, run: null, rejection: "approved" }, { schemaVersion: 2, run: { ...run, run_id: "0" }, rejection: null }]) {
     mock(bad); await rejects(historyRunStart("i_schema_0", archiveRef, "T1", values, "strict"));
   }
   for (const bad of [
@@ -610,8 +611,26 @@ test("a lost approval reply and a republished candidate resynchronize from Rust"
 // U-NORM-04: the cross-run counts of a SIOC run, exactly as Rust reports them.
 const crossTrace = { schemaVersion: 1, trace_id: "1", baseline_revision: "2", carry_forward_identical: "1", new_records: "0",
   historical_key_content_mismatch: "0", reused_records: "0", missing_previous_records: "0", indeterminate: false, unknown_reason: null };
-const crossRun = { schemaVersion: 1, base_generation: "2", reporting_year: "2026", reporting_month: "2", reporting_quarter: null, initial_baseline: false,
+const crossRun = { schemaVersion: 2, base_generation: "2", reporting_year: "2026", reporting_month: "2", reporting_quarter: null, initial_baseline: false,
   unreported_errors: "0", traces: [crossTrace, { ...crossTrace, trace_id: "2" }] };
+// CONTRACT.md, «Versione dei DTO»: the previous form is unsupported, not malformed.
+test("the previous version of a changed form is refused as unsupported", async () => {
+  const replies = [
+    [() => historyArchiveBackup(archiveRef), { schemaVersion: 1, backup: null, rejection: "backup_exists" }],
+    [() => historyArchiveRestore(), { schemaVersion: 1, state: verified, restored: null }],
+    [() => ipc.historyArchiveFlow("default", "i_schema_0"), { schemaVersion: 1, state: verified, active: null }],
+    [() => ipc.historyArchiveFlow("import", "i_schema_0"), { schemaVersion: 2, state: verified, active: null,
+      imported: { schemaVersion: 1, lines: [], organizations_differ: false, replaced: null } }],
+    [() => historyRunStart("i_schema_0", archiveRef, "T1", values, "strict"), { schemaVersion: 1, run, rejection: null }],
+    [() => ipc.analysisHistoryStart("i_plan_3"), { schemaVersion: 1, run, rejection: null }],
+    [() => ipc.exportState("e_1"), { schemaVersion: 1, export_ref: "e_1", state: "writing" }],
+    [() => ipc.xlsx("xlsx_state", { schemaVersion: 2, import_ref: "one", missing_offset: "0" }), { schemaVersion: 1, phase: "working", import_ref: "one" }],
+    [() => historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), { ...found, preflight: { ...found.preflight, schemaVersion: 1 } }],
+    [() => historyRunState(), { ...awaiting, outcome: { ...facts, cross_run: { ...crossRun, schemaVersion: 1 } } }],
+  ];
+  for (const [call, reply] of replies) { mock(reply); await rejects(call(), "IPC_UNSUPPORTED_VERSION"); }
+});
+
 test("a cross-run outcome carries the core's counts and nothing else", async () => {
   const sioc = { ...awaiting, outcome: { ...facts, cross_run: crossRun } };
   mock(sioc); assert.deepEqual(await historyRunState(), sioc);

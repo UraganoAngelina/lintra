@@ -56,12 +56,32 @@ pub(crate) struct Request {
     pub payload: Map<String, Value>,
 }
 
+/// Envelopes and every DTO still in its first form carry version 1.
 pub(crate) fn version(object: &Map<String, Value>) -> Result<(), ErrorCode> {
+    version_is(object, 1)
+}
+
+/// A DTO of exactly this version: another well-formed one is unsupported, never
+/// read as if it were this (CONTRACT.md, «Versione dei DTO»).
+fn version_is(object: &Map<String, Value>, expected: u64) -> Result<(), ErrorCode> {
     match object.get("schemaVersion").and_then(Value::as_u64) {
-        Some(1) => Ok(()),
-        Some(2..=65535) => Err(ErrorCode::UnsupportedVersion),
+        Some(found) if found == expected => Ok(()),
+        Some(1..=65535) => Err(ErrorCode::UnsupportedVersion),
         _ => Err(ErrorCode::InvalidMessage),
     }
+}
+
+/// Checks the version of an operation's request payload: 2 where its fields
+/// changed incompatibly after the ratified first form.
+pub(crate) fn request_version(
+    operation: &str,
+    payload: &Map<String, Value>,
+) -> Result<(), ErrorCode> {
+    let expected = match operation {
+        "xlsx_state" | "history_archive_backup" => 2,
+        _ => 1,
+    };
+    version_is(payload, expected)
 }
 
 fn check_json(text: &str) -> Result<(), ErrorCode> {
@@ -212,7 +232,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Request, ErrorCode> {
     let Some(Value::Object(payload)) = envelope.remove("payload") else {
         return Err(ErrorCode::InvalidMessage);
     };
-    version(&payload)?;
+    request_version(&operation, &payload)?;
     Ok(Request {
         request_id,
         operation,
@@ -221,7 +241,8 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Request, ErrorCode> {
 }
 
 pub(crate) fn response(request_id: &str, payload: Value) -> Result<Vec<u8>, ErrorCode> {
-    version(payload.as_object().ok_or(ErrorCode::TechnicalFailure)?)?;
+    let dto = payload.as_object().ok_or(ErrorCode::TechnicalFailure)?;
+    version(dto).or_else(|_| version_is(dto, 2))?;
     let mut writer = BoundedWriter(Vec::new());
     serde_json::to_writer(
         &mut writer,
@@ -368,6 +389,35 @@ mod tests {
             decode(&serde_json::to_vec(&value).unwrap()).err(),
             Some(ErrorCode::InvalidMessage)
         );
+    }
+
+    /// Both ends move together: the other version of a payload, well formed, is
+    /// `IPC_UNSUPPORTED_VERSION`, whichever operation it is (CONTRACT.md).
+    #[test]
+    fn a_payload_has_exactly_the_version_of_its_operation() {
+        for (operation, expected) in [
+            ("app_info", 1),
+            ("export_state", 1),
+            ("xlsx_state", 2),
+            ("history_archive_backup", 2),
+        ] {
+            for found in [1, 2, 3] {
+                let mut value: Value =
+                    serde_json::from_slice(&frame(json!({"schemaVersion":found}))).unwrap();
+                value["operation"] = json!(operation);
+                assert_eq!(
+                    decode(&serde_json::to_vec(&value).unwrap()).err(),
+                    (found != expected).then_some(ErrorCode::UnsupportedVersion),
+                    "{operation} {found}"
+                );
+            }
+        }
+        for (version, valid) in [(1, true), (2, true), (3, false)] {
+            assert_eq!(
+                response("test_1", json!({"schemaVersion":version})).is_ok(),
+                valid
+            );
+        }
     }
 
     #[test]

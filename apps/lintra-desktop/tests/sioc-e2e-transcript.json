@@ -530,7 +530,7 @@
           "kind": "cross_run",
           "month": 1,
           "quarter": null,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -582,7 +582,7 @@
       "payload": {
         "rejection": "traces_required",
         "run": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -731,7 +731,7 @@
           "kind": "cross_run",
           "month": 1,
           "quarter": null,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -787,7 +787,7 @@
           "run_id": "1",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -825,7 +825,7 @@
             "reporting_month": "1",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": null,
@@ -1024,7 +1024,7 @@
             "reporting_month": "1",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": null,
@@ -1296,7 +1296,7 @@
           "kind": "cross_run",
           "month": 1,
           "quarter": null,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -1352,7 +1352,7 @@
           "run_id": "2",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1390,7 +1390,7 @@
             "reporting_month": "1",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": "1",
@@ -1589,7 +1589,7 @@
             "reporting_month": "1",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": "1",
@@ -1861,7 +1861,7 @@
           "kind": "cross_run",
           "month": 2,
           "quarter": null,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -1917,7 +1917,7 @@
           "run_id": "3",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1955,7 +1955,7 @@
             "reporting_month": "2",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": "2",
@@ -2154,7 +2154,7 @@
             "reporting_month": "2",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": "2",
@@ -2426,7 +2426,7 @@
           "kind": "cross_run",
           "month": 3,
           "quarter": null,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -2482,7 +2482,7 @@
           "run_id": "4",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2508,7 +2508,7 @@
             "reporting_month": "3",
             "reporting_quarter": null,
             "reporting_year": "2026",
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "traces": [
               {
                 "baseline_revision": "3",

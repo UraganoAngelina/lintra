@@ -111,6 +111,25 @@ fn keys(value: &Value) -> Vec<&str> {
     keys
 }
 
+/// CONTRACT.md, «Versione dei DTO»: the operations whose reply payload is in
+/// its second form, the same as `REPLY_V2` in `ipc.ts`.
+fn reply_version(raw: &[u8]) -> u64 {
+    let request: Value = serde_json::from_slice(raw).unwrap_or_default();
+    match request["operation"].as_str().unwrap_or_default() {
+        "xlsx_state"
+        | "export_state"
+        | "history_archive_backup"
+        | "history_archive_restore"
+        | "history_archive_default"
+        | "history_archive_create_default"
+        | "history_archive_select"
+        | "history_archive_import"
+        | "analysis_history_start"
+        | "history_run_start" => 2,
+        _ => 1,
+    }
+}
+
 /// The closed reply contract of IPC v1; returns the parsed frame.
 fn typed(raw: &[u8], reply: &[u8]) -> Value {
     let shown = || String::from_utf8_lossy(&raw[..raw.len().min(400)]).into_owned();
@@ -143,7 +162,7 @@ fn typed(raw: &[u8], reply: &[u8]) -> Value {
                 "{frame}"
             );
             assert!(frame["request_id"].as_str().is_some_and(echoed), "{frame}");
-            assert_eq!(frame["payload"]["schemaVersion"], 1);
+            assert_eq!(frame["payload"]["schemaVersion"], reply_version(raw));
         }
         Some("error") => {
             let code = frame["error"]["code"].as_str().unwrap_or_default();
@@ -420,7 +439,7 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
         // U-OPS-06: no verified archive, so a backup is a state error.
         (
             "history_archive_backup",
-            json!({"schemaVersion":1,"archive_ref":"5".repeat(32)}),
+            json!({"schemaVersion":2,"archive_ref":"5".repeat(32)}),
         ),
         // U-OPS-08: no key, so a restore is a state error; no dialog opens.
         ("history_archive_restore", json!({"schemaVersion":1})),
@@ -531,7 +550,7 @@ fn session() -> (Session, Vec<(&'static str, Value)>) {
         ("xlsx_choose", json!({"schemaVersion":1})),
         (
             "xlsx_state",
-            json!({"schemaVersion":1,"import_ref":unknown("import"),"missing_offset":"0"}),
+            json!({"schemaVersion":2,"import_ref":unknown("import"),"missing_offset":"0"}),
         ),
         (
             "xlsx_prepare",
@@ -621,7 +640,8 @@ fn mutations(operation: &str, seed: &Map<String, Value>, rng: &mut Rng) -> Vec<(
     for version in [
         Value::Null,
         json!(0),
-        json!(2),
+        // The other version: 1 where the seed has 2, and the reverse.
+        json!(3 - seed["schemaVersion"].as_u64().unwrap()),
         json!("1"),
         json!(1.0),
         json!(-1),

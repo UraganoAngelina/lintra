@@ -579,7 +579,7 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     // account that has no archive yet.
     let backup = app.ok(
         "history_archive_backup",
-        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let name = backup["backup"]["name"].as_str().unwrap().to_owned();
     let backup = files.dir.path().join("local/Lintra/backups").join(name);
@@ -955,7 +955,7 @@ fn analysis_full_of_cad_commits_the_first_quarter_and_never_an_unknown_one() {
     assert_eq!(app.revisions("501").len(), 1);
     let backup = app.ok(
         "history_archive_backup",
-        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let name = backup["backup"]["name"].as_str().unwrap();
     let backup = files.dir.path().join("local/Lintra/backups").join(name);
@@ -1075,7 +1075,7 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     // folder by the next one, which then replaces it and says so.
     let backup = app.ok(
         "history_archive_backup",
-        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
     let backup = files.dir.path().join("local/Lintra/backups").join(backup);
@@ -1112,7 +1112,7 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     assert_eq!(committed(&files, "local", &facts, &revisions), "1");
     let backup = app.ok(
         "history_archive_backup",
-        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
     let backup = files.dir.path().join("local/Lintra/backups").join(backup);
@@ -1307,7 +1307,7 @@ fn analysis_full_of_cot_commits_cumulative_quarters() {
     // IR-05: the quarters of an imported archive are told apart.
     let backup = app.ok(
         "history_archive_backup",
-        json!({"schemaVersion":1,"archive_ref":app.archive_ref}),
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
     let backup = files.dir.path().join("local/Lintra/backups").join(backup);
@@ -1647,7 +1647,7 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
         assert_eq!(start["phase"], "working");
         app.until(
             "xlsx_state",
-            json!({"schemaVersion":1,"import_ref":start["import_ref"],"missing_offset":"0"}),
+            json!({"schemaVersion":2,"import_ref":start["import_ref"],"missing_offset":"0"}),
             |p| p["phase"] != "working",
         )
     };
@@ -1683,6 +1683,12 @@ fn structural_xlsx_publishes_only_after_confirmation_and_validates() {
     app.ok("xlsx_cancel", cancel.clone());
     let mut stale = cancel;
     stale["missing_offset"] = json!("0");
+    // A payload in the first form is refused as such, before the reference.
+    assert_eq!(
+        app.error("xlsx_state", stale.clone()),
+        "IPC_UNSUPPORTED_VERSION"
+    );
+    stale["schemaVersion"] = json!(2);
     assert_eq!(app.error("xlsx_state", stale), "IPC_STALE_CONTEXT");
     let plan = prepare(&mut app);
     assert_eq!(plan["version"], "2026-03.struttura.1");

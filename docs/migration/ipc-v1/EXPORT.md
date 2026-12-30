@@ -1,6 +1,7 @@
 # Export IPC v1 — P2-07
 
-Design14 novembre2026; schemaVersion1 su envelope e DTO, cap1MiB/depth32.
+Design14 novembre2026; schemaVersion1 su envelope e DTO, 2 per la risposta di
+`export_state` ([versione dei DTO](CONTRACT.md#versione-dei-dto)), cap1MiB/depth32.
 Riusa D04/ADR-MIG-003 e [policy vigente](../../EXPORT_DESTINATIONS.md).
 Non modifica CLI, writer canonici, report normativi o consenso storico C1.
 

@@ -42,7 +42,8 @@ Errore tecnico/protocollo:
 ```
 
 `synthetic_probe` è un vettore di prova, non un endpoint applicativo esistente
-o autorizzato. `payload` è un oggetto DTO con `schemaVersion = 1` obbligatoria: l’envelope ne controlla grammatica,
+o autorizzato. `payload` è un oggetto DTO con `schemaVersion` obbligatoria, 1 salvo le forme elencate in
+[Versione dei DTO](#versione-dei-dto): l’envelope ne controlla grammatica,
 byte, profondità e scalari, **non** ne concede l’uso. Il dispatcher dovrà
 controllare registry dell’operazione, DTO specifico esatto, origine nativa,
 contesto e stato prima dell’I/O. Niente handler generico shell/fs/SQL/approval.
@@ -72,7 +73,8 @@ con decoder e identità propri; non vengono accettati dal codec request/response
 4. JSON completo unico, chiavi duplicate rifiutate a ogni livello, niente NaN/
    Infinity, surrogate isolate o numeri float nel wire.
 5. `schemaVersion` è un intero1..65535, mai boolean/stringa/float. Una versione
-   ben formata diversa da1 produce IPC_UNSUPPORTED_VERSION; valori malformati
+   ben formata diversa da quella attesa (1 per envelope ed error, quella di
+   [Versione dei DTO](#versione-dei-dto) per i payload) produce IPC_UNSUPPORTED_VERSION; valori malformati
    o fuori intervallo producono IPC_INVALID_MESSAGE.
 6. Verificare forma, correlazione, scalari e poi DTO/registry/stato specifici.
 
@@ -183,9 +185,38 @@ Il receipt71vettori su0f65539 fotografa la proposta precedente, non qualifica
 il nome ratificato `schemaVersion` o i DTO/categorie aggiornati. Il nuovo
 receipt `T-MIG-P2-02-ratified-checks.json` identifica gli input attuali.
 
+## Versione dei DTO
+
+Decisione dell'autore, 30 dicembre 2026, in applicazione del punto 4 della
+[ratifica](RATIFICATION_2026-11-14.md): una modifica incompatibile richiede una
+nuova versione. L'envelope e il DTO `error` restano alla versione 1. Un DTO passa
+alla 2 quando cambiano i suoi campi, oppure quando in una risposta cresce un elenco
+chiuso di valori, che il lettore precedente rifiuterebbe. Tutti gli altri DTO,
+anche annidati in uno di questi, restano alla 1.
+
+| Forma alla versione 2 | Che cosa cambia rispetto alla 1 |
+| --- | --- |
+| richiesta `history_archive_backup` | `archive_ref` obbligatorio (T-UR-119) |
+| risposta `history_archive_backup` | rifiuto `backup_left` |
+| risposta `history_archive_restore` | rifiuto `restore_left` |
+| risposte `history_archive_default`, `history_archive_create_default`, `history_archive_select`, `history_archive_import` | rifiuti `restore_left`, `import_interrupted`, `import_undone` |
+| DTO `imported` di `history_archive_import` | `line_count`, al più 32 linee e 32 periodi (T-UR-127) |
+| risposte `history_run_start` e `analysis_history_start` | rifiuto `import_interrupted` |
+| DTO `preflight` di `history_namespace_check` | un profilo `cross_run` può legare un trimestre |
+| DTO `cross_run` dell'esito in `history_run_state` | `reporting_quarter`; `reporting_month` può essere `null` |
+| richiesta `xlsx_state` | `missing_offset` obbligatorio (T-UR-033) |
+| risposta `xlsx_state`, in ogni fase, e le sue voci `traces` e `missing` | anteprima a pagine, testi come preview (T-UR-033) |
+| risposta `export_state`, in ogni stato | `published_roles` può essere `null` (T-UR-114) |
+
+La versione di una forma è una sola: 1 dove è attesa 2, e 2 dove è attesa 1, sono
+`IPC_UNSUPPORTED_VERSION`. Non c'è doppia lettura, perché interfaccia e servizio stanno nello
+stesso eseguibile. In Rust la versione delle richieste è in `ipc::request_version`,
+nel client quella delle risposte è in `REPLY_V2` (`src/ipc.ts`). Le reference Python
+di P2 descrivono la prima forma.
+
 ## Import strutturale XLSX (M-FLUSSI-04)
 
-Si applicano envelope, versione 1 su ogni DTO, dimensione e profondità
+Si applicano envelope, [versione dei DTO](#versione-dei-dto), dimensione e profondità
 ordinarie. Dopo app_info il dispatcher mantiene per finestra una sola
 operazione. Le righe e i conteggi sono stringhe decimali. Il riferimento
 opaco import_ref cambia a ogni lavoro avviato. Uno scaduto è rifiutato.

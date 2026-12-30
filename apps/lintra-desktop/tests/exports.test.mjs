@@ -15,7 +15,7 @@ const about = { schemaVersion: 1, report_ref: "p_1", run, app_version: "0.1.1-rc
   reference_dataset_count: "0", bundle };
 const local = { schemaVersion: 1, local_files: "2", remote_files: "0", undetermined_files: "0", warning_acknowledged: false };
 const ready = { schemaVersion: 1, export_ref: "e_1", report_ref: "p_1", run, format: "csv", state: "ready", destination: local };
-const done = { schemaVersion: 1, export_ref: "e_1", report_ref: "p_1", run, format: "csv", state: "succeeded",
+const done = { schemaVersion: 2, export_ref: "e_1", report_ref: "p_1", run, format: "csv", state: "succeeded",
   published_roles: ["report", "summary"], cleanup_failed: false, durability_confirmed: true, destination: local, error: null };
 const technical = { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" };
 function mock(response, observe = () => {}) {
@@ -92,8 +92,8 @@ test("receipts keep partial publication explicit and success strict", async () =
     { ...done, export_ref: "e_2" }, { ...done, files: ["/tmp/r.csv"] }]) {
     mock(payload); await assert.rejects(() => exportState("e_1"), IpcError);
   }
-  mock(done);
-  await assert.rejects(() => exportExecute("e_1"), IpcError);
+  mock({ ...done, schemaVersion: 1 });
+  await assert.rejects(() => exportExecute("e_1"), { code: "IPC_INVALID_MESSAGE" });
   mock({ schemaVersion: 1, export_ref: "e_1", disposition: "requested" }, r => assert.equal(r.operation, "export_cancel"));
   assert.equal(await exportCancel("e_1"), "requested");
   mock({ schemaVersion: 1, export_ref: "e_1", disposition: "too_late" });

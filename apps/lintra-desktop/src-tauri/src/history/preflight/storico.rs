@@ -371,7 +371,7 @@ impl Preflight {
     fn flow_state(&mut self, rejection: Option<&str>) -> Value {
         let rejection = rejection
             .or_else(|| std::mem::take(&mut self.import_undone).then_some("import_undone"));
-        json!({"schemaVersion":1,"state":self.snapshot(rejection),
+        json!({"schemaVersion":2,"state":self.snapshot(rejection),
             "active":self.active.as_ref().map(Active::dto)})
     }
 
@@ -503,7 +503,7 @@ impl Preflight {
         let id = archive_id(schema);
         let flow = &schema.flow_id.0;
         let refused = |this: &mut Self, reason: &str| {
-            json!({"schemaVersion":1,"state":this.snapshot(Some(reason)),
+            json!({"schemaVersion":2,"state":this.snapshot(Some(reason)),
                 "active":this.active.as_ref().map(Active::dto),"imported":null})
         };
         let Some(storico) = self.storico.clone() else {
@@ -513,7 +513,7 @@ impl Preflight {
             return Ok(self.flow_state(Some("archive_unavailable")));
         };
         let Some(backup) = pickers.archive_folder_in(&storico)? else {
-            return Ok(json!({"schemaVersion":1,"state":self.snapshot(None),
+            return Ok(json!({"schemaVersion":2,"state":self.snapshot(None),
                 "active":self.active.as_ref().map(Active::dto),"imported":null}));
         };
         if let Err(reason) = self.recover_import(&id) {
@@ -636,7 +636,7 @@ impl Preflight {
         )? {
             discard(&staging);
             return Ok(
-                json!({"schemaVersion":1,"state":self.snapshot(Some("import_declined")),
+                json!({"schemaVersion":2,"state":self.snapshot(Some("import_declined")),
                 "active":self.active.as_ref().map(Active::dto),"imported":null}),
             );
         }
@@ -676,9 +676,9 @@ impl Preflight {
                 line
             })
             .collect();
-        Ok(json!({"schemaVersion":1,"state":self.snapshot(reason),
+        Ok(json!({"schemaVersion":2,"state":self.snapshot(reason),
             "active":self.active.as_ref().map(Active::dto),
-            "imported":{"schemaVersion":1,"lines":shown,"line_count":line_count,
+            "imported":{"schemaVersion":2,"lines":shown,"line_count":line_count,
                 "organizations_differ":differs.unwrap_or(false),
                 "replaced":moved_old.then_some(replaced_name)}}))
     }

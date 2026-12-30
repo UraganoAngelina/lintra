@@ -559,6 +559,7 @@ task questo dossier non ha una prova registrata: la review non la dia per acquis
 - T-UR-180: riguarda il solo rifiuto di `--review`. La preview CAD senza `--review` apre l'archivio in modo ordinario
   e può ancora completare il recupero di una scrittura interrotta, contro la lettera di «l'archivio non cambia».
   Aprirla in sola lettura la farebbe fallire finché qualcuno non recupera l'archivio: è una scelta da ratificare.
+  Ratificata il 30 dicembre 2026: la preview è in sola lettura e attende il ripristino ([INTEGRAZIONE-01](INTEGRAZIONE-01.md)).
 - T-UR-180: `text_runs_as_snapshot` passa da `HistoricalValidationService` a `ValidationService`, perché non serve un
   archivio per rispondere. La usa solo la CLI.
 - T-UR-181: il segnale è simulato annullando il token all'evento `RunCompleted`, su ogni sistema; nessun SIGINT reale.

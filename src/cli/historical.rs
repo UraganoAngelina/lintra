@@ -300,8 +300,23 @@ pub(super) fn execute(
     if cancellation.is_cancelled() {
         return Ok(RunStatus::Cancelled);
     }
-    let repository =
-        SQLitePersistenceAdapter::open(&archive, Some(&args.archive.key_id), &provider)?;
+    // Without --review nothing is ever committed, so the archive is only read.
+    // A half-written one waits for its recovery, which writes.
+    let key_id = Some(args.archive.key_id.as_str());
+    let repository = if args.review {
+        SQLitePersistenceAdapter::open(&archive, key_id, &provider)?
+    } else {
+        SQLitePersistenceAdapter::open_read_only(&archive, key_id, &provider).map_err(|error| {
+            match error {
+                PersistenceError::BackupUnverified => Failure::from(io::Error::other(
+                    "una scrittura interrotta ha lasciato l’archivio da ripristinare: \
+                     l’anteprima lo legge soltanto e non lo ha modificato. Ripristinalo con \
+                     «lintra history check» o aprendolo nell’app, poi ripeti l’anteprima",
+                )),
+                error => error.into(),
+            }
+        })?
+    };
     let service =
         HistoricalValidationService::new(&selected.service, &repository, repository.protector());
     let mut reports = Reports::create(&args)?;

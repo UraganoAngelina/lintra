@@ -19,7 +19,7 @@ type RequestPayloads = {
   catalog_page: { schemaVersion: 1; offset: string };
   catalog_refresh: { schemaVersion: 1 };
   xlsx_choose: { schemaVersion: 1 };
-  xlsx_state: { schemaVersion: 1; import_ref: string; missing_offset: string };
+  xlsx_state: { schemaVersion: 2; import_ref: string; missing_offset: string };
   xlsx_cancel: { schemaVersion: 1; import_ref: string };
   xlsx_prepare: { schemaVersion: 1; import_ref: string; flow: string; date: string; types: { schemaVersion: 1; row: string; kind: string }[] };
   xlsx_save: { schemaVersion: 1; import_ref: string; confirm_existing: boolean };
@@ -65,7 +65,7 @@ type RequestPayloads = {
   history_archive_select: { schemaVersion: 1; schema_ref: string };
   history_archive_import: { schemaVersion: 1; schema_ref: string };
   analysis_history_start: { schemaVersion: 1; plan_ref: string };
-  history_archive_backup: { schemaVersion: 1; archive_ref: string };
+  history_archive_backup: { schemaVersion: 2; archive_ref: string };
   history_archive_restore: { schemaVersion: 1 };
   history_namespace_parameters: { schemaVersion: 1; schema_ref: string };
   history_namespace_check: { schemaVersion: 1; schema_ref: string; archive_ref: string; submission_id: string;
@@ -117,10 +117,12 @@ function exact(dto: ObjectDto, keys: string[]): void {
   if (Object.keys(dto).length !== keys.length || !keys.every(key => Object.hasOwn(dto, key))) invalid();
 }
 
-function version(dto: ObjectDto): void {
+/** Another well-formed version is unsupported, never read as if it were the
+ * expected one: 2 for a form changed after the ratified first one (CONTRACT.md). */
+function version(dto: ObjectDto, expected: 1 | 2 = 1): void {
   const value = dto.schemaVersion;
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 65535) invalid();
-  if (value !== 1) throw new IpcError("IPC_UNSUPPORTED_VERSION");
+  if (value !== expected) throw new IpcError("IPC_UNSUPPORTED_VERSION");
 }
 
 // JSON.parse loses duplicate keys and integer spelling; inspect bounded text first.
@@ -179,7 +181,12 @@ function strictJson(raw: unknown): ObjectDto {
   try { return object(JSON.parse(text)); } catch { return invalid(); }
 }
 
-export function decodeReply(raw: unknown, requestId: string): ObjectDto {
+/** Operations whose reply payload is in its second form. */
+const REPLY_V2: ReadonlySet<Operation> = new Set<Operation>(["xlsx_state", "export_state", "history_archive_backup", "history_archive_restore",
+  "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import",
+  "analysis_history_start", "history_run_start"]);
+
+export function decodeReply(raw: unknown, requestId: string, expected: 1 | 2 = 1): ObjectDto {
   const frame = strictJson(raw);
   version(frame);
   if (frame.kind === "error") {
@@ -196,7 +203,7 @@ export function decodeReply(raw: unknown, requestId: string): ObjectDto {
   exact(frame, ["schemaVersion", "request_id", "kind", "payload"]);
   if (frame.kind !== "result" || frame.request_id !== requestId) invalid();
   const dto = object(frame.payload);
-  version(dto);
+  version(dto, expected);
   return dto;
 }
 
@@ -217,7 +224,7 @@ async function exchange<K extends Operation>(operation: K, payload: RequestPaylo
   let raw: unknown;
   try { raw = await invoke<unknown>("lintra_ipc", bytes); }
   catch { throw new IpcError("IPC_TECHNICAL_FAILURE"); }
-  return decodeReply(raw, requestId);
+  return decodeReply(raw, requestId, REPLY_V2.has(operation) ? 2 : 1);
 }
 
 export async function appInfo(): Promise<AppInfo> {
@@ -795,9 +802,9 @@ function sha256(value: unknown): string {
   if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value)) invalid();
   return value;
 }
-function versioned(value: unknown, keys: string[]): ObjectDto {
+function versioned(value: unknown, keys: string[], expected: 1 | 2 = 1): ObjectDto {
   const dto = object(value);
-  version(dto); exact(dto, keys);
+  version(dto, expected); exact(dto, keys);
   return dto;
 }
 function readSource(value: unknown): DomainSource {
@@ -952,8 +959,8 @@ export type ExportPlan =
   | { schemaVersion: 1; state: "cancelled"; reason: "native_selection_cancelled" | "native_confirmation_declined" }
   | { schemaVersion: 1; state: "rejected"; reason: "destination_not_allowed" };
 export type ExportResult =
-  | { schemaVersion: 1; export_ref: string; state: "writing" }
-  | { schemaVersion: 1; export_ref: string; report_ref: string; run: RunRef; format: ExportFormat;
+  | { schemaVersion: 1 | 2; export_ref: string; state: "writing" }
+  | { schemaVersion: 2; export_ref: string; report_ref: string; run: RunRef; format: ExportFormat;
       state: "succeeded" | "failed" | "cancelled";
       /** null: the worker ended without a receipt, so what it published is not known (T-UR-114). */
       published_roles: ("report" | "summary")[] | null;
@@ -1057,7 +1064,7 @@ function readExportResult(dto: ObjectDto, exportRef: string): ExportResult {
   if (dto.export_ref !== exportRef) invalid();
   if (dto.state === "writing") {
     exact(dto, ["schemaVersion", "export_ref", "state"]);
-    return { schemaVersion: 1, export_ref: exportRef, state: "writing" };
+    return { schemaVersion: dto.schemaVersion as 1 | 2, export_ref: exportRef, state: "writing" };
   }
   exact(dto, ["schemaVersion", "export_ref", "report_ref", "run", "format", "state", "published_roles", "cleanup_failed", "durability_confirmed", "destination", "error"]);
   const state = oneOf(dto.state, ["succeeded", "failed", "cancelled"] as const);
@@ -1073,7 +1080,7 @@ function readExportResult(dto: ObjectDto, exportRef: string): ExportResult {
     if (item.category !== "technical" || item.code !== "IPC_TECHNICAL_FAILURE") invalid();
     error = { schemaVersion: 1, category: "technical", code: "IPC_TECHNICAL_FAILURE" };
   } else if (dto.error !== null) invalid();
-  return { schemaVersion: 1, export_ref: exportRef, report_ref: identifier(dto.report_ref), run: readRun(dto.run),
+  return { schemaVersion: 2, export_ref: exportRef, report_ref: identifier(dto.report_ref), run: readRun(dto.run),
     format: oneOf(dto.format, ["jsonl", "csv", "xlsx"] as const), state, published_roles: roles,
     cleanup_failed: dto.cleanup_failed, durability_confirmed: dto.durability_confirmed, destination: readCounts(dto.destination), error };
 }
@@ -1199,17 +1206,17 @@ export type FlowArchiveActive = { schemaVersion: 1; flow_id: string; name: strin
 export type ImportedLine = { schemaVersion: 1; organization: string; revisions: string; records: string; periods: string[] };
 /** `lines` holds the first 32 and each line its first 32 periods; `line_count`
  * and `revisions` say how many there are (T-UR-127). */
-export type FlowArchiveImport = { schemaVersion: 1; lines: ImportedLine[]; line_count: string; organizations_differ: boolean; replaced: string | null };
-export type FlowArchiveState = { schemaVersion: 1; state: HistoryArchiveState; active: FlowArchiveActive | null; imported: FlowArchiveImport | null };
+export type FlowArchiveImport = { schemaVersion: 2; lines: ImportedLine[]; line_count: string; organizations_differ: boolean; replaced: string | null };
+export type FlowArchiveState = { schemaVersion: 2; state: HistoryArchiveState; active: FlowArchiveActive | null; imported: FlowArchiveImport | null };
 export type FlowArchiveOperation = "default" | "create_default" | "select" | "import";
 /** What Rust verified in a restored archive (U-OPS-08): counts as decimal text. */
 export type HistoryInventory = { schemaVersion: 1; name: string; namespaces: string; revisions: string; records: string; facts: string };
-export type HistoryArchiveRestore = { schemaVersion: 1; state: HistoryArchiveState; restored: HistoryInventory | null };
+export type HistoryArchiveRestore = { schemaVersion: 2; state: HistoryArchiveState; restored: HistoryInventory | null };
 export type HistoryBackupRejection = typeof BACKUP_REJECTIONS[number];
 /** A verified backup Rust wrote in the account's `backups` (U-OPS-06): its folder name, never a path. */
 export type HistoryArchiveBackup =
-  | { schemaVersion: 1; backup: { schemaVersion: 1; name: string; storage_format: string }; rejection: null }
-  | { schemaVersion: 1; backup: null; rejection: HistoryBackupRejection };
+  | { schemaVersion: 2; backup: { schemaVersion: 1; name: string; storage_format: string }; rejection: null }
+  | { schemaVersion: 2; backup: null; rejection: HistoryBackupRejection };
 export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
 /** `name`: the archive folder's name when it is plain (letters, digits, `-`, `_`), else null; never a path (M-FLUSSI-07). */
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
@@ -1224,7 +1231,7 @@ export type NamespaceParameters =
 export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
 /** The bound period: a CAD, SIAR, HOSPICE or COT quarter (`month` null) or a SIOC reporting month (`quarter` null). */
 export type NamespacePreflight =
-  | { schemaVersion: 1; preflight: { schemaVersion: 1; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
+  | { schemaVersion: 1; preflight: { schemaVersion: 2; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
       quarter: number | null; month: number | null }; rejection: null }
   | { schemaVersion: 1; preflight: null; rejection: HistoryNamespaceRejection };
 /** Key ID, submission ID or parameter ID: 1..128 UTF-8 bytes, no control character. */
@@ -1283,7 +1290,7 @@ export async function historyArchiveFlow(operation: FlowArchiveOperation, schema
   opaque(schemaRef);
   if (!["default", "create_default", "select", "import"].includes(operation)) invalid();
   const keys = operation === "import" ? ["schemaVersion", "state", "active", "imported"] : ["schemaVersion", "state", "active"];
-  const dto = versioned(await exchange(`history_archive_${operation}` as `history_archive_${FlowArchiveOperation}`, { schemaVersion: 1, schema_ref: schemaRef }), keys);
+  const dto = versioned(await exchange(`history_archive_${operation}` as `history_archive_${FlowArchiveOperation}`, { schemaVersion: 1, schema_ref: schemaRef }), keys, 2);
   const state = readArchiveState(dto.state, FLOW_REJECTIONS);
   const active = nullable(dto.active, item => {
     const active = versioned(item, ["schemaVersion", "flow_id", "name", "default"]);
@@ -1291,7 +1298,7 @@ export async function historyArchiveFlow(operation: FlowArchiveOperation, schema
     return { schemaVersion: 1 as const, flow_id: boundedText(active.flow_id as string), name: boundedText(active.name as string), default: active.default };
   });
   const imported = nullable(dto.imported ?? null, item => {
-    const imported = versioned(item, ["schemaVersion", "lines", "line_count", "organizations_differ", "replaced"]);
+    const imported = versioned(item, ["schemaVersion", "lines", "line_count", "organizations_differ", "replaced"], 2);
     const count = unsigned(imported.line_count);
     if (!Array.isArray(imported.lines) || imported.lines.length > 32 || BigInt(count) < BigInt(imported.lines.length) || typeof imported.organizations_differ !== "boolean") invalid();
     const lines = (imported.lines as unknown[]).map(entry => {
@@ -1300,12 +1307,12 @@ export async function historyArchiveFlow(operation: FlowArchiveOperation, schema
       return { schemaVersion: 1 as const, organization: boundedText(line.organization as string), revisions: unsigned(line.revisions),
         records: unsigned(line.records), periods: (line.periods as unknown[]).map(period => boundedText(period as string)) };
     });
-    return { schemaVersion: 1 as const, lines, line_count: count, organizations_differ: imported.organizations_differ,
+    return { schemaVersion: 2 as const, lines, line_count: count, organizations_differ: imported.organizations_differ,
       replaced: nullable(imported.replaced, name => boundedText(name as string)) };
   });
   // An active archive exists only while held, and only with its key.
   if (active !== null && (state.archive === null || state.key === null)) invalid();
-  return { schemaVersion: 1, state, active, imported };
+  return { schemaVersion: 2, state, active, imported };
 }
 /** A new archive's folder name as Rust accepts it: 1–64 ASCII letters,
  * digits, `-` or `_`, starting with a letter or digit, not a Windows device
@@ -1328,15 +1335,15 @@ export async function historyArchiveCreate(name: string): Promise<HistoryArchive
  * `<archivio>-AAAAMMGG-hhmmss` (UTC). */
 export async function historyArchiveBackup(archiveRef: string): Promise<HistoryArchiveBackup> {
   hex32(archiveRef);
-  const dto = versioned(await exchange("history_archive_backup", { schemaVersion: 1, archive_ref: archiveRef }), ["schemaVersion", "backup", "rejection"]);
+  const dto = versioned(await exchange("history_archive_backup", { schemaVersion: 2, archive_ref: archiveRef }), ["schemaVersion", "backup", "rejection"], 2);
   const backup = nullable(dto.backup, item => {
     const backup = versioned(item, ["schemaVersion", "name", "storage_format"]);
     if (typeof backup.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}-\d{8}-\d{6}$/.test(backup.name)) invalid();
     return { schemaVersion: 1 as const, name: backup.name, storage_format: unsigned(backup.storage_format) };
   });
   const rejection = nullable(dto.rejection, item => oneOf(item, BACKUP_REJECTIONS));
-  if (backup !== null && rejection === null) return { schemaVersion: 1, backup, rejection };
-  if (backup === null && rejection !== null) return { schemaVersion: 1, backup, rejection };
+  if (backup !== null && rejection === null) return { schemaVersion: 2, backup, rejection };
+  if (backup === null && rejection !== null) return { schemaVersion: 2, backup, rejection };
   invalid();
 }
 /** U-OPS-08: Rust opens the native folder dialog; the chosen backup is
@@ -1344,7 +1351,7 @@ export async function historyArchiveBackup(archiveRef: string): Promise<HistoryA
  * (`<nome>-ripristino-AAAAMMGG-hhmmss`), its whole history verified, and it
  * becomes the current archive. A cancelled dialog changes nothing. */
 export async function historyArchiveRestore(): Promise<HistoryArchiveRestore> {
-  const dto = versioned(await exchange("history_archive_restore", { schemaVersion: 1 }), ["schemaVersion", "state", "restored"]);
+  const dto = versioned(await exchange("history_archive_restore", { schemaVersion: 1 }), ["schemaVersion", "state", "restored"], 2);
   const state = readArchiveState(dto.state, RESTORE_REJECTIONS);
   const restored = nullable(dto.restored, item => {
     const inventory = versioned(item, ["schemaVersion", "name", "namespaces", "revisions", "records", "facts"]);
@@ -1355,7 +1362,7 @@ export async function historyArchiveRestore(): Promise<HistoryArchiveRestore> {
   // A restore needs the key; a restored archive is the current one, never next to a rejection.
   if (state.key === null || (restored !== null && (state.archive === null || state.rejection !== null))
     || (state.rejection !== null && state.archive !== null)) invalid();
-  return { schemaVersion: 1, state, restored };
+  return { schemaVersion: 2, state, restored };
 }
 export async function historyNamespaceParameters(schemaRef: string): Promise<NamespaceParameters> {
   opaque(schemaRef);
@@ -1393,7 +1400,7 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
     submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"]);
   if (dto.preflight === null) return { schemaVersion: 1, preflight: null, rejection: oneOf(dto.rejection, NAMESPACE_REJECTIONS) };
   if (dto.rejection !== null) invalid();
-  const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "kind", "base_generation", "year", "quarter", "month"]);
+  const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "kind", "base_generation", "year", "quarter", "month"], 2);
   // Wire types u16 and u8; the period itself is validated by the core.
   const small = (item: unknown, max: number) => { if (typeof item !== "number" || !Number.isInteger(item) || item < 0 || item > max) invalid(); return item; };
   if (found.archive_ref !== archiveRef) invalid();
@@ -1402,7 +1409,7 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
   const month = nullable(found.month, item => small(item, 255));
   // A snapshot binds a quarter, a cross-run profile a month or a quarter: exactly one.
   if ((quarter !== null) === (month !== null) || (kind === "snapshot" && quarter === null)) invalid();
-  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 1, archive_ref: archiveRef, kind,
+  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind,
     base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter, month } };
 }
 
@@ -1536,7 +1543,7 @@ const START_REJECTIONS = [...NAMESPACE_REJECTIONS, "consent_required", "traces_r
   // analysis_history_start (M-FLUSSI-02): the flow's archive is resolved first.
   "key_missing", "key_inside_archive", "account_unavailable", "destination_not_allowed", "import_interrupted"] as const;
 export type HistoryStartRejection = typeof START_REJECTIONS[number];
-export type HistoryRunStart = { schemaVersion: 1; run: RunRef; rejection: null } | { schemaVersion: 1; run: null; rejection: HistoryStartRejection };
+export type HistoryRunStart = { schemaVersion: 2; run: RunRef; rejection: null } | { schemaVersion: 2; run: null; rejection: HistoryStartRejection };
 const RUN_REJECTIONS = [...NAMESPACE_REJECTIONS, "generation_conflict", "submission_already_approved"] as const;
 export type HistoryRunRejection = typeof RUN_REJECTIONS[number];
 export type HistoryAudit = { schemaVersion: 1; inserted: string; updated: string; disappeared: string; reactivated: string; unchanged: string };
@@ -1547,7 +1554,7 @@ export type HistoryTraceFacts = { schemaVersion: 1; trace_id: string; presence: 
 export type HistoryCrossRunTrace = { schemaVersion: 1; trace_id: string; baseline_revision: string | null;
   carry_forward_identical: string; new_records: string; historical_key_content_mismatch: string; reused_records: string;
   missing_previous_records: string; indeterminate: boolean; unknown_reason: string | null };
-export type HistoryCrossRun = { schemaVersion: 1; base_generation: string | null; reporting_year: string;
+export type HistoryCrossRun = { schemaVersion: 2; base_generation: string | null; reporting_year: string;
   /** Exactly one of month and quarter. */
   reporting_month: string | null; reporting_quarter: string | null;
   initial_baseline: boolean; unreported_errors: string; traces: HistoryCrossRunTrace[] };
@@ -1567,7 +1574,7 @@ function signedText(value: unknown): string {
 }
 function readCrossRun(value: unknown): HistoryCrossRun {
   const c = versioned(value, ["schemaVersion", "base_generation", "reporting_year", "reporting_month", "reporting_quarter", "initial_baseline",
-    "unreported_errors", "traces"]);
+    "unreported_errors", "traces"], 2);
   if (typeof c.initial_baseline !== "boolean" || !Array.isArray(c.traces) || (c.reporting_month === null) === (c.reporting_quarter === null)) invalid();
   const traces = c.traces.map(item => {
     const t = versioned(item, ["schemaVersion", "trace_id", "baseline_revision", "carry_forward_identical", "new_records",
@@ -1580,7 +1587,7 @@ function readCrossRun(value: unknown): HistoryCrossRun {
       unknown_reason: nullable(t.unknown_reason, schemaId) };
   });
   if (new Set(traces.map(t => t.trace_id)).size !== traces.length) invalid();
-  return { schemaVersion: 1, base_generation: nullable(c.base_generation, unsigned), reporting_year: signedText(c.reporting_year),
+  return { schemaVersion: 2, base_generation: nullable(c.base_generation, unsigned), reporting_year: signedText(c.reporting_year),
     reporting_month: nullable(c.reporting_month, signedText), reporting_quarter: nullable(c.reporting_quarter, signedText), initial_baseline: c.initial_baseline, unreported_errors: unsigned(c.unreported_errors), traces };
 }
 const DECISIONS = ["abandoned", "cancelled", "approved", "not_approved", "outcome_unknown"] as const;
@@ -1665,19 +1672,19 @@ export async function historyRunStart(schemaRef: string, archiveRef: string, sub
   opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
   if (policy !== "strict" && policy !== "continue_with_available_evidence") invalid();
   const dto = versioned(await exchange("history_run_start", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
-    submission_id: submissionId, values: namespaceWire(values), reference_policy: policy }), ["schemaVersion", "run", "rejection"]);
-  if (dto.run === null) return { schemaVersion: 1, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
+    submission_id: submissionId, values: namespaceWire(values), reference_policy: policy }), ["schemaVersion", "run", "rejection"], 2);
+  if (dto.run === null) return { schemaVersion: 2, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
   if (dto.rejection !== null) invalid();
-  return { schemaVersion: 1, run: readRun(dto.run), rejection: null };
+  return { schemaVersion: 2, run: readRun(dto.run), rejection: null };
 }
 /** M-FLUSSI-02: Full of the prepared Analisi plan on the historical engine,
  * with the flow's archive and the automatic commit; answered as `history_run_start`. */
 export async function analysisHistoryStart(planRef: string): Promise<HistoryRunStart> {
   opaque(planRef);
-  const dto = versioned(await exchange("analysis_history_start", { schemaVersion: 1, plan_ref: planRef }), ["schemaVersion", "run", "rejection"]);
-  if (dto.run === null) return { schemaVersion: 1, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
+  const dto = versioned(await exchange("analysis_history_start", { schemaVersion: 1, plan_ref: planRef }), ["schemaVersion", "run", "rejection"], 2);
+  if (dto.run === null) return { schemaVersion: 2, run: null, rejection: oneOf(dto.rejection, START_REJECTIONS) };
   if (dto.rejection !== null) invalid();
-  return { schemaVersion: 1, run: readRun(dto.run), rejection: null };
+  return { schemaVersion: 2, run: readRun(dto.run), rejection: null };
 }
 function readHistoryOutcome(value: unknown): HistoryOutcome {
   const dto = versioned(value, ["schemaVersion", "approvable", "status", "completeness", "truncated", "non_definitive",
@@ -1978,11 +1985,11 @@ export async function xlsx<K extends "xlsx_choose" | "xlsx_state" | "xlsx_cancel
       || ("missing_offset" in input && input.missing_offset !== missingOffset)) invalid();
   return { phase, token, sheet: readPreview(dto.sheet), cached: unsigned(dto.cached), traceCount, missingOffset, missingCount,
     traces: dto.traces.map(item => {
-      const trace = versioned(item, ["schemaVersion", "id", "fields", "bytes", "keys"]);
+      const trace = versioned(item, ["schemaVersion", "id", "fields", "bytes", "keys"], 2);
       return { id: readPreview(trace.id), fields: unsigned(trace.fields), bytes: unsigned(trace.bytes), keys: readPreview(trace.keys) };
     }),
     missing: dto.missing.map(item => {
-      const field = versioned(item, ["schemaVersion", "row", "name"]);
+      const field = versioned(item, ["schemaVersion", "row", "name"], 2);
       return { row: unsigned(field.row), name: readPreview(field.name) };
     }) };
 }

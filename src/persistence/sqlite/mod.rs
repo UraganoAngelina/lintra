@@ -334,6 +334,16 @@ impl SQLitePersistenceAdapter {
     ) -> Result<Self, PersistenceError> {
         Self::open_as(root, key_id, provider, false)
     }
+    /// The archive as it is, for a run that never commits: its files are not
+    /// written. An interrupted write still to recover is `BackupUnverified`,
+    /// and only an ordinary `open` recovers it.
+    pub fn open_read_only(
+        root: &Path,
+        key_id: Option<&str>,
+        provider: &dyn PersistenceKeyProvider,
+    ) -> Result<Self, PersistenceError> {
+        Self::open_as(root, key_id, provider, true)
+    }
     /// `open`, or with `read_only` an open SQLite itself cannot write through:
     /// no journal recovery, no pragma that persists. A hot journal, which only
     /// a writer could roll back, is then `BackupUnverified` and both files stay

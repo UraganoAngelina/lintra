@@ -1021,14 +1021,14 @@ mod tests {
         assert_eq!(
             code(
                 "history_archive_backup",
-                json!({"schemaVersion":1,"name":"x"})
+                json!({"schemaVersion":2,"name":"x"})
             ),
             "IPC_INVALID_MESSAGE"
         );
         assert_eq!(
             code(
                 "history_archive_backup",
-                json!({"schemaVersion":1,"archive_ref":"0".repeat(32)})
+                json!({"schemaVersion":2,"archive_ref":"0".repeat(32)})
             ),
             "IPC_INVALID_STATE"
         );

@@ -3,8 +3,8 @@
 U-CAD-02, 7 dicembre 2026 (gate G-CADUI1). Estensione additiva del
 [wire ratificato](CONTRACT.md), nel perimetro deciso da U-CAD-01
 ([dossier](../../verification/unified-post-m9/U-CAD-01.md), D-2/D-3/D-4).
-Nessun campo o valore esistente cambia: `schemaVersion` resta 1, le operazioni
-precedenti hanno payload e risposte identici.
+Quell'estensione non cambiava campi o valori esistenti. Le forme cambiate dopo
+portano `schemaVersion` 2: l'elenco è in [Versione dei DTO](CONTRACT.md#versione-dei-dto).
 
 ## Principio
 
@@ -89,7 +89,7 @@ CAS, esito incerto e riconciliazione) arrivano in `history_run_state`
 | Caso | Codice |
 | --- | --- |
 | Campo mancante o in più, tipo sbagliato, nonce non esadecimale minuscolo, `decision` fuori enum, conferma vuota, troppo lunga o non ASCII | `IPC_INVALID_MESSAGE` |
-| `schemaVersion` del payload o del riferimento ≠ 1 | `IPC_UNSUPPORTED_VERSION` |
+| `schemaVersion` del payload o del riferimento diversa da quella attesa | `IPC_UNSUPPORTED_VERSION` |
 | Nessun candidato, riferimento di un'altra istanza, di un candidato precedente o inventato | `IPC_STALE_CONTEXT` |
 | Conferma diversa da quella del candidato | `IPC_STALE_CONTEXT`, nessuna decisione inviata |
 | Seconda decisione | `IPC_STALE_CONTEXT` |
@@ -211,7 +211,7 @@ stesso DTO di `plan_parameter_set`. `submission_id` e gli ID vanno da 1 a 128
 byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 
 ```json
-{"schemaVersion":1,"preflight":{"schemaVersion":1,"archive_ref":"…","kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},"rejection":null}
+{"schemaVersion":1,"preflight":{"schemaVersion":2,"archive_ref":"…","kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},"rejection":null}
 {"schemaVersion":1,"preflight":null,"rejection":"invalid_binding"}
 ```
 
@@ -245,8 +245,8 @@ della cartella dell'archivio se rispetta la regola dei nomi, altrimenti
 `archivio`). Risposta:
 
 ```json
-{"schemaVersion":1,"backup":{"schemaVersion":1,"name":"cad-20261211-142101","storage_format":"3"},"rejection":null}
-{"schemaVersion":1,"backup":null,"rejection":"backup_unverified"}
+{"schemaVersion":2,"backup":{"schemaVersion":1,"name":"cad-20261211-142101","storage_format":"3"},"rejection":null}
+{"schemaVersion":2,"backup":null,"rejection":"backup_unverified"}
 ```
 
 - La copia è transazionale (`VACUUM INTO` della connessione dell'archivio),
@@ -283,8 +283,8 @@ nuova di `<radice>/archives`, chiamata `<nome>-ripristino-AAAAMMGG-hhmmss`
 altrimenti `archivio`). Risposta:
 
 ```json
-{"schemaVersion":1,"state":{…stato…},"restored":{"schemaVersion":1,"name":"cad-20261211-142101-ripristino-20261211-150000","namespaces":"2","revisions":"3","records":"3","facts":"2"}}
-{"schemaVersion":1,"state":{…stato con rejection…},"restored":null}
+{"schemaVersion":2,"state":{…stato…},"restored":{"schemaVersion":1,"name":"cad-20261211-142101-ripristino-20261211-150000","namespaces":"2","revisions":"3","records":"3","facts":"2"}}
+{"schemaVersion":2,"state":{…stato con rejection…},"restored":null}
 ```
 
 - Il backup viene aperto in sola lettura con la chiave (header, versione,
@@ -316,7 +316,7 @@ altrimenti `archivio`). Risposta:
 | Caso | Codice |
 | --- | --- |
 | Campo mancante o in più, tipo sbagliato, testo vuoto, troppo lungo o con controlli, ID ripetuto, più di 32 valori, intero non decimale | `IPC_INVALID_MESSAGE` |
-| `schemaVersion` ≠ 1, anche in un valore | `IPC_UNSUPPORTED_VERSION` |
+| `schemaVersion` diversa da quella attesa, anche in un valore | `IPC_UNSUPPORTED_VERSION` |
 | `history_archive_choose` o `history_archive_create` senza chiave caricata | `IPC_INVALID_STATE` |
 | `history_archive_create` con la radice per account non disponibile (`app_info.account_data` ≠ `ready`) | `IPC_INVALID_STATE` |
 | `history_archive_create` con un nome fuori dalla regola | `IPC_INVALID_MESSAGE` |
@@ -497,8 +497,8 @@ quest'ordine:
    ordinaria.
 
 ```json
-{"schemaVersion":1,"run":{"schemaVersion":1,"instance_id":"…","run_id":"2"},"rejection":null}
-{"schemaVersion":1,"run":null,"rejection":"consent_required"}
+{"schemaVersion":2,"run":{"schemaVersion":1,"instance_id":"…","run_id":"2"},"rejection":null}
+{"schemaVersion":2,"run":null,"rejection":"consent_required"}
 ```
 
 Con un budget configurato il worker conta prima gli stessi input e
@@ -862,7 +862,7 @@ con queste differenze, tutte additive:
   i64 come testo decimale:
 
 ```json
-"cross_run":{"schemaVersion":1,"base_generation":"2","reporting_year":"2026","reporting_month":"2",
+"cross_run":{"schemaVersion":2,"base_generation":"2","reporting_year":"2026","reporting_month":"2",
  "reporting_quarter":null,"initial_baseline":false,"unreported_errors":"0",
  "traces":[{"schemaVersion":1,"trace_id":"1","baseline_revision":"2","carry_forward_identical":"1",
   "new_records":"0","historical_key_content_mismatch":"0","reused_records":"0",

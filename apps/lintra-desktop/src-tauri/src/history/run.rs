@@ -532,7 +532,7 @@ fn cross_run_dto(c: &CrossRunValidationSummary) -> Value {
                 "indeterminate":t.indeterminate,"unknown_reason":t.unknown_reason})
         })
         .collect();
-    json!({"schemaVersion":1,
+    json!({"schemaVersion":2,
         "base_generation":c.namespace_generation.map(|r| r.value().to_string()),
         "reporting_year":c.reporting_year.to_string(),
         "reporting_month":c.reporting_month.map(|m| m.to_string()),

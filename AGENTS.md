@@ -99,7 +99,8 @@ Non sostituisce i documenti di ratifica e i contratti tecnici citati.
 ### 2.3 IPC, GUI, riferimenti visivi
 
 - Ratifica IPC v1: `docs/migration/ipc-v1/RATIFICATION_2026-11-14.md`, con
-  `schemaVersion = 1` su envelope e DTO; limite 1 MiB per messaggio completo in
+  `schemaVersion = 1` su envelope e DTO, 2 per le sole forme cambiate dopo la
+  ratifica (`docs/migration/ipc-v1/CONTRACT.md`, «Versione dei DTO», autore 30/12/2026); limite 1 MiB per messaggio completo in
   entrambe le direzioni; profondità massima 32 prima dell'elaborazione; errori
   di protocollo/tecnici/normativi distinti; niente dataset o record sanitari
   raw/bulk negli IPC diagnostici.

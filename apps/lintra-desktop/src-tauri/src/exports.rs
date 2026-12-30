@@ -319,7 +319,7 @@ impl Job {
             Some(Ok(receipt)) => receipt.destination,
             _ => self.receipt,
         };
-        json!({"schemaVersion":1,"export_ref":self.export_ref,"report_ref":self.report_ref,
+        json!({"schemaVersion":2,"export_ref":self.export_ref,"report_ref":self.report_ref,
         "run":self.run.dto(),"format":format_name(self.format),"state":state,
         "published_roles":published,"cleanup_failed":cleanup_failed,
         "durability_confirmed":durable,"destination":counts(destination),
@@ -692,7 +692,7 @@ impl Exports {
             Some(receipt) => ipc::response(id, receipt.clone()),
             None => ipc::response(
                 id,
-                json!({"schemaVersion":1,"export_ref":export_ref,"state":"writing"}),
+                json!({"schemaVersion":2,"export_ref":export_ref,"state":"writing"}),
             ),
         }
     }

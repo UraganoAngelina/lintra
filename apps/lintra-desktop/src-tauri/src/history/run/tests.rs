@@ -519,7 +519,7 @@ fn absent_traces_ask_proceed_first_and_the_consented_run_stays_partial() {
     h.choose("O", b"E01\n").unwrap();
     assert_eq!(
         h.start().unwrap(),
-        json!({"schemaVersion":1,"run":null,"rejection":"consent_required"})
+        json!({"schemaVersion":2,"run":null,"rejection":"consent_required"})
     );
     // The absent traces Rust computed are open for PROCEED; no job ran.
     let omissions = h.omissions();
@@ -705,7 +705,7 @@ fn start_binds_like_the_preflight_and_refuses_other_archives() {
     h.choose("T", INITIAL).unwrap();
     assert_eq!(
         h.start_with("599", "strict").unwrap(),
-        json!({"schemaVersion":1,"run":null,"rejection":"invalid_binding"})
+        json!({"schemaVersion":2,"run":null,"rejection":"invalid_binding"})
     );
     assert_eq!(h.state()["run"], Value::Null);
     h.archive_ref = "f".repeat(32);

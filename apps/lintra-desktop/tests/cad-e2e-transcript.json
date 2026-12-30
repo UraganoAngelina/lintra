@@ -594,7 +594,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 1,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -650,7 +650,7 @@
           "run_id": "1",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1145,7 +1145,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 1,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -1201,7 +1201,7 @@
           "run_id": "2",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1685,7 +1685,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 1,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -1741,7 +1741,7 @@
           "run_id": "3",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2175,7 +2175,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 1,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -2231,7 +2231,7 @@
           "run_id": "4",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2746,7 +2746,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 2,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -2802,7 +2802,7 @@
           "run_id": "5",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -3297,7 +3297,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 3,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -3353,7 +3353,7 @@
           "run_id": "6",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -3837,7 +3837,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 3,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -3893,7 +3893,7 @@
           "run_id": "7",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -4327,7 +4327,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 3,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -4383,7 +4383,7 @@
           "run_id": "8",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -5791,7 +5791,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 3,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -5847,7 +5847,7 @@
           "run_id": "1",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -6342,7 +6342,7 @@
           "kind": "snapshot",
           "month": null,
           "quarter": 1,
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "year": 2026
         },
         "rejection": null,
@@ -6398,7 +6398,7 @@
           "run_id": "2",
           "schemaVersion": 1
         },
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }

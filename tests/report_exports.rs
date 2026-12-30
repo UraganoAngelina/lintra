@@ -750,6 +750,14 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
         contents(&archive) == pending,
         "the refusal wrote the archive"
     );
+    // The preview reads the archive only: it waits for the recovery, says how
+    // to run it and writes nothing (author, 30 December 2026).
+    let (output, out) = preview(&traces, "hot", false, &valid);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("lintra history check"), "{stderr}");
+    assert!(!out.join("errors.jsonl").exists());
+    assert!(contents(&archive) == pending, "the preview wrote");
     let check = lintra()
         .args(["history", "check", "--key-id", "k1", "--archive"])
         .arg(&archive)
@@ -759,6 +767,9 @@ fn history_preview_runs_the_full_of_cad_and_never_writes_the_archive() {
         .unwrap();
     assert_eq!(check.status.code(), Some(0), "{check:?}");
     assert!(contents(&archive) == before, "the journal was not hot");
+    let (output, _) = preview(&traces, "recovered", false, &valid);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(contents(&archive) == before, "the preview wrote");
 }
 
 /// Every file of a folder tree with its bytes, by relative path.

@@ -207,7 +207,7 @@ pub(crate) enum PreflightRequest {
 }
 impl PreflightRequest {
     pub(crate) fn decode(operation: &str, payload: &Map<String, Value>) -> Result<Self, ErrorCode> {
-        ipc::version(payload)?;
+        ipc::request_version(operation, payload)?;
         match operation {
             "history_archive_state" => {
                 fields(payload, &[])?;
@@ -843,7 +843,7 @@ impl Preflight {
                     &key.provider,
                 );
                 match answer {
-                    Ok(backup) => json!({"schemaVersion":1,"backup":{"schemaVersion":1,
+                    Ok(backup) => json!({"schemaVersion":2,"backup":{"schemaVersion":1,
                         "name":name,"storage_format":backup.format_version().to_string()},
                         "rejection":null}),
                     Err(error) => {
@@ -853,7 +853,7 @@ impl Preflight {
                             PersistenceError::StorageAlreadyExists => "backup_exists",
                             other => storage_reason(&other)?,
                         };
-                        json!({"schemaVersion":1,"backup":null,"rejection":reason})
+                        json!({"schemaVersion":2,"backup":null,"rejection":reason})
                     }
                 }
             }
@@ -863,7 +863,7 @@ impl Preflight {
                 let Some(backup) = pickers.archive_folder()? else {
                     return ipc::response(
                         request_id,
-                        json!({"schemaVersion":1,"state":self.snapshot(None),"restored":null}),
+                        json!({"schemaVersion":2,"state":self.snapshot(None),"restored":null}),
                     );
                 };
                 // As a choice of archive: whatever happens, the current one
@@ -903,7 +903,7 @@ impl Preflight {
                 match restored {
                     Ok((repository, inventory, storage_format, root)) => {
                         self.adopt(repository, storage_format, root)?;
-                        json!({"schemaVersion":1,"state":self.snapshot(None),
+                        json!({"schemaVersion":2,"state":self.snapshot(None),
                             "restored":{"schemaVersion":1,"name":name,
                                 "namespaces":inventory.namespaces.to_string(),
                                 "revisions":inventory.revisions.to_string(),
@@ -911,7 +911,7 @@ impl Preflight {
                                 "facts":inventory.facts.to_string()}})
                     }
                     Err(reason) => {
-                        json!({"schemaVersion":1,"state":self.snapshot(Some(reason)),"restored":null})
+                        json!({"schemaVersion":2,"state":self.snapshot(Some(reason)),"restored":null})
                     }
                 }
             }
@@ -933,7 +933,7 @@ impl Preflight {
                 match self.bind(&archive_ref, &key, raw, &values, &submission_id)? {
                     Ok(bound) => {
                         let (year, quarter, month) = bound.period.dto();
-                        json!({"schemaVersion":1,"preflight":{"schemaVersion":1,
+                        json!({"schemaVersion":1,"preflight":{"schemaVersion":2,
                         "archive_ref":archive_ref,"kind":bound.kind.name(),
                         "base_generation":bound.base_generation.map(|r| r.value().to_string()),
                         "year":year,"quarter":quarter,"month":month},"rejection":null})
@@ -1451,14 +1451,14 @@ mod tests {
         assert!(matches!(
             decode(
                 "history_archive_backup",
-                json!({"schemaVersion":1,"archive_ref":"a".repeat(32)})
+                json!({"schemaVersion":2,"archive_ref":"a".repeat(32)})
             ),
             Ok(PreflightRequest::BackupArchive { .. })
         ));
         assert_eq!(
             decode(
                 "history_archive_backup",
-                json!({"schemaVersion":1,"name":"x"})
+                json!({"schemaVersion":2,"name":"x"})
             )
             .err(),
             Some(ErrorCode::InvalidMessage)
@@ -1640,7 +1640,7 @@ mod tests {
         let cancelled = dispatch(&mut slot, PreflightRequest::RestoreArchive, None).unwrap();
         assert_eq!(
             cancelled,
-            json!({"schemaVersion":1,"state":current,"restored":null})
+            json!({"schemaVersion":2,"state":current,"restored":null})
         );
         assert!(fs::read_dir(&archives).unwrap().next().is_none());
         // Restored, verified and held as the current archive.

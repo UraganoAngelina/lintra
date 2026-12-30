@@ -17,6 +17,12 @@ Recepisci la decisione nei contratti pertinenti, completa le evidenze richieste 
 G-MIG-2 rimane aperto fino al completamento dei suoi requisiti complessivi.
 Applica il workflow di sviluppo già approvato: verifiche mirate e proporzionate, senza rieseguire inutilmente l'intera suite o la CI dopo questa singola ratifica.
 
+## Applicazione del punto 4 — 30 dicembre 2026
+
+L'autore ha confermato che le forme cambiate in modo incompatibile dopo la
+ratifica passano a `schemaVersion = 2`, una per una; envelope ed errori e tutte le
+altre forme restano a 1. L'elenco è in [CONTRACT.md](CONTRACT.md#versione-dei-dto).
+
 ## Recepimento tecnico
 
 Il primo wire ratificato usa `schemaVersion`, sia nell’envelope sia nel DTO

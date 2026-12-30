@@ -173,7 +173,7 @@ impl Import {
         if !matches!(request, ImportRequest::State { .. }) && self.worker.is_some() {
             return Err(ErrorCode::Busy);
         }
-        let mut offset = 0;
+        let (mut offset, mut version) = (0, 1);
         match request {
             ImportRequest::Choose => {
                 let Some(path) = native.choose_workbook()? else {
@@ -182,7 +182,7 @@ impl Import {
                 self.start(move || Ok(Stage::Preview(Arc::new(StructuralWorkbook::read(&path)?))))?;
             }
             ImportRequest::State { offset: asked, .. } => {
-                offset = asked;
+                (offset, version) = (asked, 2);
                 if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
                     let handle = self.worker.take().ok_or(InvalidState)?;
                     self.stage = Some(
@@ -234,17 +234,19 @@ impl Import {
         }
         let token = &self.token;
         let payload = match &self.stage {
-            None => json!({"schemaVersion":1,"phase":"working","import_ref":token}),
+            None => json!({"schemaVersion":version,"phase":"working","import_ref":token}),
             Some(Stage::Failed(error)) => {
-                json!({"schemaVersion":1,"phase":"failed","import_ref":token,"message":error})
+                json!({"schemaVersion":version,"phase":"failed","import_ref":token,"message":error})
             }
-            Some(Stage::Saved) => json!({"schemaVersion":1,"phase":"saved","import_ref":token}),
+            Some(Stage::Saved) => {
+                json!({"schemaVersion":version,"phase":"saved","import_ref":token})
+            }
             Some(Stage::Preview(book)) => {
                 let mut rows = Vec::new();
                 for t in book.traces().iter().take(PAGE) {
                     let last = t.fields.last().ok_or(InvalidState)?;
                     let keys = t.fields.iter().filter(|f| f.key).map(|f| f.id.as_str());
-                    rows.push(json!({"schemaVersion":1,"id":preview(&t.id),
+                    rows.push(json!({"schemaVersion":2,"id":preview(&t.id),
                         "fields":t.fields.len().to_string(),"bytes":last.last_byte().to_string(),
                         "keys":preview(&keys.collect::<Vec<_>>().join(", "))}));
                 }
@@ -253,16 +255,16 @@ impl Import {
                     .collect();
                 let page: Vec<_> = (missing.get(offset..).ok_or(InvalidMessage)?.iter())
                     .take(PAGE)
-                    .map(|f| json!({"schemaVersion":1,"row":f.row.to_string(),"name":preview(&f.name)}))
+                    .map(|f| json!({"schemaVersion":2,"row":f.row.to_string(),"name":preview(&f.name)}))
                     .collect();
-                json!({"schemaVersion":1,"phase":"preview","import_ref":token,
+                json!({"schemaVersion":version,"phase":"preview","import_ref":token,
                     "sheet":preview(book.sheet()),"cached":book.cached_coordinates().len().to_string(),
                     "traces":rows,"trace_count":book.traces().len().to_string(),
                     "missing":page,"missing_offset":offset.to_string(),
                     "missing_count":missing.len().to_string()})
             }
             Some(Stage::Ready(plan, _)) => {
-                json!({"schemaVersion":1,"phase":"ready","import_ref":token,"flow":plan.schema().flow_id,
+                json!({"schemaVersion":version,"phase":"ready","import_ref":token,"flow":plan.schema().flow_id,
             "version":plan.schema().schema_version,"existing":plan.existing()})
             }
         };
@@ -381,7 +383,7 @@ mod tests {
         fn state(&mut self, token: &Value, offset: &str) -> Result<Value, ErrorCode> {
             self.call(
                 "xlsx_state",
-                json!({"schemaVersion":1,"import_ref":token,"missing_offset":offset}),
+                json!({"schemaVersion":2,"import_ref":token,"missing_offset":offset}),
             )
         }
     }
@@ -474,14 +476,14 @@ mod tests {
         let malformed = |token: &Value| {
             [
                 ("xlsx_choose", json!({"schemaVersion":1,"extra":1})),
-                ("xlsx_state", json!({"schemaVersion":1,"import_ref":token})),
+                ("xlsx_state", json!({"schemaVersion":2,"import_ref":token})),
                 (
                     "xlsx_state",
-                    json!({"schemaVersion":1,"import_ref":token,"missing_offset":"01"}),
+                    json!({"schemaVersion":2,"import_ref":token,"missing_offset":"01"}),
                 ),
                 (
                     "xlsx_state",
-                    json!({"schemaVersion":1,"import_ref":7,"missing_offset":"0"}),
+                    json!({"schemaVersion":2,"import_ref":7,"missing_offset":"0"}),
                 ),
                 (
                     "xlsx_cancel",
