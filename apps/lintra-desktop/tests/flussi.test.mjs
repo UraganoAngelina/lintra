@@ -591,6 +591,11 @@ test("a refusal for an interrupted import leaves none of the data shown", async 
     assert.equal(model.archive.archive?.archive_ref, now?.archive?.archive_ref, label);
     assert.deepEqual([model.history, model.diff, model.preflight, model.readNote], [null, null, null, null], label);
     assert.doesNotMatch(view.html(model), /Nessuna revisione approvata/, label);
+    // IR-11: released by the block, not a flow that never had an archive.
+    if (now?.archive == null) {
+      assert.doesNotMatch(view.html(model), /Nessun archivio storico in uso/, label);
+      assert.match(view.html(model), /Finché non torna, Lintra non usa né crea un altro archivio/, label);
+    }
     // Back in the section, the archive put back is resolved again.
     replies.history_archive_state = released;
     replies.history_archive_default = { schemaVersion: 2, state: { ...held, rejection: "import_undone" }, active };

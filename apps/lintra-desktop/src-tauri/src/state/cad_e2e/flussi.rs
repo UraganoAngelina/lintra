@@ -724,15 +724,16 @@ fn interrupted_imports(
     let storico = files.dir.path().join("other/Lintra/storico");
     let database = storico.join("storico-sioc/lintra.db");
     fs::write(&database, before).unwrap();
-    let staged = || {
-        fs::read_dir(&storico)
+    let copies = || {
+        let mut copies: Vec<PathBuf> = fs::read_dir(&storico)
             .unwrap()
-            .filter(|e| {
-                let name = e.as_ref().unwrap().file_name();
-                name.to_string_lossy().starts_with(".storico-sioc-import-")
-            })
-            .count()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.to_string_lossy().contains("storico-sioc-importato-"))
+            .collect();
+        copies.sort();
+        copies
     };
+    let staged = || copies().len();
     let start = || {
         let mut app = App::embedded(files, transcript, embedded_state(files, "other"), "SIOC");
         app.version("SIOC", SIOC_APRIL);
@@ -783,10 +784,47 @@ fn interrupted_imports(
     );
     assert_eq!(recovered["active"]["name"], "storico-sioc", "{recovered}");
     assert_eq!(fs::read(&database).unwrap(), before);
-    assert_eq!(staged(), 0);
+    // IR-09: the copy, here as the import left it, is kept too.
+    let revisions = |root: &Path| {
+        let key = lintra::FilePersistenceKeyProvider::load(KEY_ID, &files.key).unwrap();
+        lintra::SQLitePersistenceAdapter::open(root, Some(KEY_ID), &key)
+            .unwrap()
+            .verify_history()
+            .unwrap()
+            .revisions
+    };
+    assert_eq!(staged(), 1);
+    assert_eq!(revisions(&copies()[0]), 3);
     let again = app.flow_archive("history_archive_default");
     assert_eq!(again["state"]["rejection"], Value::Null, "{again}");
     std::thread::sleep(Duration::from_millis(1100));
+
+    // IR-09: another program approves a revision in the copy while the import
+    // asks. Neither installed nor removed, whatever the answer.
+    let written = fs::read(longer.join("lintra.db")).unwrap();
+    for (left, answer) in [(2, true), (3, false)] {
+        let (storico, written) = (storico.clone(), written.clone());
+        let approve = move || {
+            let copy = fs::read_dir(storico)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| p.to_string_lossy().contains("storico-sioc-importato-"))
+                .max()
+                .unwrap();
+            fs::write(copy.join("lintra.db"), written).unwrap();
+        };
+        app.operator.expect([
+            Dialog::Archive(backup.to_owned()),
+            Dialog::ImportAfter(Box::new(approve), answer),
+        ]);
+        let kept = app.flow_archive("history_archive_import");
+        assert_eq!(kept["state"]["rejection"], "import_left", "{kept}");
+        assert_eq!(kept["active"]["name"], "storico-sioc", "{kept}");
+        assert_eq!(fs::read(&database).unwrap(), before);
+        assert_eq!(staged(), left);
+        assert_eq!(revisions(copies().last().unwrap()), 4);
+        std::thread::sleep(Duration::from_millis(1100));
+    }
 
     // T-UR-122: another archive is remembered, then the settings cannot be
     // written: the import is active now and says it is not remembered.
@@ -908,6 +946,20 @@ fn interrupted_imports(
     );
     assert_eq!(refused["rejection"], "import_interrupted", "{refused}");
     failing(&[]);
+    // IR-09: a revision is approved in the copy, then the application restarts.
+    // Neither folder of the import is an archive to open until it is undone.
+    let copy = copies().pop().unwrap();
+    fs::write(copy.join("lintra.db"), &written).unwrap();
+    app.finish();
+    let mut app = start();
+    let set_aside = copy.to_string_lossy().replace("-importato", "-sostituito");
+    for pending in [copy.clone(), PathBuf::from(set_aside)] {
+        assert!(pending.is_dir());
+        app.operator.expect([Dialog::Archive(pending)]);
+        let refused = app.ok("history_archive_choose", json!({"schemaVersion":1}));
+        assert_eq!(refused["rejection"], "archive_busy", "{refused}");
+        assert_eq!(refused["archive"], Value::Null, "{refused}");
+    }
     // A read can be what puts it back. The archive chosen by hand is then read
     // as asked, and the news waits for the flow's next answer.
     generic(&mut app);
@@ -927,6 +979,12 @@ fn interrupted_imports(
     assert_eq!(fs::read(backup.join("lintra.db")).unwrap(), remembered);
     let again = app.flow_archive("history_archive_default");
     assert_eq!(again["state"]["rejection"], Value::Null, "{again}");
+    // Both histories are there, and the copy can now be chosen.
+    assert_eq!(revisions(&storico.join("storico-sioc")), 3);
+    app.operator.expect([Dialog::Archive(copy)]);
+    let chosen = app.flow_archive("history_archive_select");
+    assert_eq!(chosen["state"]["rejection"], Value::Null, "{chosen}");
+    assert_eq!(app.sioc_revisions().len(), 4);
     app.finish();
 }
 
@@ -1146,7 +1204,13 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
         "{done}"
     );
     assert_eq!(done["active"]["name"], name, "{done}");
-    // IR-07: the import done now leaves nothing to repeat, here or elsewhere.
+    // IR-07: the import done now leaves nothing to repeat, here or elsewhere;
+    // the copy of the interrupted one was named in the question.
+    let shown = app.operator.1.borrow().last().unwrap().clone();
+    assert!(
+        shown.contains("Un import precedente si era interrotto"),
+        "{shown}"
+    );
     assert_eq!(done["state"]["rejection"], Value::Null, "{done}");
     let quiet = app.flow_archive("history_archive_default");
     assert_eq!(quiet["state"]["rejection"], Value::Null, "{quiet}");
@@ -1202,11 +1266,18 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     let april = app.flow_archive("history_archive_default");
     assert_eq!(april["state"]["rejection"], Value::Null, "{april}");
     app.version("SIOC", "2026-11.runtime-candidate.1");
-    for said in [json!("import_undone"), Value::Null] {
-        let here = app.flow_archive("history_archive_default");
+    // IR-10: an import given up at the picker is an answer too.
+    app.operator.expect([Dialog::NoArchive]);
+    for (operation, said) in [
+        ("history_archive_import", json!("import_undone")),
+        ("history_archive_default", Value::Null),
+    ] {
+        let here = app.flow_archive(operation);
+        assert_eq!(here.get("imported").unwrap_or(&Value::Null), &Value::Null);
         assert_eq!(here["state"]["rejection"], said, "{here}");
-        assert_eq!(here["active"]["name"], name, "{here}");
     }
+    let here = app.flow_archive("history_archive_default");
+    assert_eq!(here["active"]["name"], name, "{here}");
     app.close();
 }
 

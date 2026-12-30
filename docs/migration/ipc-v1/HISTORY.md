@@ -929,19 +929,19 @@ default}` (nome della cartella, mai un percorso) oppure `null`. Rifiuti in
 `state.rejection`: quelli di archivio e ripristino, più `key_missing`,
 `account_unavailable`, `not_historical`, `archive_exists`,
 `settings_unsaved`, `archive_other_flow`, `import_declined`,
-`import_interrupted`, `import_undone`. `active` e `rejection` sono due fatti
+`import_interrupted`, `import_undone`, `import_left`. `active` e `rejection` sono due fatti
 distinti: un rifiuto può convivere con l'archivio attivo di prima, e la GUI
 mostra entrambi (T-UR-121). `settings_unsaved` vale anche dopo una creazione o
 un import, quando la scelta precedente ricordata non si è potuta togliere
 (T-UR-122).
 
-L'import ripristina il backup scelto in una cartella di staging con il
+L'import ripristina il backup scelto nella cartella `storico-<flusso>-importato-<data>` con il
 ripristino isolato di U-OPS-08 (integrità, formato, protezione, storia
 intera), rifiuta ogni revisione di un altro flusso, mostra nella conferma
 nativa organizzazioni (i valori di namespace), periodi, revisioni e record e
 segnala le organizzazioni diverse da quelle dell'archivio attuale (solo
 informazione, decisione del 16/12). Confermato, l'archivio attuale è
-rinominato `storico-<flusso>-sostituito-<data>` (mai cancellato) e lo staging
+rinominato `storico-<flusso>-sostituito-<data>` (mai cancellato) e la copia
 diventa l'archivio del flusso, attivo senza riavvio; se il secondo rename
 fallisce il primo viene annullato. Se anche l'annullamento fallisce, o Lintra si
 chiude fra i due rename, restano entrambe le cartelle con la stessa data: la
@@ -962,9 +962,22 @@ uso, rientrando in Storico lo risolve di nuovo.
 
 Il ripristino riuscito si dice una volta (`import_undone`), nella prossima risposta
 delle quattro operazioni della tabella per lo stesso archivio, cioè flusso e versione
-con archivio separato: SIOC di aprile non riceve quello di SIOC di novembre. Se
-intanto un nuovo import dello stesso archivio riesce, l'avviso cade, perché non c'è
-più nulla da ripetere.
+con archivio separato: SIOC di aprile non riceve quello di SIOC di novembre. Vale anche
+per un import annullato nel selettore; se la risposta porta già un altro rifiuto,
+l'avviso resta per quella dopo. Se intanto un nuovo import dello stesso archivio
+riesce, l'avviso cade, perché non c'è più nulla da ripetere: la copia rimasta è già
+nominata nella conferma di quell'import.
+
+La copia dell'import è un archivio apribile, e un altro programma può approvarvi una
+revisione dopo la verifica. Per questo:
+
+- il ripristino non la tocca: resta accanto all'archivio rimesso al suo posto e si può
+  usare con «Seleziona archivio storico»;
+- finché il ripristino è in sospeso, le due cartelle dell'import non si possono aprire
+  dall'app (`archive_busy`);
+- prima di installarla, o di rimuoverla dopo un rifiuto, l'import la verifica di nuovo.
+  Se la storia non è più quella verificata, c'è un journal o la rimozione non riesce,
+  la copia resta e la risposta è `import_left`, con l'archivio del flusso invariato.
 
 `imported` è `{lines:[{organization, revisions, records, periods}], line_count,
 organizations_differ, replaced}` o `null`. `lines` porta al più 32 linee e

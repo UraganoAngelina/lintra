@@ -188,11 +188,56 @@ Le quattro risposte hanno un nuovo codice nel loro elenco chiuso e passano alla 
 | `scripts/tests` con PowerShell 7 | PASS, 109 test, un processo per file |
 | Verifiche del contratto: contract, export, parity, lifecycle, paging, progress, detail | PASS |
 | Interfaccia vera in Chromium headless | PASS |
-| CI remota di questo rework, VM Windows 11 | NOT_RUN |
+| CI remota di `ab008ff`, Linux e Windows | PASS: CI 52770381753, Desktop 52770388686, SQLite 52770394822 |
+| VM Windows 11 | NOT_RUN |
 
 La prima esecuzione di `scripts/tests` è fallita per timeout: PowerShell interroga ogni disco montato e su questa
 macchina l'automount di `/mnt/hdd` non risponde. I quattro file che lo usano passano in un ambiente `bwrap` che non vede
 quel disco.
+
+## Rework dopo la terza review
+
+| Rilievo | Esito | Che cosa cambia |
+|---|---|---|
+| IR-09, il recupero cancella una copia con una revisione approvata | corretto | Il recupero rimette al suo posto l'archivio precedente e non tocca la copia. |
+| IR-10, avviso non dato se si annulla il selettore dell'import | corretto | L'annullamento risponde come le altre operazioni del flusso e porta l'avviso. |
+| IR-11, «Nessun archivio storico in uso» durante il blocco | corretto | Lo stato dell'archivio in Storico dice il motivo del blocco e non invita più a crearne uno. |
+
+La copia dell'import si chiama ora `storico-<flusso>-importato-<data>`: prima il nome era nascosto (`.storico-…-import-…`)
+e non si poteva scegliere facilmente. Dopo il recupero si usa con «Seleziona archivio storico». Finché il recupero è in
+sospeso l'app non apre nessuna delle due cartelle (`archive_busy`). La scelta generica dell'archivio usa ora la stessa
+funzione di apertura del flusso, così il controllo è in un punto solo.
+
+Lo stesso rischio c'era in altri punti dell'import, non segnalati dalla review. Mentre la conferma è aperta un altro
+programma può approvare una revisione nella copia: con «No», o dopo un'installazione non riuscita, veniva cancellata;
+con «Sì» veniva installato un contenuto diverso da quello mostrato. Ora la copia è verificata di nuovo prima di
+installarla o di rimuoverla. Se è cambiata resta dov'è, l'archivio del flusso non cambia e la risposta è `import_left`.
+Il codice è nuovo negli elenchi delle quattro operazioni, che sono già alla versione 2 e non sono ancora in `integration`.
+
+| Prova | Dove | Con il comportamento precedente |
+|---|---|---|
+| Recupero con copia invariata e con una revisione in più, dopo un riavvio e alla prima lettura: restano tre e quattro revisioni, e la copia si può scegliere | `analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does` | FAIL se il recupero cancella la copia |
+| Revisione scritta nella copia mentre la conferma è aperta, con «Sì» e con «No» | stesso test | FAIL senza la seconda verifica |
+| Avviso dopo un import annullato nel selettore, e copia precedente nominata nella conferma | `analysis_full_of_sioc_november_2026_uses_its_own_archive` | non eseguita |
+| Testo mostrato dopo il rilascio | `a refusal for an interrupted import leaves none of the data shown` | FAIL |
+
+Nei test la revisione in più arriva sostituendo il database della copia con quello dello stesso archivio dopo un altro
+invio approvato. Resta l'intervallo fra la seconda verifica e la rimozione, lo stesso accettato nel core per T-UR-064:
+una revisione approvata da un altro programma proprio in quell'istante andrebbe persa. Il recupero non ha questo limite,
+perché non rimuove nulla. Una copia può restare anche se Lintra si chiude durante la conferma.
+
+| Comando o ambito, dopo la terza review | Esito |
+|---|---|
+| `cargo test --workspace --all-features --locked` | PASS, 1323 test |
+| `cargo test --workspace --locked` e `-p lintra --no-default-features` | PASS, 1272 test predefiniti |
+| Desktop: `cargo test --locked`, clippy, fmt | PASS, 203 test |
+| Node: test, lint, build | PASS, 317 test |
+| Clippy di core con tutte le feature, fmt, workspace, piano unificato, `raw.rs` | PASS |
+| `xtask` con i test ignorati | PASS |
+| `scripts/tests` con PowerShell 7, senza il disco `/mnt/hdd` | PASS, 109 test |
+| Verifiche del contratto: contract, export, parity, lifecycle, paging, progress, detail | PASS |
+| Interfaccia vera in Chromium headless | PASS |
+| CI remota di questo rework, VM Windows 11 | NOT_RUN |
 
 ## Limiti e punti da confermare
 

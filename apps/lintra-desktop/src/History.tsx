@@ -346,7 +346,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     const held = await historyArchiveState().catch(() => null);
     if (held !== null && (held.archive?.archive_ref ?? null) === archiveRef())
       return reason === "import_interrupted" ? { preflight: null, history: null, diff: null, diffLine: null, readNote: null, message } : { message };
-    return { ...archiveAnswer(held ?? { schemaVersion: 1, key: current.current.archive?.key ?? null, archive: null, rejection: null }), message };
+    const state = held ?? { schemaVersion: 1, key: current.current.archive?.key ?? null, archive: null, rejection: null };
+    // None is held because the flow's own waits to be put back: not a flow without an archive.
+    const flowArchive: FlowArchiveState | null = reason === "import_interrupted" && state.archive === null
+      ? { schemaVersion: 2, state: { ...state, rejection: reason }, active: null, imported: null } : null;
+    return { ...archiveAnswer(state), flowArchive, message };
   };
   /** The flow's archive becomes the section's archive; a missing or refused
    * one is said in the operator's words (D-09), and an import lists what it

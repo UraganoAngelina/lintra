@@ -199,7 +199,7 @@ anche annidati in uno di questi, restano alla 1.
 | richiesta `history_archive_backup` | `archive_ref` obbligatorio (T-UR-119) |
 | risposta `history_archive_backup` | rifiuto `backup_left` |
 | risposta `history_archive_restore` | rifiuto `restore_left` |
-| risposte `history_archive_default`, `history_archive_create_default`, `history_archive_select`, `history_archive_import` | rifiuti `restore_left`, `import_interrupted`, `import_undone` |
+| risposte `history_archive_default`, `history_archive_create_default`, `history_archive_select`, `history_archive_import` | rifiuti `restore_left`, `import_interrupted`, `import_undone`, `import_left` |
 | DTO `imported` di `history_archive_import` | `line_count`, al più 32 linee e 32 periodi (T-UR-127) |
 | risposte `history_run_start` e `analysis_history_start` | rifiuto `import_interrupted` |
 | risposta `history_namespace_check` | rifiuto `import_interrupted` |

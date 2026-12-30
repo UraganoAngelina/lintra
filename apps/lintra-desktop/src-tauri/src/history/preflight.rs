@@ -780,29 +780,16 @@ impl Preflight {
                 }
             }
             PreflightRequest::ChooseArchive => {
-                let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
+                if self.key.is_none() {
+                    return Err(ErrorCode::InvalidState);
+                }
                 let Some(root) = pickers.archive_folder()? else {
                     return ipc::response(request_id, self.snapshot(None));
                 };
                 self.archive = None;
                 self.active = None;
                 self.origins = Default::default();
-                let opened = (|| {
-                    // As the CLI: the key file must not live inside the archive.
-                    let canonical = fs::canonicalize(&root).map_err(|_| "archive_unavailable")?;
-                    if key.path.starts_with(&canonical) {
-                        return Err("key_inside_archive");
-                    }
-                    let repository =
-                        SQLitePersistenceAdapter::open(&root, Some(&key.key_id), &key.provider)
-                            .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?;
-                    let storage_format = repository
-                        .settings()
-                        .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?
-                        .format_version;
-                    Ok((repository, storage_format, canonical))
-                })();
-                match opened {
+                match self.open_with_key(&root) {
                     Ok((repository, storage_format, root)) => {
                         self.adopt(repository, storage_format, root)?;
                         self.snapshot(None)

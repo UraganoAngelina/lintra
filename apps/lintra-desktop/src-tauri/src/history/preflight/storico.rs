@@ -25,6 +25,9 @@
 //!   differ are information, not a refusal (author, 16/12). A replacement
 //!   stopped between its two renames leaves both folders with the same date:
 //!   `recover_import` puts the previous archive back (T-UR-120).
+//! - The copy being imported, `storico-<flusso>-importato-<data>`, is an
+//!   archive any program can write to. It is removed only while it still holds
+//!   what the import verified, and never by a recovery (IR-09).
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -154,12 +157,22 @@ fn organizations(lines: &[Value]) -> std::collections::BTreeSet<String> {
         .collect()
 }
 
-/// Removes a staging folder the restore created; nothing else is touched.
-fn discard(staging: &Path) {
-    for name in ["lintra.db", "lintra.db-journal"] {
-        let _ = fs::remove_file(staging.join(name));
-    }
-    let _ = fs::remove_dir(staging);
+const REPLACED: &str = "-sostituito";
+const IMPORTED: &str = "-importato";
+
+/// Whether `root` is one of the two folders of an interrupted import, before
+/// the previous archive is back: `recover_import` is about to move them.
+fn awaits_recovery(root: &Path) -> bool {
+    let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    [(IMPORTED, REPLACED), (REPLACED, IMPORTED)]
+        .iter()
+        .any(|(own, other)| {
+            name.split_once(own).is_some_and(|(archive, date)| {
+                root.with_file_name(format!("{archive}{other}{date}"))
+                    .is_dir()
+                    && root.with_file_name(archive).symlink_metadata().is_err()
+            })
+        })
 }
 
 /// Submission ID of a Full run started from Analisi (M-FLUSSI-02): the flow,
@@ -261,8 +274,10 @@ impl Preflight {
         })
     }
 
-    /// Opens `root` with the loaded key, as `history_archive_choose` does.
-    fn open_with_key(
+    /// Opens `root` with the loaded key. As the CLI, the key file must not
+    /// live inside the archive. A folder of an interrupted import is not
+    /// offered as an archive until the previous one is back (IR-09).
+    pub(super) fn open_with_key(
         &self,
         root: &Path,
     ) -> Result<(SQLitePersistenceAdapter, u32, PathBuf), &'static str> {
@@ -273,6 +288,9 @@ impl Preflight {
         let canonical = fs::canonicalize(root).map_err(|_| "archive_unavailable")?;
         if key.path.starts_with(&canonical) {
             return Err("key_inside_archive");
+        }
+        if awaits_recovery(&canonical) {
+            return Err("archive_busy");
         }
         let repository = SQLitePersistenceAdapter::open(root, Some(&key.key_id), &key.provider)
             .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?;
@@ -334,6 +352,8 @@ impl Preflight {
     /// renames, also in an earlier session: no default archive, and the
     /// staging and replaced folders of the same import both there. Without
     /// it the flow would look as one that never had an archive (T-UR-120).
+    /// The copy stays: another program may have approved a revision in it since
+    /// the import verified it, and nothing here can tell (IR-09).
     pub(super) fn recover_import(&mut self, id: &str) -> Result<(), &'static str> {
         let (Some(storico), Some(target)) = (&self.storico, self.active_default(id)) else {
             return Ok(());
@@ -342,7 +362,7 @@ impl Preflight {
             return Ok(());
         }
         let name = flow_folder(id).ok_or("archive_unavailable")?;
-        let import = format!(".{name}-import");
+        let import = format!("{name}{IMPORTED}");
         let entries = match fs::read_dir(storico) {
             // No folder yet: nothing was interrupted in it.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -350,17 +370,14 @@ impl Preflight {
         };
         let interrupted = entries
             .filter_map(|entry| {
-                let staging = entry.ok()?.file_name().to_str()?.to_owned();
-                let date = staging.strip_prefix(&import)?;
-                let replaced = storico.join(format!("{name}-sostituito{date}"));
-                replaced
-                    .is_dir()
-                    .then(|| (storico.join(&staging), replaced))
+                let staging = entry.ok()?.file_name();
+                let date = staging.to_str()?.strip_prefix(&import)?;
+                let replaced = storico.join(format!("{name}{REPLACED}{date}"));
+                replaced.is_dir().then_some(replaced)
             })
             .max();
-        if let Some((staging, replaced)) = interrupted {
+        if let Some(replaced) = interrupted {
             rename(&replaced, &target).map_err(|_| "import_interrupted")?;
-            discard(&staging);
             self.import_undone.insert(id.to_owned());
         }
         Ok(())
@@ -499,6 +516,34 @@ impl Preflight {
             })
     }
 
+    /// Whether the import's own copy still holds the history it verified.
+    /// Revisions are only ever added, so the counts tell; a journal is a
+    /// write in progress.
+    fn untouched(&self, staging: &Path, verified: &lintra::HistoryInventory) -> bool {
+        !staging.join("lintra.db-journal").exists()
+            && self
+                .open_with_key(staging)
+                .is_ok_and(|(copy, _, _)| copy.verify_history().as_ref() == Ok(verified))
+    }
+
+    /// Removes the import's own copy and returns `reason`; a copy changed or
+    /// held by another program stays, and is said (IR-09).
+    fn discard(
+        &self,
+        staging: &Path,
+        verified: &lintra::HistoryInventory,
+        reason: &'static str,
+    ) -> &'static str {
+        if self.untouched(staging, verified)
+            && fs::remove_file(staging.join("lintra.db")).is_ok()
+            && fs::remove_dir(staging).is_ok()
+        {
+            reason
+        } else {
+            "import_left"
+        }
+    }
+
     /// D-10, «Importa archivio storico».
     fn import(&mut self, schema: &SchemaKey, pickers: &dyn Pickers) -> Result<Value, ErrorCode> {
         let id = archive_id(schema);
@@ -514,15 +559,14 @@ impl Preflight {
             return Ok(self.flow_state(&id, Some("archive_unavailable")));
         };
         let Some(backup) = pickers.archive_folder_in(&storico)? else {
-            return Ok(json!({"schemaVersion":2,"state":self.snapshot(None),
-                "active":self.active.as_ref().map(Active::dto),"imported":null}));
+            return Ok(self.flow_state(&id, None));
         };
         if let Err(reason) = self.recover_import(&id) {
             return Ok(refused(self, reason));
         }
         let key = self.key.as_ref().ok_or(ErrorCode::InvalidState)?;
         let now = std::time::SystemTime::now();
-        let staging = storico.join(format!(".{}", dated_name(&target, "-import", now)));
+        let staging = storico.join(dated_name(&target, IMPORTED, now));
         let restored = (|| {
             let canonical = fs::canonicalize(&backup).map_err(|_| "archive_unavailable")?;
             if key.path.starts_with(&canonical) {
@@ -530,7 +574,7 @@ impl Preflight {
             }
             // shortcut: synchronous on the IPC thread like `history_archive_restore`;
             // a very large archive freezes the window until its history is
-            // verified twice (restore, then the lines). Move to a backend job
+            // verified three times (restore, the lines, `untouched`). Move to a backend job
             // if archives grow.
             // The core refuses links on the path as chosen, so it must see it.
             let (repository, _) = SQLitePersistenceAdapter::restore(
@@ -545,14 +589,12 @@ impl Preflight {
                 PersistenceError::StorageAlreadyExists => "restore_exists",
                 other => storage_reason(&other).unwrap_or("archive_unavailable"),
             })?;
-            let lines = repository
+            repository
                 .verify_history_lines()
-                .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))?
-                .1;
-            Ok(lines)
+                .map_err(|e| storage_reason(&e).unwrap_or("archive_unavailable"))
         })();
-        let lines = match restored {
-            Ok(lines) => lines,
+        let (verified, lines) = match restored {
+            Ok(restored) => restored,
             Err(reason) => return Ok(refused(self, reason)),
         };
         // Every revision must belong to this flow and layout.
@@ -561,8 +603,8 @@ impl Preflight {
             .flat_map(|line| &line.revisions)
             .any(|source| archive_id(source.schema_key()) != id)
         {
-            discard(&staging);
-            return Ok(refused(self, "archive_other_flow"));
+            let reason = self.discard(&staging, &verified, "archive_other_flow");
+            return Ok(refused(self, reason));
         }
         let incoming = lines_dto(&lines);
         // The current default archive, read only to show what differs.
@@ -596,7 +638,7 @@ impl Preflight {
                 "\n",
             )
         };
-        let replaced_name = dated_name(&target, "-sostituito", now);
+        let replaced_name = dated_name(&target, REPLACED, now);
         let mut message = format!(
             "L'archivio da importare per il flusso {flow} contiene:\n{}",
             if incoming.is_empty() {
@@ -631,15 +673,22 @@ impl Preflight {
                 "\n\nL'archivio attuale non viene cancellato: resta nella cartella dati con il nome {replaced_name}."
             ));
         }
+        // Said here, since a successful import has nothing to repeat (IR-07).
+        if self.import_undone.contains(&id) {
+            message.push_str(
+                "\n\nUn import precedente si era interrotto: la sua copia resta nella cartella dati, con «importato» nel nome.",
+            );
+        }
         if !pickers.confirm_import(
             &format!("Importare l'archivio storico di {flow}?"),
             &message,
         )? {
-            discard(&staging);
-            return Ok(
-                json!({"schemaVersion":2,"state":self.snapshot(Some("import_declined")),
-                "active":self.active.as_ref().map(Active::dto),"imported":null}),
-            );
+            let reason = self.discard(&staging, &verified, "import_declined");
+            return Ok(refused(self, reason));
+        }
+        // What is installed is what was shown.
+        if !self.untouched(&staging, &verified) {
+            return Ok(refused(self, "import_left"));
         }
         // Nothing may hold the archives while they are renamed.
         self.archive = None;
@@ -657,10 +706,10 @@ impl Preflight {
                 false
             });
         if !installed {
-            discard(&staging);
+            let reason = self.discard(&staging, &verified, "archive_busy");
             // The archive used before the attempt is the flow's one still.
             let _ = self.resolve_active(schema);
-            return Ok(refused(self, "archive_busy"));
+            return Ok(refused(self, reason));
         }
         // The archive put back before is now the replaced one, named below.
         self.import_undone.remove(&id);

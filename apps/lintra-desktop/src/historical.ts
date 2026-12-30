@@ -64,7 +64,10 @@ const REJECTIONS: Record<string, string> = {
   import_declined: "Import annullato: l’archivio del flusso non è cambiato.",
   import_interrupted: "Un import si è interrotto e l’archivio precedente del flusso non si è potuto rimettere al suo posto. È conservato nella cartella «storico» "
     + "come «sostituito»: chiudi gli altri programmi che lo usano e riprova. Finché non torna, Lintra non usa né crea un altro archivio per il flusso.",
-  import_undone: "Un import si era interrotto: Lintra ha rimesso al suo posto l’archivio precedente. Per usare l’altro archivio ripeti l’import.",
+  import_undone: "Un import si era interrotto: Lintra ha rimesso al suo posto l’archivio precedente. "
+    + "La copia che stava importando è conservata nella cartella «storico», con «importato» nel nome: per usarla selezionala, o ripeti l’import.",
+  import_left: "L’archivio importato non è stato messo in uso e la sua copia non è stata rimossa, perché un altro programma l’ha modificata o la sta usando. "
+    + "È conservata nella cartella «storico», con «importato» nel nome.",
   destination_not_allowed: "I file di approvazione non si possono salvare nella cartella dati del tuo account: lo storico non è stato aggiornato.",
   destination_not_local: "La cartella dati del tuo account non risulta locale: lo storico non è stato aggiornato.",
 };

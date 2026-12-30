@@ -1197,7 +1197,7 @@ const RESTORE_REJECTIONS = [...ARCHIVE_REJECTIONS, "restore_exists", "restore_un
 const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
 /** M-FLUSSI-02 (D-09, D-10): the flow's archive of the account. */
 const FLOW_REJECTIONS = [...RESTORE_REJECTIONS, "archive_exists", "key_missing", "account_unavailable", "not_historical",
-  "settings_unsaved", "archive_other_flow", "import_declined", "import_interrupted", "import_undone"] as const;
+  "settings_unsaved", "archive_other_flow", "import_declined", "import_interrupted", "import_undone", "import_left"] as const;
 /** A schema whose own archive waits to be put back is bound to none (T-UR-120). */
 const CHECK_REJECTIONS = [...NAMESPACE_REJECTIONS, "import_interrupted"] as const;
 const HISTORY_KINDS = ["snapshot", "cross_run"] as const;

@@ -51,6 +51,8 @@ const EVIDENCE_SHA256: &str = "9b45441f242ab21e22473002629a39ecc3c4665717d223705
 enum Dialog {
     Key(PathBuf),
     Archive(PathBuf),
+    /// Archive picker closed without a choice.
+    NoArchive,
     Input(PathBuf),
     Evidence(PathBuf),
     /// Native origin confirmation.
@@ -62,6 +64,8 @@ enum Dialog {
     Record(Vec<(&'static str, &'static str)>),
     /// Native confirmation of an archive import (M-FLUSSI-02, D-10).
     Import(bool),
+    /// The same, after something else happened while it was open.
+    ImportAfter(Box<dyn FnOnce()>, bool),
 }
 
 /// The operator: answers each native dialog in the scripted order; the
@@ -104,6 +108,7 @@ impl crate::history::preflight::Pickers for Operator {
     fn archive_folder(&self) -> Result<Option<PathBuf>, ErrorCode> {
         match self.next("archive") {
             Dialog::Archive(path) => Ok(Some(path)),
+            Dialog::NoArchive => Ok(None),
             _ => panic!("archive picker out of order"),
         }
     }
@@ -111,6 +116,10 @@ impl crate::history::preflight::Pickers for Operator {
         self.1.borrow_mut().push(message.to_owned());
         match self.next(title) {
             Dialog::Import(answer) => Ok(answer),
+            Dialog::ImportAfter(meanwhile, answer) => {
+                meanwhile();
+                Ok(answer)
+            }
             _ => panic!("import confirmation out of order: {title}"),
         }
     }
