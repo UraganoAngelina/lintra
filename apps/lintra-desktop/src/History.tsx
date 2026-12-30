@@ -239,9 +239,11 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       // the section names, reads and copies only the one Rust holds now.
       if (next.archive === null) return;
       const archive = await historyArchiveState();
-      if (!alive || archive.archive?.archive_ref === archiveRef()) return;
+      const same = (archive.archive?.archive_ref ?? null) === archiveRef();
+      if (!alive || (same && archive.archive !== null)) return;
+      // None held, as after a refusal: coming back is also how to try again.
       if (next.kind !== null && archive.key !== null) actions.flowArchive("default");
-      else patch(archiveAnswer(archive));
+      else if (!same) patch(archiveAnswer(archive));
     })().catch(reason => { if (alive) patch({ message: { text: historyErrorText(reason), alert: true } }); });
     return () => { alive = false; };
   }, [serviceReady, entered, active]);
@@ -326,7 +328,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     if (line === null) return;
     const lineKey = JSON.stringify(line);
     const read = await historyReadSnapshots(line, after);
-    if (read.rejection !== null) return { history: null, message: { text: rejectionText(read.rejection), alert: true } };
+    if (read.rejection !== null) return { history: null, ...await refused(read.rejection) };
     const shown = after !== null && current.current.history?.lineKey === lineKey ? current.current.history.snapshots : [];
     return { history: { lineKey, generation: read.generation, snapshots: [...shown, ...read.snapshots], next: read.next } };
   };
@@ -335,6 +337,17 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
    * (Codex R2-01 of M-FLUSSI-05). */
   const archiveAnswer = (archive: HistoryArchiveState) => ({ archive, flowArchive: null, preflight: null, origins: null, omissions: null, history: null, diff: null, diffLine: null, readNote: null,
     message: archive.rejection === null ? null : { text: rejectionText(archive.rejection), alert: true } });
+  /** A refusal of Rust, which may have released the archive (T-UR-120): the
+   * section keeps the reason and shows nothing read from an archive Rust no
+   * longer holds, or holds but not for this flow. If Rust does not say, it is
+   * taken as released. */
+  const refused = async (reason: string): Promise<Partial<HistoryModel>> => {
+    const message = { text: rejectionText(reason), alert: true };
+    const held = await historyArchiveState().catch(() => null);
+    if (held !== null && (held.archive?.archive_ref ?? null) === archiveRef())
+      return reason === "import_interrupted" ? { preflight: null, history: null, diff: null, diffLine: null, readNote: null, message } : { message };
+    return { ...archiveAnswer(held ?? { schemaVersion: 1, key: current.current.archive?.key ?? null, archive: null, rejection: null }), message };
+  };
   /** The flow's archive becomes the section's archive; a missing or refused
    * one is said in the operator's words (D-09), and an import lists what it
    * holds (D-10). */
@@ -387,7 +400,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const archive = archiveRef();
       if (schemaRef === null || archive === null) return;
       const preflight = await historyNamespaceCheck(schemaRef, archive, submissionId, namespaceValues(current.current));
-      return { preflight, message: preflight.rejection === null ? null : { text: rejectionText(preflight.rejection), alert: true } };
+      return preflight.rejection === null ? { preflight, message: null } : { preflight, ...await refused(preflight.rejection) };
     }),
     chooseInput: traceId => request(async () => {
       const { schemaRef, traces } = current.current;
@@ -411,7 +424,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       // The policy is not remembered: the next run asks for it again.
       if (started.run === null) {
         const listed = started.rejection === "consent_required" ? await listing(archive) : {};
-        return { ...listed, policy: null, startRejection: started.rejection, message: { text: rejectionText(started.rejection), alert: true } };
+        return { ...listed, policy: null, startRejection: started.rejection, ...await refused(started.rejection) };
       }
       // Rust accepted it: the polling reads its state from here on.
       return { policy: null, startRejection: null, candidate: null, gate: null, run: { schemaVersion: 1, run: started.run, archive_ref: archive,
@@ -467,7 +480,7 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
       const line = readLine();
       if (line === null) return;
       const started = await historyReadDiff(line, revision);
-      if (started.rejection !== null) return { message: { text: rejectionText(started.rejection), alert: true } };
+      if (started.rejection !== null) return refused(started.rejection);
       return { diff: await historyReadDiffState(), diffLine: JSON.stringify(line), readNote: null };
     }),
     cancelDiff: () => request(async () => ({ diff: await historyReadDiffCancel() })),
@@ -480,7 +493,8 @@ export function useHistory(serviceReady: boolean, onReport: (run: RunRef) => voi
     findRecord: traceId => request(async () => {
       const line = readLine();
       if (line === null) return;
-      return { readNote: recordText(await historyReadRecord(line, traceId)) };
+      const found = await historyReadRecord(line, traceId);
+      return found.reason === "import_interrupted" ? refused(found.reason) : { readNote: recordText(found) };
     }),
     consent: confirmation => request(async () => {
       const archive = archiveRef();

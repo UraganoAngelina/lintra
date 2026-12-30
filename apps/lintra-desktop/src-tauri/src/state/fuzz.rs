@@ -125,7 +125,11 @@ fn reply_version(raw: &[u8]) -> u64 {
         | "history_archive_select"
         | "history_archive_import"
         | "analysis_history_start"
-        | "history_run_start" => 2,
+        | "history_run_start"
+        | "history_namespace_check"
+        | "history_read_snapshots"
+        | "history_read_diff"
+        | "history_read_record" => 2,
         _ => 1,
     }
 }

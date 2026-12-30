@@ -45,7 +45,7 @@ pub(super) struct Settings {
 
 /// Which archive a version uses: the flow's, except the November 2026 layouts of
 /// CAD and SIOC, whose records the core cannot compare with the earlier ones.
-fn archive_id(key: &SchemaKey) -> String {
+pub(super) fn archive_id(key: &SchemaKey) -> String {
     let flow = &key.flow_id.0;
     match key.version.0.split_once('.') {
         Some((release @ "2026-11", _)) if flow == "CAD" || flow == "SIOC" => {
@@ -334,7 +334,7 @@ impl Preflight {
     /// renames, also in an earlier session: no default archive, and the
     /// staging and replaced folders of the same import both there. Without
     /// it the flow would look as one that never had an archive (T-UR-120).
-    fn recover_import(&mut self, id: &str) -> Result<(), &'static str> {
+    pub(super) fn recover_import(&mut self, id: &str) -> Result<(), &'static str> {
         let (Some(storico), Some(target)) = (&self.storico, self.active_default(id)) else {
             return Ok(());
         };
@@ -361,16 +361,17 @@ impl Preflight {
         if let Some((staging, replaced)) = interrupted {
             rename(&replaced, &target).map_err(|_| "import_interrupted")?;
             discard(&staging);
-            self.import_undone = true;
+            self.import_undone.insert(id.to_owned());
         }
         Ok(())
     }
 
     /// State of the archive dialogs plus the active archive of the flow. An
-    /// interrupted import that was undone is said once.
-    fn flow_state(&mut self, rejection: Option<&str>) -> Value {
-        let rejection = rejection
-            .or_else(|| std::mem::take(&mut self.import_undone).then_some("import_undone"));
+    /// interrupted import of the archive `id` that was undone is said once,
+    /// and only here: another flow or layout has nothing to repeat.
+    fn flow_state(&mut self, id: &str, rejection: Option<&str>) -> Value {
+        let rejection =
+            rejection.or_else(|| self.import_undone.remove(id).then_some("import_undone"));
         json!({"schemaVersion":2,"state":self.snapshot(rejection),
             "active":self.active.as_ref().map(Active::dto)})
     }
@@ -383,34 +384,34 @@ impl Preflight {
         historical: bool,
         pickers: &dyn Pickers,
     ) -> Result<Value, ErrorCode> {
+        let id = &archive_id(key);
         if !historical {
-            return Ok(self.flow_state(Some("not_historical")));
+            return Ok(self.flow_state(id, Some("not_historical")));
         }
         if self.key.is_none() {
-            return Ok(self.flow_state(Some("key_missing")));
+            return Ok(self.flow_state(id, Some("key_missing")));
         }
-        let id = &archive_id(key);
         Ok(match request {
             FlowArchive::Resolve => match self.resolve_active(key) {
-                Ok(()) => self.flow_state(None),
-                Err(reason) => self.flow_state(Some(reason)),
+                Ok(()) => self.flow_state(id, None),
+                Err(reason) => self.flow_state(id, Some(reason)),
             },
             FlowArchive::Create => {
                 let reason = match self.create_default(key) {
                     Ok(remembered) => (!remembered).then_some("settings_unsaved"),
                     Err(reason) => Some(reason),
                 };
-                self.flow_state(reason)
+                self.flow_state(id, reason)
             }
             FlowArchive::Select => {
                 let Some(storico) = self.storico.clone() else {
-                    return Ok(self.flow_state(Some("account_unavailable")));
+                    return Ok(self.flow_state(id, Some("account_unavailable")));
                 };
                 if let Err(reason) = self.recovered(key) {
-                    return Ok(self.flow_state(Some(reason)));
+                    return Ok(self.flow_state(id, Some(reason)));
                 }
                 let Some(root) = pickers.archive_folder_in(&storico)? else {
-                    return Ok(self.flow_state(None));
+                    return Ok(self.flow_state(id, None));
                 };
                 self.archive = None;
                 self.active = None;
@@ -441,9 +442,9 @@ impl Preflight {
                                 s.archives.insert(id.clone(), canonical);
                             }
                         });
-                        self.flow_state((!saved).then_some("settings_unsaved"))
+                        self.flow_state(id, (!saved).then_some("settings_unsaved"))
                     }
-                    Err(reason) => self.flow_state(Some(reason)),
+                    Err(reason) => self.flow_state(id, Some(reason)),
                 }
             }
             FlowArchive::Import => return self.import(key, pickers),
@@ -507,10 +508,10 @@ impl Preflight {
                 "active":this.active.as_ref().map(Active::dto),"imported":null})
         };
         let Some(storico) = self.storico.clone() else {
-            return Ok(self.flow_state(Some("account_unavailable")));
+            return Ok(self.flow_state(&id, Some("account_unavailable")));
         };
         let Some(target) = self.active_default(&id) else {
-            return Ok(self.flow_state(Some("archive_unavailable")));
+            return Ok(self.flow_state(&id, Some("archive_unavailable")));
         };
         let Some(backup) = pickers.archive_folder_in(&storico)? else {
             return Ok(json!({"schemaVersion":2,"state":self.snapshot(None),
@@ -661,6 +662,8 @@ impl Preflight {
             let _ = self.resolve_active(schema);
             return Ok(refused(self, "archive_busy"));
         }
+        // The archive put back before is now the replaced one, named below.
+        self.import_undone.remove(&id);
         let remembered = self.use_default(&id);
         let reason = self
             .resolve_active(schema)

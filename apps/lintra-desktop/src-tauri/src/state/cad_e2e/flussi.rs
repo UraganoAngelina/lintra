@@ -703,7 +703,8 @@ fn analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does(
     assert_eq!(other.sioc_revisions().len(), 3);
     let sioc_only = fs::read(other_storico.join("storico-sioc/lintra.db")).unwrap();
     other.finish();
-    interrupted_imports(&files, &transcript, &backup, &sioc_only);
+    let kept = other_storico.join(kept);
+    interrupted_imports(&files, &transcript, &backup, &kept, &sioc_only);
 }
 
 /// T-UR-120, T-UR-121, T-UR-122: an import that cannot complete its two
@@ -713,6 +714,7 @@ fn interrupted_imports(
     files: &Files,
     transcript: &RefCell<Vec<Value>>,
     backup: &Path,
+    longer: &Path,
     before: &[u8],
 ) {
     let failing = |calls: &[bool]| {
@@ -834,11 +836,49 @@ fn interrupted_imports(
     failing(&[false, true, true]);
     let stuck = import(&mut app);
     assert_eq!(stuck["state"]["rejection"], "import_interrupted", "{stuck}");
-    failing(&[true; 5]);
-    // The archive chosen without a flow is held, but not used for this one.
-    app.operator.expect([Dialog::Archive(backup.to_owned())]);
-    let held = app.ok("history_archive_choose", json!({"schemaVersion":1}));
-    let held = held["archive"]["archive_ref"].as_str().unwrap().to_owned();
+    failing(&[true; 9]);
+    // The archive chosen without a flow is held, but not used for this one:
+    // not checked nor read (IR-06a). It holds four revisions; the flow's own,
+    // three.
+    let generic = |app: &mut App| {
+        app.operator.expect([Dialog::Archive(longer.to_owned())]);
+        let held = app.ok("history_archive_choose", json!({"schemaVersion":1}));
+        assert_eq!(held["rejection"], Value::Null, "{held}");
+        app.archive_ref = held["archive"]["archive_ref"].as_str().unwrap().to_owned();
+    };
+    let organisation = json!([{"schemaVersion":1,"parameter_id":"organisation_namespace",
+        "value":{"schemaVersion":1,"kind":"integer","text":"1"}}]);
+    let read = |app: &mut App, operation: &str, (key, value): (&str, Value)| {
+        let mut payload = json!({"schemaVersion":1,"schema_ref":app.schema_ref,
+            "archive_ref":app.archive_ref,"values":organisation});
+        payload[key] = value;
+        app.ok(operation, payload)
+    };
+    let reads = [
+        ("history_namespace_check", ("submission_id", json!("x"))),
+        ("history_read_snapshots", ("after", Value::Null)),
+        ("history_read_diff", ("revision", json!("1"))),
+        ("history_read_record", ("trace_id", json!("1"))),
+    ];
+    generic(&mut app);
+    for (operation, field) in reads {
+        let refused = read(&mut app, operation, field);
+        let reason = match operation {
+            "history_read_record" => &refused["reason"],
+            _ => &refused["rejection"],
+        };
+        assert_eq!(reason, "import_interrupted", "{operation}: {refused}");
+        assert!(refused.get("snapshots").is_none_or(Value::is_null));
+        let now = app.ok("history_archive_state", json!({"schemaVersion":1}));
+        assert_eq!(now["archive"]["archive_ref"], app.archive_ref, "{now}");
+        assert!(!database.exists());
+    }
+    // It stays held, and good for a layout with nothing to put back.
+    app.version("SIOC", "2026-11.runtime-candidate.1");
+    let other = read(&mut app, "history_read_snapshots", ("after", Value::Null));
+    assert_eq!(other["rejection"], Value::Null, "{other}");
+    app.version("SIOC", SIOC_APRIL);
+    let held = app.archive_ref.clone();
     let input = files.dir.path().join("interrotto.dat");
     fs::write(&input, b"").unwrap();
     app.operator.expect([Dialog::Input(input)]);
@@ -868,13 +908,21 @@ fn interrupted_imports(
     );
     assert_eq!(refused["rejection"], "import_interrupted", "{refused}");
     failing(&[]);
-    // Put back: said once, and the remembered archive is the active one again.
+    // A read can be what puts it back. The archive chosen by hand is then read
+    // as asked, and the news waits for the flow's next answer.
+    generic(&mut app);
+    let page = read(&mut app, "history_read_snapshots", ("after", Value::Null));
+    assert_eq!(page["rejection"], Value::Null, "{page}");
+    assert_eq!(page["generation"], "4", "{page}");
+    assert_eq!(fs::read(&database).unwrap(), replaced);
+    // Said once, and the remembered archive is the active one again.
     let recovered = app.flow_archive("history_archive_default");
     assert_eq!(
         recovered["state"]["rejection"], "import_undone",
         "{recovered}"
     );
     assert_eq!(recovered["active"]["default"], false, "{recovered}");
+    assert_eq!(app.sioc_revisions().len(), 3);
     assert_eq!(fs::read(&database).unwrap(), replaced);
     assert_eq!(fs::read(backup.join("lintra.db")).unwrap(), remembered);
     let again = app.flow_archive("history_archive_default");
@@ -1078,7 +1126,8 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
         json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
     );
     let backup = backup["backup"]["name"].as_str().unwrap().to_owned();
-    let backup = files.dir.path().join("local/Lintra/backups").join(backup);
+    let backups = files.dir.path().join("local/Lintra/backups");
+    let backup = backups.join(backup);
     crate::history::preflight::FAILING_RENAMES
         .with_borrow_mut(|next| *next = [false, true, true].into());
     let mut import = || {
@@ -1097,6 +1146,10 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
         "{done}"
     );
     assert_eq!(done["active"]["name"], name, "{done}");
+    // IR-07: the import done now leaves nothing to repeat, here or elsewhere.
+    assert_eq!(done["state"]["rejection"], Value::Null, "{done}");
+    let quiet = app.flow_archive("history_archive_default");
+    assert_eq!(quiet["state"]["rejection"], Value::Null, "{quiet}");
 
     app.version("SIOC", SIOC_APRIL);
     let missing = app.flow_archive("history_archive_default");
@@ -1106,6 +1159,7 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     );
     let created = app.flow_archive("history_archive_create_default");
     assert_eq!(created["active"]["name"], "storico-sioc", "{created}");
+    assert_eq!(created["state"]["rejection"], Value::Null, "{created}");
     let plan = app.analysis_plan("aprile", None, 1, &rows(&TRACES));
     let (_, facts) = app.analysis_full(&plan);
     let revisions = app.sioc_revisions();
@@ -1123,6 +1177,36 @@ fn analysis_full_of_sioc_november_2026_uses_its_own_archive() {
     let resolved = app.flow_archive("history_archive_default");
     assert_eq!(resolved["active"]["name"], name, "{resolved}");
     assert_eq!(app.sioc_revisions().len(), 2);
+
+    // IR-07: undone by a read here, it is not said to the April layout.
+    let held = app.ok(
+        "history_archive_backup",
+        json!({"schemaVersion":2,"archive_ref":app.archive_ref}),
+    );
+    let held = backups.join(held["backup"]["name"].as_str().unwrap());
+    std::thread::sleep(Duration::from_millis(1100));
+    crate::history::preflight::FAILING_RENAMES
+        .with_borrow_mut(|next| *next = [false, true, true].into());
+    app.operator
+        .expect([Dialog::Archive(held.clone()), Dialog::Import(true)]);
+    let stuck = app.flow_archive("history_archive_import");
+    assert_eq!(stuck["state"]["rejection"], "import_interrupted", "{stuck}");
+    app.operator.expect([Dialog::Archive(held)]);
+    let chosen = app.ok("history_archive_choose", json!({"schemaVersion":1}));
+    app.archive_ref = chosen["archive"]["archive_ref"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(app.sioc_revisions().len(), 2);
+    app.version("SIOC", SIOC_APRIL);
+    let april = app.flow_archive("history_archive_default");
+    assert_eq!(april["state"]["rejection"], Value::Null, "{april}");
+    app.version("SIOC", "2026-11.runtime-candidate.1");
+    for said in [json!("import_undone"), Value::Null] {
+        let here = app.flow_archive("history_archive_default");
+        assert_eq!(here["state"]["rejection"], said, "{here}");
+        assert_eq!(here["active"]["name"], name, "{here}");
+    }
     app.close();
 }
 

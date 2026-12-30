@@ -44,7 +44,12 @@ use lintra::{
     SchemaKey, SchemaRegistry, SnapshotRevision, ValidationService,
 };
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeMap, fs, path::PathBuf, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::PathBuf,
+    sync::Arc,
+};
 
 mod storico;
 #[cfg(test)]
@@ -439,8 +444,9 @@ pub(crate) struct Preflight {
     active: Option<storico::Active>,
     /// A rejection to show at the next state (the remembered key failed).
     notice: Option<&'static str>,
-    /// An interrupted import was undone and not yet said (T-UR-120).
-    import_undone: bool,
+    /// Archives (`storico::archive_id`) whose interrupted import was undone
+    /// and not yet said (T-UR-120).
+    import_undone: BTreeSet<String>,
     /// The archive each flow uses in this session, as last chosen, created
     /// or imported (`None`: the flow's default folder). It wins over the
     /// remembered settings, so a choice that could not be saved still holds
@@ -565,15 +571,22 @@ impl Preflight {
     /// for a snapshot profile, `preflight_cross_run` for a cross-run one.
     /// `Ok(Err(reason))` for a rejection the operator can act on,
     /// `StaleContext` for another archive, `not_historical` for a schema
-    /// with no historical profile.
+    /// with no historical profile. No archive is bound to a schema whose own
+    /// one waits to be put back (T-UR-120); the one held stays held, since
+    /// another flow's run may be using it.
     pub(crate) fn bind(
-        &self,
+        &mut self,
         archive_ref: &str,
         key: &SchemaKey,
         raw: RawFlowSchema,
         values: &BTreeMap<String, JoinParameterValue>,
         submission_id: &str,
     ) -> Result<Result<Bound, &'static str>, ErrorCode> {
+        if self.is_current(archive_ref)
+            && let Err(reason) = self.recover_import(&storico::archive_id(key))
+        {
+            return Ok(Err(reason));
+        }
         let archive = self
             .archive
             .as_ref()
@@ -631,13 +644,19 @@ impl Preflight {
     /// The history line of `values` in the archive `archive_ref`, bound by
     /// the core from exactly the namespace parameters (U-CAD-07):
     /// `Ok(Err(reason))` for a rejection, `StaleContext` for another archive.
+    /// Refused as `bind` while the schema's own archive waits to be put back.
     pub(crate) fn line(
-        &self,
+        &mut self,
         archive_ref: &str,
         key: &SchemaKey,
         raw: RawFlowSchema,
         values: &BTreeMap<String, JoinParameterValue>,
     ) -> Result<Result<Line, &'static str>, ErrorCode> {
+        if self.is_current(archive_ref)
+            && let Err(reason) = self.recover_import(&storico::archive_id(key))
+        {
+            return Ok(Err(reason));
+        }
         let archive = self
             .archive
             .as_ref()
@@ -933,12 +952,12 @@ impl Preflight {
                 match self.bind(&archive_ref, &key, raw, &values, &submission_id)? {
                     Ok(bound) => {
                         let (year, quarter, month) = bound.period.dto();
-                        json!({"schemaVersion":1,"preflight":{"schemaVersion":2,
+                        json!({"schemaVersion":2,"preflight":{"schemaVersion":2,
                         "archive_ref":archive_ref,"kind":bound.kind.name(),
                         "base_generation":bound.base_generation.map(|r| r.value().to_string()),
                         "year":year,"quarter":quarter,"month":month},"rejection":null})
                     }
-                    Err(reason) => json!({"schemaVersion":1,"preflight":null,"rejection":reason}),
+                    Err(reason) => json!({"schemaVersion":2,"preflight":null,"rejection":reason}),
                 }
             }
         };

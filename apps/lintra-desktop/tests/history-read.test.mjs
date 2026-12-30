@@ -30,19 +30,19 @@ const revision = n => ({ schemaVersion: 1, revision: String(n), submission_id: `
   validator_version: "lintra-desktop/0.1.1", validation_mode: "full", validation_status: "completed_valid", state: "approved_immutable",
   proceed_consent: false, reference_data: [{ schemaVersion: 1, dataset_id: "ulss", version: "2026" }],
   traces: [{ schemaVersion: 1, trace_id: "O", presence: "present", record_count: "2" }, { schemaVersion: 1, trace_id: "T", presence: "absent", record_count: null }] });
-const page = { schemaVersion: 1, generation: "2", snapshots: [revision(1), revision(2)], next: null, rejection: null };
+const page = { schemaVersion: 2, generation: "2", snapshots: [revision(1), revision(2)], next: null, rejection: null };
 
 test("the snapshots page sends the line and keeps revisions consecutive", async () => {
   mock(page, r => { assert.equal(r.operation, "history_read_snapshots"); assert.deepEqual(r.payload, { ...wireLine, after: null }); });
   assert.deepEqual(await historyReadSnapshots(line), page);
   mock({ ...page, snapshots: [revision(2)] }, r => assert.equal(r.payload.after, "1"));
   assert.equal((await historyReadSnapshots(line, "1")).snapshots[0].revision, "2");
-  const none = { schemaVersion: 1, generation: null, snapshots: [], next: null, rejection: null };
+  const none = { schemaVersion: 2, generation: null, snapshots: [], next: null, rejection: null };
   mock(none); assert.deepEqual(await historyReadSnapshots(line), none);
-  const full = { schemaVersion: 1, generation: "200", snapshots: Array.from({ length: 128 }, (_, i) => revision(i + 1)), next: "128", rejection: null };
+  const full = { schemaVersion: 2, generation: "200", snapshots: Array.from({ length: 128 }, (_, i) => revision(i + 1)), next: "128", rejection: null };
   mock(full); assert.equal((await historyReadSnapshots(line)).next, "128");
-  for (const rejection of ["not_historical", "invalid_binding", "archive_busy"]) {
-    const reply = { schemaVersion: 1, generation: null, snapshots: null, next: null, rejection };
+  for (const rejection of ["not_historical", "invalid_binding", "archive_busy", "import_interrupted"]) {
+    const reply = { schemaVersion: 2, generation: null, snapshots: null, next: null, rejection };
     mock(reply); assert.deepEqual(await historyReadSnapshots(line), reply);
   }
   await refused(() => historyReadSnapshots(line, "01"));
@@ -71,10 +71,10 @@ const destination = { schemaVersion: 1, local_files: "2", remote_files: "0", und
 const published = { schemaVersion: 1, published_roles: ["audit", "audit_summary"], destination };
 
 test("a diff is started, polled, cancelled and exported with counts only", async () => {
-  mock({ schemaVersion: 1, started: true, rejection: null }, r => {
+  mock({ schemaVersion: 2, started: true, rejection: null }, r => {
     assert.equal(r.operation, "history_read_diff"); assert.deepEqual(r.payload, { ...wireLine, revision: "2" }); });
   assert.equal((await historyReadDiff(line, "2")).started, true);
-  mock({ schemaVersion: 1, started: false, rejection: "revision_unknown" });
+  mock({ schemaVersion: 2, started: false, rejection: "revision_unknown" });
   assert.equal((await historyReadDiff(line, "9")).rejection, "revision_unknown");
   mock({ schemaVersion: 1, diff: ready }, r => { assert.equal(r.operation, "history_read_diff_state"); assert.deepEqual(r.payload, { schemaVersion: 1 }); });
   assert.deepEqual(await historyReadDiffState(), ready);
@@ -102,9 +102,9 @@ test("a diff is started, polled, cancelled and exported with counts only", async
 
 test("diff replies outside the contract are protocol errors", async () => {
   for (const bad of [
-    { schemaVersion: 1, started: true, rejection: "revision_unknown" },
-    { schemaVersion: 1, started: false, rejection: null },
-    { schemaVersion: 1, started: false, rejection: "archive_corrupted" },
+    { schemaVersion: 2, started: true, rejection: "revision_unknown" },
+    { schemaVersion: 2, started: false, rejection: null },
+    { schemaVersion: 2, started: false, rejection: "archive_corrupted" },
   ]) { mock(bad); await rejects(historyReadDiff(line, "2")); }
   for (const bad of [
     { ...ready, counts: null },
@@ -127,7 +127,7 @@ test("diff replies outside the contract are protocol errors", async () => {
 });
 
 const occurrence = { schemaVersion: 1, revision: "1", submission_id: "T1", created_at: "2026-12-09T10:00:00Z", current: false };
-const found = { schemaVersion: 1, disposition: "found", reason: null, field_id: null, occurrence, generation: "2" };
+const found = { schemaVersion: 2, disposition: "found", reason: null, field_id: null, occurrence, generation: "2" };
 
 test("a record lookup sends the trace only and returns revisions", async () => {
   mock(found, r => { assert.equal(r.operation, "history_read_record"); assert.deepEqual(r.payload, { ...wireLine, trace_id: "T" }); });
@@ -136,13 +136,13 @@ test("a record lookup sends the trace only and returns revisions", async () => {
   const current = { ...found, occurrence: { ...occurrence, revision: "2", current: true } };
   mock(current); assert.match(recordText(await historyReadRecord(line, "T")).text, /presente nell’ultima revisione, la 2/);
   for (const answer of [
-    { schemaVersion: 1, disposition: "not_found", reason: null, field_id: null, occurrence: null, generation: "2" },
-    { schemaVersion: 1, disposition: "not_found", reason: null, field_id: null, occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "cancelled", reason: null, field_id: null, occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "invalid", reason: "component_too_long", field_id: "4.1", occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "rejected", reason: "not_declared", field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "not_found", reason: null, field_id: null, occurrence: null, generation: "2" },
+    { schemaVersion: 2, disposition: "not_found", reason: null, field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "cancelled", reason: null, field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "invalid", reason: "component_too_long", field_id: "4.1", occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "rejected", reason: "not_declared", field_id: null, occurrence: null, generation: null },
   ]) { mock(answer); assert.deepEqual(await historyReadRecord(line, "T"), answer); }
-  assert.match(recordText({ schemaVersion: 1, disposition: "invalid", reason: "component_missing", field_id: "4.2", occurrence: null, generation: null }).text, /campo 4\.2/);
+  assert.match(recordText({ schemaVersion: 2, disposition: "invalid", reason: "component_missing", field_id: "4.2", occurrence: null, generation: null }).text, /campo 4\.2/);
 });
 
 test("record replies outside the contract are protocol errors", async () => {
@@ -153,11 +153,19 @@ test("record replies outside the contract are protocol errors", async () => {
     { ...found, generation: null },
     { ...found, occurrence: { ...occurrence, key: "E01" } },                 // a key value
     { ...found, occurrence: null },
-    { schemaVersion: 1, disposition: "not_found", reason: null, field_id: null, occurrence, generation: "2" },
-    { schemaVersion: 1, disposition: "cancelled", reason: null, field_id: null, occurrence: null, generation: "2" },
-    { schemaVersion: 1, disposition: "invalid", reason: "not_declared", field_id: "4.1", occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "invalid", reason: "component_too_long", field_id: null, occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "rejected", reason: "component_missing", field_id: null, occurrence: null, generation: null },
-    { schemaVersion: 1, disposition: "found_all", reason: null, field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "not_found", reason: null, field_id: null, occurrence, generation: "2" },
+    { schemaVersion: 2, disposition: "cancelled", reason: null, field_id: null, occurrence: null, generation: "2" },
+    { schemaVersion: 2, disposition: "invalid", reason: "not_declared", field_id: "4.1", occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "invalid", reason: "component_too_long", field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "rejected", reason: "component_missing", field_id: null, occurrence: null, generation: null },
+    { schemaVersion: 2, disposition: "found_all", reason: null, field_id: null, occurrence: null, generation: null },
   ]) { mock(bad); await rejects(historyReadRecord(line, "T")); }
+});
+
+test("the reads of the previous version are refused as unsupported", async () => {
+  for (const [call, reply] of [
+    [() => historyReadSnapshots(line), page],
+    [() => historyReadDiff(line, "2"), { started: true, rejection: null }],
+    [() => historyReadRecord(line, "T"), found],
+  ]) { mock({ ...reply, schemaVersion: 1 }); await rejects(call(), "IPC_UNSUPPORTED_VERSION"); }
 });

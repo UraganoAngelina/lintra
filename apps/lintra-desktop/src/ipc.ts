@@ -184,7 +184,8 @@ function strictJson(raw: unknown): ObjectDto {
 /** Operations whose reply payload is in its second form. */
 const REPLY_V2: ReadonlySet<Operation> = new Set<Operation>(["xlsx_state", "export_state", "history_archive_backup", "history_archive_restore",
   "history_archive_default", "history_archive_create_default", "history_archive_select", "history_archive_import",
-  "analysis_history_start", "history_run_start"]);
+  "analysis_history_start", "history_run_start", "history_namespace_check",
+  "history_read_snapshots", "history_read_diff", "history_read_record"]);
 
 export function decodeReply(raw: unknown, requestId: string, expected: 1 | 2 = 1): ObjectDto {
   const frame = strictJson(raw);
@@ -1197,6 +1198,8 @@ const NAMESPACE_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_his
 /** M-FLUSSI-02 (D-09, D-10): the flow's archive of the account. */
 const FLOW_REJECTIONS = [...RESTORE_REJECTIONS, "archive_exists", "key_missing", "account_unavailable", "not_historical",
   "settings_unsaved", "archive_other_flow", "import_declined", "import_interrupted", "import_undone"] as const;
+/** A schema whose own archive waits to be put back is bound to none (T-UR-120). */
+const CHECK_REJECTIONS = [...NAMESPACE_REJECTIONS, "import_interrupted"] as const;
 const HISTORY_KINDS = ["snapshot", "cross_run"] as const;
 export type HistoryArchiveRejection = typeof KEY_REJECTIONS[number] | typeof ARCHIVE_REJECTIONS[number] | typeof CREATE_REJECTIONS[number]
   | typeof RESTORE_REJECTIONS[number] | typeof FLOW_REJECTIONS[number] | "key_reload_failed";
@@ -1217,7 +1220,7 @@ export type HistoryBackupRejection = typeof BACKUP_REJECTIONS[number];
 export type HistoryArchiveBackup =
   | { schemaVersion: 2; backup: { schemaVersion: 1; name: string; storage_format: string }; rejection: null }
   | { schemaVersion: 2; backup: null; rejection: HistoryBackupRejection };
-export type HistoryNamespaceRejection = typeof NAMESPACE_REJECTIONS[number];
+export type HistoryNamespaceRejection = typeof CHECK_REJECTIONS[number];
 /** `name`: the archive folder's name when it is plain (letters, digits, `-`, `_`), else null; never a path (M-FLUSSI-07). */
 export type HistoryArchiveState = { schemaVersion: 1; key: { schemaVersion: 1; key_id: string } | null;
   archive: { schemaVersion: 1; archive_ref: string; storage_format: string; name: string | null } | null; rejection: HistoryArchiveRejection | null };
@@ -1231,9 +1234,9 @@ export type NamespaceParameters =
 export type NamespaceValue = { parameter_id: string; kind: "text" | "integer"; text: string };
 /** The bound period: a CAD, SIAR, HOSPICE or COT quarter (`month` null) or a SIOC reporting month (`quarter` null). */
 export type NamespacePreflight =
-  | { schemaVersion: 1; preflight: { schemaVersion: 2; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
+  | { schemaVersion: 2; preflight: { schemaVersion: 2; archive_ref: string; kind: HistoryKind; base_generation: string | null; year: number;
       quarter: number | null; month: number | null }; rejection: null }
-  | { schemaVersion: 1; preflight: null; rejection: HistoryNamespaceRejection };
+  | { schemaVersion: 2; preflight: null; rejection: HistoryNamespaceRejection };
 /** Key ID, submission ID or parameter ID: 1..128 UTF-8 bytes, no control character. */
 function boundedText(value: string): string {
   // eslint-disable-next-line no-control-regex
@@ -1397,8 +1400,8 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
   opaque(schemaRef); hex32(archiveRef); boundedText(submissionId);
   const wire = namespaceWire(values);
   const dto = versioned(await exchange("history_namespace_check", { schemaVersion: 1, schema_ref: schemaRef, archive_ref: archiveRef,
-    submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"]);
-  if (dto.preflight === null) return { schemaVersion: 1, preflight: null, rejection: oneOf(dto.rejection, NAMESPACE_REJECTIONS) };
+    submission_id: submissionId, values: wire }), ["schemaVersion", "preflight", "rejection"], 2);
+  if (dto.preflight === null) return { schemaVersion: 2, preflight: null, rejection: oneOf(dto.rejection, CHECK_REJECTIONS) };
   if (dto.rejection !== null) invalid();
   const found = versioned(dto.preflight, ["schemaVersion", "archive_ref", "kind", "base_generation", "year", "quarter", "month"], 2);
   // Wire types u16 and u8; the period itself is validated by the core.
@@ -1409,7 +1412,7 @@ export async function historyNamespaceCheck(schemaRef: string, archiveRef: strin
   const month = nullable(found.month, item => small(item, 255));
   // A snapshot binds a quarter, a cross-run profile a month or a quarter: exactly one.
   if ((quarter !== null) === (month !== null) || (kind === "snapshot" && quarter === null)) invalid();
-  return { schemaVersion: 1, rejection: null, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind,
+  return { schemaVersion: 2, rejection: null, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind,
     base_generation: nullable(found.base_generation, unsigned), year: small(found.year, 65535), quarter, month } };
 }
 
@@ -1765,7 +1768,7 @@ export async function historyRunState(): Promise<HistoryRunState> {
 // and only the namespace parameters; Rust binds them with the core. The
 // renderer receives provenance, counts and revisions: never a record, a key
 // value or a path. Diff rows leave only through Rust's native export.
-const READ_REJECTIONS = [...STORAGE_REJECTIONS, "invalid_request", "not_historical", "invalid_binding"] as const;
+const READ_REJECTIONS = CHECK_REJECTIONS;
 export type HistoryReadRejection = typeof READ_REJECTIONS[number];
 export type HistoryRevision = {
   schemaVersion: 1; revision: string; submission_id: string; created_at: string; validator_version: string;
@@ -1775,8 +1778,8 @@ export type HistoryRevision = {
   traces: { schemaVersion: 1; trace_id: string; presence: "present" | "absent"; record_count: string | null }[];
 };
 export type HistorySnapshotsPage =
-  | { schemaVersion: 1; generation: string | null; snapshots: HistoryRevision[]; next: string | null; rejection: null }
-  | { schemaVersion: 1; generation: null; snapshots: null; next: null; rejection: HistoryReadRejection };
+  | { schemaVersion: 2; generation: string | null; snapshots: HistoryRevision[]; next: string | null; rejection: null }
+  | { schemaVersion: 2; generation: null; snapshots: null; next: null; rejection: HistoryReadRejection };
 function timestamp(value: unknown): string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(value)) invalid();
   return value;
@@ -1810,10 +1813,10 @@ function lineWire(line: Line): ReadLineWire {
 export async function historyReadSnapshots(line: Line, after: string | null = null): Promise<HistorySnapshotsPage> {
   if (after !== null) unsigned(after);
   const dto = versioned(await exchange("history_read_snapshots", { ...lineWire(line), after }),
-    ["schemaVersion", "generation", "snapshots", "next", "rejection"]);
+    ["schemaVersion", "generation", "snapshots", "next", "rejection"], 2);
   if (dto.rejection !== null) {
     if (dto.generation !== null || dto.snapshots !== null || dto.next !== null) invalid();
-    return { schemaVersion: 1, generation: null, snapshots: null, next: null, rejection: oneOf(dto.rejection, READ_REJECTIONS) };
+    return { schemaVersion: 2, generation: null, snapshots: null, next: null, rejection: oneOf(dto.rejection, READ_REJECTIONS) };
   }
   if (!Array.isArray(dto.snapshots) || dto.snapshots.length > 128) invalid();
   const generation = nullable(dto.generation, unsigned);
@@ -1824,7 +1827,7 @@ export async function historyReadSnapshots(line: Line, after: string | null = nu
   if (snapshots.length > 0 && (generation === null || expected > BigInt(generation))) invalid();
   const next = nullable(dto.next, unsigned);
   if (next !== null && (snapshots.length !== 128 || BigInt(next) !== expected)) invalid();
-  return { schemaVersion: 1, generation, snapshots, next, rejection: null };
+  return { schemaVersion: 2, generation, snapshots, next, rejection: null };
 }
 
 const DIFF_REASONS = [...STORAGE_REJECTIONS, "history_changed", "history_inconsistent", "no_comparable_baseline", "not_historical",
@@ -1839,13 +1842,13 @@ export type HistoryRevisionDiff = {
 };
 /** Asks Rust to compute the diff of a committed revision on its worker. */
 export async function historyReadDiff(line: Line, revision: string)
-  : Promise<{ schemaVersion: 1; started: boolean; rejection: HistoryReadRejection | "revision_unknown" | null }> {
+  : Promise<{ schemaVersion: 2; started: boolean; rejection: HistoryReadRejection | "revision_unknown" | null }> {
   unsigned(revision);
-  const dto = versioned(await exchange("history_read_diff", { ...lineWire(line), revision }), ["schemaVersion", "started", "rejection"]);
+  const dto = versioned(await exchange("history_read_diff", { ...lineWire(line), revision }), ["schemaVersion", "started", "rejection"], 2);
   if (typeof dto.started !== "boolean") invalid();
   const rejection = nullable(dto.rejection, item => oneOf(item, [...READ_REJECTIONS, "revision_unknown"] as const));
   if (dto.started !== (rejection === null)) invalid();
-  return { schemaVersion: 1, started: dto.started, rejection };
+  return { schemaVersion: 2, started: dto.started, rejection };
 }
 function readDiff(value: unknown): HistoryRevisionDiff {
   const d = versioned(value, ["schemaVersion", "archive_ref", "revision", "phase", "reason", "counts", "traces", "export"]);
@@ -1899,20 +1902,20 @@ export async function historyReadDiffExport(archiveRef: string, revision: string
 const RECORD_INVALID = ["component_too_long", "component_missing", "component_not_ascii"] as const;
 const RECORD_REJECTIONS = [...READ_REJECTIONS, "not_declared", "history_changed"] as const;
 export type HistoryRecordLookup =
-  | { schemaVersion: 1; disposition: "found"; reason: null; field_id: null; generation: string;
+  | { schemaVersion: 2; disposition: "found"; reason: null; field_id: null; generation: string;
       occurrence: { schemaVersion: 1; revision: string; submission_id: string; created_at: string; current: boolean } }
-  | { schemaVersion: 1; disposition: "not_found"; reason: null; field_id: null; generation: string | null; occurrence: null }
-  | { schemaVersion: 1; disposition: "cancelled"; reason: null; field_id: null; generation: null; occurrence: null }
-  | { schemaVersion: 1; disposition: "invalid"; reason: typeof RECORD_INVALID[number]; field_id: string; generation: null; occurrence: null }
-  | { schemaVersion: 1; disposition: "rejected"; reason: typeof RECORD_REJECTIONS[number]; field_id: null; generation: null; occurrence: null };
+  | { schemaVersion: 2; disposition: "not_found"; reason: null; field_id: null; generation: string | null; occurrence: null }
+  | { schemaVersion: 2; disposition: "cancelled"; reason: null; field_id: null; generation: null; occurrence: null }
+  | { schemaVersion: 2; disposition: "invalid"; reason: typeof RECORD_INVALID[number]; field_id: string; generation: null; occurrence: null }
+  | { schemaVersion: 2; disposition: "rejected"; reason: typeof RECORD_REJECTIONS[number]; field_id: null; generation: null; occurrence: null };
 /** Looks a record of `traceId` up by its key, typed in Rust's native dialog. */
 export async function historyReadRecord(line: Line, traceId: string): Promise<HistoryRecordLookup> {
   boundedText(traceId);
   const dto = versioned(await exchange("history_read_record", { ...lineWire(line), trace_id: traceId }),
-    ["schemaVersion", "disposition", "reason", "field_id", "occurrence", "generation"]);
+    ["schemaVersion", "disposition", "reason", "field_id", "occurrence", "generation"], 2);
   const disposition = oneOf(dto.disposition, ["found", "not_found", "cancelled", "invalid", "rejected"] as const);
   const generation = nullable(dto.generation, unsigned);
-  const none = { schemaVersion: 1 as const, reason: null, field_id: null, occurrence: null };
+  const none = { schemaVersion: 2 as const, reason: null, field_id: null, occurrence: null };
   const quiet = dto.reason === null && dto.field_id === null && dto.occurrence === null;
   switch (disposition) {
     case "found": {
@@ -1922,7 +1925,7 @@ export async function historyReadRecord(line: Line, traceId: string): Promise<Hi
       const revision = unsigned(o.revision);
       // The last occurrence is current exactly when it is the generation.
       if (BigInt(revision) > BigInt(generation) || o.current !== (revision === generation)) invalid();
-      return { schemaVersion: 1, disposition, reason: null, field_id: null, generation,
+      return { schemaVersion: 2, disposition, reason: null, field_id: null, generation,
         occurrence: { schemaVersion: 1, revision, submission_id: schemaId(o.submission_id), created_at: timestamp(o.created_at), current: o.current } };
     }
     case "not_found":
@@ -1933,7 +1936,7 @@ export async function historyReadRecord(line: Line, traceId: string): Promise<Hi
       return { ...none, disposition, generation: null };
     case "invalid":
       if (dto.occurrence !== null || generation !== null) invalid();
-      return { schemaVersion: 1, disposition, reason: oneOf(dto.reason, RECORD_INVALID), field_id: schemaId(dto.field_id),
+      return { schemaVersion: 2, disposition, reason: oneOf(dto.reason, RECORD_INVALID), field_id: schemaId(dto.field_id),
         generation: null, occurrence: null };
     case "rejected":
       if (dto.field_id !== null || dto.occurrence !== null || generation !== null) invalid();

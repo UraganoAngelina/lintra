@@ -332,7 +332,7 @@ test("a record is looked up by trace; key values are typed in the native dialog"
 // a badge with its number, never a color alone.
 test("a cross-run run shows the month, every trace required and the core's counts", () => {
   const sioc = { kind: "cross_run", traces: [{ schemaVersion: 1, trace_id: "1", input: preview }, { schemaVersion: 1, trace_id: "2", input: preview }],
-    preflight: { schemaVersion: 1, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "cross_run", base_generation: "2", year: 2026, quarter: null, month: 3 }, rejection: null } };
+    preflight: { schemaVersion: 2, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "cross_run", base_generation: "2", year: 2026, quarter: null, month: 3 }, rejection: null } };
   const form = render(sioc);
   assert.match(form, /<dt>Periodo<\/dt><dd>2026 · mese 3<\/dd>/);
   assert.match(form, /Questo profilo richiede un file per ogni tracciato\./);

@@ -146,10 +146,10 @@ const archiveRef = "c".repeat(32);
 const keyState = { schemaVersion: 1, key: { schemaVersion: 1, key_id: "synthetic-key" }, archive: null, rejection: null };
 const verified = { ...keyState, archive: { schemaVersion: 1, archive_ref: archiveRef, storage_format: "3", name: "cad" } };
 const nothing = { schemaVersion: 1, key: null, archive: null, rejection: null };
-const found = { schemaVersion: 1, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
+const found = { schemaVersion: 2, preflight: { schemaVersion: 2, archive_ref: archiveRef, kind: "snapshot", base_generation: null, year: 2026, quarter: 1, month: null }, rejection: null };
 // U-NORM-04: a cross-run profile binds a month (SIOC) or a quarter (HOSPICE), never both.
-const monthly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run", quarter: null, month: 2 }, rejection: null };
-const quarterly = { schemaVersion: 1, preflight: { ...found.preflight, kind: "cross_run" }, rejection: null };
+const monthly = { schemaVersion: 2, preflight: { ...found.preflight, kind: "cross_run", quarter: null, month: 2 }, rejection: null };
+const quarterly = { schemaVersion: 2, preflight: { ...found.preflight, kind: "cross_run" }, rejection: null };
 const values = [{ parameter_id: "sending_ulss", kind: "text", text: "501" }, { parameter_id: "year", kind: "integer", text: "2026" }];
 
 test("preflight requests carry no path and replies keep their exact shape", async () => {
@@ -182,7 +182,7 @@ test("preflight requests carry no path and replies keep their exact shape", asyn
   mock(monthly); assert.deepEqual(await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), monthly);
   const based = { ...found, preflight: { ...found.preflight, base_generation: "18446744073709551615" } };
   mock(based); assert.equal((await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)).preflight.base_generation, "18446744073709551615");
-  mock({ schemaVersion: 1, preflight: null, rejection: "invalid_binding" });
+  mock({ schemaVersion: 2, preflight: null, rejection: "invalid_binding" });
   assert.equal((await historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)).rejection, "invalid_binding");
 });
 
@@ -235,7 +235,7 @@ test("preflight replies outside the contract are protocol errors", async () => {
     { ...found, preflight: { ...found.preflight, year: "2026" } },
     { ...found, preflight: { ...found.preflight, base_generation: 0 } },
     { ...found, preflight: { ...found.preflight, path: "/x" } },
-    { schemaVersion: 1, preflight: null, rejection: "approved" },
+    { schemaVersion: 2, preflight: null, rejection: "approved" },
   ]) { mock(bad); await rejects(historyNamespaceCheck("i_schema_0", archiveRef, "T1", values)); }
 });
 
@@ -625,6 +625,7 @@ test("the previous version of a changed form is refused as unsupported", async (
     [() => ipc.analysisHistoryStart("i_plan_3"), { schemaVersion: 1, run, rejection: null }],
     [() => ipc.exportState("e_1"), { schemaVersion: 1, export_ref: "e_1", state: "writing" }],
     [() => ipc.xlsx("xlsx_state", { schemaVersion: 2, import_ref: "one", missing_offset: "0" }), { schemaVersion: 1, phase: "working", import_ref: "one" }],
+    [() => historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), { ...found, schemaVersion: 1 }],
     [() => historyNamespaceCheck("i_schema_0", archiveRef, "T1", values), { ...found, preflight: { ...found.preflight, schemaVersion: 1 } }],
     [() => historyRunState(), { ...awaiting, outcome: { ...facts, cross_run: { ...crossRun, schemaVersion: 1 } } }],
   ];

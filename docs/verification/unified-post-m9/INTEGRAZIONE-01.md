@@ -114,7 +114,7 @@ Prove RED sul codice di `e957b47`:
 | `xtask` con i test ignorati, smoke dei tre benchmark | PASS |
 | Clippy di core, fmt, workspace, piano unificato, `raw.rs`, parità IPC | PASS |
 | Interfaccia vera in Chromium headless | PASS tre volte su tre da sola; una volta FAIL insieme alle compilazioni («timeout: input COT A») |
-| CI remota del rework | NOT_RUN |
+| CI remota del rework | non avviata su `0415b20`; vedi `c575ee3` sotto |
 
 Il FAIL della prova nel browser sembra un clic perso: `plan_input_choose` non è mai partito. Con la macchina carica la
 prova può cliccare dopo l'invio di un parametro e prima che la pagina mostri il pulsante disattivato, e l'app ignora il
@@ -153,7 +153,46 @@ ripristina quando apre l'archivio.
 | `xtask` con i test ignorati, `raw.rs` | PASS |
 | Verifiche del contratto: contract, export, parity, lifecycle, paging, progress, detail | PASS |
 | Interfaccia vera in Chromium headless | PASS |
-| CI remota, Windows, VM | NOT_RUN |
+| CI remota di `c575ee3`, Linux e Windows | PASS: CI 52744686634, Desktop 52744692688, SQLite 52744698595 |
+| VM Windows 11 | NOT_RUN |
+
+## Rework dopo la seconda review
+
+| Rilievo | Esito | Che cosa cambia |
+|---|---|---|
+| IR-06a, verifica e letture sull'archivio generico | corretto | `history_namespace_check` e le tre letture controllano il recupero dell'archivio del flusso prima di legare lo schema e rispondono `import_interrupted`. |
+| IR-06b, dati precedenti dopo il blocco | corretto | Dopo `import_interrupted` Storico chiede a Rust l'archivio in uso e toglie verifica, revisioni, diff e ricerca. Il motivo resta. Rientrando risolve l'archivio ripristinato. |
+| IR-07, avviso su un altro archivio | corretto | L'avviso è legato all'archivio (flusso e versione separata) e un import riuscito dello stesso archivio lo toglie. |
+| IR-08, `AGENTS.md` | corretto | File riportato al contenuto di `integration` in un commit separato. La decisione resta in `CONTRACT.md`. La modifica era stata fatta senza mandato. |
+
+Verifica e letture rifiutano senza rilasciare l'archivio: la run di un altro flusso può usarlo in quel momento. L'avvio
+continua a rilasciarlo, come in `c575ee3`.
+
+Le quattro risposte hanno un nuovo codice nel loro elenco chiuso e passano alla versione 2, secondo la regola di
+[CONTRACT.md](../../migration/ipc-v1/CONTRACT.md#versione-dei-dto). Transcript CAD e SIOC rigenerati.
+
+| Prova | Dove | Con il comportamento precedente |
+|---|---|---|
+| Due storie diverse, di tre e quattro revisioni: con il ripristino che fallisce le quattro richieste sono rifiutate; lo stesso archivio resta leggibile con lo schema di novembre; quando il ripristino riesce la lettura risponde | `analysis_full_commits_by_itself_on_the_flow_archive_and_localonly_never_does` | FAIL senza il controllo nelle letture |
+| Import di novembre riuscito e creazione di aprile senza avviso; poi ripristino durante una lettura, detto a novembre una volta e mai ad aprile | `analysis_full_of_sioc_november_2026_uses_its_own_archive` | FAIL con l'avviso unico di sessione: aprile riceve `import_undone` |
+| Avvio, verifica, revisioni, diff e ricerca rifiutati, con archivio rilasciato, ancora in uso o stato illeggibile | `a refusal for an interrupted import leaves none of the data shown` | FAIL con `History.tsx` di `c575ee3` |
+
+| Comando o ambito, dopo la seconda review | Esito |
+|---|---|
+| `cargo test --workspace --all-features --locked` | PASS, 1323 test |
+| `cargo test --workspace --locked` e `-p lintra --no-default-features` | PASS, 1272 test predefiniti |
+| Desktop: `cargo test --locked`, clippy, fmt | PASS, 203 test |
+| Node: test, lint, build | PASS, 317 test |
+| Clippy di core con tutte le feature, fmt, workspace, piano unificato, `raw.rs` | PASS |
+| `xtask` con i test ignorati | PASS |
+| `scripts/tests` con PowerShell 7 | PASS, 109 test, un processo per file |
+| Verifiche del contratto: contract, export, parity, lifecycle, paging, progress, detail | PASS |
+| Interfaccia vera in Chromium headless | PASS |
+| CI remota di questo rework, VM Windows 11 | NOT_RUN |
+
+La prima esecuzione di `scripts/tests` è fallita per timeout: PowerShell interroga ogni disco montato e su questa
+macchina l'automount di `/mnt/hdd` non risponde. I quattro file che lo usano passano in un ambiente `bwrap` che non vede
+quel disco.
 
 ## Limiti e punti da confermare
 

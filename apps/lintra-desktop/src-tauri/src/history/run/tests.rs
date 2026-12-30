@@ -1459,7 +1459,7 @@ fn the_committed_history_is_listed_diffed_and_exported_without_bulk_data() {
     let started = h.read("history_read_diff", diff, &none).unwrap();
     assert_eq!(
         started,
-        json!({"schemaVersion":1,"started":true,"rejection":null})
+        json!({"schemaVersion":2,"started":true,"rejection":null})
     );
     let done = h.diff_done();
     assert_eq!(done["phase"], "ready", "{done}");

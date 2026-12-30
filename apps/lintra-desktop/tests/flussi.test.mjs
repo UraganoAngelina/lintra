@@ -300,7 +300,7 @@ test("after a restore Storico names and reads the same archive, and so after eve
   const replies = {
     history_archive_restore: { schemaVersion: 2, state: holding(restoredRef, restoredName), restored: { schemaVersion: 1, name: restoredName,
       namespaces: "1", revisions: "2", records: "10", facts: "3" } },
-    history_read_snapshots: { schemaVersion: 1, generation: null, snapshots: [], next: null, rejection: null },
+    history_read_snapshots: { schemaVersion: 2, generation: null, snapshots: [], next: null, rejection: null },
     get history_archive_choose() { return chosen.shift(); },
     history_archive_create: holding(createdRef, "nuovo-cad"),
     history_key_choose: { schemaVersion: 1, key, archive: null, rejection: null },
@@ -552,4 +552,68 @@ test("T-UR-124: a lost reply to the first start attaches to the accepted run and
   assert.equal(model.message.alert, true);
   assert.equal(model.run.run, null);
   view.end();
+});
+
+// IR-06b: a start refused as `import_interrupted` releases the archive, a check
+// or a read does not. What was read goes, the reason stays, and coming back
+// takes the archive put back.
+test("a refusal for an interrupted import leaves none of the data shown", async t => {
+  const other = { ...held, archive: { ...held.archive, archive_ref: "e".repeat(32), name: "alternativo" } };
+  const released = { ...held, archive: null };
+  const page = { schemaVersion: 2, generation: "0", snapshots: [], next: null, rejection: null };
+  const refusals = {
+    start: ["history_run_start", { schemaVersion: 2, run: null, rejection: "import_interrupted" }],
+    check: ["history_namespace_check", { schemaVersion: 2, preflight: null, rejection: "import_interrupted" }],
+    readHistory: ["history_read_snapshots", { schemaVersion: 2, generation: null, snapshots: null, next: null, rejection: "import_interrupted" }],
+    diff: ["history_read_diff", { schemaVersion: 2, started: false, rejection: "import_interrupted" }],
+    findRecord: ["history_read_record", { schemaVersion: 2, disposition: "rejected", reason: "import_interrupted", field_id: null, generation: null, occurrence: null }],
+  };
+  for (const [action, [operation, refusal]] of Object.entries(refusals)) for (const now of [released, other, null]) {
+    const replies = { ...storicoReplies(), history_archive_choose: other, history_read_snapshots: page };
+    const view = await storico(replies);
+    t.after(view.end);
+    let [model, actions] = await view.settle();
+    actions.chooseSchema("i_schema_0");
+    [model, actions] = await view.settle(m => m.flowArchive !== null);
+    actions.chooseArchive();
+    [model, actions] = await view.settle(m => m.archive.archive.name === "alternativo");
+    actions.readHistory();
+    actions.setPolicy("strict");
+    actions.setSubmissionId("T1");
+    [model, actions] = await view.settle(m => m.history !== null && m.policy !== null);
+    replies[operation] = refusal;
+    // Even when Rust's state is lost, the archive is not taken as still held.
+    replies.history_archive_state = now ?? (() => { throw new Error("lost"); });
+    actions[action]("1");
+    [model, actions] = await view.settle(m => m.message !== null);
+    const label = `${action} ${now?.archive?.name ?? now}`;
+    assert.match(model.message.text, /Un import si è interrotto/, label);
+    assert.equal(model.archive.archive?.archive_ref, now?.archive?.archive_ref, label);
+    assert.deepEqual([model.history, model.diff, model.preflight, model.readNote], [null, null, null, null], label);
+    assert.doesNotMatch(view.html(model), /Nessuna revisione approvata/, label);
+    // Back in the section, the archive put back is resolved again.
+    replies.history_archive_state = released;
+    replies.history_archive_default = { schemaVersion: 2, state: { ...held, rejection: "import_undone" }, active };
+    view.enter(false);
+    await view.settle();
+    view.enter(true);
+    [model] = await view.settle(m => m.archive.archive?.archive_ref === held.archive.archive_ref);
+    assert.match(model.message.text, /ha rimesso al suo posto l’archivio precedente/, label);
+    view.end();
+  }
+});
+
+test("a refusal that keeps the archive leaves it in use", async t => {
+  const replies = { ...storicoReplies(), history_namespace_check: { schemaVersion: 2, preflight: null, rejection: "invalid_binding" } };
+  const view = await storico(replies);
+  t.after(view.end);
+  let [model, actions] = await view.settle();
+  actions.chooseSchema("i_schema_0");
+  [model, actions] = await view.settle(m => m.flowArchive !== null);
+  actions.setSubmissionId("T1");
+  [model, actions] = await view.settle();
+  actions.check();
+  [model] = await view.settle(m => m.message !== null);
+  assert.equal(model.archive.archive.archive_ref, held.archive.archive_ref);
+  assert.equal(model.preflight.rejection, "invalid_binding");
 });

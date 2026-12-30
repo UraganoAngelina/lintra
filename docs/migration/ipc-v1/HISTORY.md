@@ -211,8 +211,8 @@ stesso DTO di `plan_parameter_set`. `submission_id` e gli ID vanno da 1 a 128
 byte, senza caratteri di controllo; le altre regole sono del core. Esito:
 
 ```json
-{"schemaVersion":1,"preflight":{"schemaVersion":2,"archive_ref":"…","kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},"rejection":null}
-{"schemaVersion":1,"preflight":null,"rejection":"invalid_binding"}
+{"schemaVersion":2,"preflight":{"schemaVersion":2,"archive_ref":"…","kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},"rejection":null}
+{"schemaVersion":2,"preflight":null,"rejection":"invalid_binding"}
 ```
 
 - Il periodo è un trimestre per `kind: "snapshot"` (`month: null`). Per
@@ -734,7 +734,7 @@ senza zeri iniziali, al più 20 cifre; `revision` è maggiore di zero.
 `after` (`null` = dall'inizio), in ordine:
 
 ```json
-{"schemaVersion":1,"generation":"2","next":null,"rejection":null,
+{"schemaVersion":2,"generation":"2","next":null,"rejection":null,
  "snapshots":[{"schemaVersion":1,"revision":"1","submission_id":"T1",
   "created_at":"2026-12-09T10:00:00+00:00","validator_version":"…",
   "validation_mode":"full","validation_status":"completed_valid",
@@ -762,7 +762,8 @@ cursore, oltre la generazione, un cursore su una pagina incompleta e
 `record_count` incoerente con la presenza. Con un rifiuto `generation`,
 `snapshots` e `next` sono `null` e `rejection` è un codice di archivio o di
 namespace (`not_historical`, `invalid_request`, `invalid_binding`, codici di
-storage e protezione).
+storage e protezione), oppure `import_interrupted` (sezione «Archivio del flusso
+e Full da Analisi»); gli stessi rifiuti valgono per il diff e per la ricerca.
 
 **Diff.** `history_read_diff` verifica la linea e che `revision` non superi
 la generazione (altrimenti `revision_unknown`), poi avvia un worker. Ne gira
@@ -820,7 +821,7 @@ cerca l'ultima occorrenza nel namespace, con la generazione letta prima e
 dopo.
 
 ```json
-{"schemaVersion":1,"disposition":"found","reason":null,"field_id":null,"generation":"3",
+{"schemaVersion":2,"disposition":"found","reason":null,"field_id":null,"generation":"3",
  "occurrence":{"schemaVersion":1,"revision":"1","submission_id":"T1","created_at":"…","current":false}}
 ```
 
@@ -945,10 +946,25 @@ diventa l'archivio del flusso, attivo senza riavvio; se il secondo rename
 fallisce il primo viene annullato. Se anche l'annullamento fallisce, o Lintra si
 chiude fra i due rename, restano entrambe le cartelle con la stessa data: la
 prima operazione successiva sul flusso, anche dopo un riavvio, rimette al suo
-posto l'archivio precedente e lo dice una volta (`import_undone`); finché non ci
-riesce risponde `import_interrupted` e non crea né usa un altro archivio
-(T-UR-120). Vale anche per un archivio ricordato, scelto a mano o aperto con
-«Scegli l'archivio»: nessuno resta attivo per quel flusso e nessuna run parte.
+posto l'archivio precedente; finché non ci riesce risponde `import_interrupted` e
+non crea né usa un altro archivio (T-UR-120). Vale anche per un archivio
+ricordato, scelto a mano o aperto con «Scegli l'archivio»:
+
+- la risoluzione, la scelta e l'avvio di una run, da Analisi o da Storico,
+  rilasciano l'archivio in uso, e nessuna run parte;
+- la verifica del namespace e le letture (revisioni, diff, record) rifiutano con lo
+  schema di quel flusso ma non rilasciano l'archivio, che può servire alla run di un
+  altro flusso e resta valido per gli schemi che non hanno nulla da ripristinare.
+
+Dopo `import_interrupted` la GUI chiede a Rust quale archivio è rimasto in uso,
+toglie verifica, revisioni e diff mostrati e lascia il motivo. Senza archivio in
+uso, rientrando in Storico lo risolve di nuovo.
+
+Il ripristino riuscito si dice una volta (`import_undone`), nella prossima risposta
+delle quattro operazioni della tabella per lo stesso archivio, cioè flusso e versione
+con archivio separato: SIOC di aprile non riceve quello di SIOC di novembre. Se
+intanto un nuovo import dello stesso archivio riesce, l'avviso cade, perché non c'è
+più nulla da ripetere.
 
 `imported` è `{lines:[{organization, revisions, records, periods}], line_count,
 organizations_differ, replaced}` o `null`. `lines` porta al più 32 linee e

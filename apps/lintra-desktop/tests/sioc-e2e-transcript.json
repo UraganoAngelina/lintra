@@ -534,7 +534,7 @@
           "year": 2026
         },
         "rejection": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -735,7 +735,7 @@
           "year": 2026
         },
         "rejection": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1300,7 +1300,7 @@
           "year": 2026
         },
         "rejection": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -1865,7 +1865,7 @@
           "year": 2026
         },
         "rejection": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2430,7 +2430,7 @@
           "year": 2026
         },
         "rejection": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2704,7 +2704,7 @@
         "generation": "3",
         "next": null,
         "rejection": null,
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "snapshots": [
           {
             "created_at": "2026-01-01T00:00:00Z",
@@ -2830,7 +2830,7 @@
       "kind": "result",
       "payload": {
         "rejection": null,
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "started": true
       },
       "schemaVersion": 1
@@ -2949,7 +2949,7 @@
           "submission_id": "feb"
         },
         "reason": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }
@@ -2981,7 +2981,7 @@
         "generation": "3",
         "occurrence": null,
         "reason": null,
-        "schemaVersion": 1
+        "schemaVersion": 2
       },
       "schemaVersion": 1
     }

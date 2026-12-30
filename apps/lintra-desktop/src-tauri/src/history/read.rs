@@ -317,6 +317,13 @@ impl Reads {
         dialogs: &dyn ReadDialogs,
         protected: &[ProtectedInput],
     ) -> Result<Vec<u8>, ErrorCode> {
+        // Analisi or a start may have changed or released the archive: its
+        // diff goes with it.
+        if let Some(diff) = &self.diff
+            && current_archive != Some(diff.archive_ref.as_str())
+        {
+            self.reset();
+        }
         let payload = match request {
             ReadRequest::DiffState => self.state()?,
             ReadRequest::DiffCancel => {
@@ -335,7 +342,7 @@ impl Reads {
                 self.export(&archive_ref, revision, dialogs, protected)?
             }
             ReadRequest::Snapshots { after, .. } => match line.ok_or(ErrorCode::StaleContext)? {
-                Err(reason) => json!({"schemaVersion":1,"generation":null,
+                Err(reason) => json!({"schemaVersion":2,"generation":null,
                     "snapshots":null,"next":null,"rejection":reason}),
                 Ok(line) => snapshots(&line, after)?,
             },
@@ -344,16 +351,16 @@ impl Reads {
                 revision,
                 ..
             } => match line.ok_or(ErrorCode::StaleContext)? {
-                Err(reason) => json!({"schemaVersion":1,"started":false,"rejection":reason}),
+                Err(reason) => json!({"schemaVersion":2,"started":false,"rejection":reason}),
                 Ok(line) => {
                     if self.running() {
                         return Err(ErrorCode::Busy);
                     }
                     if line.read.generation.is_none_or(|g| g.value() < revision) {
-                        json!({"schemaVersion":1,"started":false,"rejection":"revision_unknown"})
+                        json!({"schemaVersion":2,"started":false,"rejection":"revision_unknown"})
                     } else {
                         self.start(line, archive_ref, revision)?;
-                        json!({"schemaVersion":1,"started":true,"rejection":null})
+                        json!({"schemaVersion":2,"started":true,"rejection":null})
                     }
                 }
             },
@@ -596,7 +603,7 @@ fn snapshots(line: &Line, after: Option<u64>) -> Result<Value, ErrorCode> {
     {
         Ok(page) => page,
         Err(error) => {
-            return Ok(json!({"schemaVersion":1,"generation":null,"snapshots":null,
+            return Ok(json!({"schemaVersion":2,"generation":null,"snapshots":null,
                 "next":null,"rejection":storage_reason(&error)?}));
         }
     };
@@ -620,7 +627,7 @@ fn snapshots(line: &Line, after: Option<u64>) -> Result<Value, ErrorCode> {
         last = revision.value();
     }
     let next = (page.len() == 128 && !past).then(|| last.to_string());
-    Ok(json!({"schemaVersion":1,
+    Ok(json!({"schemaVersion":2,
         "generation":generation.map(|g| g.value().to_string()),
         "snapshots":entries,"next":next,"rejection":null}))
 }
@@ -681,7 +688,7 @@ fn record_answer(
     occurrence: Option<Value>,
     generation: Option<SnapshotRevision>,
 ) -> Value {
-    json!({"schemaVersion":1,"disposition":disposition,"reason":reason,"field_id":field,
+    json!({"schemaVersion":2,"disposition":disposition,"reason":reason,"field_id":field,
         "occurrence":occurrence,"generation":generation.map(|g| g.value().to_string())})
 }
 

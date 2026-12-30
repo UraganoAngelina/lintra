@@ -202,7 +202,9 @@ anche annidati in uno di questi, restano alla 1.
 | risposte `history_archive_default`, `history_archive_create_default`, `history_archive_select`, `history_archive_import` | rifiuti `restore_left`, `import_interrupted`, `import_undone` |
 | DTO `imported` di `history_archive_import` | `line_count`, al più 32 linee e 32 periodi (T-UR-127) |
 | risposte `history_run_start` e `analysis_history_start` | rifiuto `import_interrupted` |
-| DTO `preflight` di `history_namespace_check` | un profilo `cross_run` può legare un trimestre |
+| risposta `history_namespace_check` | rifiuto `import_interrupted` |
+| suo DTO `preflight` | un profilo `cross_run` può legare un trimestre |
+| risposte `history_read_snapshots`, `history_read_diff` e `history_read_record` | rifiuto `import_interrupted` |
 | DTO `cross_run` dell'esito in `history_run_state` | `reporting_quarter`; `reporting_month` può essere `null` |
 | richiesta `xlsx_state` | `missing_offset` obbligatorio (T-UR-033) |
 | risposta `xlsx_state`, in ogni fase, e le sue voci `traces` e `missing` | anteprima a pagine, testi come preview (T-UR-033) |

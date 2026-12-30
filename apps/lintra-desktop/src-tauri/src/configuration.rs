@@ -1172,7 +1172,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             found,
-            json!({"schemaVersion":1,"preflight":{"schemaVersion":2,"archive_ref":archive_ref,
+            json!({"schemaVersion":2,"preflight":{"schemaVersion":2,"archive_ref":archive_ref,
                 "kind":"snapshot","base_generation":null,"year":2026,"quarter":1,"month":null},
                 "rejection":null})
         );
