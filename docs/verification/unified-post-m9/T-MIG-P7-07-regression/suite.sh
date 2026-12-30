@@ -5,7 +5,8 @@
 # Every step runs and is recorded; the script exits 1 if any failed (review R2).
 set -u
 FAILED=0
-cd /home/alberto/Desktop/LINTRA/lintra-p7-07
+cd /home/alberto/Desktop/LINTRA/lintra-p7-07 || exit 1
+[ "$(git rev-parse HEAD)" = c223a98a815c19549b794f465cbfd34dd467c372 ] || { echo "$PWD is not at the expected revision" >&2; exit 1; }
 L=/home/alberto/.cache/lintra-p707/suite
 mkdir -p "$L"
 : > "$L/steps.txt"

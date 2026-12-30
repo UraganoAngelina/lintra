@@ -47,10 +47,10 @@ in [scorecard-oracle.json](U-UI-02-evidence/scorecard-oracle.json).
 
 | Controllo dell'oracle | Cosa verifica |
 |---|---|
-| `full_scorecard_final_sha` | scorecard Full di P9-06 su `39c1ffa`, worktree pulito, Linux PASS, 18+13+13 righe PASS; test Full della CI Windows 31/31. Dal 29 dicembre 2026 (T-UR-225) le righe devono essere quelle dell'inventario di `39c1ffa` ([full_rows.py](U-UI-02-evidence/full_rows.py)) |
+| `full_scorecard_final_sha` | scorecard Full di P9-06 su `39c1ffa`, worktree pulito, Linux PASS, 18+13+13 righe PASS; test Full della CI Windows 31/31. Dal 29 dicembre 2026 (T-UR-225) le righe devono essere quelle dell'inventario di `39c1ffa` ([full_rows.py](U-UI-02-evidence/full_rows.py)). Dal 30 dicembre (T-UR-227) il riepilogo Windows deve anche venire dai due job MSVC riusciti di `39c1ffa` in `final-ci-runs.json`, con i digest dei log archiviati |
 | `localonly_sources_identical` | nessun sorgente di core, app, schemi, bundle o golden cambiato fra `2edfe80` (firma LocalOnly) e `39c1ffa` |
 | `installer_digest_consistent` | digest dell'installer uguale nella ricevuta CI, in `SHA256SUMS-artifacts` e nel record d'installazione della VM |
-| `product_unchanged_since_final` | dopo `39c1ffa` solo documentazione |
+| `product_unchanged_since_final` | dopo `39c1ffa` solo documentazione. Dal 30 dicembre (T-UR-228) una rinomina conta anche per il percorso che rimuove |
 | `ipc_has_no_historical_operation` | le 32 operazioni del client (`RequestPayloads` in `ipc.ts`) sono tutte gestite dall'adapter e nessuna, né alcun ramo dell'adapter, riguarda storico, archivio, snapshot, approvazione, namespace, origini, consenso o commit |
 | `not_colleague_ready` | nello stato unificato G-MIG-9 è PASS, i gate CAD/SIOC/OPS/PERF/REL sono NOT_VERIFIED e U-CAD-01..09 sono NOT_STARTED |
 | `cad_handoff_map` | ogni file:riga citato dall'handoff (29) contiene il simbolo indicato; la riga «Preview snapshot CAD» parte da `validate_snapshot` e non da `validate_text`; `validate_snapshot` non ha chiamanti di produzione in `src` e `apps`; la CLI storica chiama `validate_text` e non `validate_snapshot` |

@@ -119,3 +119,8 @@ l'integrazione:
   artefatti senza backup né tag, share reale, eccezioni della supply chain.
 - Backup: la decisione del 3/12 (nessun backup alla prima distribuzione) va
   riesaminata in U-OPS-06 e G-REL.
+
+## Correzione dopo l'ultrareview (30 dicembre 2026)
+
+T-UR-228: `final_diff.py` elenca anche il percorso rimosso da una rinomina.
+Rieseguito su `7e06a67`, produce lo stesso `final-diff.json` ed esce con 0.

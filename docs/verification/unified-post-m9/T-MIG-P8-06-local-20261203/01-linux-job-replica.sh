@@ -3,7 +3,8 @@
 set -u
 W=/home/alberto/Desktop/LINTRA/lintra-p8-06
 T=$HOME/.cache/lintra-p8-06-tmp
-cd $W/apps/lintra-desktop
+cd $W/apps/lintra-desktop || exit 1
+[ "$(git rev-parse HEAD)" = cc2d837c891d566a5c511a6990f11bb9b09ddb2d ] || { echo "$PWD is not at the expected revision" >&2; exit 1; }
 step(){ echo "### $*"; "$@"; echo "### exit=$? :: $*"; }
 step npm run lint
 step npm test

@@ -133,3 +133,9 @@ checkout pulito del nuovo SHA tutti i 12 file del manifest sono presenti e
 
 Prossima tecnicamente disponibile dopo l'integrazione: T-MIG-P8-06 (dipende
 da P8-03, P8-04, P8-05).
+
+## Correzione dopo l'ultrareview (30 dicembre 2026)
+
+T-UR-229: `00-local-ci-replica.sh` si ferma prima di ogni comando se il checkout
+manca o non è a `9afbb6f`. La versione eseguita è `439b6566…`; log ed esiti
+sono i suoi e non sono stati rifatti.

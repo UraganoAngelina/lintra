@@ -30,8 +30,8 @@ precedenti:
 | Superficie | Evidenza su `39c1ffa` | Esito |
 |---|---|---|
 | CI remota | CI 47354773784 (Verify Linux e Windows MSVC, snapshot incrociati, JSONL) e Desktop 47354781681 (build Linux/Windows, smoke, riproducibilità, supply chain, installer) | PASS, success |
-| Linux core (CachyOS) | replica del job `verify` di `ci.yml` | PASS |
-| Linux desktop (CachyOS) | replica del job Linux di `desktop.yml`, smoke Wayland e relocated, audit di sicurezza | PASS |
+| Linux core (CachyOS) | replica parziale del job `verify` di `ci.yml`: 11 passi, [gli altri solo in CI](#passi-linux-eseguiti-solo-in-ci) | PASS |
+| Linux desktop (CachyOS) | replica parziale del job Linux di `desktop.yml` ([passi solo in CI](#passi-linux-eseguiti-solo-in-ci)), smoke Wayland e relocated, audit di sicurezza | PASS |
 | Full, Linux | `full_scorecard.py` sui binari finali: contratto 18, bridge 13, nativo 13 | PASS (riga Windows PENDING per costruzione) |
 | Full, Windows | test Full nei job MSVC della CI di questo SHA: 31/31 | PASS (Windows Server, non Windows 11) |
 | Windows 11 (VM) | installer CI: rc.3 poi aggiornamento a rc.5, probe dell'account standard | PASS |
@@ -88,9 +88,10 @@ bundles`: vuoto.
 
 ## Linux (CachyOS, Hyprland, Wayland)
 
-Script nelle evidenze: `linux/core-ci-replica.sh` (job `verify` di
-`ci.yml`) e `linux/desktop-ci-replica.sh` (job Linux di `desktop.yml`, più la
-build release della CLI per la scorecard). Esiti per passo in
+Script nelle evidenze: `linux/core-ci-replica.sh` (parte del job `verify` di
+`ci.yml`) e `linux/desktop-ci-replica.sh` (parte del job Linux di
+`desktop.yml`, più la build release della CLI per la scorecard). La tabella
+elenca tutti i passi eseguiti in locale. Esiti per passo in
 `linux/logs/core-exits.txt` e nel log della replica.
 
 | Passo | Esito su `39c1ffa` |
@@ -113,6 +114,19 @@ Eseguibile desktop locale `62a1d84dcfdd7ad8c85d5f0d0777fb7c610c46e2821ec9fbc7468
 (diverso da quello CI: host, percorsi e toolchain locali; la riproducibilità
 binaria è provata in CI da `desktop_reproducible.py`, P8-06).
 
+### Passi Linux eseguiti solo in CI
+
+Le repliche locali non comprendono questi passi, che su `39c1ffa` hanno come
+sola prova i job Linux, entrambi success:
+
+| Job | Passi |
+|---|---|
+| Verify Linux, CI 47354773784 | benchmark `validation`, `persistence` e `persistence_profiles` in modalità smoke; export del database SQLite per l'altro OS; `cargo xtask build-release --verify-reproducible --verify-artifact`; quickstart del README; `bundle-data` e sonda di packaging |
+| Desktop Linux, Desktop 47354781681 | `npm ci`; smoke sotto Xvfb/X11 (in locale lo smoke è su Wayland); ricostruzione byte per byte con `desktop_reproducible.py`; `supply_chain.py advisories` |
+
+La build desktop locale inoltre non mappa la cartella target su
+`/lintra-build`, come fa invece la CI.
+
 Prove native (`linux/native/`):
 
 | Prova | Esito |
@@ -123,9 +137,11 @@ Prove native (`linux/native/`):
 | `full_scorecard.py <lintra-desktop> <lintra> <out>` | `source_sha` `39c1ffa…`, `worktree_clean` true; contratto 18/18, bridge 13/13, nativo 13/13 (12 scenari Full più XLSX = CLI); `linux` PASS, `overall` `PENDING_WINDOWS`, exit 1 per costruzione senza `--windows` (come in P9-08). Catture in `linux/native/captures/` |
 
 Deviazioni dalla CI, come in P8-05/P9-08: Node 26.13.1 di sistema (pin
-26.13.0), quindi `node_modules` copiato da `lintra-p9-08` con
-`package-lock.json` identico invece di `npm ci`; `-j 4`; `supply_chain.py
-advisories` (rete) NOT_RUN in locale, PASS in CI.
+26.13.0), quindi `node_modules` copiato da `lintra-p9-08` (`2baa48d`) invece
+di `npm ci`; `-j 4`; `supply_chain.py advisories` (rete) NOT_RUN in locale,
+PASS in CI. Fra `2baa48d` e `39c1ffa` il `package-lock.json` non è identico:
+cambiano le due voci di versione del package radice, da rc.3 a rc.5. Le
+dipendenze sono le stesse.
 
 ## Windows
 
@@ -137,7 +153,10 @@ nativi, smoke React/IPC, ricostruzione byte per byte): success.
 Full con le liste della scorecard (`full-cases.json`, `FULL`, controparte
 Windows di `native_path`): **31/31**
 ([riepilogo](T-MIG-P9-06-evidence/windows-ci/windows-ci-full-tests.json)).
-Negative: un solo log dà 13/31 o 18/31 ed exit 1.
+Negative: un solo log dà 13/31 o 18/31 ed exit 1. Dal 30 dicembre 2026
+(T-UR-227) lo script legge da ogni log job, run e revisione, li registra nel
+riepilogo con il digest del log, ed esce con 0 solo per i due job attesi su
+`39c1ffa`.
 
 **Windows 11 (VM `Windows11-Lintra-Test`).** Build 26300, snapshot
 `LINTRA-P8-04-PRETEST-20261202` ripristinato prima e dopo. Banco
@@ -243,3 +262,15 @@ prova di quello SHA è usata per l'accettazione.
 
 Prossima tecnicamente disponibile dopo l'integrazione: T-MIG-P9-07 (gate
 finale e handoff maintenance).
+
+## Correzioni dopo l'ultrareview (30 dicembre 2026)
+
+- **T-UR-227:** `windows_ci_full_tests.py` riceve anche la revisione attesa. Il
+  riepilogo è stato rigenerato dagli stessi due log archiviati: le 31 righe
+  sono invariate e si aggiunge `jobs`. Digest precedenti: script `0a116ba1…`,
+  riepilogo `82b1f24d…`.
+- **T-UR-229:** `linux/desktop-ci-replica.sh` si ferma se il checkout manca o
+  non è a `39c1ffa`. La versione eseguita il 4 dicembre è `5df1440a…`; log ed
+  esiti sono i suoi e non sono stati rifatti.
+- **T-UR-231:** corretti qui sopra l'ambito delle repliche locali e la
+  descrizione del `package-lock.json`. Gli esiti non cambiano.

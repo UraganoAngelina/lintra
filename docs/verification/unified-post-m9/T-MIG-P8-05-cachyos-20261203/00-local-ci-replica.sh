@@ -1,7 +1,8 @@
 #!/bin/bash
 # T-MIG-P8-05 local replica of the Linux steps of desktop.yml on CachyOS.
 set -u
-cd /home/alberto/Desktop/LINTRA/lintra-p8-05/apps/lintra-desktop
+cd /home/alberto/Desktop/LINTRA/lintra-p8-05/apps/lintra-desktop || exit 1
+[ "$(git rev-parse HEAD)" = 9afbb6f6dc4433089b020e15f9a6ccb95a74ba29 ] || { echo "$PWD is not at the expected revision" >&2; exit 1; }
 W=/home/alberto/Desktop/LINTRA/lintra-p8-05
 step(){ echo "### $*"; "$@"; echo "### exit=$? :: $*"; }
 step npm run lint

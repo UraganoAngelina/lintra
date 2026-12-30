@@ -35,5 +35,21 @@
   "exports::golden_parity::full_cross_trace_detail_matches_the_spool_and_the_captured_schema": true
  },
  "passed": 31,
- "expected": 31
+ "expected": 31,
+ "jobs": [
+  {
+   "job": "Verify (x86_64-pc-windows-msvc)",
+   "run": "47354773784",
+   "revision": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+   "log": "job-145116358872.log.gz",
+   "sha256": "35b4c559026b41e1ed27b7e025274fe32ae775f530d775465280fd4a62c0cc31"
+  },
+  {
+   "job": "Windows desktop build (not Windows 11 qualification)",
+   "run": "47354781681",
+   "revision": "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c",
+   "log": "job-145116291155.log.gz",
+   "sha256": "3bc14fed244655ee4fd53de602d2ebc5c4b5cb53e64eac9fb1f2643aad6c7dc8"
+  }
+ ]
 }

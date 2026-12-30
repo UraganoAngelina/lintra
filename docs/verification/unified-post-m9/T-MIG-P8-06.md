@@ -219,3 +219,9 @@ precede le icone di P8-04.
 
 Prossima tecnicamente disponibile dopo l'integrazione: T-MIG-P8-07 (dipende da
 P8-04, P8-05, P8-06).
+
+## Correzione dopo l'ultrareview (30 dicembre 2026)
+
+T-UR-229: `00-experiment.sh` e `01-linux-job-replica.sh` si fermano prima di ogni
+comando se il checkout manca o non è a `cc2d837`. Le versioni eseguite sono
+`b00a6393…` e `74f8b054…`; log ed esiti sono i loro e non sono stati rifatti.

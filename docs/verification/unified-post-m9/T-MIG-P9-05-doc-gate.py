@@ -142,7 +142,8 @@ def main(base):
     problems = []
     problems += [f"unclassified: {path}" for path in sorted(found - set(CLASSES))]
     problems += [f"classified file missing: {path}" for path in sorted(CLASSES) if not Path(path).exists()]
-    changed = [line for line in git("diff", "--name-only", base, "--").split() if line]
+    # --no-renames: a rename also lists the path it removes (T-UR-228).
+    changed = [line for line in git("diff", "--name-only", "--no-renames", base, "--").split() if line]
     untracked = [line for line in git("ls-files", "--others", "--exclude-standard").split()
                  if line in SELF]
     changed_all = sorted(set(changed) | set(untracked))

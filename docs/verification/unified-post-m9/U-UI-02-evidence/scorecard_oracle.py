@@ -6,7 +6,7 @@ Exit 1 if any check fails."""
 import json, re, subprocess, sys
 from pathlib import Path
 
-from full_rows import full_rows_pass, inventory
+from full_rows import full_rows_pass, inventory, windows_attributed
 
 PRODUCT = "39c1ffa049e413dccdc2e1aac257fd0d0a34a09c"
 LOCALONLY = "2edfe80"
@@ -22,7 +22,8 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 def names(a, b, *paths):
-    return [p for p in git("diff", "--name-only", a, b, "--", *paths).splitlines() if p]
+    # --no-renames: a rename also lists the path it removes (T-UR-228).
+    return [p for p in git("diff", "--name-only", "--no-renames", a, b, "--", *paths).splitlines() if p]
 
 def load(path):
     return json.loads(Path(path).read_text())
@@ -38,7 +39,8 @@ facts["windows_ci_full_tests"] = f'{win["passed"]}/{win["expected"]}'
 checks["full_scorecard_final_sha"] = (card["source_sha"] == PRODUCT and card["worktree_clean"] is True
     and card["linux"] == "PASS" and full_rows_pass(card, win, inventory(
         git("show", f"{PRODUCT}:docs/migration/ipc-v1/full-cases.json"),
-        git("show", f"{PRODUCT}:apps/lintra-desktop/tests/full_scorecard.py"))))
+        git("show", f"{PRODUCT}:apps/lintra-desktop/tests/full_scorecard.py")))
+    and windows_attributed(win, PRODUCT, load(V / "T-MIG-P9-07-evidence/final-ci-runs.json"), P906 / "windows-ci"))
 
 # 2. LocalOnly signoff (P9-01, 2edfe80) still describes the product sources.
 facts["sources_changed_localonly_to_product"] = names(LOCALONLY, PRODUCT, *SOURCES)

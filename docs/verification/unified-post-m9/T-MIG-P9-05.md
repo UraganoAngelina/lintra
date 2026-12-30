@@ -199,3 +199,10 @@ design, proposte e preflight Slint→Tauri.
 Prossima tecnicamente disponibile dopo l'integrazione: **T-MIG-P9-06**
 (release finale e prove cross-OS post cleanup), che richiede P9-04 e P9-05
 DONE. Lì serve la decisione dell'autore sulla firma Full per lo SHA finale.
+
+## Correzione dopo l'ultrareview (30 dicembre 2026)
+
+T-UR-228: il gate elencava solo la destinazione di una rinomina, quindi un input
+di prodotto spostato fra i documenti passava inosservato. Ora controlla
+entrambi i percorsi. Sul commit della task e sulla base `73905f9` l'esito e il
+JSON sono identici: quel diff non contiene rinomine.

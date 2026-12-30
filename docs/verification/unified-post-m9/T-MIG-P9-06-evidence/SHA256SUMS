@@ -2,7 +2,7 @@
 cecbe75d7f39531587c62e7fd3a26b8309631ec78578884db85ae443c4d02bc7  ./BUILD-windows.json
 d4abc06aab60ba90bfb007f07aa5c226a235ee1cc70e21363d0e7b8ec295b16a  ./installer-receipt.json
 a966239951dc5dceb0b6a03461bcb4fade625f2d2737db7f4b26477e61833336  ./linux/core-ci-replica.sh
-5df1440ab8445ece7ca1f0dd5891d9345864579e834ae37af6af024747fe630c  ./linux/desktop-ci-replica.sh
+8047afa06fe7d9bfbf6495e70003d75fb5d472df733d63d2c5368000d0d0b646  ./linux/desktop-ci-replica.sh
 487c4db60e17fdfcc3036b7b392ec6741cf50dfedcbf1b4be3c72ddcdf1f1527  ./linux/logs/check-workspace.log.gz
 f87706ef6bb59698331d1cd963d06b675c0c930bd00d7676b26f7b9b401ef9be  ./linux/logs/clippy-all.log.gz
 54f374c5632f09e1f2348f5ad82845ce2456bbe18b8a9a60bdf3b88b756b27de  ./linux/logs/clippy.log.gz
@@ -99,5 +99,5 @@ cd53b6d85c58011ceaa49ea2840bd3838c51c875e99807a10ae92815bc876add  ./win11/record
 c07d8a3423aa2eb1218b412996ae85a8f8fa99207e0cbc08b9ca4c8c78464466  ./win11/records/10-restore-check.json
 3bc14fed244655ee4fd53de602d2ebc5c4b5cb53e64eac9fb1f2643aad6c7dc8  ./windows-ci/job-145116291155.log.gz
 35b4c559026b41e1ed27b7e025274fe32ae775f530d775465280fd4a62c0cc31  ./windows-ci/job-145116358872.log.gz
-82b1f24d2aed38ea4ce26c031cf82d32cc809d2c26d38bab36b4cc5a7a0e4913  ./windows-ci/windows-ci-full-tests.json
-0a116ba1637c30bc87a597879dfc36365fdaf2011e4c255745c1e71ea4478e49  ./windows-ci/windows_ci_full_tests.py
+4edfea990542c41deeed6a7223abaa9aee26494097448f570cdbddb624d22522  ./windows-ci/windows-ci-full-tests.json
+4c528ec4d5b3ceefe50f11000e8d568dc8234d11949ac5f6e93877c7ed4218c5  ./windows-ci/windows_ci_full_tests.py

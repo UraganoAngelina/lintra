@@ -21,7 +21,9 @@ sha256sum $TB > $O/bridge-test-binary.sha256
 if [ -d $IN ]; then chmod -R u+w $IN; rm -rf $IN; fi
 LINTRA_PERF_INPUTS_DIR=$IN $TB state::perf::perf_write_inputs_for_the_direct_call --ignored --exact > $O/write-inputs.log 2>&1
 chmod -R a-w $IN; python3 tests/perf_manifest.py write $IN $O/manifest.json
-cmp <(python3 -c "import json;m=json.load(open('$O/manifest.json'))['files'];print(json.dumps(m,sort_keys=True))") <(python3 -c "import json;m=json.load(open('/home/alberto/.cache/lintra-p708/linux/manifest.json'))['files'];print(json.dumps(m,sort_keys=True))") && echo "inputs identical to the round 1 manifest"
+# On its own line, so that set -e stops the campaign when an input differs from round 1 (T-UR-230).
+python3 tests/perf_manifest.py check $IN /home/alberto/.cache/lintra-p708/linux/manifest.json
+echo "inputs identical to the round 1 manifest"
 for sc in cad-shape-0 cad-shape-1 cad-shape-100 stress-300k stress-1m; do
   echo "== bridge $sc $(grep MemAvailable /proc/meminfo)"
   LINTRA_PERF_SCENARIO=$sc LINTRA_PERF_INPUTS_DIR=$IN LINTRA_PERF_OUT=$O/perf-$sc.json TMPDIR=$TMP $TB state::perf::perf_end_to_end_through_the_dispatcher --ignored --exact --nocapture --test-threads=1 > $O/perf-$sc.log 2>&1

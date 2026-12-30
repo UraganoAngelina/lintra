@@ -12,7 +12,8 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 def names(a, b, *paths):
-    return [line for line in git("diff", "--name-only", a, b, "--", *paths).splitlines() if line]
+    # --no-renames: a rename also lists the path it removes (T-UR-228).
+    return [line for line in git("diff", "--name-only", "--no-renames", a, b, "--", *paths).splitlines() if line]
 
 head = git("rev-parse", "HEAD").strip()
 after_product = names(PRODUCT, "HEAD")

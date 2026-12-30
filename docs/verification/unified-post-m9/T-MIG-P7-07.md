@@ -193,3 +193,7 @@ La campagna documentata sopra resta quella eseguita prima delle correzioni,
 con percorsi assoluti e 21 exit code 0 verificati uno per uno.
 
 Prossime tecnicamente disponibili: T-MIG-P7-09; T-MIG-P7-08 dopo P7-09.
+
+Dal 30 dicembre 2026 (T-UR-229) `suite.sh` si ferma prima di ogni comando se il
+checkout manca o non è a `c223a98`. La campagna documentata sopra non è stata
+ripetuta.

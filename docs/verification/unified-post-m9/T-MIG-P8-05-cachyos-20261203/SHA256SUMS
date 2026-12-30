@@ -1,5 +1,5 @@
 a0771cbce02a1c80a0bae2b3ff8110258cd45d9b9ba5f79c5395a034ae6b04d0  ./00-local-ci-replica.log.gz
-439b6566a1ea51e21fd7cfab7e997247dd4ac4973d99c3f49bba9acbe5ce5b4f  ./00-local-ci-replica.sh
+249ea58b06119319cf9dc705b6af4efa5f4ccbc68db739f7572924f19a4292b8  ./00-local-ci-replica.sh
 5d8b5a8167c5c65818a0b8750709dee04b403f5e5f1434fc7e16f219759066e7  ./01-wayland-smoke.txt
 39b221dae57bdfba16154a8c1cbf3656636a8309662a54d380b12be16cb4eab9  ./02-relocated-smoke.txt
 b32d90dd413d4579e4f9ccbef89c7dd160526a96556645b63196e3b858d1f512  ./03-missing-webkit.txt

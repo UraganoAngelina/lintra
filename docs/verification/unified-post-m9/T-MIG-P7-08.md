@@ -441,3 +441,12 @@ modifica a CSP, capability, IPC, storage o regole.
   strumenti di test e documentazione.
 
 Prossima tecnicamente disponibile: T-MIG-P8-01 (dipende da P7-08).
+
+## Correzione dopo l'ultrareview (30 dicembre 2026)
+
+T-UR-230: in `linux-r2/campaign-r2.sh` un corpus diverso dal round 1 non fermava
+la campagna. Ora il confronto con il manifest del round 1 usa
+`perf_manifest.py check` e, se fallisce, chiude prima delle misure. Le misure
+del rework restano valide: il log riporta «inputs identical to the round 1
+manifest» e i due manifest archiviati sono uguali byte per byte. La campagna
+non è stata ripetuta.
